@@ -1,0 +1,25 @@
+{
+  "place": "none",
+  "title": "Collie",
+  "focusable": true,
+  "palette": [
+    {
+      "title": "Collie: open beside the terminal",
+      "command": "pane.split",
+      "args": { "direction": "right", "mod": "collie" },
+      "words": "runs logs tests problems processes"
+    },
+    {
+      "title": "Collie: open in a tab",
+      "command": "tab.new",
+      "args": { "mod": "collie" },
+      "words": "runs logs tests problems processes"
+    },
+    {
+      "title": "Collie: open over the window",
+      "command": "mod.open",
+      "args": { "name": "collie" },
+      "words": "runs logs tests problems processes"
+    }
+  ]
+}

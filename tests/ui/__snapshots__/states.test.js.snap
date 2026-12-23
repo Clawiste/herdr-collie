@@ -1,0 +1,10 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`before collie answers, the panel says it is connecting 1`] = `
+"h_flex size_full items_center justify_center p(32) bg("#background") text_color("#foreground")
+  v_flex w_full max_w(360) gap(8)
+    div text_size(24) line_height("28px") text_color("#muted")
+      "⟳"
+    div text_size(15) font_weight(650)
+      "Connecting to collie…""
+`;

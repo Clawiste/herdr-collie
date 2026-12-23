@@ -1,0 +1,28 @@
+{
+  "version": "0.2",
+  "language": "en-GB,en-US",
+  "useGitignore": true,
+  "ignorePaths": [".git/", "bun.lock", "tests/ui/__snapshots__/"],
+  "words": [
+    "herdr",
+    "herdrdev",
+    "clawiste",
+    "spacr",
+    "gpui",
+    "worktree",
+    "worktrees",
+    "actionlint",
+    "knip",
+    "bunfig",
+    "gitdir",
+    "WTFPL",
+    "plutil",
+    "LOGNAME",
+    "macmini",
+    "pgdn",
+    "pgup",
+    "tuist",
+    "osascript",
+    "esac"
+  ]
+}

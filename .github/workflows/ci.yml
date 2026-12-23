@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ACTIONLINT_VERSION: 1.7.12
+  # The oldest collie the mod works with, built from its tag: the first release with `collie events`.
+  COLLIE_VERSION: 0.2.0
+
+jobs:
+  check:
+    name: Code bar and tests (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - run: bun run types:fetch
+      - run: bun run format
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun run spell
+      - run: bun run dead
+      - name: Install actionlint
+        run: |
+          curl --fail --silent --show-error --location --output "${RUNNER_TEMP}/download-actionlint.bash" \
+            "https://raw.githubusercontent.com/rhysd/actionlint/v${ACTIONLINT_VERSION}/scripts/download-actionlint.bash"
+          bash "${RUNNER_TEMP}/download-actionlint.bash" "${ACTIONLINT_VERSION}" "${RUNNER_TEMP}"
+          echo "${RUNNER_TEMP}" >> "${GITHUB_PATH}"
+      - run: bun run workflows
+      - run: bun run licences
+      - run: bun audit
+      - name: Install collie
+        run: cargo install --git https://github.com/Clawiste/collie --tag "v${COLLIE_VERSION}" --locked collie
+      - run: bun run test
+
+  macos:
+    name: Tests on a real daemon, mod check and end-to-end (macOS)
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - run: bun install --frozen-lockfile
+      - name: Install collie
+        run: cargo install --git https://github.com/Clawiste/collie --tag "v${COLLIE_VERSION}" --locked collie
+      - run: bun test tests/integration
+      # Herdr's installer always installs the latest release; it cannot be pinned.
+      - name: Install Herdr
+        run: |
+          curl --fail --silent --show-error --location --output "${RUNNER_TEMP}/herdr-install.sh" https://releases.herdr.dev/app/install.sh
+          sh "${RUNNER_TEMP}/herdr-install.sh"
+          echo "${HOME}/.local/bin" >> "${GITHUB_PATH}"
+      - name: Mod check
+        run: |
+          mkdir -p "${HERDR_APP_HOME}/mods"
+          cp -R mods/collie "${HERDR_APP_HOME}/mods/collie"
+          herdr-app check "${HERDR_APP_HOME}/mods/collie"
+        env:
+          HERDR_APP_HOME: ${{ runner.temp }}/check/home
+          XDG_STATE_HOME: ${{ runner.temp }}/check/state
+          XDG_CONFIG_HOME: ${{ runner.temp }}/check/config
+          HC_SESSION: check
+          HERDR_APP_NO_UPDATE: "1"
+          HERDR_TELEMETRY: "0"
+      - name: Install from an empty home
+        run: bun run test:install
+        env:
+          COLLIE_E2E_ROOT: ${{ runner.temp }}/i
+      - name: End-to-end smoke
+        run: bun run test:e2e
+        env:
+          COLLIE_E2E_ROOT: ${{ runner.temp }}/e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: end-to-end-screenshots
+          path: |
+            ${{ runner.temp }}/i/shots
+            ${{ runner.temp }}/e/shots
+          if-no-files-found: ignore

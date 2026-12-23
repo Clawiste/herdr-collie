@@ -1,0 +1,8 @@
+node_modules/
+.tmp/
+.DS_Store
+types/app/
+
+# Written by `herdr-app check` into every folder of the mod that imports the kit.
+mods/collie/**/gpui-kit.d.ts
+mods/collie/**/jsconfig.json
