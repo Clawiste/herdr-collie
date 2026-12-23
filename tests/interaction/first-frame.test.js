@@ -17,18 +17,25 @@ await mock.module("herdr", () => ({
   focused: () => ({ space: "s-far" }),
   nextCommand: () => new Promise(() => undefined),
   props: () => given,
+  readTextFile: () => Promise.resolve(null),
   spaces: () => [
     { id: "s-here", machine: null },
     { id: "s-far", machine: "mini" },
   ],
+  settings: () => ({ font_family: "JetBrains Mono" }),
   theme: () => THEME,
+  watchFolder: () => Object.assign(new Promise(() => undefined), { cancel: () => undefined }),
+  window: () => ({ visible: true }),
 }));
+await mock.module("net", () => ({ connect: () => Promise.reject(new Error("Connection refused")) }));
 
 const { default: Collie } = await import("../../mods/collie/main.js");
 
 const cx = /** @type {import("gpui-kit").AsyncContext} */ (
   /** @type {unknown} */ ({
     focus_handle: () => ({ focus: () => undefined }),
+    notify: () => undefined,
+    sleep: () => new Promise(() => undefined),
     /** @param {(cx: unknown) => Promise<void>} work */
     spawn: (work) => {
       void work(cx);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
-import { cp, mkdir, realpath, rm } from "node:fs/promises";
+import { existsSync, watch } from "node:fs";
+import { cp, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { connect } from "node:net";
 import { join, resolve } from "node:path";
 import { startDaemon } from "../../mods/collie/flows/link.js";
 
@@ -16,12 +17,45 @@ export async function testedCollie() {
   return realpath(found);
 }
 
+/** @type {import("../../mods/collie/flows/host.js").FlowHost["connect"]} */
+async function connectTo(port) {
+  const socket = connect(port, "127.0.0.1");
+  socket.setEncoding("latin1");
+  await new Promise((resolve, reject) => {
+    socket.once("connect", resolve);
+    socket.once("error", reject);
+  });
+  socket.on("error", () => undefined);
+  const chunks = socket.iterator({ destroyOnReturn: false });
+  return {
+    write: (text) =>
+      new Promise((resolve, reject) => {
+        socket.write(text, (error) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve();
+          }
+        });
+      }),
+    read: async () => {
+      /** @type {IteratorResult<string>} */
+      const chunk = await chunks.next().catch(() => ({ done: true, value: undefined }));
+      return chunk.done === true ? null : chunk.value;
+    },
+    close: () => {
+      socket.destroy();
+    },
+  };
+}
+
 /**
  * A running daemon of the test's own, with an empty state folder and home.
  *
  * @param {string} name  Short: the socket's path must fit in 103 bytes.
+ * @param {{ port?: boolean }} options  Whether the daemon's port is on from the start.
  */
-export async function scratchCollie(name) {
+export async function scratchCollie(name, { port = false } = {}) {
   const root = join(SCRATCH, name);
   const state = join(root, "s");
   await rm(root, { recursive: true, force: true });
@@ -33,6 +67,11 @@ export async function scratchCollie(name) {
     PATH: `${join(root, "bin")}:/usr/bin:/bin`,
     COLLIE_STATE_DIR: state,
   };
+  /** @param {boolean} on */
+  const setPort = (on) => writeFile(join(state, "config.toml"), `[desktop]\nenabled = ${String(on)}\n`);
+  if (port) {
+    await setPort(true);
+  }
   /** @type {import("../../mods/collie/flows/host.js").FlowHost} */
   const host = {
     exec: async (program, args, { cwd, timeout }) => {
@@ -51,12 +90,49 @@ export async function scratchCollie(name) {
       ]);
       return { kind: "exited", code, stdout, stderr };
     },
+    connect: connectTo,
+    readFile: (path) => readFile(path, "utf8").catch(() => null),
+    watchFolder: (path) => {
+      const ending = new AbortController();
+      const changed = new Promise((/** @type {(paths: string[]) => void} */ resolve) => {
+        const watcher = watch(path, { recursive: true, signal: ending.signal }, (_event, file) => {
+          resolve([join(path, file ?? "")]);
+          watcher.close();
+        });
+        ending.signal.addEventListener("abort", () => {
+          resolve([]);
+        });
+      });
+      return Object.assign(changed, {
+        cancel: () => {
+          ending.abort();
+        },
+      });
+    },
+    sleep: (ms) => Bun.sleep(ms),
+    now: () => Date.now(),
+    visible: () => true,
   };
   const scratch = {
     host,
     state,
+    setPort,
+    /** @param {string[]} args */
+    async collie(...args) {
+      const outcome = await host.exec("collie", args, { on: null, cwd: root });
+      assert.ok(outcome.kind === "exited" && outcome.code === 0, `collie ${args.join(" ")} failed: ${JSON.stringify(outcome)}`);
+      return outcome.stdout;
+    },
+    /** Ends the daemon as a crash would. */
+    async kill() {
+      const found = await host.exec("/usr/sbin/lsof", ["-t", join(state, "collie.sock")], { on: null });
+      const pid = found.kind === "exited" ? Number(found.stdout.trim()) : NaN;
+      assert.ok(Number.isInteger(pid) && pid > 1, `The daemon's process was not found: ${JSON.stringify(found)}`);
+      await host.exec("/bin/kill", ["-KILL", String(pid)], { on: null });
+    },
     async end() {
       if (existsSync(join(state, "collie.sock"))) {
+        // Fails when the daemon was killed and left its socket behind.
         await host.exec("collie", ["daemon", "stop"], { on: null });
       }
       await rm(root, { recursive: true, force: true });

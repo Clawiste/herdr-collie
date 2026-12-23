@@ -3,7 +3,7 @@ import { startDaemon } from "../../mods/collie/flows/link.js";
 
 /**
  * @param {import("../../mods/collie/flows/host.js").ExecOutcome} outcome
- * @returns {import("../../mods/collie/flows/host.js").FlowHost}
+ * @returns {Pick<import("../../mods/collie/flows/host.js").FlowHost, "exec">}
  */
 function answering(outcome) {
   return { exec: () => Promise.resolve(outcome) };
@@ -25,6 +25,14 @@ test("a failure without collie's JSON error gives the text as it is", async () =
   const host = answering({ kind: "exited", code: 126, stdout: "", stderr: "env: collie: Permission denied\n" });
   expect(await startDaemon(host, null)).toEqual({ ok: false, error: { kind: "failed", reason: "env: collie: Permission denied" } });
 });
+
+test.each(['{"error":{"code":"error","mess', '{"error":"no space left"}'])(
+  "%s is no error of collie's, so it is given as it is",
+  async (stderr) => {
+    const host = answering({ kind: "exited", code: 1, stdout: "", stderr });
+    expect(await startDaemon(host, null)).toEqual({ ok: false, error: { kind: "failed", reason: stderr } });
+  },
+);
 
 test("a call that never ran gives the app's own words", async () => {
   const host = answering({ kind: "not-run", reason: "timeout", text: "timed out after 30000 ms" });

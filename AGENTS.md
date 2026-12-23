@@ -15,7 +15,7 @@ Rules for writing any Herdr mod are in Herdr's own guide, `~/.config/herdr-app/A
 - Fix a bug where it starts, and add the test that would have caught it.
 - Say what you ran and what you saw. Do not call a screen or a key working when only its unit test ran.
 - The mod needs no change in collie. In `docs/parity.md`, fill in only the Test column.
-- The mod never edits collie's config, never restarts or stops its daemon, and starts it at most once per module load.
+- The mod never edits collie's config, never restarts or stops its daemon, and never starts it again once collie answered that it runs.
 
 ## Layers
 
@@ -39,17 +39,14 @@ The table is about code that runs; a JSDoc type may come from any layer. ESLint 
 
 ## Module map
 
-Only `core/result`, `flows/host`, `flows/link`, `ui/palette`, `ui/states`, `host.js` and `main.js` exist so far. The rest is
-the plan. The names are a guide: merge small files, and add no layers.
+In `core/`, `result`, `age`, `protocol`, `snapshot` and `records` exist; in `flows/`, `host`, `link` and `tcp-link`; in `ui/`,
+`palette`, `buttons`, `states` and `screen`. The rest is the plan. The names are a guide: merge small files, and add no layers.
 
-- `core/`: `result`; `keys`, `age`; `protocol` (hello, line splitter, joining `part` lines, a line to a typed message,
-  refusals); `snapshot` (applies one message to the last known data, `reset` over several pages included); `records` (the
-  bounded record store); `log-rows` (filter, search, fold, marks, wrapping: records in, display rows out); `sections` (sections,
+- `core/`: `keys`; `log-rows` (filter, search, fold, marks, wrapping: records in, display rows out); `sections` (sections,
   which run a target shows, badges, queue and dibs wording); `repos` (`.git` text to repo); `report`, `test-tree`, `problems`;
   `actions` (what an action may do now, and its refusal text); `commands` (the one list of commands, keys and help text).
-- `flows/`: `host` (types only); `link` (the shared link: connect, retry, pause, subscribers); `tcp-link` and `exec-link` (the two
-  transports); `requests`; `run` and `open` (`collie run`; open a port, simulator or file).
-- `ui/`: `palette`, `frame`, `buttons`, `drawing`, `screen`, `sidebar`, `header`, `log`, `report`, `problems`, `sheets`, `states`.
+- `flows/`: `exec-link` (the transport for other machines); `requests`; `run` and `open` (`collie run`; open a port, simulator or file).
+- `ui/`: `frame`, `drawing`, `sidebar`, `header`, `log`, `report`, `problems`, `sheets`.
 
 Components: extend spacr's buttons, frame and sheets (one sheet at a time, `esc` works). One tab strip for sidebar and content,
 one sidebar row for runs, targets, history and dibs, one banner and one full-pane state driven by `Connection`. The log view is
@@ -60,35 +57,19 @@ dibs, simulator; 6 tests tab, report, problems; 7 all sizes, keys, mouse, help; 
 
 ## Interfaces
 
-`FlowHost` is in `flows/host.js`. It has `exec` now, and grows to this:
+`FlowHost` is in `flows/host.js`. It still gets these:
 
 ```js
-exec(program, args, { cwd?, on, timeout? })  // ExecOutcome; ticket 8 adds the reasons "unreachable" and "needs-login"
-connect(port)                                // Promise<Socket>, 127.0.0.1 only
-readFile(path, on)                           // Promise<string | null>
-sleep(ms); now(); visible()                  // visible: the window
-command(name, args)                          // Result: pane.focus, pane.split, …
-openUrl(url)                                 // http and https only
-// Socket: write(text) => Promise<void>, read() => Promise<string | null> (null: closed), close()
+command(name, args); // Result: pane.focus, pane.split, …
+openUrl(url); // http and https only
 ```
 
-`host.js` also gets `load(key)`, `save(key, value)`, `copy(text)`, `bindings()` and `panelShown()`, for `main.js` only.
+Ticket 8 adds the reasons "unreachable" and "needs-login" to `ExecOutcome`. `host.js` also gets `load(key)`, `save(key, value)`,
+`bindings()` and `panelShown()`, for `main.js` only.
 
-Both transports give the same link:
+Both transports give the `Link` of `flows/tcp-link.js`:
 
-```js
-/** @typedef {object} Link
- * @property {() => Promise<LinkEvent>} next
- * @property {(logs: string[]) => void} follow
- * @property {(method: string, params: object) => Promise<Result>} request
- * @property {() => void} close */
-/** @typedef {{ kind: "message", message: Message }
- *   | { kind: "refused", code: "protocol" | "bad_token" | "bad_request", daemon: number | null }
- *   | { kind: "closed", reason: string }} LinkEvent */
-// open(host, { since: string | null, logs: string[], tail: 5000 }) => Promise<Result<Link>>
-```
-
-- TCP: one socket and a line splitter. Every request adds `cwd`, `holder: "herdr-collie"` and `terminal: null`.
+- TCP: every request that works on a folder adds `cwd`.
 - Exec, for other machines: a loop of `collie events --since … --logs … --tail 5000 --timeout 20s --group 500ms`, asked again at
   once on `more`. `follow` applies from the next call. Requests become `collie --json` calls in the panel's folder: `targets`,
   `sims`; `sim.set` is `sims set <target> …`; `history` is `history --all --limit N`; `tests` is `tests <target>` or
@@ -104,48 +85,32 @@ COLLIE_HOLDER=herdr-collie collie …`, so its CLI calls and its requests have o
 
 Three separate stores, so a log line never passes through the reducer.
 
-1. The link's, one per machine and shared by all panels:
-
-   ```js
-   /** @typedef {{ kind: "connecting", since: number }
-    *   | { kind: "live", lastMessageAt: number }
-    *   | { kind: "silent", lastMessageAt: number }                     // 25 s without a message
-    *   | { kind: "retrying", lastTryAt: number, reason: string }       // the daemon is gone
-    *   | { kind: "paused" }                                            // the window is hidden
-    *   | { kind: "not-installed" }
-    *   | { kind: "port-off" }                                          // this computer only
-    *   | { kind: "wrong-protocol", daemon: number }
-    *   | { kind: "refused-token" }
-    *   | { kind: "unreachable", machine: string, lastTryAt: number, reason: string }} Connection */ // another machine only
-   ```
-
-   Beside it `known: null | { snapshot, cursor, at }`. "Stale" is derived, never stored: `known` is there and the connection is not
-   `live`.
-
-2. Records: one bounded store per followed run, shared.
+1. The link's, one per machine and shared by all panels: `connection` and `known` of `SharedLink` in `flows/link.js`. "Stale" is
+   derived, never stored: `known` is there and the connection is not `live`.
+2. Records: one bounded store per followed run, shared: `SharedLink.log(run)`.
 3. The panel's, one per copy, in the reducer: folder, selection; the tab as a union (`logs`, `report`, `problems`) with its own data;
    requests as `idle`, `loading`, `failed`, `ready`; at most one `sheet`; the log view: at the bottom or anchored to a record, plus
    filter, search, expanded records and marks.
 
 ## The link
 
-- A module-level `Map<machine | null, SharedLink>`, made from `init`, never on import: module code runs once per window and all
-  copies share it. Copies subscribe with `{ logs, wake }`; the link follows the union of the runs on screen.
-- `cx.notify()` redraws only the copy that owns that `cx`, so each copy waits in its own task and the link wakes it. Join all wakes
-  of a window into one beat: status at once, then at most two a second.
-- Start the read loop with `cx.spawn(body, { owner: null })` and end it when the last subscriber leaves. Unproven, for ticket 2: that a
-  mod reload ends the old loop and socket. If not, one copy owns the loop and another takes over.
-- Send the hello at once after connecting: the daemon drops a silent connection.
-
-Opening:
-
-1. Once per module load, `collie --json daemon`. It starts the daemon when none runs, tells "not installed", and names the socket,
-   whose folder is the state folder.
-2. Read `desktop.json` there and connect. After a start or a config change, allow about 6 s for the file before `port-off`.
-3. On `bad_token`, read the file again once, then `refused-token`.
-4. On a later loss, retry by reading the file again. Never call `collie daemon` again.
-5. If the file stays away or its port is dead, run `collie events` once per loss: `unavailable` means the daemon is gone, success
-   means the port is off.
+- One `SharedLink` per machine, made from `init`, never on import: module code runs once per window and all copies share it. The link
+  follows the union of the runs on screen.
+- `cx.notify()` redraws only the copy that owns that `cx`, so each copy waits in its own task and the link wakes it: status at once,
+  other news at most twice a second.
+- The first subscriber runs the read loop, with `{ owner: null }`, so it outlives that panel. It ends with the last subscriber.
+- The start of collie belongs to the link, not to a panel. Once collie answered that it runs, `collie daemon` is not called again until the
+  mod is loaded anew; after a failed start, only when the person presses "Try again". A reopened panel shows a failed start as it was.
+  When the last panel closes before collie answered, the answer is lost, so the next panel asks at once. That is safe: `collie daemon`
+  leaves a running daemon alone, and of two that start at once, collie's lock lets one live.
+- A new `desktop.json` is written up to 5 s after a start or a config change, so the link waits 6 s for it before it asks why it is
+  missing. Then one `collie events` per loss tells: `unavailable` means the daemon is gone, success means the port is off.
+- While the panel says that the daemon is gone or does not answer, the link watches collie's state folder. A change asks
+  `collie events` once more, at most every 10 s. The window being hidden or any other state ends the watch; shown again, it asks anew.
+  Herdr may end or refuse a watch: the next try, 2 s later, starts it again and asks collie nothing.
+- A connection that closes before collie's first word counts as no collie on that port. The answer to `follow` is such a word.
+- The hello names only runs whose records the link still has. A run followed again after its records were dropped is named after the
+  hello: the cursor may still hold its old place, and collie would send everything since.
 
 Decided for `port-off`: show the two config lines (`[desktop]`, `enabled = true`) with a Copy button, and connect by itself once they
 are saved.
@@ -169,17 +134,30 @@ gives `<common>`, any other `gitdir:` is itself the repo, and no readable file g
 Protocol (collie's `docs/events.md`):
 
 - `reset: true` is only on the first page. It can come without `processes`, which means none.
-- Records can lag behind state. The first message is state only.
+- Records may come in the same message as a state change, the first message included, and they can lag behind the state.
+- A log that is in the cursor always catches up completely, however far behind. `tail` counts only for a newly followed log. To jump
+  to the end instead, `follow` without the run, then `follow` with it again.
 - Hello's `logs` replaces the cursor's runs, so name every run again on reconnect.
 - `part` lines join into the whole answer frame, `{ id, result | error, … }`.
 - One line can span many reads, and one read hold many lines. All of it is ASCII, and there is no TextDecoder: go by char code.
-- `skipped` happens on the exec link. Show it as a gap row.
+- A line that is no JSON object, or is over 256 KB, gets an `error` with a null id, and the connection goes on. A refused hello also
+  has a null id, but carries the daemon's `protocol` beside the `error`, and the connection closes.
+- While collie's config has a mistake in it, the port stays as it was.
 - Run ids contain spaces: `cargo test-17`.
 
 Herdr:
 
 - A cancelled task leaves its promise pending for ever. Never await another copy's task.
 - A socket read times out after 30 s. The 25 s silence check needs its own timer.
+- Writes that are under way together can arrive in another order. Start one only when the one before has ended.
+- A reload of the mod ends every old task, `owner: null` ones too, but calls no `close()` and leaves old sockets open. Only
+  `globalThis` outlives the reload, so `host.js` keeps its sockets there and the new build closes the old ones.
+- Herdr 0.1.21 can abort, and the whole window with it, when an async function waits for a promise and a function kept elsewhere
+  captures the variable, `const` or `let`, through which that promise is settled. Inside an async function this is enough:
+  `let wake; const woken = new Promise((r) => { wake = r; }); kept.add(() => wake()); await woken;`. Make such functions in a plain
+  function and hand them over themselves, as `wakeUp` in `main.js` does; `() => signal.wake()` around one aborts too.
+- When the last panel closes, its `close()` runs and all tasks end, but module state stays. After a socket's `close()`, a waiting
+  `read()` gives null.
 - Timers run while the window is hidden, `render` does not: notice hiding from a timer. No flag says "this panel is visible"; derive
   it from `panes()` and `spaces()`. Hidden panels neither follow logs nor redraw.
 - `setShared` saves to disk and redraws every mod. Never use it for live data.
@@ -193,6 +171,8 @@ Herdr:
   jumping is off there, with a reason.
 - Highlighting inside a row is not possible outside markdown: colour the whole row for search hits, as the TUI does.
 - `line_height(28)` is 28 times the text size, whatever the types say. Write `line_height("28px")`.
+- `TextView.markdown` ignores the text colour around it and draws its own box with a language label for code. Draw short texts yourself.
+- Herdr's own interface font shows no bold, whatever `font_weight` says.
 - Sizes come from `on_size_change` divided by `settings().zoom`.
 
 Actions:
@@ -235,6 +215,8 @@ CI runs on every pull request and every push to `main`; `api.yml` checks the typ
 - Bun shares mocked modules between test files: every `mock.module("herdr", …)` must have every name the mod imports from it.
 - `kit.js` stands in for the drawing kit. Extend it instead of writing another.
 - A changed screen changes `tests/ui/__snapshots__/`. Run `bun test tests/ui --update-snapshots`, then read the diff line by line.
+- `smoke.js` shows light and dark by `appearance` in the test home's `settings.json`; `app.theme` sets only one half of the pair. Never use
+  `app.show_all`: it brings back every app the person has hidden.
 - Keep load tests short, stop only what the test started, and leave no window, core or daemon behind.
 
 ## Safety

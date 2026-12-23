@@ -1,10 +1,640 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
-exports[`before collie answers, the panel says it is connecting 1`] = `
-"h_flex size_full items_center justify_center p(32) bg("#background") text_color("#foreground")
-  v_flex w_full max_w(360) gap(8)
-    div text_size(24) line_height("28px") text_color("#muted")
+exports[`connecting for longer than 300 ms, with nothing to show yet 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex size_full items_center justify_center p(32)
+    v_flex w_full max_w(360) gap(8)
+      div text_size(24) line_height("28px") text_color("#muted")
+        "⟳"
+      div text_size(15) font_weight(650)
+        "Connecting to collie…""
+`;
+
+exports[`silent, with nothing to show yet 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex size_full items_center justify_center p(32)
+    v_flex w_full max_w(360) gap(8)
+      div text_size(24) line_height("28px") text_color("#working")
+        "⚠"
+      div text_size(15) font_weight(650)
+        "No word from collie since 14:02:11"
+      h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
+        div
+          "The"
+        div
+          "connection"
+        div
+          "was"
+        div
+          "open,"
+        div
+          "but"
+        div
+          "nothing"
+        div
+          "came"
+        div
+          "over"
+        div
+          "it."
+        div
+          "Trying"
+        div
+          "again"
+        div
+          "by"
+        div
+          "itself."
+      h_flex flex_wrap items_center gap(8) mt(6)
+        h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+          "Try now""
+`;
+
+exports[`the daemon is gone, with nothing to show yet 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex size_full items_center justify_center p(32)
+    v_flex w_full max_w(360) gap(8)
+      div text_size(24) line_height("28px") text_color("#working")
+        "⚠"
+      div text_size(15) font_weight(650)
+        "Collie's daemon is gone"
+      h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
+        div
+          "Showing"
+        div
+          "nothing"
+        div
+          "from"
+        div
+          "it"
+        div
+          "yet."
+        div
+          "Trying"
+        div
+          "again"
+        div
+          "by"
+        div
+          "itself;"
+        div
+          "last"
+        div
+          "try"
+        div
+          "14:02:11."
+        h_flex
+          div px(5) rounded(4) bg("#raised") text_color("#foreground") font_family("JetBrains Mono")
+            "collie daemon"
+          ""
+        div
+          "starts"
+        div
+          "it."
+      h_flex flex_wrap items_center gap(8) mt(6)
+        h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+          "Try now""
+`;
+
+exports[`collie does not answer, with nothing to show yet 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex size_full items_center justify_center p(32)
+    v_flex w_full max_w(360) gap(8)
+      div text_size(24) line_height("28px") text_color("#working")
+        "⚠"
+      div text_size(15) font_weight(650)
+        "Collie doesn't answer: timed out"
+      h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
+        div
+          "Showing"
+        div
+          "nothing"
+        div
+          "from"
+        div
+          "it"
+        div
+          "yet."
+        div
+          "Trying"
+        div
+          "again"
+        div
+          "by"
+        div
+          "itself;"
+        div
+          "last"
+        div
+          "try"
+        div
+          "14:02:11."
+      h_flex flex_wrap items_center gap(8) mt(6)
+        h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+          "Try now""
+`;
+
+exports[`not installed, with nothing to show yet 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex size_full items_center justify_center p(32)
+    v_flex w_full max_w(360) gap(8)
+      div text_size(24) line_height("28px") text_color("#blocked")
+        "✗"
+      div text_size(15) font_weight(650)
+        "Collie isn't installed"
+      h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
+        div
+          "The"
+        div
+          "panel"
+        div
+          "shows"
+        div
+          "what"
+        div
+          "collie"
+        div
+          "runs,"
+        div
+          "so"
+        div
+          "it"
+        div
+          "needs"
+        div
+          "collie"
+        div
+          "on"
+        div
+          "this"
+        div
+          "Mac."
+        div
+          "Follow"
+        div
+          "the"
+        div
+          "install"
+        div
+          "steps"
+        div
+          "in"
+        div
+          "its"
+        div
+          "README,"
+        div
+          "then"
+        div
+          "try"
+        div
+          "again."
+      h_flex flex_wrap items_center gap(8) mt(6)
+        h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
+          "Install steps ↗"
+        h_flex id("collie-state-1") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+          "Try again""
+`;
+
+exports[`did not start, with nothing to show yet 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex size_full items_center justify_center p(32)
+    v_flex w_full max_w(360) gap(8)
+      div text_size(24) line_height("28px") text_color("#blocked")
+        "✗"
+      div text_size(15) font_weight(650)
+        "Collie didn't start"
+      h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
+        div
+          "no"
+        div
+          "space"
+        div
+          "left"
+      h_flex flex_wrap items_center gap(8) mt(6)
+        h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+          "Try again""
+`;
+
+exports[`port off, with nothing to show yet 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex size_full items_center justify_center p(32)
+    v_flex w_full max_w(360) gap(8)
+      div text_size(24) line_height("28px") text_color("#working")
+        "⚠"
+      div text_size(15) font_weight(650)
+        "Turn on collie's port"
+      h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
+        div
+          "The"
+        div
+          "panel"
+        div
+          "reads"
+        div
+          "from"
+        div
+          "collie's"
+        div
+          "port,"
+        div
+          "which"
+        div
+          "is"
+        div
+          "off."
+        div
+          "Add"
+        div
+          "these"
+        div
+          "lines"
+        div
+          "to"
+        h_flex
+          div px(5) rounded(4) bg("#raised") text_color("#foreground") font_family("JetBrains Mono")
+            "~/.config/collie/config.toml"
+          "."
+        div
+          "The"
+        div
+          "panel"
+        div
+          "connects"
+        div
+          "by"
+        div
+          "itself"
+        div
+          "once"
+        div
+          "they"
+        div
+          "are"
+        div
+          "saved."
+      div p(8) rounded(6) bg("#raised") text_size(12) font_family("JetBrains Mono")
+        "[desktop]\\nenabled = true"
+      h_flex flex_wrap items_center gap(8) mt(6)
+        h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
+          "Copy the lines"
+        h_flex id("collie-state-1") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+          "Try again""
+`;
+
+exports[`an older collie, with nothing to show yet 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex size_full items_center justify_center p(32)
+    v_flex w_full max_w(360) gap(8)
+      div text_size(24) line_height("28px") text_color("#working")
+        "⚠"
+      div text_size(15) font_weight(650)
+        "Update collie"
+      h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
+        div
+          "This"
+        div
+          "panel"
+        div
+          "speaks"
+        div
+          "protocol"
+        div
+          "1"
+        div
+          "and"
+        div
+          "collie"
+        div
+          "speaks"
+        div
+          "0."
+        div
+          "Update"
+        div
+          "collie,"
+        div
+          "then"
+        div
+          "run"
+        h_flex
+          div px(5) rounded(4) bg("#raised") text_color("#foreground") font_family("JetBrains Mono")
+            "collie daemon stop"
+          ""
+        div
+          "when"
+        div
+          "nothing"
+        div
+          "important"
+        div
+          "is"
+        div
+          "running."
+      h_flex flex_wrap items_center gap(8) mt(6)
+        h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+          "Try again""
+`;
+
+exports[`a newer collie, with nothing to show yet 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex size_full items_center justify_center p(32)
+    v_flex w_full max_w(360) gap(8)
+      div text_size(24) line_height("28px") text_color("#working")
+        "⚠"
+      div text_size(15) font_weight(650)
+        "Update this panel"
+      h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
+        div
+          "Collie"
+        div
+          "speaks"
+        div
+          "protocol"
+        div
+          "2"
+        div
+          "and"
+        div
+          "this"
+        div
+          "panel"
+        div
+          "speaks"
+        div
+          "1."
+        div
+          "Update"
+        div
+          "the"
+        div
+          "panel"
+        div
+          "by"
+        div
+          "its"
+        div
+          "install"
+        div
+          "steps."
+      h_flex flex_wrap items_center gap(8) mt(6)
+        h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
+          "Install steps ↗"
+        h_flex id("collie-state-1") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+          "Try again""
+`;
+
+exports[`token refused, with nothing to show yet 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex size_full items_center justify_center p(32)
+    v_flex w_full max_w(360) gap(8)
+      div text_size(24) line_height("28px") text_color("#working")
+        "⚠"
+      div text_size(15) font_weight(650)
+        "Collie refused the panel's token"
+      h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
+        div
+          "The"
+        div
+          "panel"
+        div
+          "read"
+        h_flex
+          div px(5) rounded(4) bg("#raised") text_color("#foreground") font_family("JetBrains Mono")
+            "desktop.json"
+          ""
+        div
+          "in"
+        div
+          "collie's"
+        div
+          "state"
+        div
+          "folder"
+        div
+          "twice,"
+        div
+          "and"
+        div
+          "collie"
+        div
+          "took"
+        div
+          "neither"
+        div
+          "token."
+        div
+          "It"
+        div
+          "connects"
+        div
+          "by"
+        div
+          "itself"
+        div
+          "when"
+        div
+          "that"
+        div
+          "file"
+        div
+          "changes."
+      h_flex flex_wrap items_center gap(8) mt(6)
+        h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+          "Try again""
+`;
+
+exports[`another machine, with nothing to show yet 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex size_full items_center justify_center p(32)
+    v_flex w_full max_w(360) gap(8)
+      div text_size(24) line_height("28px") text_color("#working")
+        "⇄"
+      div text_size(15) font_weight(650)
+        "Can't reach macmini"
+      h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
+        div
+          "Showing"
+        div
+          "nothing"
+        div
+          "from"
+        div
+          "it"
+        div
+          "yet."
+        div
+          "It"
+        div
+          "is"
+        div
+          "asleep."
+      h_flex flex_wrap items_center gap(8) mt(6)
+        h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+          "Try now""
+`;
+
+exports[`connecting for longer than 300 ms, over the last known data 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex flex_none w_full items_center gap(8) px(14) py(8) bg("#raised") border_b(1) border_color("#working") text_size(13) line_height("18px")
+    div flex_none text_color("#muted")
       "⟳"
-    div text_size(15) font_weight(650)
-      "Connecting to collie…""
+    div flex_1 min_w(0)
+      "Reconnecting to collie… Last update 14:02:11."
+  h_flex flex_1 min_h(0) items_center justify_center opacity(0.62)
+    div text_size(13) text_color("#muted")
+      "Collie shows 1 run.""
+`;
+
+exports[`silent, over the last known data 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex flex_none w_full items_center gap(8) px(14) py(8) bg("#raised") border_b(1) border_color("#working") text_size(13) line_height("18px")
+    div flex_none text_color("#working")
+      "⚠"
+    div flex_1 min_w(0)
+      "No word from collie since 14:02:11. Reconnecting…"
+    h_flex id("collie-banner-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+      "Try now"
+  h_flex flex_1 min_h(0) items_center justify_center opacity(0.62)
+    div text_size(13) text_color("#muted")
+      "Collie shows 1 run.""
+`;
+
+exports[`the daemon is gone, over the last known data 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex flex_none w_full items_center gap(8) px(14) py(8) bg("#raised") border_b(1) border_color("#working") text_size(13) line_height("18px")
+    div flex_none text_color("#working")
+      "⚠"
+    div flex_1 min_w(0)
+      "Collie's daemon is gone. Reconnecting… Last update 14:02:11."
+    h_flex id("collie-banner-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+      "Try now"
+  h_flex flex_1 min_h(0) items_center justify_center opacity(0.62)
+    div text_size(13) text_color("#muted")
+      "Collie shows 1 run.""
+`;
+
+exports[`collie does not answer, over the last known data 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex flex_none w_full items_center gap(8) px(14) py(8) bg("#raised") border_b(1) border_color("#working") text_size(13) line_height("18px")
+    div flex_none text_color("#working")
+      "⚠"
+    div flex_1 min_w(0)
+      "Collie doesn't answer: timed out. Reconnecting… Last update 14:02:11."
+    h_flex id("collie-banner-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+      "Try now"
+  h_flex flex_1 min_h(0) items_center justify_center opacity(0.62)
+    div text_size(13) text_color("#muted")
+      "Collie shows 1 run.""
+`;
+
+exports[`not installed, over the last known data 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex flex_none w_full items_center gap(8) px(14) py(8) bg("#raised") border_b(1) border_color("#working") text_size(13) line_height("18px")
+    div flex_none text_color("#blocked")
+      "✗"
+    div flex_1 min_w(0)
+      "Collie isn't installed any more. Last update 14:02:11."
+    h_flex id("collie-banner-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+      "Install steps ↗"
+    h_flex id("collie-banner-1") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+      "Try again"
+  h_flex flex_1 min_h(0) items_center justify_center opacity(0.62)
+    div text_size(13) text_color("#muted")
+      "Collie shows 1 run.""
+`;
+
+exports[`did not start, over the last known data 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex flex_none w_full items_center gap(8) px(14) py(8) bg("#raised") border_b(1) border_color("#working") text_size(13) line_height("18px")
+    div flex_none text_color("#blocked")
+      "✗"
+    div flex_1 min_w(0)
+      "Collie didn't start. Last update 14:02:11."
+    h_flex id("collie-banner-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+      "Try again"
+  h_flex flex_1 min_h(0) items_center justify_center opacity(0.62)
+    div text_size(13) text_color("#muted")
+      "Collie shows 1 run.""
+`;
+
+exports[`port off, over the last known data 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex flex_none w_full items_center gap(8) px(14) py(8) bg("#raised") border_b(1) border_color("#working") text_size(13) line_height("18px")
+    div flex_none text_color("#working")
+      "⚠"
+    div flex_1 min_w(0)
+      "Collie's port was turned off in its config. Last update 14:02:11."
+    h_flex id("collie-banner-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+      "Copy the lines"
+    h_flex id("collie-banner-1") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+      "Try again"
+  h_flex flex_1 min_h(0) items_center justify_center opacity(0.62)
+    div text_size(13) text_color("#muted")
+      "Collie shows 1 run.""
+`;
+
+exports[`an older collie, over the last known data 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex flex_none w_full items_center gap(8) px(14) py(8) bg("#raised") border_b(1) border_color("#working") text_size(13) line_height("18px")
+    div flex_none text_color("#working")
+      "⚠"
+    div flex_1 min_w(0)
+      "Update collie: it speaks protocol 0, this panel 1. Last update 14:02:11."
+    h_flex id("collie-banner-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+      "Try again"
+  h_flex flex_1 min_h(0) items_center justify_center opacity(0.62)
+    div text_size(13) text_color("#muted")
+      "Collie shows 1 run.""
+`;
+
+exports[`a newer collie, over the last known data 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex flex_none w_full items_center gap(8) px(14) py(8) bg("#raised") border_b(1) border_color("#working") text_size(13) line_height("18px")
+    div flex_none text_color("#working")
+      "⚠"
+    div flex_1 min_w(0)
+      "Update this panel: it speaks protocol 1, collie 2. Last update 14:02:11."
+    h_flex id("collie-banner-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+      "Install steps ↗"
+    h_flex id("collie-banner-1") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+      "Try again"
+  h_flex flex_1 min_h(0) items_center justify_center opacity(0.62)
+    div text_size(13) text_color("#muted")
+      "Collie shows 1 run.""
+`;
+
+exports[`token refused, over the last known data 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex flex_none w_full items_center gap(8) px(14) py(8) bg("#raised") border_b(1) border_color("#working") text_size(13) line_height("18px")
+    div flex_none text_color("#working")
+      "⚠"
+    div flex_1 min_w(0)
+      "Collie refused the panel's token. Last update 14:02:11."
+    h_flex id("collie-banner-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+      "Try again"
+  h_flex flex_1 min_h(0) items_center justify_center opacity(0.62)
+    div text_size(13) text_color("#muted")
+      "Collie shows 1 run.""
+`;
+
+exports[`another machine, over the last known data 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex flex_none w_full items_center gap(8) px(14) py(8) bg("#raised") border_b(1) border_color("#working") text_size(13) line_height("18px")
+    div flex_none text_color("#working")
+      "⇄"
+    div flex_1 min_w(0)
+      "Can't reach macmini. Last update 14:02:11."
+    h_flex id("collie-banner-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+      "Try now"
+  h_flex flex_1 min_h(0) items_center justify_center opacity(0.62)
+    div text_size(13) text_color("#muted")
+      "Collie shows 1 run.""
+`;
+
+exports[`live, the panel shows the data and nothing else 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  h_flex flex_1 min_h(0) items_center justify_center
+    div text_size(13) text_color("#muted")
+      "Collie shows 1 run.""
 `;

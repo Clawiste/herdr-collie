@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { cp, mkdir, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { appendFile, cp, mkdir, readFile, readdir, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
 import { cpus, homedir, loadavg } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { startDaemon } from "../../mods/collie/flows/link.js";
 import { testedCollie } from "../support/collie.js";
 
@@ -29,6 +31,8 @@ const SHOTS = join(ROOT, "shots");
 const KEPT_SHOTS = join(REPO, ".tmp/e2e-shots");
 const SOCKET = join(HOME, "herdr-app.sock");
 const COLLIE_SOCKET = join(STATE, "collie.sock");
+const PORT_FILE = join(STATE, "desktop.json");
+const REAL_COLLIE = join(ROOT, "collie");
 // Written into the test folder so a later run knows the folder is its own to delete.
 const OWNED = join(ROOT, ".collie-e2e");
 const DEADLINE_MS = 60_000;
@@ -95,6 +99,15 @@ function app(...args) {
   return succeed(["herdr-app", ...args]);
 }
 
+/** Aborted when someone stops this script: the steps end at their next pause, and the cleanup still runs. */
+const stop = new AbortController();
+let cleaning = false;
+
+/** @param {number} ms */
+async function pause(ms) {
+  await sleep(ms, undefined, cleaning ? {} : { signal: stop.signal });
+}
+
 /**
  * The window, the core and the daemon are other processes; the only way to
  * learn that they caught up is to ask them again.
@@ -112,7 +125,7 @@ async function until(what, look, hint = UNDRAWN) {
         `Timed out waiting for ${what}. ${hint}This machine may be too busy (load ${load.toFixed(1)} on ${String(cpus().length)} cores).`,
       );
     }
-    await Bun.sleep(POLL_MS);
+    await pause(POLL_MS);
   }
 }
 
@@ -180,6 +193,157 @@ async function installed() {
   await until("the panel to close", async () => !(await status()).overlays.includes("collie"));
 }
 
+/** How long the panel gets to draw what a screenshot is taken of: nothing outside the window can tell. */
+const DRAWN_MS = 5000;
+
+/** @param {"light" | "dark"} appearance */
+async function setAppearance(appearance) {
+  const path = join(HOME, "settings.json");
+  /** @type {unknown} */
+  const settings = JSON.parse(await readFile(path, "utf8"));
+  await writeFile(path, JSON.stringify({ .../** @type {object} */ (settings), appearance }));
+  await pause(3000);
+}
+
+/** @param {string} name */
+async function bothThemes(name) {
+  await pause(DRAWN_MS);
+  await shot(`${name}-dark.png`);
+  await setAppearance("light");
+  await shot(`${name}-light.png`);
+  await setAppearance("dark");
+}
+
+/**
+ * The window's open connections to a port, each by its own end.
+ *
+ * @param {number} port
+ */
+async function connections(port) {
+  const { stdout } = await run([
+    "lsof",
+    "-nP",
+    "-a",
+    "-p",
+    String(launched.pid),
+    `-iTCP@127.0.0.1:${String(port)}`,
+    "-sTCP:ESTABLISHED",
+    "-Fn",
+  ]);
+  return stdout.split("\n").filter((line) => line.startsWith("n"));
+}
+
+async function reloadMod() {
+  await appendFile(join(HOME, "mods/collie/main.js"), "\n");
+}
+
+/** @param {"hide" | "unhide"} action */
+async function setHidden(action) {
+  // Herdr's own commands hide a window but do not bring it back, and `app.show_all` shows the person's other apps too.
+  const script = `ObjC.import("AppKit"); $.NSRunningApplication.runningApplicationWithProcessIdentifier(${String(launched.pid)}).${action}`;
+  await succeed(["osascript", "-l", "JavaScript", "-e", script]);
+}
+
+/** The real collie: its port off and on, two panels, a hidden window, a reloaded mod, and a stopped daemon. */
+async function linked() {
+  // The panel gives the port 6 s to open before it says that it is off.
+  await pause(8000);
+  await bothThemes("03-port-off");
+  await writeFile(join(STATE, "config.toml"), "[desktop]\nenabled = true\n");
+  await until("collie to open its port", () => existsSync(PORT_FILE));
+  /** @type {unknown} */
+  const written = JSON.parse(await readFile(PORT_FILE, "utf8"));
+  const { port } = /** @type {{ port: number }} */ (written);
+  await until("the panels to connect", async () => (await connections(port)).length > 0);
+  await bothThemes("04-live");
+  const [first, ...others] = await connections(port);
+  assert.deepEqual(others, [], "Several panels must share one connection.");
+
+  await setHidden("hide");
+  await until("the hidden window to close its connection", async () => (await connections(port)).length === 0);
+  await setHidden("unhide");
+  await until("the shown window to connect again", async () => (await connections(port)).length === 1);
+
+  const [before] = await connections(port);
+  assert.notEqual(before, first, "The connection was not closed while the window was hidden.");
+  await reloadMod();
+  await until("the reloaded mod to have the only connection", async () => {
+    const now = await connections(port);
+    return now.length === 1 && now[0] !== before;
+  });
+
+  await pause(DRAWN_MS);
+  await succeed(["collie", "daemon", "stop"]);
+  await pause(8000);
+  await bothThemes("05-gone-with-data");
+  assert.ok(!existsSync(COLLIE_SOCKET), "The panel started a daemon again.");
+}
+
+/**
+ * The states a healthy collie does not show, each after a reload, with a
+ * stand-in for collie and its port.
+ */
+async function troubles() {
+  /** @type {import("node:net").Socket[]} */
+  const open = [];
+  let answer = "";
+  const server = createServer((socket) => {
+    open.push(socket);
+    socket.on("error", () => undefined);
+    socket.once("data", () => socket.write(answer));
+  });
+  await new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      resolve(undefined);
+    });
+  });
+  const address = server.address();
+  assert.ok(typeof address === "object" && address !== null);
+  const found = `echo '{"running":true,"socket":"${COLLIE_SOCKET}"}'`;
+  /** @param {string} body */
+  const standIn = (body) => writeFile(join(BIN, "collie"), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  /** @param {object} line */
+  const says = async (line) => {
+    answer = `${JSON.stringify(line)}\n`;
+    await standIn(found);
+    await writeFile(PORT_FILE, JSON.stringify({ protocol: 1, port: address.port, token: "0".repeat(64) }));
+  };
+  /** @type {[string, () => Promise<unknown>, number][]} */
+  const cases = [
+    ["06-not-installed", () => Promise.resolve(), 0],
+    ["07-connecting", () => standIn("exec /bin/sleep 20"), 0],
+    ["08-did-not-start", () => standIn(`echo '{"error":{"code":"error","message":"cannot open the state folder"}}' >&2; exit 1`), 0],
+    [
+      "09-gone-without-data",
+      () => standIn(`case "$*" in *daemon) ${found};; *) echo '{"error":{"code":"unavailable","message":"no daemon"}}' >&2; exit 1;; esac`),
+      10_000,
+    ],
+    ["10-older-collie", () => says({ id: null, error: { code: "protocol", message: "" }, protocol: 0 }), 0],
+    ["11-newer-collie", () => says({ id: null, error: { code: "protocol", message: "" }, protocol: 2 }), 0],
+    ["12-token-refused", () => says({ id: null, error: { code: "bad_token", message: "" }, protocol: 1 }), 0],
+    ["13-silent", () => says({ cursor: "c", reset: true, more: false, processes: [{ id: "a-1" }] }), 22_000],
+  ];
+  await rename(join(BIN, "collie"), REAL_COLLIE);
+  try {
+    for (const [name, prepare, wait] of cases) {
+      await rm(PORT_FILE, { force: true });
+      await prepare();
+      await reloadMod();
+      await pause(wait);
+      if (name === "13-silent") {
+        answer = "";
+      }
+      await bothThemes(name);
+    }
+  } finally {
+    for (const socket of open) {
+      socket.destroy();
+    }
+    server.close();
+    await rename(REAL_COLLIE, join(BIN, "collie"));
+  }
+}
+
 assert.match(ROOT, /^[\w./-]+$/, `The test folder ${ROOT} must be a plain path.`);
 for (const socket of [CORE_SOCKET, COLLIE_SOCKET, SOCKET]) {
   assert.ok(
@@ -243,11 +407,20 @@ const executable = await succeed(["plutil", "-extract", "CFBundleExecutable", "r
 // Started directly, not through `open`: an app that LaunchServices starts puts the person's login shell PATH, and with it
 // their own collie, before the PATH it is given.
 const launched = Bun.spawn([join(APP_BUNDLE, "Contents/MacOS", executable.trim())], {
-  env: environment(),
+  // After a crash, macOS asks the person whether to reopen the app's windows, unless the app's saved state is in a home of its own.
+  env: { ...environment(), CFFIXED_USER_HOME: USER_HOME },
   stdin: "ignore",
   stdout: "ignore",
   stderr: "ignore",
 });
+
+// The app's types, which these files are checked with, replace the real type of `process` by a smaller one.
+const self = /** @type {NodeJS.EventEmitter} */ (/** @type {unknown} */ (process));
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  self.on(signal, () => {
+    stop.abort(new Error(`Stopped by ${signal}.`));
+  });
+}
 try {
   await installed();
   if (!INSTALL_ONLY) {
@@ -255,14 +428,18 @@ try {
     await shot("01-beside-the-terminal.png");
     await app("do", "tab.new", "--mod", "collie");
     await shot("02-in-a-tab.png");
+    await setAppearance("dark");
+    await linked();
+    await troubles();
   }
 } catch (error) {
   problems.push(error);
   await attempt("Taking a screenshot of the failure", () => app("shot", join(SHOTS, "failed.png")));
 }
+cleaning = true;
 await attempt("Asking the test window to quit", async () => {
   if ((await run(["herdr-app", "do", "app.quit"])).code !== 0) {
-    launched.kill();
+    launched.kill("SIGTERM");
   }
 });
 await attempt("Ending the test window", async () => {
@@ -272,7 +449,15 @@ await attempt("Ending the test window", async () => {
     launched.kill("SIGKILL");
     await launched.exited;
   }
+  // Herdr's JavaScript engine can abort as late as at the quit, when it frees what the mod's reloads left behind.
+  const { exitCode, signalCode } = launched;
+  assert.equal(
+    exitCode,
+    0,
+    `The test window crashed or had to be killed: it ended by ${String(signalCode ?? `exit code ${String(exitCode)}`)}.`,
+  );
 });
+const problemsBeforeStopping = problems.length;
 await attempt("Stopping the test's core", async () => {
   await succeed(["hc", "server", "stop"]);
   await until("the test's core to end", () => !existsSync(CORE_SOCKET), "");
@@ -293,6 +478,13 @@ await attempt("Stopping the test's collie daemon", () =>
   ),
 );
 await attempt("Keeping the screenshots", () => cp(SHOTS, KEPT_SHOTS, { recursive: true }));
+if (stop.signal.aborted) {
+  // What could not be stopped is only reachable through its socket in this folder.
+  if (problems.length === problemsBeforeStopping) {
+    await attempt("Deleting the test's folder", () => rm(ROOT, { recursive: true, force: true }));
+  }
+  problems.push(stop.signal.reason);
+}
 if (problems.length > 0) {
   for (const problem of problems) {
     console.error(problem);

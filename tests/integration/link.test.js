@@ -1,22 +1,246 @@
-import { expect, test } from "bun:test";
-import { stat } from "node:fs/promises";
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { readFile, stat, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
 import { join } from "node:path";
-import { startDaemon } from "../../mods/collie/flows/link.js";
+import { SharedLink, startDaemon } from "../../mods/collie/flows/link.js";
+import { openTcpLink } from "../../mods/collie/flows/tcp-link.js";
 import { scratchCollie } from "../support/collie.js";
 
-const SLOW_MS = 60_000;
+const SLOW_MS = 120_000;
+const DEADLINE_MS = 60_000;
 
-test(
-  "the panel leaves a running daemon alone, and learns its state folder",
-  async () => {
-    const collie = await scratchCollie("link");
+/** @typedef {Awaited<ReturnType<typeof scratchCollie>>} Scratch */
+
+/**
+ * @param {string} what
+ * @param {() => boolean} look
+ */
+async function until(what, look) {
+  const deadline = Date.now() + DEADLINE_MS;
+  while (!look()) {
+    if (Date.now() >= deadline) {
+      throw new Error(`Timed out waiting for ${what}.`);
+    }
+    await Bun.sleep(20);
+  }
+}
+
+/** @type {(() => void)[]} */
+let endings = [];
+beforeEach(() => {
+  endings = [];
+});
+afterEach(() => {
+  for (const end of endings) {
+    end();
+  }
+});
+
+/**
+ * One panel on a scratch collie.
+ *
+ * @param {Scratch} collie
+ * @param {string[]} logs
+ */
+function panel(collie, logs = []) {
+  let connections = 0;
+  /** @type {string[]} */
+  const ran = [];
+  const link = new SharedLink(null);
+  const subscription = link.subscribe({ logs, wake: () => undefined });
+  /** @type {import("../../mods/collie/flows/host.js").FlowHost} */
+  const host = {
+    ...collie.host,
+    connect: (port) => {
+      connections += 1;
+      return collie.host.connect(port);
+    },
+    exec: (program, args, options) => {
+      ran.push(args.at(-1) ?? "");
+      return collie.host.exec(program, args, options);
+    },
+  };
+  void subscription.run?.(host);
+  endings.push(() => {
+    subscription.end();
+  });
+  return {
+    link,
+    ran,
+    follow: subscription.follow,
+    connections: () => connections,
+    /** @type {(kind: import("../../mods/collie/flows/link.js").Connection["kind"]) => Promise<void>} */
+    becomes: async (kind) => {
+      await until(`the connection to be ${kind}, it is ${JSON.stringify(link.connection)}`, () => link.connection.kind === kind);
+    },
+  };
+}
+
+/**
+ * @param {string} name
+ * @param {{ port?: boolean }} options
+ * @param {(collie: Scratch) => Promise<void>} work
+ */
+function onCollie(name, options, work) {
+  return async () => {
+    const collie = await scratchCollie(name, options);
     try {
-      const { ino } = await stat(join(collie.state, "collie.sock"));
-      expect(await startDaemon(collie.host, null)).toEqual({ ok: true, value: collie.state });
-      expect((await stat(join(collie.state, "collie.sock"))).ino).toBe(ino);
+      await work(collie);
     } finally {
       await collie.end();
     }
-  },
+  };
+}
+
+test(
+  "the panel leaves a running daemon alone, and learns its state folder",
+  onCollie("link", {}, async (collie) => {
+    const { ino } = await stat(join(collie.state, "collie.sock"));
+    expect(await startDaemon(collie.host, null)).toEqual({ ok: true, value: collie.state });
+    expect((await stat(join(collie.state, "collie.sock"))).ino).toBe(ino);
+  }),
+  SLOW_MS,
+);
+
+test(
+  "a killed daemon and a stopped one are both said, never restarted, and the panel is back once a new one runs",
+  onCollie("gone", { port: true }, async (collie) => {
+    const { link, ran, becomes } = panel(collie);
+    await becomes("live");
+    const { known } = link;
+    await collie.kill();
+    await becomes("gone");
+    expect(link.known?.at).toBeGreaterThanOrEqual(Number(known?.at));
+    expect(ran).toEqual(["daemon", "events"]);
+
+    await collie.collie("daemon");
+    await becomes("live");
+    await collie.collie("daemon", "stop");
+    await becomes("gone");
+    expect(ran.filter((verb) => verb === "daemon")).toEqual(["daemon"]);
+  }),
+  SLOW_MS,
+);
+
+test(
+  "with the port off the panel says so, and connects by itself once the config is saved; turned off again, it says so again",
+  onCollie("off", {}, async (collie) => {
+    const { becomes } = panel(collie);
+    await becomes("port-off");
+    await collie.setPort(true);
+    await becomes("live");
+    await collie.setPort(false);
+    await becomes("port-off");
+  }),
+  SLOW_MS,
+);
+
+test(
+  "collie refuses a wrong token, and the panel is back once the file is right",
+  onCollie("token", { port: true }, async (collie) => {
+    const file = join(collie.state, "desktop.json");
+    await until("the port", () => Bun.file(file).size > 0);
+    const right = await readFile(file, "utf8");
+    await writeFile(file, right.replace(/"token":\s*"[^"]*"/, `"token":"${"0".repeat(64)}"`));
+    const { becomes, connections } = panel(collie);
+    await becomes("refused-token");
+    expect(connections()).toBe(2);
+    await writeFile(file, right);
+    await becomes("live");
+  }),
+  SLOW_MS,
+);
+
+test(
+  "a collie that speaks another protocol says which",
+  onCollie("proto", { port: true }, async (collie) => {
+    // Collie's own refusal, with the number of a later release.
+    const server = createServer((socket) => {
+      socket.once("data", () => {
+        socket.end('{"id":null,"error":{"code":"protocol","message":"this daemon speaks protocol 2"},"protocol":2}\n');
+      });
+    });
+    await new Promise((resolve) => {
+      server.listen(0, "127.0.0.1", () => {
+        resolve(undefined);
+      });
+    });
+    const address = server.address();
+    const port = typeof address === "object" && address !== null ? address.port : 0;
+    const file = join(collie.state, "desktop.json");
+    await until("the port", () => Bun.file(file).size > 0);
+    await writeFile(file, JSON.stringify({ protocol: 2, port, token: "0".repeat(64) }));
+    try {
+      const { link, becomes } = panel(collie);
+      await becomes("wrong-protocol");
+      expect(link.connection).toEqual({ kind: "wrong-protocol", daemon: 2 });
+    } finally {
+      server.close();
+    }
+  }),
+  SLOW_MS,
+);
+
+test(
+  "every line of a flood arrives, in order, with its accents",
+  onCollie("flood", { port: true }, async (collie) => {
+    const lines = 20_000;
+    const script = `i=0; while [ $i -lt ${String(lines)} ]; do j=0; while [ $j -lt 500 ]; do echo "$i \u017elu\u0165ou\u010dk\u00fd \u72ac \u{1f415}"; i=$((i+1)); j=$((j+1)); done; sleep 0.1; done; sleep 60`;
+    const { link, follow, becomes, connections } = panel(collie);
+    await becomes("live");
+    /** @type {unknown} */
+    const started = JSON.parse(await collie.collie("--json", "exec", "--name", "flood", "--", "/bin/sh", "-c", script));
+    expect(started).toBeObject();
+    await until("the run", () => link.known?.snapshot.processes.size === 1);
+    const [run = ""] = link.known?.snapshot.processes.keys() ?? [];
+    follow([run]);
+    await until(`${String(lines)} lines, there are ${String(link.log(run)?.added)}`, () => {
+      const newest = link.log(run)?.records().at(-1)?.line ?? "";
+      return newest.startsWith(`${String(lines - 1)} `);
+    });
+    const log = link.log(run);
+    const records = log?.records().map(({ line }) => line) ?? [];
+    expect(records.length).toBe(5000);
+    expect(records).toEqual(
+      Array.from({ length: 5000 }, (_, index) => `${String(lines - 5000 + index)} \u017elu\u0165ou\u010dk\u00fd \u72ac \u{1f415}`),
+    );
+    expect(log?.added).toBe(lines);
+    expect(connections()).toBe(1);
+  }),
+  SLOW_MS,
+);
+
+test(
+  "an answer longer than one line is joined, and a refused request leaves the connection up",
+  onCollie("parts", { port: true }, async (collie) => {
+    const script = `i=0; while [ $i -lt 3000 ]; do echo "$i ${"x".repeat(200)}"; i=$((i+1)); done; sleep 60`;
+    await collie.collie("--json", "exec", "--name", "long", "--", "/bin/sh", "-c", script);
+    const { link: shared, becomes } = panel(collie);
+    await becomes("live");
+    await until("the run", () => shared.known?.snapshot.processes.size === 1);
+    const [run = ""] = shared.known?.snapshot.processes.keys() ?? [];
+    await Bun.sleep(2000);
+    /** @type {unknown} */
+    const written = JSON.parse(await readFile(join(collie.state, "desktop.json"), "utf8"));
+    const endpoint = /** @type {{ port: number, token: string }} */ (written);
+    const opened = await openTcpLink(collie.host, endpoint, { since: null, logs: [], tail: 1 });
+    if (!opened.ok) {
+      throw new Error(opened.error);
+    }
+    const link = opened.value;
+    let open = true;
+    const reading = (async () => {
+      while (open) {
+        open = (await link.next()).kind !== "closed";
+      }
+    })();
+    expect(await link.request("no.such.method", {})).toMatchObject({ ok: false });
+    const answer = await link.request("logs", { process: run, tail: 3000 });
+    expect(answer.ok).toBe(true);
+    expect(JSON.stringify(answer).length).toBeGreaterThan(512 * 1024);
+    expect(open).toBe(true);
+    link.close();
+    await reading;
+  }),
   SLOW_MS,
 );

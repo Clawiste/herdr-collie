@@ -217,21 +217,21 @@ Every key is also a command, `collie.<name>`, for `keys.json`. Keys work while t
 
 ## Messages and states
 
-| Id  | In the TUI                                                         | In the panel                                                                                     | Test |
-| --- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ---- |
-| X1  | "X is held by Y. Take it over? y take over / n cancel"             | Same                                                                                             |      |
-| X2  | "daemon gone, reconnecting…"; waits, never starts a second daemon  | Same; the old data stays, dim, with "last update 14:02:11"                                       |      |
-| X3  | "⚠ the daemon is an older build"                                   | Same                                                                                             |      |
-| X4  | Opening the TUI starts the daemon when none runs                   | Same (**D4**)                                                                                    |      |
-| X5  | An exec run cannot be run again; "this run of X has ended" on stop | Same                                                                                             |      |
-| X6  | A failed action shows the daemon's error                           | Same                                                                                             |      |
-| X7  | –                                                                  | **new** loading: "connecting to collie…", only after 300 ms                                      |      |
-| X8  | –                                                                  | **new** collie is not installed: what to run                                                     |      |
-| X9  | –                                                                  | **new** wrong protocol number: which side to update, and how                                     |      |
-| X10 | –                                                                  | **new** token refused: read the file again once, then say so                                     |      |
-| X11 | –                                                                  | **new** no message for 25 s (a heartbeat comes every 20 s): "no word from collie since 14:02:11" |      |
-| X12 | –                                                                  | **new** a space on another machine: its name in the header; "can't reach macmini" with Try again |      |
-| X13 | –                                                                  | **new** a hidden window closes the connection and catches up when shown                          |      |
+| Id  | In the TUI                                                         | In the panel                                                                                     | Test                                                    |
+| --- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| X1  | "X is held by Y. Take it over? y take over / n cancel"             | Same                                                                                             |                                                         |
+| X2  | "daemon gone, reconnecting…"; waits, never starts a second daemon  | Same; the old data stays, dim, with "last update 14:02:11"                                       | `shared-link`, `states`; `integration/link`; e2e 05, 09 |
+| X3  | "⚠ the daemon is an older build"                                   | Same                                                                                             |                                                         |
+| X4  | Opening the TUI starts the daemon when none runs                   | Same (**D4**)                                                                                    | `interaction/link`; `integration/link`; e2e             |
+| X5  | An exec run cannot be run again; "this run of X has ended" on stop | Same                                                                                             |                                                         |
+| X6  | A failed action shows the daemon's error                           | Same                                                                                             |                                                         |
+| X7  | –                                                                  | **new** loading: "connecting to collie…", only after 300 ms                                      | `states`; e2e 07                                        |
+| X8  | –                                                                  | **new** collie is not installed: what to run                                                     | `interaction/link`, `states`; e2e 06                    |
+| X9  | –                                                                  | **new** wrong protocol number: which side to update, and how                                     | `shared-link`, `states`; e2e 10, 11                     |
+| X10 | –                                                                  | **new** token refused: read the file again once, then say so                                     | `shared-link`, `states`; e2e 12                         |
+| X11 | –                                                                  | **new** no message for 25 s (a heartbeat comes every 20 s): "no word from collie since 14:02:11" | `shared-link`, `states`; e2e 13                         |
+| X12 | –                                                                  | **new** a space on another machine: its name in the header; "can't reach macmini" with Try again |                                                         |
+| X13 | –                                                                  | **new** a hidden window closes the connection and catches up when shown                          | `shared-link`; e2e                                      |
 
 ## Differences
 
@@ -243,7 +243,8 @@ Every key is also a command, `collie.<name>`, for `keys.json`. Keys work while t
 - **D3 `r` runs `collie run` through Herdr**, so the run gets your normal shell environment, also on another machine. The TUI passes
   the environment of the terminal it was started in, which a panel does not have: a variable you exported by hand in one
   terminal is not seen. Live updates never start a program; a button press starts one short one.
-- **D4 The panel starts the daemon at most once**, when it opens and finds none, with `collie daemon`. It never restarts it.
+- **D4 The panel makes sure once that the daemon runs**, when it opens, with `collie daemon`. It asks again only when the answer was
+  lost with a closed panel, or on Try again. It never restarts it.
 - **D5 Ages move less often.** The TUI redraws every second. Every redraw of a mod redraws the whole Herdr window, so ages
   step at 10 s in the first minute and then each minute.
 - **D6 Settings are the panel's own.** It does not read or write the TUI's `tui.json`.

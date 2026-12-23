@@ -23,6 +23,7 @@
     "pgup",
     "tuist",
     "osascript",
-    "esac"
+    "esac",
+    "CFFIXED"
   ]
 }

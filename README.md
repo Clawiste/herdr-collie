@@ -4,7 +4,7 @@ A mod for the [Herdr](https://herdr.dev) desktop app: what [collie](https://gith
 and problems, in a panel beside your terminals. It does what `collie tui` does in a terminal; [docs/parity.md](docs/parity.md)
 lists every view and key.
 
-It is being built. For now the panel opens and starts collie's daemon when none runs; it shows no runs yet.
+It is being built. For now the panel connects to collie and says how many runs it has; it does not list them yet.
 
 ## Install
 
@@ -25,6 +25,14 @@ You need the Herdr desktop app and collie, with its `collie events` command, on 
 
 3. Open it from the command palette: "Collie: open beside the terminal", "Collie: open in a tab" or "Collie: open over the
    window".
+
+4. The panel reads from collie's port, which is off by default. Turn it on in `~/.config/collie/config.toml`. The panel shows these
+   lines too, and connects by itself a few seconds after you save them:
+
+   ```toml
+   [desktop]
+   enabled = true
+   ```
 
 For a key, add a line to the `global` section of `~/.config/herdr-app/keys.json`. The repo's [`keys.json`](keys.json) holds this
 one, which opens and closes the panel over the window:
