@@ -15,7 +15,13 @@ Every release of herdr-collie, newest first, by [semantic versioning](https://se
 - A record of many lines shows its first one and `+12 lines`; `enter` or a click unfolds it, `e` all of them. `m` puts a mark with the
   time into the log, and `[` `]` go to the marks. `cmd-c` copies the record under the cursor.
 - `v` picks which of time, level, source and pid are shown under the records that share them. The choice is remembered.
-- Three tabs above the running list: `1` this folder's targets and how each stands, `3` ended runs with how they ended and after how
+- `2` shows the tests of this folder as a tree, with `✗n` on the tab. `←` `→` or a click fold it, and groups with a new failure open by
+  themselves. `space` or its button marks tests and groups, `r` runs the marked ones or the chosen line, `esc` takes the marks away.
+  `enter` or a second click on a failed test shows the log from its message on.
+- A test run that ends with failures shows a report: the totals, each failure with its place and message, and the slowest tests. While
+  it runs, the report counts. `t` or a click on the two tabs switches between report and log, and the choice is kept. In the report,
+  `enter` opens a failure in the log and `r` reruns it; `F` or the header's button reruns all that failed.
+- Three more tabs above the running list: `1` this folder's targets and how each stands, `3` ended runs with how they ended and after how
   long, `4` dibs: who holds which build slot, simulator, device or port, and who waits. `enter` on a lease releases or renews it.
   Without targets the panel says why, such as a mistake in `collie.toml`.
 - `r` runs, builds or restarts the chosen target, `s` stops it, `o` opens its port or simulator, and `a` goes to the terminal that

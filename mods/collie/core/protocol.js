@@ -39,6 +39,27 @@ export const PROTOCOL = 1;
  * @property {boolean} awaits_slot
  * @property {{ name: string, id: string | null } | null} remote  The machine that runs it; no id while it is being sent there.
  * @property {Progress | null} [progress]
+ * @property {string | null} [stage]  "unbuilt" when it ended before it was built.
+ * @property {TestTotals | null} [tests]  So far, while it runs. None for a run without tests, or whose tests collie cannot read.
+ */
+
+/** @typedef {{ passed: number, failed: number, skipped: number, duration_ms: number | null }} TestTotals */
+
+/**
+ * @typedef {object} TestResult
+ * @property {string} id  What `collie run --only` takes.
+ * @property {string} name
+ * @property {string[]} path  Its groups from the outside in, then the test itself.
+ * @property {"passed" | "failed" | "skipped"} status
+ * @property {number | null} [duration_ms]
+ * @property {string} process  The run it is from.
+ * @property {{ message: string, file?: string | null, line?: number | null, cursor?: string | null } | null} [failure]  `cursor` is its place in that run's log.
+ */
+
+/**
+ * The tests of one run, or the newest result of each test of a target.
+ *
+ * @typedef {{ sep: string, tests: TestResult[] }} TestResults  `sep` stands between the parts of a test's path.
  */
 
 /**

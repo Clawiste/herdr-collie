@@ -2,7 +2,9 @@ import { expect, test } from "bun:test";
 import { runTarget } from "../../mods/collie/flows/run.js";
 import { process } from "../support/samples.js";
 
-const WEB = { name: "web $(x)", dir: "/code/app" };
+// cspell:ignore příliš žluťoučký
+
+const WEB = { name: "web $(x)", dir: "/code/app", only: [] };
 const WARNING = '{"warning":"the collie daemon runs an older build than this collie; stop it"}\n';
 
 /** @param {Awaited<ReturnType<import("../../mods/collie/flows/host.js").FlowHost["exec"]>>} outcome */
@@ -32,6 +34,20 @@ test("the target's name is its own argument, in the target's folder, and only a 
     ["collie", "--json", "run", "--take", "web $(x)"],
   ]);
   expect(calls[0]?.[2]).toMatchObject({ cwd: "/code/app", timeout: 600_000 });
+});
+
+test("each test to run is one argument together with its --only, however it is written", async () => {
+  const { host, calls } = hostWith(exited(0, JSON.stringify(process("unit-1"))));
+  await runTarget(host, null, { name: "unit", dir: "/code/app", only: ["-parser::it works; rm x", "příliš žluťoučký"] }, false);
+  const args = /** @type {string[]} */ (calls[0]?.[1]);
+  expect(args.slice(args.indexOf("collie"))).toEqual([
+    "collie",
+    "--json",
+    "run",
+    "unit",
+    "--only=-parser::it works; rm x",
+    "--only=příliš žluťoučký",
+  ]);
 });
 
 /** @type {[string, Parameters<typeof hostWith>[0], object][]} */

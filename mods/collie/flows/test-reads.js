@@ -1,0 +1,113 @@
+import { isOf } from "../core/actions.js";
+import { valueOf } from "../core/loaded.js";
+import { targetKey } from "../core/test-tree.js";
+
+/** @typedef {import("../core/protocol.js").Process} Process */
+/** @typedef {import("../core/test-tree.js").Results} Results */
+
+/**
+ * Whose tests: those of one ended run, or the newest result of each test of a target.
+ *
+ * @typedef {{ kind: "run", id: string } | { kind: "target", name: string, dir: string }} TestsOf
+ */
+
+/** @typedef {{ of: TestsOf, wantedAt: number, askedAt: number }} Entry */
+
+/** @param {TestsOf} of */
+export function testsKey(of) {
+  return of.kind === "run" ? `run ${of.id}` : `target ${targetKey(of)}`;
+}
+
+/** @param {TestsOf} of */
+function paramsOf(of) {
+  return of.kind === "run" ? { process: of.id } : { target: of.name, cwd: of.dir };
+}
+
+/** The test results that the open panels show. Panels that show the same share an answer. */
+export class TestReads {
+  /** @type {Map<string, Entry>} */
+  #entries = new Map();
+  /** @type {ReadonlyMap<string, Results>}  By `testsKey`; another map after each change. */
+  results = new Map();
+
+  /**
+   * @param {readonly TestsOf[]} shown  By any panel. The rest is forgotten.
+   * @param {number} at  Unix milliseconds. What was read already stays as it is, but what could not be read is asked again.
+   */
+  show(shown, at) {
+    /** @type {Map<string, Entry>} */
+    const entries = new Map();
+    for (const of of shown) {
+      const key = testsKey(of);
+      const entry = this.#entries.get(key) ?? { of, wantedAt: at, askedAt: 0 };
+      entry.wantedAt = this.results.get(key)?.kind === "failed" ? Math.max(entry.wantedAt, at) : entry.wantedAt;
+      entries.set(key, entry);
+    }
+    this.#entries = entries;
+    if ([...this.results.keys()].some((key) => !entries.has(key))) {
+      this.results = new Map([...this.results].filter(([key]) => entries.has(key)));
+    }
+  }
+
+  /** @param {number} at  What the targets' tests gave may have changed by then. An ended run's results stay as they are. */
+  wantAll(at) {
+    for (const [key, entry] of this.#entries) {
+      if (entry.of.kind === "target" || this.results.get(key)?.kind === "failed") {
+        entry.wantedAt = Math.max(entry.wantedAt, at);
+      }
+    }
+  }
+
+  /**
+   * @param {ReadonlyMap<string, Process>} before
+   * @param {import("../core/protocol.js").Message} message  What changed since.
+   * @param {number} at
+   */
+  heed(before, { processes = [] }, at) {
+    const ended = processes.filter((run) => run.ended_at !== null && (before.get(run.id)?.ended_at ?? null) === null);
+    for (const entry of this.#entries.values()) {
+      const { of } = entry;
+      if (of.kind === "target" && ended.some((run) => isOf(run, of))) {
+        entry.wantedAt = Math.max(entry.wantedAt, at);
+      }
+    }
+  }
+
+  /**
+   * Asks for what is wanted and not on its way.
+   *
+   * @param {(method: "tests", params: Record<string, unknown>, settle: import("./reads.js").Settle) => void} ask
+   * @param {() => void} changed
+   * @param {number} at  Unix milliseconds.
+   */
+  send(ask, changed, at) {
+    for (const [key, entry] of this.#entries) {
+      const before = this.results.get(key) ?? { kind: "idle" };
+      if (before.kind !== "loading" && entry.wantedAt > entry.askedAt) {
+        entry.askedAt = Math.max(at, entry.wantedAt);
+        /** @param {Results} loaded */
+        const set = (loaded) => {
+          if (this.#entries.get(key) === entry) {
+            this.results = new Map([...this.results, [key, loaded]]);
+            changed();
+          }
+        };
+        const last = valueOf(before);
+        set({ kind: "loading", last });
+        ask("tests", paramsOf(entry.of), (answer) => {
+          if (answer.ok) {
+            set({ kind: "ready", value: /** @type {import("../core/protocol.js").TestResults} */ (answer.value) });
+          } else if (answer.error.code === "not_found") {
+            set({ kind: "ready", value: null });
+          } else if (answer.error.code === "closed") {
+            // The connection ended first: the next one asks again.
+            entry.askedAt = 0;
+            set(before);
+          } else {
+            set({ kind: "failed", last, error: answer.error.message });
+          }
+        });
+      }
+    }
+  }
+}

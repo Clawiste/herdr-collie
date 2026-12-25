@@ -15,7 +15,7 @@ function of(run, different = {}) {
 test("a target runs, builds or restarts, by its kind and whether it is live", () => {
   /** @param {ReturnType<typeof of>} subject */
   const verb = (subject) => {
-    const start = starting(subject);
+    const start = starting(subject, []);
     return start.ok ? start.value.verb : start.error;
   };
   expect(verb(of(null))).toBe("Run");
@@ -27,7 +27,7 @@ test("a target runs, builds or restarts, by its kind and whether it is live", ()
 
 test("an exec run cannot be run again", () => {
   const run = process("cargo test-2", { kind: "exec" });
-  expect(starting({ name: "cargo test", dir: "/code/app", kind: "exec", run, live: run, target: null })).toEqual({
+  expect(starting({ name: "cargo test", dir: "/code/app", kind: "exec", run, live: run, target: null }, [])).toEqual({
     ok: false,
     error: "An exec run cannot be run again: cargo test has no target. Run its command again with collie exec.",
   });
@@ -99,12 +99,12 @@ test("a run that collie lost without an end does not run any more: nothing stops
     throw new Error("The run stays on show.");
   }
   expect(lost).toMatchObject({ run, live: null });
-  expect(starting(lost)).toMatchObject({ value: { verb: "Run" } });
+  expect(starting(lost, [])).toMatchObject({ value: { verb: "Run" } });
   expect(stopping(lost)).toEqual({ ok: false, error: "web is not running" });
   expect(opening(lost).ok).toBe(false);
 });
 
-const START = /** @type {const} */ ({ verb: "Run", name: "web", dir: "/code/app" });
+const START = /** @type {const} */ ({ verb: "Run", name: "web", dir: "/code/app", only: [] });
 
 test("the take-over question names who holds the target, where and for how long", () => {
   const held = process("web-1", { holder: "claude:12", agent: "reviewer", since: 0 });

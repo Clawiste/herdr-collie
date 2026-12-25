@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { app, command, globalKey, openPanel, pass, reloadOverlays } from "../support/app.js";
 import { drawn } from "../support/kit.js";
 import { process, target } from "../support/samples.js";
@@ -613,6 +613,35 @@ test("a reload before anything was decided does nothing, and says so", async () 
   old.forEach((copy) => {
     copy.close();
   });
+});
+
+test("an error thrown on the way, early or late, ends in a message and leaves nothing open", async () => {
+  /** @param {string} body */
+  const failed = (body) => [{ title: "couldn't do what the key asked for", body, level: "error" }];
+  const { focused } = app;
+  const logged = spyOn(console, "log").mockImplementation(() => undefined);
+  try {
+    app.programs.set("--json history", () => ({ code: 0, stdout: '{"runs":[null]}' }));
+    await pressed("collie-run");
+    const [[early] = []] = logged.mock.calls;
+    const [, reason = "no error was logged"] = /^TypeError: (.+)\n[^]*\bat /.exec(String(early)) ?? [];
+    expect(app.messages).toEqual(failed(reason));
+    expect(app.overlays).toEqual([]);
+    app.messages.length = 0;
+    Object.defineProperty(app, "focused", {
+      configurable: true,
+      get: () => {
+        throw new Error("no window");
+      },
+    });
+    await pressed("collie-test");
+    expect(logged.mock.calls).toEqual([[early], [expect.stringMatching(/^Error: no window\n[^]*\bat /)]]);
+  } finally {
+    Object.defineProperty(app, "focused", { configurable: true, enumerable: true, writable: true, value: focused });
+    logged.mockRestore();
+  }
+  expect(app.messages).toEqual(failed("no window"));
+  expect(app.overlays).toEqual([]);
 });
 
 test("a long list has a height of its own and keeps the chosen row in view", async () => {

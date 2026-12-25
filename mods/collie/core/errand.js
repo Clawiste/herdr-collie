@@ -213,6 +213,6 @@ export function ending(subject, { machine, place, now }) {
  * @returns {import("./result.js").Result<Extract<Job, { does: "start" }>, string>}
  */
 export function beginning(subject, { machine, place }) {
-  const allowed = starting(subject);
+  const allowed = starting(subject, []);
   return allowed.ok ? ok({ does: "start", machine, place, start: { name: subject.name, dir: subject.dir }, take: false }) : allowed;
 }

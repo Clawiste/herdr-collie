@@ -42,3 +42,12 @@ export function lasted(ms) {
       ? `${String(Math.floor(past / 1000))}s`
       : ago(past);
 }
+
+/**
+ * How long a test took: "12ms", "1.5s".
+ *
+ * @param {number} ms
+ */
+export function took(ms) {
+  return ms < 1000 ? `${String(Math.round(ms))}ms` : `${(ms / 1000).toFixed(1)}s`;
+}

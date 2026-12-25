@@ -43,10 +43,10 @@ The table is about code that runs; a JSDoc type may come from any layer. ESLint 
 
 What exists is in the folders. The rest is the plan. The names are a guide: merge small files, and add no layers.
 
-- `core/`: new are `report`, `test-tree`, `problems`. Whatever starts, stops or opens something asks `actions` whether it may, and shows
+- `core/`: new is `problems`. Whatever starts, stops or opens something asks `actions` whether it may, and shows
   its refusal text. A new key, command or help text goes into `commands`.
 - `flows/`: `exec-link` (the transport for other machines); opening a file.
-- `ui/`: `report`, `problems`; every sheet goes into `sheets`.
+- `ui/`: `problems`; every sheet goes into `sheets`.
 
 Components: extend spacr's buttons, frame and sheets (one sheet at a time, `esc` works). One tab strip for sidebar and content,
 one sidebar row for runs, targets, history and dibs, one banner and one full-pane state driven by `Connection`. The log view is
@@ -87,11 +87,15 @@ Three separate stores, so a log line never passes through the reducer.
 1. The link's, one per machine and shared by all panels: `connection` and `known` of `SharedLink` in `flows/link.js`. "Stale" is
    derived, never stored: `known` is there and the connection is not `live`.
 2. Records: one bounded store per followed run, shared: `SharedLink.log(run)`.
-3. The panel's, one per copy: `PanelState` in the reducer. Still to come: the content's tab as a union (`logs`, `report`, `problems`)
-   with its own data.
+3. The panel's, one per copy: `PanelState` in the reducer. `contentOf` gives what is beside the sidebar, as a union whose members carry
+   their data: the log or the report. `problems` will be one more.
 
 Targets, history and simulators are answers, not live data: `Reads` in `flows/reads.js` keeps them per folder, one question for all
-panels on it, and asks again only at the moments D2 names.
+panels on it, and asks again only at the moments D2 names. `TestReads` in `flows/test-reads.js` does the same for test results, per
+target and per ended run, and also asks for a target's when a run of it ends. While tests run, the counts come from the live feed.
+
+Whether a run shows its report or its log is `showsReport` in `core/report.js`: by itself only an ended run with failures shows its
+report, but once the person switched, that choice holds for later runs too.
 
 A reopened panel first chooses from what the link still knows. If that run had ended before the panel was opened, it chooses the first
 live one at collie's first whole answer (`completeAt`), unless the person chose a run or moved in the log before that.
@@ -210,6 +214,9 @@ Herdr:
 - A copy that `openOverlay` opens starts while the opener's code runs, so what its `init` starts belongs to the opener and hangs when
   that one closes. Wait for the copy's own timer first, as `errand.js` does.
 - `v_virtual_list` needs a definite height, stated row heights and unique keys. No handlers inside rows; use `on_item_click`.
+- `scroll_to_item(i, "top")` puts row `i` on top only when it was above the view. A row below the view ends at the bottom edge, and one
+  in view does not move; `"center"` always centres. So the log's list is a whole number of lines high, and to go down, `main.js` asks
+  for the last row of the wanted page.
 - `InputState.set_value` changes the text without a `change` event; `replace` sends one.
 - Make inputs and scroll handles in `init`, never in `render`. Never keep a `cx`.
 - `herdr-app check` runs `init` for real and refuses 127.0.0.1: return early on `checking()`.

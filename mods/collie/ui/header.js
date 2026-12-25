@@ -3,6 +3,8 @@ import { h_flex, v_flex } from "gpui-base";
 import { jumping, opening, starting, stopping } from "../core/actions.js";
 import { ago } from "../core/age.js";
 import { badge, inside, progress, quiet, waiting, who } from "../core/sections.js";
+import { markedIn } from "../core/test-tree.js";
+import { failuresOf } from "../state/reducer.js";
 import { choiceButton, primaryButton, secondaryButton } from "./buttons.js";
 import { progressBar, toneColor } from "./drawing.js";
 
@@ -12,28 +14,33 @@ import { progressBar, toneColor } from "./drawing.js";
 /**
  * @typedef {object} HeaderActions
  * @property {(keystroke: string, cx: import("gpui-kit").Context) => void} key  Each button does what its key does.
+ * @property {import("./buttons.js").Press} run  Runs the target or its marked tests, wherever the keys are; `r` may run a single test.
  * @property {import("./buttons.js").Press} slim  It has no key.
  */
 
 /**
  * @param {Subject} subject
- * @param {ReadonlySet<string>} terminals
+ * @param {{ terminals: ReadonlySet<string>, marked: readonly string[], failed: number }} shown
+ *   `marked`: what is marked of the subject's tests. `failed`: how many tests of its run could run again.
  * @param {HeaderActions} actions
  * @param {Palette} palette
  */
-function buttons(subject, terminals, actions, palette) {
+function buttons(subject, { terminals, marked, failed }, actions, palette) {
   /** @param {string} keystroke */
   const press = (keystroke) => (/** @type {import("gpui-kit").Context} */ cx) => {
     actions.key(keystroke, cx);
   };
-  const start = starting(subject);
+  const start = starting(subject, marked);
   const open = opening(subject);
   return [
     ...(!start.ok
       ? []
-      : start.value.verb === "Restart"
-        ? [secondaryButton("collie-run-target", "\u21bb Restart", palette, press("r"))]
-        : [primaryButton("collie-run-target", `\u25b6 ${start.value.verb}`, palette, press("r"))]),
+      : marked.length > 0
+        ? [primaryButton("collie-run-target", `\u25b6 Run ${String(marked.length)} marked`, palette, actions.run)]
+        : start.value.verb === "Restart"
+          ? [secondaryButton("collie-run-target", "\u21bb Restart", palette, actions.run)]
+          : [primaryButton("collie-run-target", `\u25b6 ${start.value.verb}`, palette, actions.run)]),
+    ...(start.ok && failed > 0 ? [secondaryButton("collie-run-failed", "\u21bb Failed", palette, press("shift-f"))] : []),
     ...(stopping(subject).ok ? [secondaryButton("collie-stop", "\u25a0 Stop", palette, press("s"))] : []),
     ...(open.ok
       ? [
@@ -153,7 +160,14 @@ export function header(subject, { state, snapshot, bar, now }, actions, palette)
         .flex_grow(1)
         .justify_end()
         .gap(10)
-        .children(buttons(subject, state.terminals, actions, palette)),
+        .children(
+          buttons(
+            subject,
+            { terminals: state.terminals, marked: markedIn(state.marks, subject), failed: failuresOf(state).length },
+            actions,
+            palette,
+          ),
+        ),
     );
   return v_flex()
     .flex_none()

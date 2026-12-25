@@ -44,14 +44,34 @@ export function columnsIn(width, character) {
 }
 
 /**
- * The log's title line: the "Logs" tab, and how far the end is.
+ * The content's title line: "Logs" and, for a test run, "Report", and how far the log's end is.
  *
- * @param {number} below  How many lines are below the view.
- * @param {boolean} focused
- * @param {import("./buttons.js").Press} toEnd
+ * @param {{ open: "logs" | "report", failed: number | null, below: number, focused: boolean }} shown
+ *   `failed` is null for what is no test run. `below` is how many lines are below the view.
+ * @param {{ open: (content: "logs" | "report", cx: Context) => void, toEnd: import("./buttons.js").Press }} actions
  * @param {Palette} palette
  */
-export function logTitle(below, focused, toEnd, palette) {
+export function contentTitle({ open, failed, below, focused }, actions, palette) {
+  /**
+   * @param {"logs" | "report"} content
+   * @param {string} label
+   */
+  const tab = (content, label) =>
+    h_flex()
+      .id(`collie-content-${content}`)
+      .flex_none()
+      .py(7)
+      .px(2)
+      .gap(5)
+      .border_b(2)
+      .border_color(content === open ? palette.accent : palette.background)
+      .text_color(content === open ? palette.foreground : palette.muted)
+      .font_weight(content === open ? 600 : 400)
+      .cursor_pointer()
+      .on_click((_event, cx) => {
+        actions.open(content, cx);
+      })
+      .child(label);
   return h_flex()
     .flex_none()
     .w_full()
@@ -61,17 +81,33 @@ export function logTitle(below, focused, toEnd, palette) {
     .border_color(focused ? palette.accent : palette.border)
     .text_size(13)
     .line_height("18px")
-    .child(div().py(7).px(2).border_b(2).border_color(palette.accent).font_weight(600).child("Logs"))
+    .gap(18)
+    .child(tab("logs", "Logs"))
+    .children(
+      failed === null
+        ? []
+        : [
+            tab("report", "Report").children(
+              failed > 0
+                ? [
+                    div()
+                      .text_color(palette.blocked)
+                      .child(`\u2717${String(failed)}`),
+                  ]
+                : [],
+            ),
+          ],
+    )
     .child(div().flex_1())
     .children(
-      below > 0
+      open === "logs" && below > 0
         ? [
             div()
               .id("collie-log-end")
               .flex_none()
               .cursor_pointer()
               .on_click((_event, cx) => {
-                toEnd(cx);
+                actions.toEnd(cx);
               })
               .text_size(12)
               .text_color(palette.working)
@@ -184,8 +220,9 @@ function emptyText({ hidesAll, cleared, printed }) {
 }
 
 /**
- * @param {{ rows: import("../core/log-rows.js").LogRows | null, cursor: number | null, cleared: boolean, printed: boolean }} log
- *   `cursor` is the record or mark under the cursor, null while the log is not focused. `printed` says that the run has output.
+ * @param {{ rows: import("../core/log-rows.js").LogRows | null, page: number, cursor: number | null, cleared: boolean, printed: boolean }} log
+ *   `page` is how many whole lines fit in view. `cursor` is the record or mark under the cursor, null while the log is not focused.
+ *   `printed` says that the run has output.
  * @param {{
  *   press: (key: string, cx: Context) => void,
  *   scrolled: (cx: Context) => void,
@@ -196,7 +233,7 @@ function emptyText({ hidesAll, cleared, printed }) {
  * @param {Palette} palette
  * @param {string} mono
  */
-export function logView({ rows, cursor, cleared, printed }, actions, scroll, palette, mono) {
+export function logView({ rows, page, cursor, cleared, printed }, actions, scroll, palette, mono) {
   const colors = { error: palette.blocked, warn: palette.working, info: palette.foreground, debug: palette.dim };
   const area = v_flex()
     .id("collie-log-area")
@@ -281,7 +318,8 @@ export function logView({ rows, cursor, cleared, printed }, actions, scroll, pal
             }
           }),
       )
-        .size_full()
+        .w_full()
+        .h(page * LINE_HEIGHT)
         .track_scroll(scroll)
         .on_item_click(actions.press),
     )

@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { LogRows } from "../../mods/collie/core/log-rows.js";
 import { SharedLink, startDaemon } from "../../mods/collie/flows/link.js";
 import { runTarget } from "../../mods/collie/flows/run.js";
 import { openTcpLink } from "../../mods/collie/flows/tcp-link.js";
+import { testsKey } from "../../mods/collie/flows/test-reads.js";
+import { MIXED_TESTS, fakeCargo } from "../support/cargo.js";
 import { scratchCollie } from "../support/collie.js";
 import { drawPanel, knowing } from "../support/panel.js";
 import { IOS, IPHONE, fakeXcode } from "../support/xcode.js";
@@ -338,6 +340,7 @@ async function project(collie, toml) {
     folder,
     link,
     reads,
+    showTests: subscription.showTests,
     live: () => [...(link.known?.snapshot.processes.values() ?? [])].filter(({ ended_at }) => ended_at === null),
     /** @param {import("../../mods/collie/flows/reads.js").Read} name */
     read: async (name) => {
@@ -359,7 +362,7 @@ test(
     await read("targets");
     expect(reads().targets).toMatchObject({ kind: "ready", value: [{ name: "once" }, { name: "web" }] });
 
-    const web = { name: "web", dir: folder };
+    const web = { name: "web", dir: folder, only: [] };
     const first = await runTarget(collie.host, null, web, false);
     expect(first).toMatchObject({ ran: { kind: "started", run: { target: "web", holder: "herdr-collie" } }, outdated: false });
     await until("the run", () => live().length === 1);
@@ -371,10 +374,10 @@ test(
     expect(await ask("stop", { target: idOf(again), cwd: folder })).toMatchObject({ ok: true });
     await until("the end of the run", () => live().length === 0);
     expect(await ask("stop", { target: "no-such-run", cwd: folder })).toMatchObject({ ok: false });
-    const none = await runTarget(collie.host, null, { name: "gone", dir: folder }, false);
+    const none = await runTarget(collie.host, null, { name: "gone", dir: folder, only: [] }, false);
     expect(none.ran.kind === "failed" && none.ran.text).toStartWith("no target gone in ");
 
-    await runTarget(collie.host, null, { name: "once", dir: folder }, false);
+    await runTarget(collie.host, null, { name: "once", dir: folder, only: [] }, false);
     await collie.host.exec("collie", ["wait", "--until", "exited", "once"], { on: null, cwd: folder });
     await read("history");
     const { history } = reads();
@@ -391,10 +394,63 @@ function idOf({ ran }) {
 }
 
 test(
+  "tests are counted while they run and read once they ended, and a rerun of the failed one updates only that one",
+  onCollie("tests", { port: true }, async (collie) => {
+    const { folder, link, showTests, ask } = await project(collie, "");
+    await fakeCargo(join(collie.state, "../bin"), folder, { tests: MIXED_TESTS });
+    const target = { name: "cargo test", dir: folder };
+    const all = /** @type {const} */ ({ kind: "target", ...target });
+    /** @param {import("../../mods/collie/flows/test-reads.js").TestsOf} of */
+    const read = (of) => {
+      const loaded = link.tests.get(testsKey(of));
+      return loaded?.kind === "ready" ? loaded.value : undefined;
+    };
+    const statuses = () => read(all)?.tests.map(({ id, status }) => [id, status]);
+    showTests([all], Date.now());
+    await until("the answer that there is no result", () => read(all) === null);
+
+    await writeFile(join(folder, "paused"), "");
+    const started = await runTarget(collie.host, null, { ...target, only: [] }, false);
+    const id = idOf(started);
+    const run = () => link.known?.snapshot.processes.get(id);
+    await until("the live counts", () => run()?.tests?.passed === 3);
+    expect(run()).toMatchObject({ kind: "test", ended_at: null, tests: { passed: 3, failed: 1, skipped: 1 } });
+    expect(read(all)).toBeNull();
+    await rm(join(folder, "paused"));
+    await until("the results", () => (read(all)?.tests.length ?? 0) > 0);
+    expect(run()).toMatchObject({ state: "crashed", code: 101 });
+    const one = /** @type {const} */ ({ kind: "run", id });
+    showTests([all, one], Date.now());
+    await until("the run's own results", () => read(one) !== undefined);
+    expect(statuses()).toEqual([
+      ["cart::adds", "passed"],
+      ["cart::sum::converts", "skipped"],
+      ["cart::sum::rounds", "failed"],
+      ["ko\u0161\u00edk::p\u0159id\u00e1_\u72ac", "passed"],
+      ["stock::counts", "passed"],
+    ]);
+    const failed = read(one)?.tests.find(({ status }) => status === "failed");
+    expect(failed).toMatchObject({
+      path: ["cart", "sum", "rounds"],
+      failure: { file: "src/cart.rs", line: 41, message: "assertion failed: the sum is not rounded" },
+    });
+    const from = await ask("logs", { since: failed?.failure?.cursor });
+    const { records } = /** @type {{ records: { line: string }[] }} */ (from.ok ? from.value : { records: [] });
+    expect(records[0]?.line).toStartWith("thread 'cart::sum::rounds' panicked at src/cart.rs:41:9:");
+
+    await runTarget(collie.host, null, { ...target, only: ["cart::sum::rounds"] }, false);
+    await until("the rerun's result", () => statuses()?.[2]?.[1] === "passed");
+    expect(statuses()).toHaveLength(5);
+    expect(read(one)?.tests.filter(({ status }) => status === "failed")).toHaveLength(1);
+  }),
+  SLOW_MS,
+);
+
+test(
   "collie keeps a target that another holds, until it is told to take it over",
   onCollie("take", { port: true }, async (collie) => {
     const { folder, live } = await project(collie, TASKS);
-    const web = { name: "web", dir: folder };
+    const web = { name: "web", dir: folder, only: [] };
     await collie.host.exec("env", ["COLLIE_HOLDER=claude:12", "collie", "--json", "run", "web"], { on: null, cwd: folder });
     await until("the other's run", () => live().length === 1);
     const [theirs] = live();

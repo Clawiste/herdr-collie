@@ -50,16 +50,16 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 
 ## Tests tab (`2`)
 
-| Id  | In the TUI                                                                       | In the panel | Test |
-| --- | -------------------------------------------------------------------------------- | ------------ | ---- |
-| E1  | Each test target as a tree of groups and tests; groups with one child are joined | Same         |      |
-| E2  | ✓ ✗ ⊘ with durations; a group shows `✗ n/total`; a target `⟳` while it runs      | Same         |      |
-| E3  | Groups with a new failure unfold by themselves                                   | Same         |      |
-| E4  | Dim while running or stale; "(stale)" when the newest run did not build          | Same         |      |
-| E5  | Marks `●` on tests and groups of one target; the button says "run N marked"      | Same         |      |
-| E6  | A failure opens its message in place                                             | Same         |      |
-| E7  | `✗n` on the tab                                                                  | Same         |      |
-| E8  | "not run · r to run all", "no test targets here"                                 | Same         |      |
+| Id  | In the TUI                                                                       | In the panel | Test                                                       |
+| --- | -------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------- |
+| E1  | Each test target as a tree of groups and tests; groups with one child are joined | Same         | `test-tree`, `ui/tests`; `integration/link`; e2e 04        |
+| E2  | ✓ ✗ ⊘ with durations; a group shows `✗ n/total`; a target `⟳` while it runs      | Same         | `test-tree`, `ui/tests`; e2e 04                            |
+| E3  | Groups with a new failure unfold by themselves                                   | Same         | `test-tree`, `reducer`; e2e 04                             |
+| E4  | Dim while running or stale; "(stale)" when the newest run did not build          | Same         | `test-tree`, `ui/tests`; e2e 04                            |
+| E5  | Marks `●` on tests and groups of one target; the button says "run N marked"      | Same         | `test-tree`, `ui/tests`, `interaction/tests`; e2e 04       |
+| E6  | A failure opens its message in place                                             | Same         | `reducer`, `interaction/tests`; `integration/link`; e2e 04 |
+| E7  | `✗n` on the tab                                                                  | Same         | `ui/tests`, `interaction/tests`; e2e 04                    |
+| E8  | "not run · r to run all", "no test targets here"                                 | Same         | `test-tree`, `ui/tests`; e2e 04                            |
 
 ## History tab (`3`)
 
@@ -68,7 +68,7 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 | H1  | Ended runs, newest first: this worktree, other worktrees, other projects | Same         | `unit/tabs`, `ui/tabs`; e2e 04 |
 | H2  | `✓ 4m ago · 1m12s`, `✗ 65`, `✗ sig 9`, `⏱`, `■`                          | Same         | `unit/tabs`, `ui/tabs`; e2e 04 |
 | H3  | "(only)", "(build only)", the folder; dim when it is not here            | Same         | `unit/tabs`, `ui/tabs`         |
-| H4  | Choosing a run shows its logs, or its report when it has failures        | Same         |                                |
+| H4  | Choosing a run shows its logs, or its report when it has failures        | Same         | `reducer`, `interaction/tests` |
 | H5  | "no ended runs"                                                          | Same         | `ui/tabs`; e2e 04              |
 
 ## Dibs tab (`4`)
@@ -83,20 +83,20 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 
 ## Header and simulator
 
-| Id  | In the TUI                                                                                                      | In the panel                                                          | Test                                             |
-| --- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
-| P1  | Name, badge, progress, "build only", quiet, holder, up time or how long it took                                 | Same                                                                  | `live`; e2e 04                                   |
-| P2  | "queued for a build slot (2 of 2 busy, machine short of memory)", "queued for a build slot on …", "moving to …" | Same                                                                  | `sections`, `live`                               |
-| P3  | "queued for <device> behind <holder>"                                                                           | Same                                                                  | `sections`                                       |
-| P4  | The folder when the run is not here; "not running"                                                              | Same                                                                  | `live`                                           |
-| P5  | Buttons: run, build or restart (none for exec), `↻ failed`, `■ stop`, `↗ open`, `⚑ mark`                        | Same, and open says what it opens: `↗ Open :8080`, `↗ Open simulator` |                                                  |
-| S1  | Runtime ▾ and device ▾; default; template; "(not installed)"; a physical device with its model and state        | Same                                                                  | `sims`, `ui/tabs`; `integration/link`; e2e 04    |
-| S2  | Head on/off, slim on/off, "except …", "running: …", "running slim"                                              | Same                                                                  | `sims`, `ui/tabs`, `interaction/actions`         |
-| S3  | Runtime list, then physical devices; an unavailable one is dim and says why                                     | Same                                                                  | `sims`, `ui/tabs`, `interaction/actions`; e2e 04 |
-| S4  | Device list: type to filter, count, "no match", `•` on the current one                                          | Same                                                                  | `sims`, `ui/tabs`, `interaction/actions`; e2e 04 |
-| S5  | A runtime without the chosen device falls back to its first iPhone and says so                                  | Same                                                                  | `sims`, `interaction/actions`                    |
-| S6  | "applies on next run (r to restart)"                                                                            | Same                                                                  | `sims`, `interaction/actions`                    |
-| S7  | "loading simulators…", "no iOS runtimes installed"                                                              | Same                                                                  | `sims`, `reducer`, `ui/tabs`                     |
+| Id  | In the TUI                                                                                                      | In the panel                                                          | Test                                               |
+| --- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------- |
+| P1  | Name, badge, progress, "build only", quiet, holder, up time or how long it took                                 | Same                                                                  | `live`; e2e 04                                     |
+| P2  | "queued for a build slot (2 of 2 busy, machine short of memory)", "queued for a build slot on …", "moving to …" | Same                                                                  | `sections`, `live`                                 |
+| P3  | "queued for <device> behind <holder>"                                                                           | Same                                                                  | `sections`                                         |
+| P4  | The folder when the run is not here; "not running"                                                              | Same                                                                  | `live`                                             |
+| P5  | Buttons: run, build or restart (none for exec), `↻ failed`, `■ stop`, `↗ open`, `⚑ mark`                        | Same, and open says what it opens: `↗ Open :8080`, `↗ Open simulator` | `ui/tests`, `ui/tabs`, `interaction/tests`; e2e 04 |
+| S1  | Runtime ▾ and device ▾; default; template; "(not installed)"; a physical device with its model and state        | Same                                                                  | `sims`, `ui/tabs`; `integration/link`; e2e 04      |
+| S2  | Head on/off, slim on/off, "except …", "running: …", "running slim"                                              | Same                                                                  | `sims`, `ui/tabs`, `interaction/actions`           |
+| S3  | Runtime list, then physical devices; an unavailable one is dim and says why                                     | Same                                                                  | `sims`, `ui/tabs`, `interaction/actions`; e2e 04   |
+| S4  | Device list: type to filter, count, "no match", `•` on the current one                                          | Same                                                                  | `sims`, `ui/tabs`, `interaction/actions`; e2e 04   |
+| S5  | A runtime without the chosen device falls back to its first iPhone and says so                                  | Same                                                                  | `sims`, `interaction/actions`                      |
+| S6  | "applies on next run (r to restart)"                                                                            | Same                                                                  | `sims`, `interaction/actions`                      |
+| S7  | "loading simulators…", "no iOS runtimes installed"                                                              | Same                                                                  | `sims`, `reducer`, `ui/tabs`                       |
 
 ## Logs
 
@@ -119,15 +119,15 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 
 ## Report
 
-| Id  | In the TUI                                                                               | In the panel | Test |
-| --- | ---------------------------------------------------------------------------------------- | ------------ | ---- |
-| O1  | Shows by itself for an ended test run with failures; `t` switches and the choice is kept | Same         |      |
-| O2  | While running: "⟳ 41 done · 2 failed so far · 12s"                                       | Same         |      |
-| O3  | Totals, duration, when it ended                                                          | Same         |      |
-| O4  | Each failure on two lines: name and time, then file:line and message                     | Same         |      |
-| O5  | The 5 slowest tests                                                                      | Same         |      |
-| O6  | "build failed: enter for its errors" opens the logs at errors                            | Same         |      |
-| O7  | "no test results: see the logs (t)"                                                      | Same         |      |
+| Id  | In the TUI                                                                               | In the panel | Test                                              |
+| --- | ---------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------- |
+| O1  | Shows by itself for an ended test run with failures; `t` switches and the choice is kept | Same         | `report`, `reducer`, `interaction/tests`; e2e 04  |
+| O2  | While running: "⟳ 41 done · 2 failed so far · 12s"                                       | Same         | `report`, `ui/tests`; `integration/link`; e2e 04  |
+| O3  | Totals, duration, when it ended                                                          | Same         | `report`, `ui/tests`; e2e 04                      |
+| O4  | Each failure on two lines: name and time, then file:line and message                     | Same         | `report`, `ui/tests`; `integration/link`; e2e 04  |
+| O5  | The 5 slowest tests                                                                      | Same         | `report`, `ui/tests`                              |
+| O6  | "build failed: enter for its errors" opens the logs at errors                            | Same         | `report`, `ui/tests`, `interaction/tests`; e2e 04 |
+| O7  | "no test results: see the logs (t)"                                                      | Same         | `report`, `ui/tests`; e2e 04                      |
 
 ## Problems
 
@@ -155,18 +155,18 @@ also with the panel closed, once they are in Herdr's `keys.json`. The [README](.
 | --- | ------------------- | --------------- | ------------------------------- | --------------------------- | ------------------------------------------------------------------------ |
 | K1  | anywhere            | `q`             | quit                            | Closes the panel (**D1**)   |                                                                          |
 | K2  | anywhere            | `?`             | these keys; `?` or `esc` closes | Same                        |                                                                          |
-| K3  | anywhere            | `tab` `⇧tab`    | next / previous block           | Same                        | `reducer`, `interaction/actions`                                         |
-| K4  | anywhere            | `1`-`4`         | targets, tests, history, dibs   | Same                        |                                                                          |
+| K3  | anywhere            | `tab` `⇧tab`    | next / previous block           | Same                        | `reducer`, `interaction/actions`, `interaction/tests`                    |
+| K4  | anywhere            | `1`-`4`         | targets, tests, history, dibs   | Same                        | `reducer`, `interaction/tests`; e2e 04                                   |
 | K5  | anywhere            | `z`             | hide / show the sidebar         | Same                        |                                                                          |
 | K6  | anywhere            | `j`/`k` `↑`/`↓` | move in the focused list        | Same                        | `reducer`, `panel`                                                       |
 | K7  | anywhere            | `r`             | run, build or restart           | Same (**D3**)               | `unit/actions`, `run`, `interaction/actions`; `integration/link`; e2e 04 |
-| K8  | anywhere            | `F`             | rerun the failed tests          | Same                        |                                                                          |
+| K8  | anywhere            | `F`             | rerun the failed tests          | Same                        | `reducer`, `run`, `interaction/tests`; `integration/link`                |
 | K9  | anywhere            | `s`             | stop                            | Same                        | `unit/actions`, `interaction/actions`; `integration/link`                |
 | K10 | anywhere            | `o`             | open its port or simulator      | Same (**D8** on a remote)   | `unit/actions`, `interaction/actions`                                    |
-| K11 | anywhere            | `t`             | report / logs                   | Same                        |                                                                          |
+| K11 | anywhere            | `t`             | report / logs                   | Same                        | `reducer`, `interaction/tests`; e2e 04                                   |
 | K12 | anywhere            | `p`             | problems / back                 | Same                        |                                                                          |
 | K13 | anywhere            | `f`             | filter the logs                 | Same                        | `reducer`, `panel`; e2e 04                                               |
-| K14 | anywhere            | `/`             | search the logs                 | Same                        | `reducer`, `panel`; e2e 04                                               |
+| K14 | anywhere            | `/`             | search the logs                 | Same                        | `reducer`, `panel`, `interaction/tests`; e2e 04                          |
 | K15 | anywhere            | `v`             | metadata columns                | Same                        | `reducer`, `panel`; e2e 04                                               |
 | K16 | running, history    | `←`/`→`         | previous / next section         | Same                        | `interaction/actions`                                                    |
 | K17 | logs                | `j`/`k` `↑`/`↓` | move the cursor a record        | Same                        | `reducer`, `log-rows`, `panel`                                           |
@@ -179,14 +179,14 @@ also with the panel closed, once they are in Herdr's `keys.json`. The [README](.
 | K24 | logs, from anywhere | `c`             | clear                           | Same                        | `reducer`, `panel`; e2e 04                                               |
 | K25 | logs, from anywhere | `g` `G`         | top / end (`home` `end`)        | Same                        | `reducer`, `log-rows`, `panel`                                           |
 | K26 | logs, from anywhere | `pgup` `pgdn`   | a page up / down                | Same                        | `reducer`, `log-rows`, `panel`                                           |
-| K27 | report              | `j`/`k` `↑`/`↓` | select a failure                | Same                        |                                                                          |
-| K28 | report              | `enter`         | open it in the logs             | Same                        |                                                                          |
-| K29 | report              | `r`             | rerun it                        | Same                        |                                                                          |
-| K30 | tests tab           | `enter`         | fold / open a failure           | Same                        |                                                                          |
-| K31 | tests tab           | `←`/`→`         | fold / unfold                   | Same                        |                                                                          |
-| K32 | tests tab           | `space`         | mark a test or group            | Same                        |                                                                          |
-| K33 | tests tab           | `r`             | run it, or the marked           | Same                        |                                                                          |
-| K34 | tests tab           | `esc`           | unmark all                      | Same                        |                                                                          |
+| K27 | report              | `j`/`k` `↑`/`↓` | select a failure                | Same                        | `reducer`, `interaction/tests`                                           |
+| K28 | report              | `enter`         | open it in the logs             | Same                        | `reducer`, `interaction/tests`                                           |
+| K29 | report              | `r`             | rerun it                        | Same                        | `reducer`, `interaction/tests`; `integration/link`                       |
+| K30 | tests tab           | `enter`         | fold / open a failure           | Same                        | `reducer`, `interaction/tests`; e2e 04                                   |
+| K31 | tests tab           | `←`/`→`         | fold / unfold                   | Same                        | `reducer`, `interaction/tests`; e2e 04                                   |
+| K32 | tests tab           | `space`         | mark a test or group            | Same                        | `test-tree`, `interaction/tests`; e2e 04                                 |
+| K33 | tests tab           | `r`             | run it, or the marked           | Same                        | `reducer`, `interaction/tests`; e2e 04                                   |
+| K34 | tests tab           | `esc`           | unmark all                      | Same                        | `interaction/tests`; e2e 04                                              |
 | K35 | problems            | `enter`         | edit at the line / fold         | Same                        |                                                                          |
 | K36 | problems            | `←`/`→`         | fold / unfold                   | Same                        |                                                                          |
 | K37 | problems            | `b`             | new only / all                  | Same                        |                                                                          |

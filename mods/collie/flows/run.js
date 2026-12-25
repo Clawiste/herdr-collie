@@ -31,12 +31,12 @@ function processIn(stdout) {
  *
  * @param {Pick<import("./host.js").FlowHost, "exec">} host
  * @param {string | null} machine
- * @param {{ name: string, dir: string }} target
+ * @param {{ name: string, dir: string, only: readonly string[] }} target  `only`: which of its tests; empty for the whole target.
  * @param {boolean} take  Stops the run of whoever holds the target. Only after the person said so.
  * @returns {Promise<{ ran: Ran, outdated: boolean }>}  `outdated`: collie warned that its daemon is an older build.
  */
-export async function runTarget(host, machine, { name, dir }, take) {
-  const args = ["run", ...(take ? ["--take"] : []), name];
+export async function runTarget(host, machine, { name, dir, only }, take) {
+  const args = ["run", ...(take ? ["--take"] : []), name, ...only.map((id) => `--only=${id}`)];
   const called = await callCollie(host, args, { on: machine, cwd: dir, timeout: RUN_LIMIT_MS });
   switch (called.kind) {
     case "done":

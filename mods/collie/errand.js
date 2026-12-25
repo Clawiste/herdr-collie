@@ -20,6 +20,13 @@ const HELD_MS = 2500;
 const LONG_HEIGHT = 400;
 const MOST_ROWS = 12;
 
+/** @param {unknown} error */
+function tellFailed(error) {
+  // Herdr logs an error object as `{}`, and its `stack` lacks the message.
+  console.log(error instanceof Error ? `${String(error)}\n${error.stack ?? ""}` : String(error));
+  tell({ title: "couldn't do what the key asked for", body: error instanceof Error ? error.message : String(error), level: "error" });
+}
+
 /**
  * A copy of the mod that is no panel: it does what a global key asked for, unseen, or shows the question or the list that it led to.
  */
@@ -46,6 +53,21 @@ export class ErrandCopy {
       this.focus.focus();
       return;
     }
+    try {
+      this.work(errand, cx);
+    } catch (error) {
+      tellFailed(error);
+      this.overlay.close();
+    }
+  }
+
+  /**
+   * Does what the key asked for, unseen.
+   *
+   * @param {Exclude<Errand, { does: "ask" | "pick" }>} errand
+   * @param {import("gpui-kit").AsyncContext} cx
+   */
+  work(errand, cx) {
     const opened = new Host(cx);
     opened.takeOver();
     const at = { machine: opened.machine(), folder: opened.folder() };
@@ -90,6 +112,8 @@ export class ErrandCopy {
             this,
           );
         }
+      } catch (error) {
+        tellFailed(error);
       } finally {
         close();
       }

@@ -4,10 +4,12 @@ import { leaseRow } from "../core/dibs.js";
 import { valueOf } from "../core/loaded.js";
 import { simBar } from "../core/sims.js";
 import { noTargets } from "../core/targets.js";
-import { blockOf, simRows, subject } from "../state/reducer.js";
+import { isTestRun } from "../core/report.js";
+import { blockOf, contentOf, simRows, subject } from "../state/reducer.js";
 import { frame } from "./frame.js";
 import { header } from "./header.js";
-import { logTitle, logTools, logView } from "./log.js";
+import { contentTitle, logTools, logView } from "./log.js";
+import { reportView } from "./report.js";
 import { columnsSheet, questionSheet, simSheet } from "./sheets.js";
 import { sidebar } from "./sidebar.js";
 import { banner, emptyPane, fullPane, outdatedBanner } from "./states.js";
@@ -28,6 +30,7 @@ export const QUIET_CONNECTING_MS = 300;
  * @property {PanelState | null} state  Null until the panel knows which folder it is in.
  * @property {import("../core/log-rows.js").LogRows | null} log
  * @property {{ offset: number, height: number }} listView  Which part of the running list is in view.
+ * @property {number} page  How many whole lines of the log fit in view.
  * @property {number} below  How many lines of the log are below the view.
  * @property {number} width  Of the panel, in points; 0 until it is laid out.
  * @property {number} now
@@ -47,6 +50,7 @@ export const QUIET_CONNECTING_MS = 300;
  * @typedef {object} Scrolls
  * @property {import("gpui-base").ScrollHandle} list
  * @property {import("gpui-base").VirtualListScrollHandle} log
+ * @property {import("gpui-base").VirtualListScrollHandle} report
  * @property {Record<import("../core/commands.js").Tab, import("gpui-base").VirtualListScrollHandle>} tabs
  * @property {import("gpui-base").ScrollHandle} sims
  */
@@ -155,7 +159,14 @@ function sheet(state, { snapshot, chosen, bar }, actions, scrolls, inputs, palet
  * @param {import("./palette.js").Palette} palette
  * @param {string} mono  The font for code.
  */
-export function screen({ connection, outdated, known, state, log, listView, below, width, now }, actions, scrolls, inputs, palette, mono) {
+export function screen(
+  { connection, outdated, known, state, log, listView, page, below, width, now },
+  actions,
+  scrolls,
+  inputs,
+  palette,
+  mono,
+) {
   const panel = v_flex().size_full().bg(palette.background).text_color(palette.foreground);
   const quiet = connection.kind === "connecting" && now - connection.since < QUIET_CONNECTING_MS;
   const trouble = connection.kind === "live" || connection.kind === "paused" || quiet ? null : connection;
@@ -175,14 +186,30 @@ export function screen({ connection, outdated, known, state, log, listView, belo
   const run = chosen?.run ?? null;
   const sim = chosen?.target?.sim;
   const bar = sim === undefined ? null : simBar(sim, state.reads.sims, chosen?.live ?? null);
+  const shown = contentOf(state);
+  const focused = state.focus === "log";
   const content = [
     chosen === null
       ? div().flex_none().px(14).py(12).text_size(13).line_height("18px").text_color(palette.muted).child("not running")
       : header(chosen, { state, snapshot, bar, now }, actions.header, palette),
-    ...(run === null
+    ...(run === null || shown === null
       ? []
       : [
-          logTitle(below, state.focus === "log", actions.log.toEnd, palette),
+          contentTitle(
+            { open: shown.kind, failed: isTestRun(run) ? (run.tests?.failed ?? 0) : null, below, focused },
+            {
+              open: (to, cx) => {
+                actions.tell({ kind: "content-pressed", content: to }, cx);
+              },
+              toEnd: actions.log.toEnd,
+            },
+            palette,
+          ),
+        ]),
+    ...(shown?.kind === "report" ? [reportView({ ...shown, focused, now }, actions, scrolls.report, palette, mono)] : []),
+    ...(run === null || shown?.kind !== "logs"
+      ? []
+      : [
           logTools(
             { view, counts: log?.counts ?? null, typing: open?.kind === "filter" || open?.kind === "search" ? open.kind : null },
             inputs,
@@ -191,7 +218,7 @@ export function screen({ connection, outdated, known, state, log, listView, belo
             mono,
           ),
           logView(
-            { rows: log, cursor, cleared: view.cleared > 0, printed: run.output_at !== null && log?.log.caughtUp !== true },
+            { rows: log, page, cursor, cleared: view.cleared > 0, printed: run.output_at !== null && log?.log.caughtUp !== true },
             actions.log,
             scrolls.log,
             palette,
@@ -209,7 +236,7 @@ export function screen({ connection, outdated, known, state, log, listView, belo
   /** @type {import("./frame.js").Bottom} */
   const bottom = message !== null && message.until > now ? { kind: "message", text: message.text } : { kind: "keys", block, width };
   const whole = frame(left, content, bottom, actions.resized, palette, mono);
-  const shown = panel.children(banners).child(trouble === null ? whole : whole.opacity(0.62));
+  const drawn = panel.children(banners).child(trouble === null ? whole : whole.opacity(0.62));
   const over = sheet(state, { snapshot, chosen, bar }, actions, scrolls, inputs, palette);
-  return over === null ? shown : shown.relative().child(over);
+  return over === null ? drawn : drawn.relative().child(over);
 }

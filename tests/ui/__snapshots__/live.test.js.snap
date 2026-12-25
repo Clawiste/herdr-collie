@@ -7,11 +7,13 @@ exports[`the runs in their sections, the chosen one with its header and its log 
       v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
-            h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
+            h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
+              "Tests"
+            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
             div flex_1
             h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
@@ -88,8 +90,8 @@ exports[`the runs in their sections, the chosen one with its header and its log 
                 "→ Terminal"
               h_flex id("collie-mark") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
                 "⚑ Mark"
-        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px")
-          div py(7) px(2) border_b(2) border_color("#accent") font_weight(600)
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
           div flex_1
         h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(8) text_size(12) line_height("18px")
@@ -126,7 +128,7 @@ exports[`the runs in their sections, the chosen one with its header and its log 
         v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn)
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-          v_virtual_list(5 x 20) id("collie-log") size_full track_scroll(handle) on_item_click(fn)
+          v_virtual_list(5 x 20) id("collie-log") w_full h(200) track_scroll(handle) on_item_click(fn)
             h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#foreground")
               "listening on 8080"
             h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#dim")
@@ -216,11 +218,13 @@ exports[`scrolled up, with the log focused: the cursor's record is marked, and h
       v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
-            h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
+            h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
+              "Tests"
+            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
             div flex_1
             h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
@@ -269,8 +273,8 @@ exports[`scrolled up, with the log focused: the cursor's record is marked, and h
                 "→ Terminal"
               h_flex id("collie-mark") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
                 "⚑ Mark"
-        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#accent") text_size(13) line_height("18px")
-          div py(7) px(2) border_b(2) border_color("#accent") font_weight(600)
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#accent") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
           div flex_1
           div id("collie-log-end") flex_none cursor_pointer on_click(fn) text_size(12) text_color("#working")
@@ -309,7 +313,7 @@ exports[`scrolled up, with the log focused: the cursor's record is marked, and h
         v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn)
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-          v_virtual_list(5 x 20) id("collie-log") size_full track_scroll(handle) on_item_click(fn)
+          v_virtual_list(5 x 20) id("collie-log") w_full h(200) track_scroll(handle) on_item_click(fn)
             h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#foreground")
               "listening on 8080"
             h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap bg("#selected") text_color("#dim")
@@ -433,11 +437,13 @@ exports[`the log with a search 1`] = `
       v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
-            h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
+            h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
+              "Tests"
+            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
             div flex_1
             h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
@@ -486,8 +492,8 @@ exports[`the log with a search 1`] = `
                 "→ Terminal"
               h_flex id("collie-mark") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
                 "⚑ Mark"
-        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px")
-          div py(7) px(2) border_b(2) border_color("#accent") font_weight(600)
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
           div flex_1
         h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(8) text_size(12) line_height("18px")
@@ -524,7 +530,7 @@ exports[`the log with a search 1`] = `
         v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn)
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-          v_virtual_list(3 x 20) id("collie-log") size_full track_scroll(handle) on_item_click(fn)
+          v_virtual_list(3 x 20) id("collie-log") w_full h(200) track_scroll(handle) on_item_click(fn)
             h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap relative text_color("#blocked")
               div absolute inset_0 bg("#working") opacity(0.3)
               "žluťoučký kůň"
@@ -619,11 +625,13 @@ exports[`the log with a filter, chips and metadata 1`] = `
       v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
-            h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
+            h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
+              "Tests"
+            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
             div flex_1
             h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
@@ -672,8 +680,8 @@ exports[`the log with a filter, chips and metadata 1`] = `
                 "→ Terminal"
               h_flex id("collie-mark") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
                 "⚑ Mark"
-        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px")
-          div py(7) px(2) border_b(2) border_color("#accent") font_weight(600)
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
           div flex_1
         h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(8) text_size(12) line_height("18px")
@@ -713,7 +721,7 @@ exports[`the log with a filter, chips and metadata 1`] = `
         v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn)
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-          v_virtual_list(2 x 20) id("collie-log") size_full track_scroll(handle) on_item_click(fn)
+          v_virtual_list(2 x 20) id("collie-log") w_full h(200) track_scroll(handle) on_item_click(fn)
             h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#blocked")
               "žluťoučký kůň"
             h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_size(11) text_color("#muted")
@@ -797,11 +805,13 @@ exports[`the log with a mark, one record unfolded and one folded 1`] = `
       v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
-            h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
+            h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
+              "Tests"
+            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
             div flex_1
             h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
@@ -850,8 +860,8 @@ exports[`the log with a mark, one record unfolded and one folded 1`] = `
                 "→ Terminal"
               h_flex id("collie-mark") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
                 "⚑ Mark"
-        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px")
-          div py(7) px(2) border_b(2) border_color("#accent") font_weight(600)
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
           div flex_1
         h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(8) text_size(12) line_height("18px")
@@ -888,7 +898,7 @@ exports[`the log with a mark, one record unfolded and one folded 1`] = `
         v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn)
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-          v_virtual_list(5 x 20) id("collie-log") size_full track_scroll(handle) on_item_click(fn)
+          v_virtual_list(5 x 20) id("collie-log") w_full h(200) track_scroll(handle) on_item_click(fn)
             h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#blocked")
               "žluťoučký kůň"
             h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap pl(14) gap(8) items_center text_size(11) text_color("#accent")
@@ -986,11 +996,13 @@ exports[`the metadata list lies over the panel, and the bottom line names its ke
       v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
-            h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
+            h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
+              "Tests"
+            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
             div flex_1
             h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
@@ -1039,8 +1051,8 @@ exports[`the metadata list lies over the panel, and the bottom line names its ke
                 "→ Terminal"
               h_flex id("collie-mark") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
                 "⚑ Mark"
-        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px")
-          div py(7) px(2) border_b(2) border_color("#accent") font_weight(600)
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
           div flex_1
         h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(8) text_size(12) line_height("18px")
@@ -1077,7 +1089,7 @@ exports[`the metadata list lies over the panel, and the bottom line names its ke
         v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn)
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
-          v_virtual_list(5 x 20) id("collie-log") size_full track_scroll(handle) on_item_click(fn)
+          v_virtual_list(5 x 20) id("collie-log") w_full h(200) track_scroll(handle) on_item_click(fn)
             h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#foreground")
               "listening on 8080"
             h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#dim")

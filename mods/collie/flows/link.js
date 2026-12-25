@@ -3,6 +3,7 @@ import { fail, ok } from "../core/result.js";
 import { applyMessage } from "../core/snapshot.js";
 import { callCollie } from "./collie.js";
 import { Reads } from "./reads.js";
+import { TestReads } from "./test-reads.js";
 import { openTcpLink } from "./tcp-link.js";
 
 // Collie writes desktop.json up to 5 s after it starts or its config changes.
@@ -51,12 +52,14 @@ const START_LIMIT_MS = 30_000;
  * @property {(logs: string[]) => void} follow  Replaces the runs whose logs this panel shows.
  * @property {(folder: string, names: readonly import("./reads.js").Read[], at: number) => void} want
  *   Has collie asked about this panel's folder, unless it was asked since `at`. The answers are in `SharedLink.reads`.
+ * @property {(tests: import("./test-reads.js").TestsOf[], at: number) => void} showTests
+ *   Replaces the runs and targets whose tests this panel shows. The answers are in `SharedLink.tests`.
  * @property {(method: string, params: Record<string, unknown>, settle: Settle) => void} ask
  *   One request. `settle` is called exactly once, maybe at once, and as another panel's code: it may only store the answer.
  * @property {() => void} end
  */
 /** @typedef {import("./reads.js").Settle} Settle */
-/** @typedef {{ logs: string[], folder: string | null, wake: () => void }} Subscriber */
+/** @typedef {{ logs: string[], folder: string | null, tests: import("./test-reads.js").TestsOf[], wake: () => void }} Subscriber */
 
 /**
  * Makes sure collie's daemon runs: it starts one when none does and leaves a
@@ -134,6 +137,7 @@ export class SharedLink {
   /** @type {ReturnType<import("./host.js").FlowHost["watchFolder"]> | null}  On collie's state folder, while its daemon is said not to answer. */
   #watch = null;
   #reads = new Reads();
+  #tests = new TestReads();
   /** @type {{ method: string, params: Record<string, unknown>, settle: Settle }[]}  Not sent yet: only the panel that runs the loop writes. */
   #questions = [];
   #wokenAt = 0;
@@ -176,6 +180,11 @@ export class SharedLink {
     return this.#reads.of(folder);
   }
 
+  /** What was read of the tests that the panels show, by `testsKey`. */
+  get tests() {
+    return this.#tests.results;
+  }
+
   /**
    * @param {string} folder
    * @param {{ name: string, dir: string }} target
@@ -193,7 +202,7 @@ export class SharedLink {
    */
   subscribe(panel) {
     /** @type {Subscriber} */
-    const subscriber = { ...panel, folder: null };
+    const subscriber = { ...panel, folder: null, tests: [] };
     // Only the panel that runs the loop says it to collie: a write ends with the panel that starts it, and later ones wait for it.
     const showOthers = () => {
       this.#keepShown();
@@ -222,6 +231,16 @@ export class SharedLink {
         for (const name of names) {
           this.#reads.want(folder, name, at);
         }
+        if (names.includes("targets")) {
+          this.#tests.wantAll(at);
+        }
+        if (this.#runner === subscriber) {
+          this.#sendReads(at);
+        }
+      },
+      showTests: (tests, at) => {
+        subscriber.tests = tests;
+        this.#showTests(at);
         if (this.#runner === subscriber) {
           this.#sendReads(at);
         }
@@ -235,6 +254,7 @@ export class SharedLink {
       end: () => {
         this.#subscribers.delete(subscriber);
         this.#reads.keep(new Set([...this.#subscribers].flatMap(({ folder }) => folder ?? [])));
+        this.#showTests(0);
         if (this.#subscribers.size === 0) {
           this.#asked = false;
         }
@@ -272,17 +292,25 @@ export class SharedLink {
     }
   }
 
+  /** @param {number} at  Unix milliseconds. */
+  #showTests(at) {
+    this.#tests.show(
+      [...this.#subscribers].flatMap(({ tests }) => tests),
+      at,
+    );
+  }
+
   /** @param {number} at  Unix milliseconds. Without a connection the reads wait on. */
   #sendReads(at) {
     const link = this.connection.kind === "live" ? this.#link : null;
     if (link !== null) {
-      this.#reads.send(
-        (method, params, settle) => void link.request(method, params).then(settle),
-        () => {
-          this.#wake();
-        },
-        at,
-      );
+      /** @type {(method: string, params: Record<string, unknown>, settle: Settle) => void} */
+      const ask = (method, params, settle) => void link.request(method, params).then(settle);
+      const changed = () => {
+        this.#wake();
+      };
+      this.#reads.send(ask, changed, at);
+      this.#tests.send(ask, changed, at);
     }
   }
 
@@ -624,6 +652,7 @@ export class SharedLink {
     this.#built = null;
     this.#complete = false;
     this.#reads.wantAll(host.now());
+    this.#tests.wantAll(host.now());
     this.#follow();
     const openedAt = host.now();
     /** @type {number | null} */
@@ -720,8 +749,10 @@ export class SharedLink {
     const readsAsked = this.connection.kind === "live";
     if (readsAsked && message.reset) {
       this.#reads.wantAll(at);
+      this.#tests.wantAll(at);
     } else if (readsAsked && last !== undefined) {
       this.#reads.heed(last, message, at);
+      this.#tests.heed(last, message, at);
     }
     this.known = { snapshot: applyMessage(this.known?.snapshot ?? null, message), cursor: message.cursor, at };
     this.completeAt = more ? this.completeAt : at;

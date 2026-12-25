@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
 import { FOLLOWING } from "../../mods/collie/core/log-rows.js";
 import { NOTHING_READ } from "../../mods/collie/flows/reads.js";
-import { initialState, reduce } from "../../mods/collie/state/reducer.js";
-import { choice, process, SIMULATORS, target } from "../support/samples.js";
+import { testsKey } from "../../mods/collie/flows/test-reads.js";
+import { contentOf, initialState, reduce, testRow, testsShown } from "../../mods/collie/state/reducer.js";
+import { choice, process, result, SIMULATORS, target } from "../support/samples.js";
 
 /** @typedef {import("../../mods/collie/state/reducer.js").PanelState} PanelState */
 /** @typedef {import("../../mods/collie/state/reducer.js").Message} Message */
@@ -409,6 +410,217 @@ test("news that changes nothing keeps the same state, and news of a live run kee
   const next = reduce(state, news(process("a-1", { since: 1, port: 80 }), process("b-2", { since: 2 }))).state;
   expect(next.past).toBe(state.past);
   expect(reduce(state, { kind: "reads", reads: { ...READ, sims: { kind: "idle" } } }).state.targets).toBe(state.targets);
+});
+
+const UNIT = { name: "unit", dir: "/code/app" };
+const FAILED = [
+  result("a::one", "failed", { failure: { message: "no", cursor: "c-one" } }),
+  result("a::two"),
+  result("three", "failed", { failure: { message: "no" } }),
+];
+const TESTED = { sep: "::", tests: FAILED };
+const ENDED = process("unit-1", {
+  kind: "test",
+  since: 1,
+  state: "crashed",
+  ended_at: 9,
+  tests: { passed: 1, failed: 2, skipped: 0, duration_ms: 5 },
+});
+const RESULTS = new Map([
+  [testsKey({ kind: "target", ...UNIT }), /** @type {const} */ ({ kind: "ready", value: TESTED })],
+  [testsKey({ kind: "run", id: "unit-1" }), /** @type {const} */ ({ kind: "ready", value: TESTED })],
+]);
+/** @type {import("../../mods/collie/flows/reads.js").FolderReads} */
+const WITH_TESTS = { ...READ, targets: { kind: "ready", value: [target("web"), target("unit", { kind: "test" })] } };
+/** A run of tests that has ended, on show, with the keys in the tree. */
+const TREE = after({ kind: "reads", reads: WITH_TESTS }, news(ENDED), { kind: "tests", results: RESULTS }, ...keys("2"));
+
+/** The same, with the target's row chosen and so its run on show. */
+const SHOWN = then(TREE, ...keys("j")).state;
+
+/** @param {PanelState} state */
+function labels(state) {
+  return state.tree.map((row) => (row.kind === "target" ? row.target.name : row.label));
+}
+
+/** @param {PanelState} state */
+function chosenLabel(state) {
+  const row = testRow(state);
+  return row === null ? null : row.kind === "target" ? row.target.name : row.label;
+}
+
+/** @param {ReturnType<typeof then>} step */
+function startsOf({ effects }) {
+  return effects.flatMap((effect) => (effect.kind === "start" ? [[effect.start.name, effect.start.only]] : []));
+}
+
+test("the tree opens where something failed, and stays folded where the person folded it", () => {
+  expect(labels(TREE)).toEqual(["unit", "a", "one", "two", "three"]);
+  const folded = then(TREE, ...keys("j", "j", "left"));
+  expect(labels(folded.state)).toEqual(["unit", "a", "three"]);
+  /** @type {PanelState["results"]} */
+  const again = new Map([[testsKey({ kind: "target", ...UNIT }), { kind: "ready", value: { ...TESTED } }]]);
+  expect(labels(then(folded.state, { kind: "tests", results: again }).state)).toEqual(["unit", "a", "three"]);
+});
+
+test("j and k choose a row and show its target's newest run; left goes up and folds, right unfolds", () => {
+  const first = then(TREE, ...keys("j"));
+  expect(chosenLabel(first.state)).toBe("unit");
+  expect(first.state).toMatchObject({ aim: UNIT, chosen: { id: "unit-1" } });
+  expect(chosenLabel(then(TREE, ...keys("j", "j", "j", "j", "j", "j", "j")).state)).toBe("three");
+  const one = then(TREE, ...keys("j", "j", "j")).state;
+  expect(chosenLabel(one)).toBe("one");
+  const up = then(one, ...keys("left")).state;
+  expect(chosenLabel(up)).toBe("a");
+  expect(labels(up)).toHaveLength(5);
+  const folded = then(up, ...keys("left")).state;
+  expect(labels(folded)).toHaveLength(3);
+  expect(then(folded, ...keys("right")).state.tree).toHaveLength(5);
+  expect(then(one, ...keys("right")).state).toBe(one);
+  expect(chosenLabel(then(folded, ...keys("left")).state)).toBe("unit");
+});
+
+test("the first click on a test chooses it, a click on a target or group also folds it", () => {
+  const row = (/** @type {number} */ at) => /** @type {const} */ ({ kind: "test-pressed", key: TREE.tree[at]?.key ?? "" });
+  expect(labels(then(TREE, row(1)).state)).toEqual(["unit", "a", "three"]);
+  const chosen = then(TREE, row(2));
+  expect(chosenLabel(chosen.state)).toBe("one");
+  expect(chosen.effects.map(({ kind }) => kind)).toEqual(["follow", "reveal-row"]);
+  expect(then(chosen.state, row(2)).effects).toContainEqual({ kind: "read-from", cursor: "c-one" });
+  expect(then(TREE, { kind: "test-pressed", key: "gone" }).state).toBe(TREE);
+});
+
+test("enter on a failed test shows the log from there; without a place, its errors; on a passed one, nothing", () => {
+  const at = then(TREE, ...keys("j", "j", "j", "enter"));
+  expect(at.effects).toContainEqual({ kind: "read-from", cursor: "c-one" });
+  expect(at.state).toMatchObject({ focus: "log", logsOf: "unit-1", log: { kind: "held", cursor: 0 }, view: { level: null } });
+  expect(contentOf(at.state)).toEqual({ kind: "logs" });
+  const errors = then(TREE, ...keys("j", "j", "j", "j", "j", "enter"));
+  expect(errors.effects).toContainEqual({ kind: "read-from", cursor: null });
+  expect(errors.state).toMatchObject({ focus: "log", log: FOLLOWING, view: { level: "error" } });
+  const passed = then(TREE, ...keys("j", "j", "j", "j", "enter"));
+  expect(chosenLabel(passed.state)).toBe("two");
+  expect(passed.state.focus).toBe("tab");
+  const [older] = FAILED;
+  if (older === undefined) {
+    throw new Error("Nothing failed.");
+  }
+  /** @type {PanelState["results"]} */
+  const gone = new Map([
+    [testsKey({ kind: "target", ...UNIT }), { kind: "ready", value: { sep: "::", tests: [{ ...older, process: "unit-0" }] } }],
+  ]);
+  const missing = then(TREE, { kind: "tests", results: gone }, ...keys("j", "j", "j", "enter"));
+  expect(missing.effects).toContainEqual({ kind: "say", text: "unit-0 is no longer in the history" });
+});
+
+test("r in the tree runs the row, or what is marked; a target's row runs all of it", () => {
+  expect(startsOf(then(TREE, ...keys("j", "r")))).toEqual([["unit", []]]);
+  expect(startsOf(then(TREE, ...keys("j", "j", "r")))).toEqual([["unit", ["a::"]]]);
+  expect(startsOf(then(TREE, ...keys("j", "j", "j", "r")))).toEqual([["unit", ["a::one"]]]);
+  const marked = then(TREE, ...keys("j", "j", "space", "j", "j", "j", "space", "k"));
+  expect(marked.state.marks?.ids).toEqual(new Set(["a::", "three"]));
+  expect(startsOf(then(marked.state, ...keys("r")))).toEqual([["unit", ["a::", "three"]]]);
+  expect(startsOf(then(marked.state, { kind: "button-pressed", does: "run" }))).toEqual([["unit", ["a::", "three"]]]);
+  expect(then(marked.state, ...keys("escape")).state.marks).toBeNull();
+  expect(then(TREE, ...keys("j", "space")).state.marks).toBeNull();
+});
+
+test("marks go once their run has started, and stay when it did not", () => {
+  const pressed = then(TREE, ...keys("j", "j", "space", "r"));
+  const [start] = pressed.effects.flatMap((effect) => (effect.kind === "start" ? [effect] : []));
+  if (start === undefined) {
+    throw new Error("Nothing started.");
+  }
+  const message = /** @type {const} */ ({ kind: "started", start: start.start, turn: start.turn, now: 0 });
+  const run = process("unit-2", { kind: "test" });
+  const started = then(pressed.state, { ...message, ran: { kind: "started", run } });
+  expect(started.state.marks).toBeNull();
+  expect(started.effects).toContainEqual({ kind: "say", text: "started unit (1 of its tests)" });
+  expect(then(pressed.state, { ...message, ran: { kind: "failed", text: "no" } }).state.marks).not.toBeNull();
+  const more = then(pressed.state, ...keys("j", "space"), { ...message, ran: { kind: "started", run } });
+  expect(more.state.marks?.ids).toEqual(new Set(["a::", "a::one"]));
+});
+
+test("a run with failures shows its report; t switches it and those to come; f, / and v go to the log", () => {
+  expect(contentOf(TREE)).toBeNull();
+  expect(contentOf(SHOWN)).toMatchObject({ kind: "report", at: 0, report: { kind: "results" } });
+  const logs = then(SHOWN, ...keys("t")).state;
+  expect(contentOf(logs)).toEqual({ kind: "logs" });
+  expect(contentOf(then(logs, ...keys("t")).state)?.kind).toBe("report");
+  expect(contentOf(then(logs, { kind: "content-pressed", content: "report" }).state)?.kind).toBe("report");
+  for (const key of ["f", "/", "v"]) {
+    expect(contentOf(then(SHOWN, ...keys(key)).state)).toEqual({ kind: "logs" });
+  }
+  expect(then(OPENED, ...keys("t")).state).toBe(OPENED);
+});
+
+/** The same run, before it ended. */
+const RUNNING = then(TREE, news({ ...ENDED, state: "running", ended_at: null, tests: null }), ...keys("j")).state;
+
+/** @type {[string, Message, Message][]} */
+const LOG_TOOLS = [
+  ["the filter", { kind: "open", what: "filter" }, { kind: "close" }],
+  ["the search", { kind: "open", what: "search" }, { kind: "close" }],
+  ["the columns", { kind: "open", what: "columns" }, { kind: "close" }],
+  ["a clicked search", { kind: "field-focused", field: "search" }, { kind: "field-left", field: "search" }],
+];
+
+test.each(LOG_TOOLS)("with %s open when the run ends with failures, its log stays, also once that is closed", (_what, open, close) => {
+  const ended = then(RUNNING, open, news(ENDED)).state;
+  expect(contentOf(ended)).toEqual({ kind: "logs" });
+  expect(contentOf(then(ended, close).state)).toEqual({ kind: "logs" });
+});
+
+test.each(LOG_TOOLS)("with %s closed before the run ends with failures, its report comes by itself", (_what, open, close) => {
+  const closed = then(RUNNING, open, close).state;
+  expect(contentOf(closed)).toEqual({ kind: "logs" });
+  expect(contentOf(then(closed, news(ENDED)).state)?.kind).toBe("report");
+});
+
+test.each(LOG_TOOLS)("with %s opened from the report, the log of that run stays once it is closed", (_what, open, close) => {
+  const closed = then(SHOWN, open, close).state;
+  expect(contentOf(closed)).toEqual({ kind: "logs" });
+  expect(contentOf(then(closed, news({ ...ENDED })).state)).toEqual({ kind: "logs" });
+});
+
+test("in the report the keys choose a failure; enter opens it, r reruns it and F all of them", () => {
+  const report = then(SHOWN, { kind: "content-pressed", content: "report" }).state;
+  expect(contentOf(then(report, ...keys("j", "j", "j")).state)).toMatchObject({ at: 1 });
+  expect(contentOf(then(report, ...keys("k")).state)).toMatchObject({ at: 0 });
+  expect(then(report, ...keys("enter")).effects).toContainEqual({ kind: "read-from", cursor: "c-one" });
+  expect(startsOf(then(report, ...keys("j", "r")))).toEqual([["unit", ["three"]]]);
+  expect(startsOf(then(report, { kind: "button-pressed", does: "rerun-failure" }))).toEqual([["unit", ["a::one"]]]);
+  expect(startsOf(then(report, ...keys("shift-f")))).toEqual([["unit", ["a::one", "three"]]]);
+  const second = then(report, { kind: "failure-pressed", at: 1 });
+  expect(second.effects).toEqual([]);
+  expect(then(second.state, { kind: "failure-pressed", at: 1 }).effects).toContainEqual({ kind: "read-from", cursor: null });
+  expect(startsOf(then(OPENED, ...keys("shift-f")))).toEqual([]);
+});
+
+test("enter in the report of a run that did not build goes to its errors, and F starts nothing", () => {
+  const run = { ...ENDED, stage: /** @type {const} */ ("unbuilt"), tests: null };
+  const live = process("unit-1", { kind: "test" });
+  const unbuilt = after(news(live), news(run), { kind: "content-pressed", content: "report" });
+  expect(contentOf(unbuilt)).toMatchObject({ kind: "report", report: { kind: "unbuilt" } });
+  const opened = then(unbuilt, ...keys("enter"));
+  expect(opened.effects).toContainEqual({ kind: "read-from", cursor: null });
+  expect(opened.state.view.level).toBe("error");
+  expect(startsOf(then(unbuilt, ...keys("shift-f")))).toEqual([]);
+});
+
+test("only test targets and an ended test run on show are read", () => {
+  expect(testsShown(SHOWN)).toEqual([
+    { kind: "target", ...UNIT },
+    { kind: "run", id: "unit-1" },
+  ]);
+  const live = after({ kind: "reads", reads: WITH_TESTS }, news(process("unit-1", { kind: "test" })));
+  expect(testsShown(live)).toEqual([{ kind: "target", ...UNIT }]);
+  expect(testsShown(OPENED)).toEqual([]);
+});
+
+test("news of runs without tests keeps the prepared tree", () => {
+  const later = then(TREE, news(ENDED, process("web-3", { output_at: 5 }))).state;
+  expect(later.tree).toBe(TREE.tree);
 });
 
 test("without a run, the log's keys do nothing", () => {

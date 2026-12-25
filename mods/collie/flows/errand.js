@@ -113,7 +113,7 @@ async function start(host, { machine, place, start, take }, by) {
     return;
   }
   host.began(`starting ${name}`);
-  const running = runTarget(host, machine, start, take);
+  const running = runTarget(host, machine, { ...start, only: [] }, take);
   const quick = await Promise.race([running.then(() => true), host.sleep(SLOW_MS).then(() => false)]);
   if (!quick) {
     host.notify({ title: `starting ${name}`, level: "info" });
@@ -126,7 +126,7 @@ async function start(host, { machine, place, start, take }, by) {
       break;
     case "held": {
       const live = await runsIn(host, ["status"], { on: machine });
-      const { title, text } = takeOver({ verb: "Run", ...start }, ran.refusal, live.ok ? live.value : [], {
+      const { title, text } = takeOver({ verb: "Run", ...start, only: [] }, ran.refusal, live.ok ? live.value : [], {
         root: place.root,
         now: host.now(),
       });

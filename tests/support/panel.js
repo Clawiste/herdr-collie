@@ -32,7 +32,7 @@ const ACTIONS = {
   tell: nothing,
   lookAgain: nothing,
   resized: nothing,
-  header: { key: nothing, slim: nothing },
+  header: { key: nothing, run: nothing, slim: nothing },
   sheet: { key: nothing, pick: nothing, close: nothing },
 };
 
@@ -70,13 +70,20 @@ export function drawPanel(shown) {
         state: null,
         log: null,
         listView: { offset: 0, height: 0 },
+        page: 10,
         below: 0,
         width: 0,
         now: AT,
         ...shown,
       },
       ACTIONS,
-      { list: box(), log: list(), tabs: { targets: list(), history: list(), dibs: list() }, sims: box() },
+      {
+        list: box(),
+        log: list(),
+        report: list(),
+        tabs: { targets: list(), tests: list(), history: list(), dibs: list() },
+        sims: box(),
+      },
       {
         filter: InputState.new({ placeholder: "level=warn text" }),
         search: InputState.new({ placeholder: "" }),

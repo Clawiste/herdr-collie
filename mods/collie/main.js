@@ -1,23 +1,24 @@
 import { View } from "gpui-kit";
 import { InputState, ScrollHandle, VirtualListScrollHandle } from "gpui-base";
 import { checking, nextCommand, settings, theme } from "herdr";
-import { LogRows } from "./core/log-rows.js";
+import { FOLLOWING, LogRows } from "./core/log-rows.js";
 import { actsOutside } from "./core/commands.js";
 import { belongs } from "./core/errand.js";
 import { columnsFrom } from "./core/log-view.js";
+import { KEPT_RECORDS, RunLog } from "./core/records.js";
 import { ErrandCopy } from "./errand.js";
 import { claim, release, startClaim } from "./flows/errand.js";
 import { sharedLink } from "./flows/link.js";
 import { findPlace, readRepo } from "./flows/place.js";
 import { runTarget } from "./flows/run.js";
+import { testsKey } from "./flows/test-reads.js";
 import { isAlone, lastUsed, leave, remember, saveChoices, use } from "./flows/used.js";
 import { choiceStore, focusTerminal, Host, load, ownErrand, save, terminalNames } from "./host.js";
-import { initialState, reduce, simRows, subject } from "./state/reducer.js";
+import { contentOf, initialState, reduce, simRows, subject, testsShown } from "./state/reducer.js";
 import { columnsIn, LINE_HEIGHT, SAMPLE_LENGTH } from "./ui/log.js";
 import { paletteOf } from "./ui/palette.js";
 import { QUIET_CONNECTING_MS, screen } from "./ui/screen.js";
 import { simChild } from "./ui/sheets.js";
-import { topFor } from "./ui/tabs.js";
 
 /**
  * How long a redraw may stay undrawn before the panel counts as hidden. A busy machine draws late too. Longer than `lastUsed` waits: there
@@ -98,6 +99,8 @@ export default class Collie extends View {
   state = null;
   /** @type {LogRows | null}  The chosen run's log, as lines. */
   rows = null;
+  /** @type {RunLog | null}  The chosen run's log from a failed test on, in place of its newest records. */
+  excerpt = null;
   /** The log's area and the width of one character, in points; 0 until they are laid out. */
   area = { width: 0, height: 0 };
   character = 0;
@@ -118,7 +121,14 @@ export default class Collie extends View {
   unasked = new Set();
   /** The folder has no target: whether Tuist could make some is still to be found out. */
   seeksTuist = false;
-  /** @type {Extract<import("./state/reducer.js").Message, { kind: "answered" }>[]}  What collie answered since the last look. */
+  /** Whose tests the link was last told to read, by `testsKey`. */
+  testsRead = "";
+  /**
+   * What collie answered since the last look.
+   *
+   * @type {(Extract<import("./state/reducer.js").Message, { kind: "answered" }>
+   *   | { kind: "excerpt", log: RunLog, result: Parameters<import("./flows/reads.js").Settle>[0] })[]}
+   */
   answers = [];
   /** When time alone makes what is on screen wrong. */
   redrawAt = Infinity;
@@ -156,6 +166,9 @@ export default class Collie extends View {
     header: {
       key: (keystroke, cx) => {
         this.act({ kind: "key", keystroke }, cx);
+      },
+      run: (cx) => {
+        this.act({ kind: "button-pressed", does: "run" }, cx);
       },
       slim: (cx) => {
         this.act({ kind: "slim-pressed" }, cx);
@@ -252,7 +265,13 @@ export default class Collie extends View {
     this.scrolls = {
       list: ScrollHandle.new(),
       log: VirtualListScrollHandle.new(),
-      tabs: { targets: VirtualListScrollHandle.new(), history: VirtualListScrollHandle.new(), dibs: VirtualListScrollHandle.new() },
+      report: VirtualListScrollHandle.new(),
+      tabs: {
+        targets: VirtualListScrollHandle.new(),
+        tests: VirtualListScrollHandle.new(),
+        history: VirtualListScrollHandle.new(),
+        dibs: VirtualListScrollHandle.new(),
+      },
       sims: ScrollHandle.new(),
     };
     this.inputs = {
@@ -325,7 +344,11 @@ export default class Collie extends View {
       // Starts no timer: another panel's code may have woken it, and Herdr would end the timer with that panel.
       for (;;) {
         for (const answer of this.answers.splice(0)) {
-          this.dispatch(answer, own);
+          if (answer.kind === "answered") {
+            this.dispatch(answer, own);
+          } else if (this.excerpt === answer.log) {
+            this.fillExcerpt(answer.log, answer.result, own);
+          }
         }
         if (!this.hidden) {
           const now = Date.now();
@@ -388,6 +411,12 @@ export default class Collie extends View {
         subscription.want(folder, [...this.unasked], Date.now());
         this.unasked.clear();
       }
+      const tests = this.state === null ? [] : testsShown(this.state);
+      const keys = tests.map(testsKey).join("\n");
+      if (!this.hidden && keys !== this.testsRead) {
+        this.testsRead = keys;
+        subscription.showTests(tests, Date.now());
+      }
       if (this.seeksTuist && folder !== undefined) {
         this.seeksTuist = false;
         cx.spawn(async (own) => {
@@ -442,7 +471,9 @@ export default class Collie extends View {
       return MINUTE_MS;
     }
     const { rows, past, leases, tab } = this.state;
+    const content = contentOf(this.state);
     const young =
+      (content?.kind === "report" && now - (content.run.ended_at ?? 0) < MINUTE_MS) ||
       rows.some((row) => row.kind === "run" && now - row.run.since < MINUTE_MS) ||
       (tab === "dibs" && leases.some((lease) => now - lease.acquired_at < MINUTE_MS)) ||
       (tab === "history" && past.some((row) => row.kind === "run" && now - (row.run.ended_at ?? 0) < MINUTE_MS));
@@ -482,6 +513,9 @@ export default class Collie extends View {
       if (reads !== this.state.reads) {
         this.dispatch({ kind: "reads", reads }, cx);
       }
+      if (link.tests !== this.state.results) {
+        this.dispatch({ kind: "tests", results: link.tests }, cx);
+      }
     }
     this.readLog(cx);
   }
@@ -503,7 +537,7 @@ export default class Collie extends View {
     }
     const offset = this.scrolls?.log.offset().y ?? 0;
     const height = this.scrolls?.log.viewport_size().height ?? 0;
-    const resizing = Math.abs(height - this.area.height) > 1;
+    const resizing = Math.abs(height - this.page() * LINE_HEIGHT) > 1;
     const top = Math.ceil(offset / LINE_HEIGHT - SLIVER);
     return this.scrolling || resizing || top === rows.top(place, this.page()) ? place : rows.scrolledTo(place, top, this.page());
   }
@@ -511,7 +545,7 @@ export default class Collie extends View {
   /** @param {import("gpui-kit").Context} cx */
   readLog(cx) {
     const { state, link, area, character } = this;
-    const log = state?.chosen ? link?.log(state.chosen.id) : null;
+    const log = state?.chosen ? (this.excerpt ?? link?.log(state.chosen.id)) : null;
     if (!state || !log || area.width === 0 || character === 0) {
       return;
     }
@@ -543,9 +577,30 @@ export default class Collie extends View {
       this.scrollLog();
       return;
     }
+    const wasEmpty = shown.count === 0;
     const { added, dropped } = shown.update(state.view);
-    if (place.kind === "following" ? added > 0 : dropped > 0) {
+    if (place.kind === "following" || wasEmpty ? added > 0 : dropped > 0) {
       this.scrollLog();
+    }
+  }
+
+  /**
+   * @param {RunLog} log
+   * @param {Parameters<import("./flows/reads.js").Settle>[0]} result
+   * @param {import("gpui-kit").Context} cx
+   */
+  fillExcerpt(log, result, cx) {
+    if (result.ok) {
+      const { records } = /** @type {{ records: import("./core/protocol.js").LogRecord[] }} */ (result.value);
+      for (const record of records.slice(0, KEPT_RECORDS)) {
+        log.append(record);
+      }
+      log.caughtUp = true;
+    } else {
+      this.excerpt = null;
+      this.rows = null;
+      this.dispatch({ kind: "log-moved", log: FOLLOWING }, cx);
+      this.say(result.error.message, cx);
     }
   }
 
@@ -559,7 +614,11 @@ export default class Collie extends View {
     if (state.log.kind === "following") {
       scrolls.log.scroll_to_bottom();
     } else {
-      scrolls.log.scroll_to_item(rows.top(state.log, this.page()), "top");
+      const page = this.page();
+      const top = rows.top(state.log, page);
+      // Herdr moves a list only until the row is in view. The view is a whole page, so with its last row at the bottom, `top` is on top.
+      const goesUp = top * LINE_HEIGHT < scrolls.log.offset().y;
+      scrolls.log.scroll_to_item(goesUp ? top : Math.min(rows.count, top + page) - 1);
     }
   }
 
@@ -580,7 +639,8 @@ export default class Collie extends View {
     if (state.open !== open && (state.open?.kind === "runtimes" || state.open?.kind === "devices")) {
       this.scrolls?.sims.scroll_to_item(simChild(simRows(state, subject(state), state.open), state.open.at));
     }
-    if (state.view !== view && this.rows !== null && !this.hidden && !effects.some(({ kind }) => kind === "follow")) {
+    const isReplaced = effects.some(({ kind }) => kind === "follow" || kind === "read-from");
+    if (state.view !== view && this.rows !== null && !this.hidden && !isReplaced) {
       if (message.kind === "typed") {
         this.readTypedSoon(cx);
       } else {
@@ -637,7 +697,9 @@ export default class Collie extends View {
         this.unread.push(effect.worktree);
         break;
       case "follow":
+        this.excerpt = null;
         this.rows = null;
+        this.scrolls?.report.scroll_to_item(0);
         if (!this.hidden) {
           this.subscription?.follow(effect.run === null ? [] : [effect.run]);
           this.readLog(cx);
@@ -651,15 +713,25 @@ export default class Collie extends View {
         }
         break;
       }
-      case "reveal-row": {
-        const { state, scrolls, link } = this;
-        if (state !== null && scrolls !== null && link !== null && link.known !== null) {
-          const list = scrolls.tabs[state.tab];
-          const top = topFor(state, link.known.snapshot, effect.row, { offset: list.offset().y, height: list.viewport_size().height });
-          if (top !== null) {
-            list.scroll_to_item(top, "top");
-          }
+      case "reveal-row":
+        if (this.state !== null) {
+          this.scrolls?.tabs[this.state.tab].scroll_to_item(effect.row);
         }
+        break;
+      case "reveal-failure":
+        this.scrolls?.report.scroll_to_item(effect.at);
+        break;
+      case "read-from": {
+        this.excerpt = effect.cursor === null ? null : new RunLog();
+        this.rows = null;
+        const log = this.excerpt;
+        if (log !== null) {
+          this.subscription?.ask("logs", { since: effect.cursor }, (result) => {
+            this.answers.push({ kind: "excerpt", log, result });
+            this.wake();
+          });
+        }
+        this.readLog(cx);
         break;
       }
       case "want":
@@ -877,6 +949,7 @@ export default class Collie extends View {
         state,
         log: rows,
         listView: { offset: scrolls?.list.offset().y ?? 0, height: scrolls?.list.viewport_size().height ?? 0 },
+        page: this.page(),
         below: rows === null || state === null ? 0 : rows.below(state.log, this.page()),
         width: this.width,
         now: Date.now(),

@@ -8,7 +8,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { startDaemon } from "../../mods/collie/flows/link.js";
 import { testedCollie } from "../support/collie.js";
 import { process as sampleRun } from "../support/samples.js";
-import { fakeCargo } from "../support/cargo.js";
+import { MIXED_TESTS, fakeCargo, manyFailures } from "../support/cargo.js";
 import { fakeXcode } from "../support/xcode.js";
 
 /*
@@ -409,6 +409,20 @@ async function followed() {
   await pause(DRAWN_MS);
   await app("do", "collie.pageup");
   await bothThemes("04-live-scrolled-up", "to follow");
+  /** @type {number[][]} */
+  const pages = [];
+  for (const { key, name } of [
+    { key: "home", name: "04-live-first-page" },
+    { key: "pagedown", name: "04-live-next-page" },
+  ]) {
+    await app("do", `collie.${key}`);
+    await bothThemes(name, "GET /api/items");
+    const { text } = await look(join(SHOTS, `${name}-light.png`), "GET /api/items");
+    pages.push([...text.matchAll(/page=(\d+) 200/g)].map(([, number]) => Number(number)));
+  }
+  const [first = [], next = []] = pages;
+  assert.equal(first[0], 1, "The log does not start at its first line.");
+  assert.equal(next[0], Math.max(...first) + 1, "The next page does not start with the line after the last one.");
   await app("do", "collie.end");
 }
 
@@ -539,6 +553,57 @@ async function tabbed() {
   await pause(DRAWN_MS);
   await press("y");
   await until("the panel to take the target over", async () => (await holders("server")).join(" ") === "herdr-collie");
+}
+
+/** The tests tab and the report, from no test target to runs that failed, still run, did not build and gave no results. */
+async function tested() {
+  await press("2");
+  await bothThemes("04-tests-empty", "no test targets here");
+  await fakeCargo(BIN, FOLDER, { tests: MIXED_TESTS });
+  await reloadMod();
+  await pause(DRAWN_MS);
+  await press("2");
+  await bothThemes("04-tests-not-run", "not run", { also: ["cargo test"] });
+  await press("down", "r");
+  await bothThemes("04-tests-report", "not rounded", { also: ["cart.rs:41", "converts", "Rerun"] });
+  await press("down", "left");
+  await bothThemes("04-tests-folded", "stock", { without: ["converts"] });
+  await press("right", "space");
+  await bothThemes("04-tests-marked", "Unmark all", { also: ["Run 1 marked", "converts"] });
+  await press("escape", "down", "down", "down", "down", "enter");
+  await bothThemes("04-tests-failure", "panicked at", { also: ["converts"], without: ["marked"] });
+  const paused = join(FOLDER, "paused");
+  await writeFile(paused, "");
+  await press("r");
+  await bothThemes("04-tests-running", "running 5 tests", { also: ["converts"], without: ["panicked at"] });
+  await press("t");
+  await bothThemes("04-tests-report-running", "failed so far", { also: ["4 done"] });
+  await rm(paused);
+  await bothThemes("04-tests-report-kept", "not rounded", { without: ["so far"] });
+  await fakeCargo(BIN, FOLDER, { tests: manyFailures("first") });
+  await press("r");
+  await pause(DRAWN_MS);
+  await press(...Array.from({ length: 39 }, () => "down"));
+  await bothThemes("04-tests-report-scrolled", "first 60 is wrong", { without: ["first 21 is wrong"] });
+  await fakeCargo(BIN, FOLDER, { tests: manyFailures("second") });
+  await succeed(["env", "-C", FOLDER, "COLLIE_HOLDER=herdr-collie", "collie", "--json", "run", "cargo test"]);
+  await bothThemes("04-tests-report-next", "second 21 is wrong", { also: ["40/40"], without: ["second 60 is wrong"] });
+  await press("2", ...Array.from({ length: 50 }, () => "down"));
+  await bothThemes("04-tests-tree-scrolled", "t60", { without: ["40/40"] });
+  await press("shift-tab");
+  await press("t");
+  await bothThemes("04-tests-log-end", "40 failed", { also: ["second 60 is wrong"], without: ["second 21 is wrong"] });
+  await press("t", "enter");
+  await bothThemes("04-tests-failure-long", "second 21 is wrong", { without: ["second 60 is wrong"] });
+  await fakeCargo(BIN, FOLDER, { tests: MIXED_TESTS });
+  await press("r");
+  await bothThemes("04-tests-report-again", "not rounded", { also: ["converts"] });
+  await fakeCargo(BIN, FOLDER, { build: "echo 'error: no such crate' >&2; exit 101" });
+  await press("r");
+  await bothThemes("04-tests-not-built", "build failed", { also: ["(stale)", "converts"] });
+  await fakeCargo(BIN, FOLDER, { tests: "echo 'nothing to test'" });
+  await press("r");
+  await bothThemes("04-tests-no-results", "no test results", { without: ["build failed"] });
 }
 
 /** @param {string} name */
@@ -780,7 +845,10 @@ async function linked() {
   await followed();
   await typing(port, { filter: ["K\u016e\u0147 \u72ac", "nowhere", ""], search: ["cart"] }, narrowed);
   await typing(port, { device: ["", "nothing"] }, tabbed);
+  await tested();
   await fromAnywhere();
+  // The stand-in was the other folder's until now.
+  await fakeCargo(BIN, FOLDER);
   await app("do", "pane.split", "--direction", "right", "--mod", "collie");
   await pause(DRAWN_MS);
   const [shared, ...others] = await connections(port);
@@ -803,6 +871,8 @@ async function linked() {
   await succeed(["collie", "daemon", "stop"]);
   await pause(8000);
   await bothThemes("05-gone-with-data", "daemon is gone. Reconnecting");
+  await press("2");
+  await bothThemes("05-gone-with-tests", "converts", { also: ["daemon is gone"] });
   assert.ok(!existsSync(COLLIE_SOCKET), "The panel started a daemon again.");
 }
 

@@ -17,16 +17,21 @@ import { historyRows } from "../core/history.js";
 import { valueOf } from "../core/loaded.js";
 import { FOLLOWING } from "../core/log-rows.js";
 import { COLUMNS } from "../core/log-view.js";
+import { isTestRun, reportOf, showsReport } from "../core/report.js";
 import { inside, runningRows } from "../core/sections.js";
 import { chosenText, deviceRows, runtimeRows } from "../core/sims.js";
 import { targetRows } from "../core/targets.js";
+import { failedIn, markedIn, marking, suitesOf, targetKey, testRows, unfolding } from "../core/test-tree.js";
 import { NOTHING_READ } from "../flows/reads.js";
+import { testsKey } from "../flows/test-reads.js";
 
 /** @typedef {import("../core/protocol.js").Process} Process */
 
 /** @typedef {import("../core/protocol.js").Lease} Lease */
 /** @typedef {import("../core/protocol.js").SimChoice} SimChoice */
 /** @typedef {import("../core/commands.js").Tab} Tab */
+/** @typedef {import("../core/test-tree.js").TestRow} TestRow */
+/** @typedef {import("../flows/test-reads.js").TestsOf} TestsOf */
 
 /** How many rows of a simulator list a page key moves. */
 const LIST_PAGE = 10;
@@ -45,6 +50,17 @@ const LIST_PAGE = 10;
  * @property {Lease[]} leases
  * @property {ReadonlySet<string>} terminals  Those the app has.
  * @property {import("../flows/reads.js").FolderReads} reads  What collie was asked about the panel's folder.
+ * @property {ReadonlyMap<string, import("../core/test-tree.js").Results>} results  The tests that were read, by `testsKey`.
+ * @property {readonly import("../core/test-tree.js").Suite[]} suites
+ * @property {ReadonlySet<string>} unfolded  The keys of the tree's unfolded rows.
+ * @property {readonly TestRow[]} tree
+ * @property {number} failedTests  In all of `suites`.
+ * @property {string | null} test  The key of the row chosen in the tree.
+ * @property {import("../core/test-tree.js").Marks | null} marks
+ * @property {"logs" | "report" | null} prefers  What the person switched to last, for any test run.
+ * @property {string | null} logsOf  The run whose log stays though it has a report: the person left that report for it, or was using a
+ *   field or the columns of the log when the report came.
+ * @property {number} failure  The one chosen in the report, by its place.
  * @property {string | null} tuist  The Tuist file in a folder without targets.
  * @property {{ name: string, dir: string } | null} aim The target chosen among the targets: `chosen` is always its newest run, if any.
  * @property {number | null} lease  The one chosen among the dibs; the first one when it is not held any more.
@@ -88,6 +104,11 @@ const LIST_PAGE = 10;
 /**
  * @typedef {{ kind: "processes", processes: ReadonlyMap<string, Process>, leases: Lease[], terminals: ReadonlySet<string>, completeAt: number }
  *   | { kind: "reads", reads: import("../flows/reads.js").FolderReads }
+ *   | { kind: "tests", results: PanelState["results"] }
+ *   | { kind: "test-pressed", key: string }
+ *   | { kind: "failure-pressed", at: number }
+ *   | { kind: "content-pressed", content: "logs" | "report" }
+ *   | { kind: "button-pressed", does: "run" | "failed" | "mark" | "unmark" | "open-failure" | "rerun-failure" }
  *   | { kind: "tuist", file: string | null }
  *   | { kind: "tab-pressed", tab: Tab }
  *   | { kind: "target-pressed", target: { name: string, dir: string } }
@@ -125,6 +146,8 @@ const LIST_PAGE = 10;
  *   | { kind: "follow", run: string | null }
  *   | { kind: "reveal", run: string }
  *   | { kind: "reveal-row", row: number }
+ *   | { kind: "reveal-failure", at: number }
+ *   | { kind: "read-from", cursor: string | null }
  *   | { kind: "want", names: import("../flows/reads.js").Read[] }
  *   | { kind: "want-sims" }
  *   | { kind: "start", start: import("../core/actions.js").Start, take: boolean, turn: number }
@@ -139,7 +162,8 @@ const LIST_PAGE = 10;
  *   | { kind: "stop-typing" }
  *   | { kind: "save-columns", columns: LogView["columns"] }} Effect
  *   `move-log` comes back as `log-moved`, `fold` as `fold-pressed`, `mark` as `marked` and `clear` as `cleared`: only the log can tell
- *   where a move ends, which record the cursor is on and how many there are. `want-sims` reads them only if nobody has yet.
+ *   where a move ends, which record the cursor is on and how many there are. `want-sims` reads them only if nobody has yet. `read-from`
+ *   shows the chosen run's log from the cursor on, or its whole log again.
  */
 
 /** @typedef {{ state: PanelState, effects: Effect[] }} Step */
@@ -162,6 +186,16 @@ export function initialState(place, opened, columns) {
     leases: [],
     terminals: new Set(),
     reads: NOTHING_READ,
+    results: new Map(),
+    suites: [],
+    unfolded: new Set(),
+    tree: [],
+    failedTests: 0,
+    test: null,
+    marks: null,
+    prefers: null,
+    logsOf: null,
+    failure: 0,
     tuist: null,
     aim: null,
     lease: null,
@@ -273,6 +307,94 @@ export function subject(state) {
 }
 
 /**
+ * What the content shows of the chosen run.
+ *
+ * @typedef {{ kind: "logs" } | { kind: "report", run: Process, report: import("../core/report.js").Report, at: number }} Content
+ *   `at`: the chosen failure's place.
+ */
+
+/**
+ * @param {PanelState} state
+ * @returns {Content | null}  Null while no run is chosen.
+ */
+export function contentOf(state) {
+  const { chosen, prefers, logsOf } = state;
+  if (chosen === null) {
+    return null;
+  }
+  if (!showsReport(chosen, prefers, logsOf)) {
+    return { kind: "logs" };
+  }
+  return {
+    kind: "report",
+    run: chosen,
+    report: chosenReport(chosen, state.results),
+    at: Math.max(0, Math.min(state.failure, failuresOf(state).length - 1)),
+  };
+}
+
+/**
+ * @param {Process} run
+ * @param {PanelState["results"]} results
+ */
+function chosenReport(run, results) {
+  return reportOf(run, results.get(testsKey({ kind: "run", id: run.id })) ?? { kind: "idle" });
+}
+
+/**
+ * What failed in the run on show, as far as it was read.
+ *
+ * @param {Pick<PanelState, "chosen" | "results">} state
+ */
+export function failuresOf({ chosen, results }) {
+  const report = chosen !== null && isTestRun(chosen) ? chosenReport(chosen, results) : null;
+  return report?.kind === "results" ? report.failures : [];
+}
+
+/**
+ * The row chosen in the tree, unless it is gone.
+ *
+ * @param {PanelState} state
+ */
+export function testRow({ tree, test }) {
+  return tree.find(({ key }) => key === test) ?? null;
+}
+
+/**
+ * Whose tests the panel shows.
+ *
+ * @param {PanelState} state
+ * @returns {TestsOf[]}
+ */
+export function testsShown({ reads, chosen }) {
+  /** @type {TestsOf[]} */
+  const targets = (valueOf(reads.targets) ?? [])
+    .filter(({ kind }) => kind === "test")
+    .map(({ name, dir }) => ({ kind: "target", name, dir }));
+  return chosen !== null && chosen.ended_at !== null && isTestRun(chosen) ? [...targets, { kind: "run", id: chosen.id }] : targets;
+}
+
+/**
+ * The state with the tree of what is known now. It stays as it is when nothing of the tree changed.
+ *
+ * @param {PanelState} state
+ * @param {PanelState["unfolded"]} [unfolded]
+ * @returns {PanelState}
+ */
+function withTree(state, unfolded = state.unfolded) {
+  const past = (valueOf(state.reads.history) ?? []).map((run) => /** @type {const} */ ([run.id, run]));
+  const suites = suitesOf(
+    valueOf(state.reads.targets) ?? [],
+    new Map([...past, ...state.processes]).values(),
+    ({ name, dir }) => state.results.get(testsKey({ kind: "target", name, dir })) ?? { kind: "idle" },
+    state.suites,
+  );
+  return suites === state.suites && unfolded === state.unfolded
+    ? state
+    : { ...state, suites, unfolded, tree: testRows(suites, unfolded), failedTests: failedIn(suites) };
+}
+
+/**
  * Where the keys go.
  *
  * @param {PanelState} state
@@ -283,7 +405,7 @@ export function blockOf(state) {
     return state.open.kind === "filter" || state.open.kind === "search" ? "input" : state.open.kind;
   }
   if (state.focus === "log") {
-    return "log";
+    return contentOf(state)?.kind === "report" ? "report" : "log";
   }
   return state.focus === "list" && state.rows.length > 0 ? "runs" : state.tab;
 }
@@ -495,12 +617,36 @@ function keyIn(state, opened, keystroke) {
  * @returns {Step}
  */
 function show(state, run) {
-  return run?.id === state.chosen?.id
-    ? { state: { ...state, chosen: run }, effects: [] }
-    : {
-        state: { ...state, chosen: run, log: FOLLOWING, view: fresh(state.view, 0) },
-        effects: [{ kind: "follow", run: run?.id ?? null }],
-      };
+  if (run?.id === state.chosen?.id) {
+    return { state: { ...state, chosen: run }, effects: [] };
+  }
+  return {
+    state: keepLog(state, { ...state, chosen: run, log: FOLLOWING, view: fresh(state.view, 0), failure: 0 }),
+    effects: [{ kind: "follow", run: run?.id ?? null }],
+  };
+}
+
+/**
+ * Shows the log of the run on show, if its report is there now.
+ *
+ * @param {PanelState} state
+ * @returns {PanelState}
+ */
+function leaveReport(state) {
+  return state.chosen !== null && contentOf(state)?.kind === "report" ? { ...state, logsOf: state.chosen.id } : state;
+}
+
+/**
+ * A report does not take the place of a log whose field or columns are open.
+ *
+ * @param {PanelState} before
+ * @param {PanelState} after
+ * @returns {PanelState}
+ */
+function keepLog(before, after) {
+  const kind = before.open?.kind;
+  const isUsed = (kind === "filter" || kind === "search" || kind === "columns") && contentOf(before)?.kind === "logs";
+  return isUsed ? leaveReport(after) : after;
 }
 
 /**
@@ -567,6 +713,94 @@ function aimAt(state, target) {
 
 /**
  * @param {PanelState} state
+ * @param {TestRow} row
+ * @returns {Step}
+ */
+function selectTest(state, row) {
+  return then(track({ ...state, test: row.key, aim: row.target, tab: "tests", focus: "tab", settled: true }), (next) => ({
+    state: next,
+    effects: [{ kind: "reveal-row", row: next.tree.indexOf(row) }],
+  }));
+}
+
+/**
+ * Folds or unfolds a row of the tree.
+ *
+ * @param {PanelState} state
+ * @param {TestRow} row
+ * @returns {Step}
+ */
+function fold(state, row) {
+  const unfolded = new Set(state.unfolded);
+  if (!unfolded.delete(row.key)) {
+    unfolded.add(row.key);
+  }
+  return { state: withTree(state, unfolded), effects: [] };
+}
+
+/**
+ * Shows a run's log, at a failed test or else at its errors.
+ *
+ * @param {PanelState} state
+ * @param {string} id
+ * @param {string | null} cursor  Where in the log the test failed.
+ * @returns {Step}
+ */
+function openFailure(state, id, cursor) {
+  const { chosen, processes, reads } = state;
+  const run = processes.get(id) ?? (valueOf(reads.history) ?? []).find((each) => each.id === id) ?? (chosen?.id === id ? chosen : null);
+  if (run === null) {
+    return say(state, `${id} is no longer in the history`);
+  }
+  return then(show(id === chosen?.id ? state : { ...state, aim: null }, run), (next) => {
+    const view = fresh(next.view, 0);
+    return {
+      state: {
+        ...next,
+        logsOf: id,
+        focus: "log",
+        settled: true,
+        log: cursor === null ? FOLLOWING : { kind: "held", cursor: 0, top: { record: 0, part: 0 } },
+        view: cursor === null ? { ...view, level: "error" } : view,
+      },
+      effects: [{ kind: "read-from", cursor }],
+    };
+  });
+}
+
+/**
+ * Opens the failure that is chosen in the report, or the errors of a run that did not build.
+ *
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function openReported(state) {
+  const content = contentOf(state);
+  if (content?.kind !== "report") {
+    return { state, effects: [] };
+  }
+  const failure = failuresOf(state)[content.at];
+  if (failure !== undefined) {
+    return openFailure(state, content.run.id, failure.failure?.cursor ?? null);
+  }
+  return content.report.kind === "unbuilt" ? openFailure(state, content.run.id, null) : { state, effects: [] };
+}
+
+/**
+ * @param {PanelState} state
+ * @param {TestRow} row
+ * @returns {Step}
+ */
+function openTest(state, row) {
+  if (row.kind !== "test") {
+    return fold(state, row);
+  }
+  const { test } = row;
+  return test.status === "failed" ? openFailure(state, test.process, test.failure?.cursor ?? null) : { state, effects: [] };
+}
+
+/**
+ * @param {PanelState} state
  * @param {string | undefined} id
  * @returns {Step}
  */
@@ -596,7 +830,18 @@ function openTab(state, tab) {
 }
 
 /**
- * Goes to the open tab. Targets and history then have a row chosen.
+ * Whether the run on show is one of the target's, but not the one that choosing the target would show.
+ *
+ * @param {PanelState} state
+ * @param {{ name: string, dir: string }} target
+ */
+function isOlderRunOf({ aim, chosen, processes }, target) {
+  return aim === null && chosen !== null && isOf(chosen, target) && (newestRun(processes.values(), target) ?? chosen).id !== chosen.id;
+}
+
+/**
+ * Goes to the open tab. History then has a row chosen; targets too, and tests one of the target on show, unless an older run of that
+ * target is on show.
  *
  * @param {PanelState} state
  * @returns {Step}
@@ -608,7 +853,14 @@ function focusTab(state) {
       case "targets": {
         const targets = targetsOf(opened);
         const target = aim ?? (chosen && targets.find((each) => isOf(chosen, each))) ?? targets[0];
-        return target === undefined ? { state: opened, effects: [] } : aimAt(opened, target);
+        return target === undefined || isOlderRunOf(opened, target) ? { state: opened, effects: [] } : aimAt(opened, target);
+      }
+      case "tests": {
+        /** @param {TestRow} row */
+        const isShown = ({ target }) => (aim !== null ? targetKey(target) === targetKey(aim) : chosen !== null && isOf(chosen, target));
+        const kept = testRow(opened);
+        const row = kept !== null && isShown(kept) ? kept : opened.tree.find(isShown);
+        return row === undefined || isOlderRunOf(opened, row.target) ? { state: opened, effects: [] } : selectTest(opened, row);
       }
       case "history": {
         const runs = listedRuns(opened.past);
@@ -638,9 +890,13 @@ function focusList(state) {
  * @returns {Step}
  */
 function nextBlock(state, by) {
-  const { tab, rows, targets, past, leases, chosen } = state;
+  const { tab, rows, targets, tree, past, leases, chosen } = state;
   const blocks = /** @type {const} */ (["tab", "list", "log"]);
-  const filled = { tab: { targets, history: past, dibs: leases }[tab].length > 0, list: rows.length > 0, log: chosen !== null };
+  const filled = {
+    tab: { targets, tests: tree, history: past, dibs: leases }[tab].length > 0,
+    list: rows.length > 0,
+    log: chosen !== null,
+  };
   const at = blocks.indexOf(state.focus === "list" && !filled.list ? "tab" : state.focus);
   const next = [blocks[(at + by + 3) % 3], blocks[(at + 2 * by + 3) % 3]].find((block) => block !== undefined && filled[block]);
   switch (next) {
@@ -687,6 +943,15 @@ function step(state, by) {
       const target = beside(targetsOf(state), ({ name, dir }) => name === aim?.name && dir === aim.dir, by);
       return target === undefined ? { state, effects: [] } : aimAt(state, target);
     }
+    case "tests": {
+      const row = beside(state.tree, ({ key }) => key === state.test, by);
+      return row === undefined ? { state, effects: [] } : selectTest(state, row);
+    }
+    case "report": {
+      const content = contentOf(state);
+      const at = content?.kind === "report" ? Math.max(0, Math.min(failuresOf(state).length - 1, content.at + by)) : 0;
+      return { state: { ...state, failure: at, settled: true }, effects: [{ kind: "reveal-failure", at }] };
+    }
     case "history":
       return choosePast(state, beside(listedRuns(state.past), isChosen, by)?.id);
     case "dibs": {
@@ -708,6 +973,29 @@ function step(state, by) {
 }
 
 /**
+ * Forwards, unfolds the chosen row of the tree. Backwards, folds it, or goes to the row it is under.
+ *
+ * @param {PanelState} state
+ * @param {1 | -1} by
+ * @returns {Step}
+ */
+function stepFold(state, by) {
+  const row = testRow(state);
+  if (row === null) {
+    return { state, effects: [] };
+  }
+  const unfolded = row.kind !== "test" && row.open;
+  if (by === 1 || unfolded) {
+    return row.kind === "test" || (by === 1) === unfolded ? { state, effects: [] } : fold(state, row);
+  }
+  const above = state.tree
+    .slice(0, state.tree.indexOf(row))
+    .reverse()
+    .find(({ depth }) => depth < row.depth);
+  return above === undefined ? { state, effects: [] } : selectTest(state, above);
+}
+
+/**
  * The first run of the next section; backwards, of this one, or of the one before from its first run.
  *
  * @param {PanelState} state
@@ -716,6 +1004,9 @@ function step(state, by) {
  */
 function stepSection(state, by) {
   const block = blockOf(state);
+  if (block === "tests") {
+    return stepFold(state, by);
+  }
   if (block !== "runs" && block !== "history") {
     return { state, effects: [] };
   }
@@ -789,7 +1080,104 @@ function flipSim(state, wanted) {
 
 /**
  * @param {PanelState} state
- * @param {"run" | "stop" | "browse" | "jump"} what
+ * @param {readonly string[]} only  Empty for the whole target.
+ * @returns {Step}
+ */
+function begin(state, only) {
+  const chosen = subject(state);
+  if (chosen === null) {
+    return { state, effects: [] };
+  }
+  const allowed = starting(chosen, only);
+  return allowed.ok ? start(state, allowed.value, false) : say(state, allowed.error);
+}
+
+/**
+ * Runs what is marked, or the whole target.
+ *
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function beginMarked(state) {
+  return begin(state, markedIn(state.marks, subject(state)));
+}
+
+/**
+ * Runs the failure or the test that the keys are on, if they are on one. Marks count before the test.
+ *
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function beginHere(state) {
+  const block = blockOf(state);
+  if (block === "report") {
+    return rerun(state);
+  }
+  const row = block === "tests" ? testRow(state) : null;
+  if (row === null) {
+    return beginMarked(state);
+  }
+  return then(selectTest(state, row), (next) =>
+    row.kind === "target" || markedIn(next.marks, row.target).length > 0 ? beginMarked(next) : begin(next, [row.id]),
+  );
+}
+
+/**
+ * Runs the test that is chosen in the report.
+ *
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function rerun(state) {
+  const content = contentOf(state);
+  const failure = content?.kind === "report" ? failuresOf(state)[content.at] : undefined;
+  return failure === undefined ? beginMarked(state) : begin(state, [failure.id]);
+}
+
+/**
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function beginFailed(state) {
+  const failures = failuresOf(state);
+  return failures.length === 0
+    ? { state, effects: [] }
+    : begin(
+        state,
+        failures.map(({ id }) => id),
+      );
+}
+
+/**
+ * Marks the chosen test or group, or takes its mark away.
+ *
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function check(state) {
+  const row = testRow(state);
+  return row === null
+    ? { state, effects: [] }
+    : then(selectTest(state, row), (next) => ({
+        state: row.kind === "target" ? next : { ...next, marks: marking(next.marks, row) },
+        effects: [],
+      }));
+}
+
+/**
+ * Shows the report or the log, of this test run and of those to come.
+ *
+ * @param {PanelState} state
+ * @param {"logs" | "report"} content
+ * @returns {Step}
+ */
+function prefer(state, content) {
+  return { state: state.chosen !== null && isTestRun(state.chosen) ? { ...state, prefers: content, logsOf: null } : state, effects: [] };
+}
+
+/**
+ * @param {PanelState} state
+ * @param {"stop" | "browse" | "jump"} what
  * @returns {Step}
  */
 function act(state, what) {
@@ -798,10 +1186,6 @@ function act(state, what) {
     return { state, effects: [] };
   }
   switch (what) {
-    case "run": {
-      const allowed = starting(chosen);
-      return allowed.ok ? start(state, allowed.value, false) : say(state, allowed.error);
-    }
     case "stop": {
       const allowed = stopping(chosen);
       if (!allowed.ok) {
@@ -846,19 +1230,21 @@ function press(state, keystroke) {
     case "tab":
       return openTab(state, action.tab);
     case "run":
+      return beginHere(state);
+    case "failed":
+      return beginFailed(state);
     case "stop":
     case "browse":
     case "jump":
       return act(state, action.kind);
+    case "content":
+      return prefer(state, contentOf(state)?.kind === "report" ? "logs" : "report");
     case "head":
       return flipSim(state, "head");
-    case "enter": {
-      const lease = blockOf(state) === "dibs" ? chosenLease(state) : null;
-      if (lease !== null) {
-        return open({ ...state, focus: "tab" }, { kind: "lease", lease: lease.id });
-      }
-      return { state, effects: state.focus === "log" && state.chosen !== null ? [{ kind: "fold" }] : [] };
-    }
+    case "check":
+      return blockOf(state) === "tests" ? check(state) : { state, effects: [] };
+    case "enter":
+      return enter(state);
     case "open":
       if (action.what === "devices" || action.what === "runtimes") {
         return openSims(state, action.what);
@@ -869,8 +1255,43 @@ function press(state, keystroke) {
     case "mark":
     case "clear":
     case "copy":
-    case "back":
       return state.chosen === null ? { state, effects: [] } : pressInLog(state, state.chosen, action);
+    case "back":
+      if (blockOf(state) === "tests") {
+        return { state: { ...state, marks: null }, effects: [] };
+      }
+      return state.chosen === null ? { state, effects: [] } : pressInLog(state, state.chosen, action);
+  }
+}
+
+/**
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function enter(state) {
+  switch (blockOf(state)) {
+    case "dibs": {
+      const lease = chosenLease(state);
+      return lease === null ? { state, effects: [] } : open({ ...state, focus: "tab" }, { kind: "lease", lease: lease.id });
+    }
+    case "tests": {
+      const row = testRow(state);
+      return row === null ? { state, effects: [] } : openTest(state, row);
+    }
+    case "report":
+      return openReported(state);
+    case "log":
+      return { state, effects: state.chosen === null ? [] : [{ kind: "fold" }] };
+    case "runs":
+    case "targets":
+    case "history":
+    case "input":
+    case "columns":
+    case "devices":
+    case "runtimes":
+    case "take":
+    case "lease":
+      return { state, effects: [] };
   }
 }
 
@@ -880,7 +1301,7 @@ function press(state, keystroke) {
  * @returns {Step}
  */
 function openLog(state, what) {
-  return open(state, what === "columns" ? { kind: what, at: 0 } : { kind: what });
+  return open(leaveReport(state), what === "columns" ? { kind: what, at: 0 } : { kind: what });
 }
 
 /**
@@ -903,13 +1324,13 @@ function pressInLog(state, chosen, action) {
     case "clear":
       return { state: settled, effects: [{ kind: action.kind }] };
     case "copy":
-      return { state, effects: state.focus === "log" ? [{ kind: "copy" }] : [] };
+      return { state, effects: blockOf(state) === "log" ? [{ kind: "copy" }] : [] };
     case "back":
       if (state.focus !== "log") {
         return { state, effects: [] };
       }
       return state.aim !== null
-        ? openTab(state, "targets")
+        ? openTab(state, state.tab === "tests" ? "tests" : "targets")
         : listedRuns(state.rows).some(({ id }) => id === chosen.id)
           ? { state: { ...state, focus: "list" }, effects: [] }
           : openTab(state, chosen.ended_at === null ? state.tab : "history");
@@ -970,12 +1391,55 @@ function withRepos({ place, repos }, runs) {
 }
 
 /**
+ * The state with new answers about tests. The groups with a new failure are unfolded.
+ *
+ * @param {PanelState} state
+ * @param {PanelState["results"]} results
+ * @returns {PanelState}
+ */
+function withResults(state, results) {
+  const next = withTree({ ...state, results });
+  const failed = next.suites.flatMap((suite) => {
+    const last = state.suites.find(({ target }) => targetKey(target) === targetKey(suite.target));
+    return suite.results === null || suite.results === last?.results ? [] : unfolding(suite.target, suite.results, last?.results ?? null);
+  });
+  return failed.every((key) => next.unfolded.has(key)) ? next : withTree(next, new Set([...next.unfolded, ...failed]));
+}
+
+/**
+ * A button that does what no key does wherever the keys are.
+ *
+ * @param {PanelState} state
+ * @param {Extract<Message, { kind: "button-pressed" }>["does"]} does
+ * @returns {Step}
+ */
+function pressButton(state, does) {
+  switch (does) {
+    case "run":
+      return beginMarked(state);
+    case "failed":
+      return beginFailed(state);
+    case "mark":
+      return check(state);
+    case "unmark":
+      return { state: { ...state, marks: null }, effects: [] };
+    case "open-failure":
+      return openReported(state);
+    case "rerun-failure":
+      return rerun(state);
+  }
+}
+
+/**
  * @param {PanelState} state
  * @param {Extract<Message, { kind: "started" }>} message
  * @returns {Step}
  */
 function started(state, { start, turn, ran, now }) {
-  const after = { ...state, pending: new Set([...state.pending].filter((key) => key !== startKey(start))) };
+  const { only } = start;
+  const { marks } = state;
+  const used = ran.kind === "started" && only.length > 0 && String(markedIn(marks, start)) === String(only);
+  const after = { ...state, pending: new Set([...state.pending].filter((key) => key !== startKey(start))), marks: used ? null : marks };
   const late = turn !== state.turn;
   switch (ran.kind) {
     case "started": {
@@ -985,7 +1449,7 @@ function started(state, { start, turn, ran, now }) {
       const { run } = ran;
       const { aim, chosen } = state;
       const waits = run !== null && aim === null && chosen !== null && isOf(chosen, start);
-      return then(say(after, `started ${start.name}`), (next) =>
+      return then(say(after, `started ${start.name}${only.length === 0 ? "" : ` (${String(only.length)} of its tests)`}`), (next) =>
         waits ? show(next, state.processes.get(run.id) ?? run) : { state: next, effects: [] },
       );
     }
@@ -1055,7 +1519,7 @@ export function reduce(state, message) {
       const now = state.chosen === null ? undefined : processes.get(state.chosen.id);
       const endedBefore = now === undefined || (now.ended_at !== null && now.ended_at < state.opened);
       const next = {
-        ...withRows(state, processes, repos, state.reads),
+        ...withTree(withRows(state, processes, repos, state.reads)),
         rows: runningRows(live, state.place, repos),
         leases,
         terminals,
@@ -1069,7 +1533,9 @@ export function reduce(state, message) {
       const [first] = listedRuns(next.rows);
       // Not once the person put the keys elsewhere: "s" would stop a run they did not choose.
       const chooses = next.aim === null && state.focus === "list" && (next.chosen === null || (!state.settled && settled && endedBefore));
-      return then({ state: next, effects }, (listed) => (chooses && first !== undefined ? choose(listed, first) : track(listed)));
+      return then({ state: keepLog(state, next), effects }, (listed) =>
+        chooses && first !== undefined ? choose(listed, first) : track(listed),
+      );
     }
     case "reads": {
       const { reads } = message;
@@ -1078,8 +1544,28 @@ export function reduce(state, message) {
       if (reads.targets !== state.reads.targets && reads.targets.kind === "ready" && reads.targets.value.length === 0) {
         effects.push({ kind: "find-tuist" });
       }
-      return then({ state: { ...withRows(state, state.processes, repos, reads), reads }, effects }, track);
+      return then({ state: withTree({ ...withRows(state, state.processes, repos, reads), reads }), effects }, track);
     }
+    case "tests":
+      return { state: withResults(state, message.results), effects: [] };
+    case "test-pressed": {
+      const row = state.tree.find(({ key }) => key === message.key);
+      if (row === undefined) {
+        return { state, effects: [] };
+      }
+      const again = blockOf(state) === "tests" && state.test === row.key;
+      return then(selectTest(state, row), (next) => (row.kind !== "test" || again ? openTest(next, row) : { state: next, effects: [] }));
+    }
+    case "failure-pressed": {
+      const content = contentOf(state);
+      const again = blockOf(state) === "report" && content?.kind === "report" && content.at === message.at;
+      const next = /** @type {PanelState} */ ({ ...state, failure: message.at, focus: "log", settled: true });
+      return again ? openReported(next) : { state: next, effects: [] };
+    }
+    case "content-pressed":
+      return prefer({ ...state, focus: "log", settled: true }, message.content);
+    case "button-pressed":
+      return pressButton(state, message.does);
     case "tuist":
       return { state: { ...state, tuist: message.file }, effects: [] };
     case "tab-pressed":
@@ -1129,7 +1615,7 @@ export function reduce(state, message) {
     case "close":
       return close(state);
     case "field-focused":
-      return { state: { ...state, open: { kind: message.field } }, effects: [] };
+      return { state: { ...leaveReport(state), open: { kind: message.field } }, effects: [] };
     case "field-left":
       return { state: state.open?.kind === message.field ? { ...state, open: null } : state, effects: [] };
     case "typed":

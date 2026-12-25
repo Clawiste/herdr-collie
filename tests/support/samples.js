@@ -47,6 +47,19 @@ export function target(name, different = {}) {
 }
 
 /**
+ * A test of the run `unit-1`, with `::` between the parts of its path.
+ *
+ * @param {string} id
+ * @param {import("../../mods/collie/core/protocol.js").TestResult["status"]} status
+ * @param {Partial<import("../../mods/collie/core/protocol.js").TestResult>} different
+ * @returns {import("../../mods/collie/core/protocol.js").TestResult}
+ */
+export function result(id, status = "passed", different = {}) {
+  const path = id.split("::");
+  return { id, path, name: path.at(-1) ?? id, status, duration_ms: 12, process: "unit-1", failure: null, ...different };
+}
+
+/**
  * @param {Partial<import("../../mods/collie/core/protocol.js").SimChoice>} different
  * @returns {import("../../mods/collie/core/protocol.js").SimChoice}
  */

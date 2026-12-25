@@ -137,6 +137,29 @@ test("the keys move the log: to the top, by a page, and back to the end", async 
   expect(inView(panel)).toEqual(ten(40));
 });
 
+test("the cursor takes the view along, a line at a time, down and up again", async () => {
+  const panel = await live([process("web-1")], lines(50));
+  await panel.press("g");
+  await panel.does("collie-log", "on_item_click", "8:0");
+  await panel.press("j");
+  expect(inView(panel)).toEqual(ten(0));
+  await panel.press("j");
+  await panel.press("j");
+  expect(inView(panel)).toEqual(ten(2));
+  for (let step = 0; step < 10; step += 1) {
+    await panel.press("k");
+  }
+  expect(inView(panel)).toEqual(ten(1));
+});
+
+test("a page down from a place between two lines puts a whole line on top", async () => {
+  const panel = await live([process("web-1")], lines(50));
+  await panel.press("g");
+  await panel.wheelTo(2 * LINE + 7);
+  await panel.press("pagedown");
+  expect(inView(panel)).toEqual(ten(13));
+});
+
 test("a click on a line puts the cursor there, and from then on the keys move it", async () => {
   const panel = await live([process("web-1")], lines(30));
   await panel.wheelTo(5 * LINE);
@@ -158,7 +181,11 @@ test("a view that was scrolled up stays on its lines while the log drops its old
   expect(inView(panel)).toEqual(ten(3000));
 });
 
-test.each([239.5, 100, 333])("following stays through a resize to a height of %d", async (height) => {
+test.each([
+  [239.5, 12],
+  [100, 5],
+  [333, 16],
+])("following stays through a resize to a height of %d, which shows %d whole lines", async (height, page) => {
   const panel = await live([process("web-1")], lines(50));
   await panel.layOut(602, height);
   await pass(1000);
@@ -166,7 +193,7 @@ test.each([239.5, 100, 333])("following stays through a resize to a height of %d
   app.peer.say({ ...QUIET, cursor: "c3", records: lines(1, 50) });
   await pass(1000);
   expect(drawn(panel.tree)).not.toContain("G to follow");
-  expect(panel.logOffset).toBe(51 * LINE - height);
+  expect(panel.logOffset).toBe((51 - page) * LINE);
 });
 
 test("only a log that is known to be empty says that there is no output yet", async () => {

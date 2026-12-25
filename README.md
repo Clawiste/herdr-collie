@@ -1,11 +1,11 @@
 # herdr-collie
 
 A mod for the [Herdr](https://herdr.dev) desktop app: what [collie](https://github.com/Clawiste/collie) runs and its logs, in a panel
-beside your terminals. The panel starts, stops and restarts targets, and lists ended runs, dibs and simulators. Three keys run, test
-and stop from [anywhere in Herdr](#keys-that-work-everywhere).
+beside your terminals. The panel starts, stops and restarts targets, shows tests and what failed in them, and lists ended runs, dibs
+and simulators. Three keys run, test and stop from [anywhere in Herdr](#keys-that-work-everywhere).
 
 It is being built, to do what `collie tui` does in a terminal; [docs/parity.md](docs/parity.md) lists every view and key. Still missing
-are the tests tab with its report, the problems, and spaces on other machines.
+are the problems, and spaces on other machines.
 
 ## Install
 

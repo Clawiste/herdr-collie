@@ -512,6 +512,21 @@ function openCopy(view, given) {
     },
     /** The row that the mod last asked to bring into view, of a tab's list. @param {"targets" | "history" | "dibs"} tab */
     revealedIn: (tab) => /** @type {import("./kit.js").Scroll | undefined} */ (/** @type {unknown} */ (view.scrolls?.tabs[tab]))?.wanted,
+    /** The same, of the report's list, since `wheelReport`. */
+    get revealedInReport() {
+      return /** @type {import("./kit.js").Scroll | undefined} */ (/** @type {unknown} */ (view.scrolls?.report))?.wanted;
+    },
+    /** The scroll handle of the report's list or of the tree's. @param {"tests" | "report"} which */
+    scrollOf: (which) =>
+      /** @type {import("./kit.js").Scroll} */ (
+        /** @type {unknown} */ (which === "report" ? view.scrolls?.report : view.scrolls?.tabs[which])
+      ),
+    /** @param {number} y  Where the wheel moves the report's list to. */
+    wheelReport: (y) => {
+      if (view.scrolls) {
+        Object.assign(view.scrolls.report, { y, wanted: null });
+      }
+    },
     /** @param {"filter" | "search" | "device"} field */
     input: (field) => /** @type {InputStand} */ (/** @type {unknown} */ (view.inputs?.[field])),
     /** What the person types into the input that has the focus. @param {string} text @param {number} ms  How long nothing else happens. */

@@ -17,6 +17,7 @@ test("a command answers to its name and to each of its keys", () => {
 /** @type {[string, object][]} */
 const KEYS = [
   ["1", { kind: "tab", tab: "targets" }],
+  ["2", { kind: "tab", tab: "tests" }],
   ["3", { kind: "tab", tab: "history" }],
   ["4", { kind: "tab", tab: "dibs" }],
   ["tab", { kind: "block", by: 1 }],
@@ -24,6 +25,9 @@ const KEYS = [
   ["left", { kind: "section", by: -1 }],
   ["right", { kind: "section", by: 1 }],
   ["r", { kind: "run" }],
+  ["shift-f", { kind: "failed" }],
+  ["space", { kind: "check" }],
+  ["t", { kind: "content" }],
   ["s", { kind: "stop" }],
   ["o", { kind: "browse" }],
   ["a", { kind: "jump" }],
@@ -36,7 +40,7 @@ test.each(KEYS)("the key %s keeps its meaning", (key, does) => {
   expect(commandOf(key)).toEqual(/** @type {any} */ (does));
 });
 
-test.each(["2", "t", "p", "?"])("the key %s waits for its ticket", (key) => {
+test.each(["p", "?"])("the key %s waits for its ticket", (key) => {
   expect(commandOf(key)).toBeNull();
 });
 
@@ -51,6 +55,7 @@ test("the repo's keys.json binds every key that works everywhere, and nothing el
 test("only a command that can start, stop or open something outside the panel is one panel's alone", () => {
   expect(COMMANDS.map(({ name }) => name).filter(actsOutside)).toEqual([
     "run",
+    "failed",
     "stop",
     "open",
     "terminal",

@@ -64,7 +64,7 @@ function element(kind) {
               record.handlers.set(String(name), first);
             }
             if (name === "track_scroll" && first instanceof Scroll) {
-              first.laidOut(record.kind);
+              first.laidOut(record);
               record.calls.push("track_scroll(handle)");
               return proxy;
             }
@@ -180,7 +180,10 @@ export class InputStand {
   }
 }
 
-/** A scroll handle: as in the app, a scroll that was asked for happens when the list is laid out next. */
+/**
+ * A scroll handle: as in the app, a scroll that was asked for happens when the list is laid out next, and moves the list only as far as
+ * it must to show the whole row.
+ */
 export class Scroll {
   y = 0;
   height = 0;
@@ -203,16 +206,25 @@ export class Scroll {
   scroll_to_bottom() {
     this.wanted = "bottom";
   }
-  /** @param {string} kind  Of the element that has this handle. */
-  laidOut(kind) {
-    const [, count, height] = /^v_virtual_list\((\d+) x (\d+)\)$/.exec(kind) ?? [];
-    if (count === undefined || height === undefined) {
+  /** @param {Recorded} list  The element that has this handle. */
+  laidOut({ kind, calls }) {
+    const [, count, each, list] = /^v_virtual_list\((?:(\d+) x (\d+)|\[(.*)\])\)$/.exec(kind) ?? [];
+    const own = calls.flatMap((call) => /^h\((\d+)\)$/.exec(call)?.[1] ?? []).at(-1);
+    this.height = own === undefined ? this.height : Number(own);
+    if ((count === undefined && list === undefined) || this.height === 0) {
       return;
     }
-    this.content = Number(count) * Number(height);
+    const heights = list === undefined ? Array.from({ length: Number(count) }, () => Number(each)) : list.split(" ").map(Number);
+    /** @param {number} row */
+    const above = (row) => heights.slice(0, row).reduce((sum, height) => sum + height, 0);
+    this.content = above(heights.length);
     const end = Math.max(0, this.content - this.height);
-    const wanted = this.wanted === "bottom" ? end : this.wanted === null ? this.y : this.wanted * Number(height);
-    this.y = Math.min(end, wanted);
+    this.y = Math.min(end, this.y);
+    if (this.wanted === "bottom") {
+      this.y = end;
+    } else if (this.wanted !== null) {
+      this.y = Math.min(above(this.wanted), Math.max(this.y, above(this.wanted + 1) - this.height));
+    }
     this.wanted = null;
   }
 }

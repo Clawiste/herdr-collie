@@ -159,7 +159,7 @@ test("without a runtime the bar says that none is installed", () => {
 });
 
 test("the question before a target is taken over", () => {
-  const start = { name: "web", dir: "/code/app" };
+  const start = { name: "web", dir: "/code/app", only: [] };
   const held = "web is held by claude:12 (reviewer); pass --take to take it over";
   const running = knowing(
     [process("web-1", { holder: "claude:12", agent: "reviewer", since: AT - 12 * MINUTE })],

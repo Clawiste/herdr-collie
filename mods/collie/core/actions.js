@@ -17,7 +17,10 @@ import { fail, ok } from "./result.js";
  * @template T
  * @typedef {import("./result.js").Result<T, string>} Allowed
  */
-/** @typedef {{ verb: "Run" | "Build" | "Restart", name: string, dir: string }} Start */
+/**
+ * @typedef {{ verb: "Run" | "Build" | "Restart", name: string, dir: string, only: readonly string[] }} Start
+ *   `only`: the tests and groups to run, by what `collie run --only` takes. Empty for the whole target.
+ */
 /** @typedef {{ kind: "port", port: number, url: string } | { kind: "simulator", name: string, url: string }} Opening */
 
 /** @param {Process} run */
@@ -80,13 +83,14 @@ export function startKey({ name, dir }) {
 
 /**
  * @param {Subject} subject
+ * @param {readonly string[]} only  Empty for the whole target.
  * @returns {Allowed<Start>}
  */
-export function starting({ name, dir, kind, live }) {
+export function starting({ name, dir, kind, live }, only) {
   if (kind === "exec") {
     return fail(`An exec run cannot be run again: ${name} has no target. Run its command again with collie exec.`);
   }
-  return ok({ verb: live !== null ? "Restart" : kind === "build" ? "Build" : "Run", name, dir });
+  return ok({ verb: live !== null ? "Restart" : kind === "build" ? "Build" : "Run", name, dir, only });
 }
 
 /**
