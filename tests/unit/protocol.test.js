@@ -4,10 +4,10 @@ import { FrameReader, helloLine } from "../../mods/collie/core/protocol.js";
 const MESSAGE = { cursor: "c1", reset: true, more: false };
 
 test("a line cut anywhere and several lines in one read give the same frames", () => {
-  const wire = `${JSON.stringify(MESSAGE)}\n${JSON.stringify({ id: 1, result: [1] })}\n`;
+  const wire = `${JSON.stringify(MESSAGE)}\n${JSON.stringify({ id: 1, result: [1], built: 17 })}\n`;
   const frames = [
     { kind: "message", message: MESSAGE },
-    { kind: "answer", id: 1, result: { ok: true, value: [1] } },
+    { kind: "answer", id: 1, built: 17, result: { ok: true, value: [1] } },
   ];
   expect(new FrameReader().push(wire)).toEqual(/** @type {never} */ (frames));
   const reader = new FrameReader();
@@ -24,7 +24,7 @@ test("the parts of a long answer are joined, also when a message comes between t
   );
   expect(new FrameReader().push(lines.join(""))).toEqual([
     { kind: "message", message: MESSAGE },
-    { kind: "answer", id: 7, result: { ok: true, value: { text: "\u017elu\u0165" } } },
+    { kind: "answer", id: 7, built: null, result: { ok: true, value: { text: "\u017elu\u0165" } } },
   ]);
 });
 

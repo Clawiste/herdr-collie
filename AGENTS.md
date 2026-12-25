@@ -41,9 +41,9 @@ The table is about code that runs; a JSDoc type may come from any layer. ESLint 
 
 What exists is in the folders. The rest is the plan. The names are a guide: merge small files, and add no layers.
 
-- `core/`: which run a target shows and dibs wording go into `sections`; new are `report`, `test-tree`, `problems`; `actions` (what an
-  action may do now, and its refusal text); `commands` (the one list of commands, keys and help text; it takes over `keys`).
-- `flows/`: `exec-link` (the transport for other machines); `requests`; `run` and `open` (`collie run`; open a port, simulator or file).
+- `core/`: new are `report`, `test-tree`, `problems`. Whatever starts, stops or opens something asks `actions` whether it may, and shows
+  its refusal text. A new key, command or help text goes into `commands`.
+- `flows/`: `exec-link` (the transport for other machines); opening a file.
 - `ui/`: `report`, `problems`; every sheet goes into `sheets`.
 
 Components: extend spacr's buttons, frame and sheets (one sheet at a time, `esc` works). One tab strip for sidebar and content,
@@ -55,15 +55,8 @@ dibs, simulator; 6 tests tab, report, problems; 7 all sizes, keys, mouse, help; 
 
 ## Interfaces
 
-`FlowHost` is in `flows/host.js`. It still gets these:
-
-```js
-command(name, args); // Result: pane.focus, pane.split, …
-openUrl(url); // http and https only
-```
-
-Ticket 8 adds the reasons "unreachable" and "needs-login" to `ExecOutcome`. `host.js` also gets `bindings()` and `panelShown()`, for
-`main.js` only, beside its `load` and `save`.
+`FlowHost` is in `flows/host.js`. Ticket 8 adds the reasons "unreachable" and "needs-login" to `ExecOutcome`. `host.js` also gets
+`bindings()` and `panelShown()`, for `main.js` only, beside its `load` and `save`.
 
 Both transports give the `Link` of `flows/tcp-link.js`:
 
@@ -77,8 +70,8 @@ Both transports give the `Link` of `flows/tcp-link.js`:
 COLLIE_HOLDER=herdr-collie collie …`, so its CLI calls and its requests have one holder. Exit 127 from `env` means collie is
   missing.
 - Panel props are `{ cwd: string, machine: string | null }`. Opened from the palette it gets none, and takes the focused space's.
-  Commands are `collie.<name>`, one for each of K1 to K51. Until `commands` exists, the name is the key: `collie.j`, `collie.pageup`.
-  A command reaches every panel on screen, not only the focused one.
+  Commands are `collie.<name>`, one for each of K1 to K51; `core/commands.js` lists them. A command reaches every
+  panel on screen, not only the focused one.
 
 ## State
 
@@ -87,11 +80,17 @@ Three separate stores, so a log line never passes through the reducer.
 1. The link's, one per machine and shared by all panels: `connection` and `known` of `SharedLink` in `flows/link.js`. "Stale" is
    derived, never stored: `known` is there and the connection is not `live`.
 2. Records: one bounded store per followed run, shared: `SharedLink.log(run)`.
-3. The panel's, one per copy: `PanelState` in the reducer. Still to come: the tab as a union (`logs`, `report`, `problems`) with its own
-   data; requests as `idle`, `loading`, `failed`, `ready`.
+3. The panel's, one per copy: `PanelState` in the reducer. Still to come: the content's tab as a union (`logs`, `report`, `problems`)
+   with its own data.
+
+Targets, history and simulators are answers, not live data: `Reads` in `flows/reads.js` keeps them per folder, one question for all
+panels on it, and asks again only at the moments D2 names.
 
 A reopened panel first chooses from what the link still knows. If that run had ended before the panel was opened, it chooses the first
 live one at collie's first whole answer (`completeAt`), unless the person chose a run or moved in the log before that.
+
+A run is chosen by itself only while the keys are in the running list and no target is chosen: otherwise `s` could stop a run that
+the person never chose. For the same reason, a number key or a click on a tab leaves the run on show.
 
 ## The link
 
@@ -120,8 +119,8 @@ live one at collie's first whole answer (`completeAt`), unless the person chose 
 Decided for `port-off`: show the two config lines (`[desktop]`, `enabled = true`) with a Copy button, and connect by itself once they
 are saved.
 
-"The daemon is an older build" (X3): the CLI warns once per holder and daemon build, on stderr. Read stderr of every CLI call, save the
-warned `built` in localStorage, and show the banner while the port's answers carry that `built`.
+"The daemon is an older build" (X3): the CLI warns once per holder and daemon build, on stderr. So every CLI call's stderr is read, the
+warned `built` is saved in localStorage, and the banner shows while the port's answers carry that `built`.
 
 The repo of a run: rows carry `worktree` only. Read `<worktree>/.git` once per new worktree and cache it. `gitdir: <common>/worktrees/x`
 gives `<common>`, any other `gitdir:` is itself the repo, and no readable file gives `<worktree>/.git`. The panel's own tick starts the read.
@@ -231,6 +230,9 @@ CI runs on every pull request and every push to `main`; `api.yml` checks the typ
   checks that collie names the test's own state folder, and stops only a daemon whose socket is in that folder. Never run
   `collie daemon stop` without that variable set.
 - With `COLLIE_STATE_DIR` set, collie reads `config.toml` from that folder, not from `~/.config`.
+- Collie looks for targets in the parent folders too, past a repo's root. Give a test's folder its own `package.json`, or it lists this repo's scripts.
+- No test boots a simulator: `tests/support/xcode.js` puts an `xcrun` that only lists on the test's PATH. `smoke.js` does the same with
+  `sysctl`, since collie starts one run at a time while macOS is short of memory.
 - Bun shares mocked modules between test files: every `mock.module("herdr", …)` must have every name the mod imports from it.
 - It also shares the mod's own modules, and with them the links that `sharedLink` keeps: give a test its own machine or run names, or
   let collie say an empty reset at its end.

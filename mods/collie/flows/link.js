@@ -1,13 +1,9 @@
 import { KEPT_RECORDS, RunLog } from "../core/records.js";
 import { fail, ok } from "../core/result.js";
 import { applyMessage } from "../core/snapshot.js";
+import { callCollie } from "./collie.js";
+import { Reads } from "./reads.js";
 import { openTcpLink } from "./tcp-link.js";
-
-// Collie takes a pane's id before COLLIE_HOLDER as who asks. Herdr may have been started from a terminal, whose ids are not the
-// panel's, so they are dropped, and the panel's CLI calls and its requests over the port share one holder.
-const AS_PANEL = ["-u", "HERDR_PANE_ID", "-u", "HC_TERMINAL_ID", "-u", "CLAUDE_CODE_SESSION_ID", "COLLIE_HOLDER=herdr-collie", "collie"];
-// What env exits with when the program is not on PATH (POSIX).
-const NOT_FOUND = 127;
 
 // Collie writes desktop.json up to 5 s after it starts or its config changes.
 const FILE_GRACE_MS = 6000;
@@ -35,7 +31,7 @@ const START_LIMIT_MS = 30_000;
  *   `port-off` is only for this computer, `unreachable` only for another one.
  */
 
-/** @typedef {import("../core/result.js").Result<string, { kind: "not-installed" } | { kind: "failed", reason: string }>} Started */
+/** @typedef {import("../core/result.js").Result<{ folder: string, outdated: boolean }, { kind: "not-installed" } | { kind: "failed", reason: string }>} Started */
 
 /**
  * @typedef {{ kind: "none" }
@@ -53,28 +49,14 @@ const START_LIMIT_MS = 30_000;
  *   What keeps the link up until this subscriber ends, when no other one runs it. Ask again and again, from a timer of the panel's own:
  *   Herdr ends what a panel starts after another one woke it together with that other one.
  * @property {(logs: string[]) => void} follow  Replaces the runs whose logs this panel shows.
+ * @property {(folder: string, names: readonly import("./reads.js").Read[], at: number) => void} want
+ *   Has collie asked about this panel's folder, unless it was asked since `at`. The answers are in `SharedLink.reads`.
+ * @property {(method: string, params: Record<string, unknown>, settle: Settle) => void} ask
+ *   One request. `settle` is called exactly once, maybe at once, and as another panel's code: it may only store the answer.
  * @property {() => void} end
  */
-
-/**
- * @param {string} stderr  Of a collie call with `--json`.
- * @returns {import("../core/protocol.js").CollieError}
- */
-function errorOf(stderr) {
-  const line = stderr.split("\n").find((text) => text.startsWith('{"error":'));
-  const asItIs = { code: "error", message: stderr.trim() };
-  if (line === undefined) {
-    return asItIs;
-  }
-  try {
-    /** @type {unknown} */
-    const value = JSON.parse(line);
-    const { error } = /** @type {{ error: Partial<import("../core/protocol.js").CollieError> | null }} */ (value);
-    return typeof error?.code === "string" && typeof error.message === "string" ? { code: error.code, message: error.message } : asItIs;
-  } catch {
-    return asItIs;
-  }
-}
+/** @typedef {import("./reads.js").Settle} Settle */
+/** @typedef {{ logs: string[], folder: string | null, wake: () => void }} Subscriber */
 
 /**
  * Makes sure collie's daemon runs: it starts one when none does and leaves a
@@ -82,21 +64,22 @@ function errorOf(stderr) {
  *
  * @param {Pick<import("./host.js").FlowHost, "exec">} host
  * @param {string | null} machine  null for this computer.
- * @returns {Promise<Started>}  The daemon's state folder on that machine.
+ * @returns {Promise<Started>}  The daemon's state folder on that machine, and whether collie warned that the daemon is an older build.
  */
 export async function startDaemon(host, machine) {
-  const outcome = await host.exec("env", [...AS_PANEL, "--json", "daemon"], { on: machine, timeout: START_LIMIT_MS });
-  if (outcome.kind === "not-run") {
-    return fail({ kind: "failed", reason: outcome.text });
+  const called = await callCollie(host, ["daemon"], { on: machine, timeout: START_LIMIT_MS });
+  switch (called.kind) {
+    case "not-installed":
+      return fail({ kind: "not-installed" });
+    case "not-run":
+      return fail({ kind: "failed", reason: called.text });
+    case "failed":
+      return fail({ kind: "failed", reason: called.error.message });
+    case "done": {
+      const folder = /"socket":\s*"(\/[^"]*)\/[^/"]+"/.exec(called.stdout)?.[1];
+      return folder === undefined ? fail({ kind: "failed", reason: called.stdout.trim() }) : ok({ folder, outdated: called.outdated });
+    }
   }
-  if (outcome.code === NOT_FOUND) {
-    return fail({ kind: "not-installed" });
-  }
-  if (outcome.code !== 0) {
-    return fail({ kind: "failed", reason: errorOf(outcome.stderr).message });
-  }
-  const folder = /"socket":\s*"(\/[^"]*)\/[^/"]+"/.exec(outcome.stdout)?.[1];
-  return folder === undefined ? fail({ kind: "failed", reason: outcome.stdout.trim() }) : ok(folder);
 }
 
 /** @type {Map<string | null, SharedLink>} */
@@ -123,11 +106,17 @@ export class SharedLink {
   /** When collie last had nothing more to say than what is in `known`; 0 before. */
   completeAt = 0;
   #complete = false;
+  /** @type {number | null}  When the daemon was built that collie warned about: it is older than collie's program. Kept by the panel. */
+  outdatedBuild = null;
+  /** @type {number | null} */
+  #built = null;
+  /** Collie warned before the panel knew which daemon it talks to. */
+  #warned = false;
 
   #machine;
   /** @type {Start}  Outlives the panels, so that a reopened one does not ask collie again once it answered. */
   #start = { kind: "none" };
-  /** @type {Set<{ logs: string[], wake: () => void }>} */
+  /** @type {Set<Subscriber>} */
   #subscribers = new Set();
   /** @type {import("./tcp-link.js").Link | null} */
   #link = null;
@@ -137,13 +126,16 @@ export class SharedLink {
   #lastShown = null;
   /** @type {ReadonlyMap<string, RunLog>}  The runs `known.cursor` holds a place in, and the log that ends at that place. */
   #placed = new Map();
-  /** @type {{ logs: string[], wake: () => void } | null}  Whose panel runs the loop. Herdr ends the loop with that panel. */
+  /** @type {Subscriber | null}  Whose panel runs the loop. Herdr ends the loop with that panel. */
   #runner = null;
   #asked = false;
   /** Collie sends the logs of other runs than the panels show. */
   #followsOthers = false;
   /** @type {ReturnType<import("./host.js").FlowHost["watchFolder"]> | null}  On collie's state folder, while its daemon is said not to answer. */
   #watch = null;
+  #reads = new Reads();
+  /** @type {{ method: string, params: Record<string, unknown>, settle: Settle }[]}  Not sent yet: only the panel that runs the loop writes. */
+  #questions = [];
   #wokenAt = 0;
   #news = false;
 
@@ -165,12 +157,43 @@ export class SharedLink {
     return this.#runLogs.get(run) ?? null;
   }
 
+  /** Whether the daemon that answers is the one collie warned about. */
+  get outdated() {
+    return this.#built !== null && this.#built === this.outdatedBuild;
+  }
+
+  /** @param {boolean} warned  Whether a call of collie's program did: it does so once per daemon. */
+  heedWarning(warned) {
+    this.#warned ||= warned;
+    if (this.#warned && this.#built !== null) {
+      this.#warned = false;
+      this.outdatedBuild = this.#built;
+    }
+  }
+
+  /** @param {string} folder */
+  reads(folder) {
+    return this.#reads.of(folder);
+  }
+
+  /**
+   * @param {string} folder
+   * @param {{ name: string, dir: string }} target
+   * @param {import("../core/protocol.js").SimChoice} sim  What collie stored for it.
+   * @param {number} at  Unix milliseconds.
+   */
+  choose(folder, target, sim, at) {
+    this.#reads.choose(folder, target, sim, at);
+    this.#wake();
+  }
+
   /**
    * @param {{ logs: string[], wake: () => void }} panel  `wake` is called when there is something new to draw.
    * @returns {Subscription}
    */
   subscribe(panel) {
-    const subscriber = { ...panel };
+    /** @type {Subscriber} */
+    const subscriber = { ...panel, folder: null };
     // Only the panel that runs the loop says it to collie: a write ends with the panel that starts it, and later ones wait for it.
     const showOthers = () => {
       this.#keepShown();
@@ -194,8 +217,24 @@ export class SharedLink {
           showOthers();
         }
       },
+      want: (folder, names, at) => {
+        subscriber.folder = folder;
+        for (const name of names) {
+          this.#reads.want(folder, name, at);
+        }
+        if (this.#runner === subscriber) {
+          this.#sendReads(at);
+        }
+      },
+      ask: (method, params, settle) => {
+        this.#questions.push({ method, params, settle });
+        if (this.#runner === subscriber || this.connection.kind !== "live") {
+          this.#send();
+        }
+      },
       end: () => {
         this.#subscribers.delete(subscriber);
+        this.#reads.keep(new Set([...this.#subscribers].flatMap(({ folder }) => folder ?? [])));
         if (this.#subscribers.size === 0) {
           this.#asked = false;
         }
@@ -208,6 +247,7 @@ export class SharedLink {
           if (this.#subscribers.size === 0 || kind === "live" || kind === "connecting") {
             this.connection = { kind: "paused" };
           }
+          this.#send();
           this.#wake();
         }
         showOthers();
@@ -218,6 +258,32 @@ export class SharedLink {
   /** The person asks not to wait for the next try. */
   tryNow() {
     this.#asked = true;
+  }
+
+  /** Without a connection the questions fail. */
+  #send() {
+    const link = this.connection.kind === "live" ? this.#link : null;
+    for (const { method, params, settle } of this.#questions.splice(0)) {
+      if (link === null) {
+        settle(fail({ code: "closed", message: "There is no connection to collie." }));
+      } else {
+        void link.request(method, params).then(settle);
+      }
+    }
+  }
+
+  /** @param {number} at  Unix milliseconds. Without a connection the reads wait on. */
+  #sendReads(at) {
+    const link = this.connection.kind === "live" ? this.#link : null;
+    if (link !== null) {
+      this.#reads.send(
+        (method, params, settle) => void link.request(method, params).then(settle),
+        () => {
+          this.#wake();
+        },
+        at,
+      );
+    }
   }
 
   #shown() {
@@ -251,6 +317,7 @@ export class SharedLink {
       this.#endWatch();
     }
     this.connection = connection;
+    this.#send();
     this.#wake();
   }
 
@@ -302,7 +369,8 @@ export class SharedLink {
           return;
         }
         if (started.ok) {
-          this.#start = { kind: "running", folder: started.value };
+          this.#start = { kind: "running", folder: started.value.folder };
+          this.heedWarning(started.value.outdated);
         } else if (started.error.kind === "not-installed") {
           this.#start = { kind: "failed", shown: started.error };
         } else {
@@ -511,14 +579,17 @@ export class SharedLink {
    * @returns {Promise<Connection>}
    */
   async #diagnose(host) {
-    const outcome = await host.exec("env", [...AS_PANEL, "--json", "events"], { on: this.#machine });
-    if (outcome.kind === "exited" && outcome.code === 0) {
+    const called = await callCollie(host, ["events"], { on: this.#machine });
+    if (called.kind === "not-installed") {
+      return called;
+    }
+    if (called.kind !== "not-run") {
+      this.heedWarning(called.outdated);
+    }
+    if (called.kind === "done") {
       return { kind: "port-off" };
     }
-    if (outcome.kind === "exited" && outcome.code === NOT_FOUND) {
-      return { kind: "not-installed" };
-    }
-    const error = outcome.kind === "exited" ? errorOf(outcome.stderr) : { code: "error", message: outcome.text };
+    const error = called.kind === "failed" ? called.error : { code: "error", message: called.text };
     return error.code === "unavailable"
       ? { kind: "gone", lastTryAt: host.now() }
       : { kind: "retrying", lastTryAt: host.now(), reason: `Collie doesn't answer: ${error.message}` };
@@ -550,7 +621,9 @@ export class SharedLink {
       return { kind: "lost" };
     }
     this.#link = link;
+    this.#built = null;
     this.#complete = false;
+    this.#reads.wantAll(host.now());
     this.#follow();
     const openedAt = host.now();
     /** @type {number | null} */
@@ -585,6 +658,8 @@ export class SharedLink {
         if (this.#followsOthers) {
           this.#follow();
         }
+        this.#send();
+        this.#sendReads(host.now());
         this.#beat(host);
         continue;
       }
@@ -601,8 +676,11 @@ export class SharedLink {
           following = new Map(event.logs.map((run) => [run, following.get(run) ?? new RunLog()]));
           this.#show(following);
           heardAt = host.now();
+          this.#built = link.built();
+          this.heedWarning(false);
           if (this.known !== null && this.connection.kind !== "live") {
             this.#set({ kind: "live", lastMessageAt: this.known.at });
+            this.#sendReads(heardAt);
           }
           break;
         case "message":
@@ -639,6 +717,12 @@ export class SharedLink {
     const last = this.known?.snapshot.processes;
     const { processes, gone, leases, queue, builds, records, more } = message;
     const stateChanged = gone !== undefined || processes?.some(({ id, state }) => last?.get(id)?.state !== state) === true;
+    const readsAsked = this.connection.kind === "live";
+    if (readsAsked && message.reset) {
+      this.#reads.wantAll(at);
+    } else if (readsAsked && last !== undefined) {
+      this.#reads.heed(last, message, at);
+    }
     this.known = { snapshot: applyMessage(this.known?.snapshot ?? null, message), cursor: message.cursor, at };
     this.completeAt = more ? this.completeAt : at;
     this.#complete = !more;
@@ -653,6 +737,7 @@ export class SharedLink {
       }
     } else {
       this.#set({ kind: "live", lastMessageAt: at });
+      this.#sendReads(at);
     }
   }
 

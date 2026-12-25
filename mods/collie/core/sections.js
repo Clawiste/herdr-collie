@@ -3,7 +3,7 @@ import { ago } from "./age.js";
 /** @typedef {import("./protocol.js").Process} Process */
 
 /** The name the panel gives collie for what it starts itself, so its own runs are "yours". */
-const ME = "herdr-collie";
+export const HOLDER = "herdr-collie";
 
 const SECTIONS = /** @type {const} */ (["yours", "agents", "other worktrees", "other projects"]);
 
@@ -13,6 +13,7 @@ const SECTIONS = /** @type {const} */ (["yours", "agents", "other worktrees", "o
  * Where a panel looks from.
  *
  * @typedef {object} Place
+ * @property {string} folder  Its own folder, links resolved, as collie writes folders.
  * @property {string} root  The top folder of its git worktree, else its own folder.
  * @property {string} repo
  */
@@ -128,20 +129,32 @@ export function quiet(run, now) {
 
 /** @param {{ holder: string, agent: string | null }} held */
 export function who({ holder, agent }) {
-  return holder === ME ? "you" : agent === null ? holder : `${holder} (${agent})`;
+  return holder === HOLDER ? "you" : agent === null ? holder : `${holder} (${agent})`;
+}
+
+/**
+ * The slots of the machine that collie forwards builds to: "macmini: 1 of 2 slots free, 3 queued", or its error.
+ *
+ * @param {import("./protocol.js").Builds | null} builds
+ * @returns {string | null}
+ */
+export function remoteSlots(builds) {
+  const remote = builds?.remote;
+  if (remote === null || remote === undefined) {
+    return null;
+  }
+  if (typeof remote.error === "string") {
+    return `${remote.host}: ${remote.error}`;
+  }
+  const { cap = 0, running = 0, queued = 0 } = remote;
+  return `${remote.host}: ${String(Math.max(0, cap - running))} of ${String(cap)} slots free${queued > 0 ? `, ${String(queued)} queued` : ""}`;
 }
 
 /** @param {import("./protocol.js").Builds} builds */
-function queueNote({ short_of, remote }) {
-  const short = short_of === null ? "" : `, machine short of ${short_of}`;
-  if (remote === null || remote === undefined) {
-    return short;
-  }
-  if (typeof remote.error === "string") {
-    return `${short}; ${remote.host}: ${remote.error}`;
-  }
-  const { cap = 0, running = 0, queued = 0 } = remote;
-  return `${short}; ${remote.host}: ${String(Math.max(0, cap - running))} of ${String(cap)} slots free${queued > 0 ? `, ${String(queued)} queued` : ""}`;
+function queueNote(builds) {
+  const short = builds.short_of === null ? "" : `, machine short of ${builds.short_of}`;
+  const remote = remoteSlots(builds);
+  return remote === null ? short : `${short}; ${remote}`;
 }
 
 /**

@@ -28,3 +28,17 @@ export function clock(ms) {
   const at = new Date(ms);
   return [at.getHours(), at.getMinutes(), at.getSeconds()].map((part) => String(part).padStart(2, "0")).join(":");
 }
+
+/**
+ * How long something took, to the second: "12s", "1m12s", "2h5m".
+ *
+ * @param {number} ms
+ */
+export function lasted(ms) {
+  const past = Math.max(0, ms);
+  return past >= MINUTE && past < HOUR
+    ? `${String(Math.floor(past / MINUTE))}m${String(Math.floor((past % MINUTE) / 1000))}s`
+    : past < MINUTE
+      ? `${String(Math.floor(past / 1000))}s`
+      : ago(past);
+}

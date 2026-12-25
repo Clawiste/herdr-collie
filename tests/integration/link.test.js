@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { LogRows } from "../../mods/collie/core/log-rows.js";
 import { SharedLink, startDaemon } from "../../mods/collie/flows/link.js";
+import { runTarget } from "../../mods/collie/flows/run.js";
 import { openTcpLink } from "../../mods/collie/flows/tcp-link.js";
 import { scratchCollie } from "../support/collie.js";
 import { drawPanel, knowing } from "../support/panel.js";
+import { IOS, IPHONE, fakeXcode } from "../support/xcode.js";
 
 const SLOW_MS = 120_000;
 const DEADLINE_MS = 60_000;
@@ -70,6 +72,7 @@ function panel(collie, logs = [], wake = () => undefined) {
   return {
     link,
     ran,
+    subscription,
     follow: subscription.follow,
     connections: () => connections,
     /** @type {(kind: import("../../mods/collie/flows/link.js").Connection["kind"]) => Promise<void>} */
@@ -104,7 +107,7 @@ test(
   "the panel leaves a running daemon alone, and learns its state folder",
   onCollie("link", {}, async (collie) => {
     const { ino } = await stat(join(collie.state, "collie.sock"));
-    expect(await startDaemon(collie.host, null)).toEqual({ ok: true, value: collie.state });
+    expect(await startDaemon(collie.host, null)).toEqual({ ok: true, value: { folder: collie.state, outdated: false } });
     expect((await stat(join(collie.state, "collie.sock"))).ino).toBe(ino);
   }),
   SLOW_MS,
@@ -309,6 +312,158 @@ test(
     expect(open).toBe(true);
     link.close();
     await reading;
+  }),
+  SLOW_MS,
+);
+
+const TASKS = `[tasks.web]
+cmd = "echo up; sleep 60"
+
+[tasks.once]
+cmd = "exit 3"
+`;
+
+/** A panel on a folder with targets. @param {Scratch} collie @param {string} toml */
+async function project(collie, toml) {
+  const folder = join(collie.state, "../app");
+  await mkdir(folder);
+  await writeFile(join(folder, "collie.toml"), toml);
+  // Without one, collie goes up to this repo's own and lists its scripts too.
+  await writeFile(join(folder, "package.json"), "{}");
+  const { link, subscription, becomes } = panel(collie);
+  await becomes("live");
+  await until("a whole answer", () => link.known !== null);
+  const reads = () => link.reads(folder);
+  return {
+    folder,
+    link,
+    reads,
+    live: () => [...(link.known?.snapshot.processes.values() ?? [])].filter(({ ended_at }) => ended_at === null),
+    /** @param {import("../../mods/collie/flows/reads.js").Read} name */
+    read: async (name) => {
+      subscription.want(folder, [name], Date.now());
+      await until(name, () => ["ready", "failed"].includes(reads()[name].kind));
+    },
+    /** @type {(method: string, params: Record<string, unknown>) => Promise<import("../../mods/collie/core/result.js").Result<unknown, import("../../mods/collie/core/protocol.js").CollieError>>} */
+    ask: (method, params) =>
+      new Promise((resolve) => {
+        subscription.ask(method, params, resolve);
+      }),
+  };
+}
+
+test(
+  "a target runs, runs again and stops, and is then in the history",
+  onCollie("run", { port: true }, async (collie) => {
+    const { folder, reads, live, read, ask } = await project(collie, TASKS);
+    await read("targets");
+    expect(reads().targets).toMatchObject({ kind: "ready", value: [{ name: "once" }, { name: "web" }] });
+
+    const web = { name: "web", dir: folder };
+    const first = await runTarget(collie.host, null, web, false);
+    expect(first).toMatchObject({ ran: { kind: "started", run: { target: "web", holder: "herdr-collie" } }, outdated: false });
+    await until("the run", () => live().length === 1);
+    const again = await runTarget(collie.host, null, web, false);
+    expect(again.ran.kind).toBe("started");
+    expect(again.ran).not.toEqual(first.ran);
+    await until("the second run alone", () => live().length === 1 && live()[0]?.id !== idOf(first));
+
+    expect(await ask("stop", { target: idOf(again), cwd: folder })).toMatchObject({ ok: true });
+    await until("the end of the run", () => live().length === 0);
+    expect(await ask("stop", { target: "no-such-run", cwd: folder })).toMatchObject({ ok: false });
+
+    await runTarget(collie.host, null, { name: "once", dir: folder }, false);
+    await collie.host.exec("collie", ["wait", "--until", "exited", "once"], { on: null, cwd: folder });
+    await read("history");
+    const { history } = reads();
+    const ended = history.kind === "ready" ? history.value : [];
+    expect(ended.map(({ target, state, code }) => [target, state, code ?? null])).toContainEqual(["once", "crashed", 3]);
+    expect(ended.map(({ id }) => id)).toContain(idOf(again));
+  }),
+  SLOW_MS,
+);
+
+/** @param {Awaited<ReturnType<typeof runTarget>>} outcome */
+function idOf({ ran }) {
+  return String(ran.kind === "started" ? ran.run?.id : null);
+}
+
+test(
+  "collie keeps a target that another holds, until it is told to take it over",
+  onCollie("take", { port: true }, async (collie) => {
+    const { folder, live } = await project(collie, TASKS);
+    const web = { name: "web", dir: folder };
+    await collie.host.exec("env", ["COLLIE_HOLDER=claude:12", "collie", "--json", "run", "web"], { on: null, cwd: folder });
+    await until("the other's run", () => live().length === 1);
+    const [theirs] = live();
+    expect(theirs?.holder).toBe("claude:12");
+
+    const refused = await runTarget(collie.host, null, web, false);
+    expect(refused.ran.kind === "held" && refused.ran.refusal).toContain("claude:12");
+    expect(live().map(({ id }) => id)).toEqual([String(theirs?.id)]);
+
+    const taken = await runTarget(collie.host, null, web, true);
+    expect(taken.ran).toMatchObject({ kind: "started", run: { holder: "herdr-collie" } });
+    await until("the panel's run alone", () => live().length === 1 && live()[0]?.holder === "herdr-collie");
+  }),
+  SLOW_MS,
+);
+
+test(
+  "dibs are renewed and released",
+  onCollie("dibs", { port: true }, async (collie) => {
+    const { link, folder, ask } = await project(collie, TASKS);
+    const held = () => link.known?.snapshot.leases ?? [];
+    await collie.host.exec("env", ["COLLIE_HOLDER=herdr-collie", "collie", "--json", "dibs", "acquire", "port"], { on: null, cwd: folder });
+    await until("the dibs", () => held().length === 1);
+    const id = Number(held()[0]?.id);
+    expect(await ask("lease.renew", { id })).toMatchObject({ ok: true });
+    expect(held().length).toBe(1);
+    expect(await ask("lease.release", { id })).toMatchObject({ ok: true });
+    await until("the dibs to go", () => held().length === 0);
+    expect(await ask("lease.release", { id })).toMatchObject({ ok: false });
+  }),
+  SLOW_MS,
+);
+
+test(
+  "the simulators are read, and a choice is stored for its target",
+  onCollie("sims", { port: true }, async (collie) => {
+    const { folder, reads, read, ask } = await project(collie, "");
+    await fakeXcode(join(collie.state, "../bin"), folder);
+
+    await read("targets");
+    expect(reads().targets).toMatchObject({
+      kind: "ready",
+      value: [{ name: "Shop", sim: { device_name: "iPhone 17 Pro", default: true } }],
+    });
+    await read("sims");
+    expect(reads().sims).toMatchObject({
+      kind: "ready",
+      value: { runtimes: [{ id: IOS, name: "iOS 26.5" }], physical: [{ name: "Test phone" }] },
+    });
+
+    const stored = await ask("sim.set", { target: "Shop", cwd: folder, runtime: IOS, device: IPHONE });
+    expect(stored).toMatchObject({ ok: true, value: { target: "Shop", sim: { device_name: "iPhone 17e", default: false } } });
+    expect(await ask("sim.set", { target: "Shop", cwd: folder, head: true })).toMatchObject({
+      ok: true,
+      value: { sim: { device_name: "iPhone 17e", head: true } },
+    });
+  }),
+  SLOW_MS,
+);
+
+test(
+  "a mistake in collie.toml is a failed read, and the next one after the fix works",
+  onCollie("toml", { port: true }, async (collie) => {
+    const { folder, reads, read } = await project(collie, "[tasks.web\n");
+    await read("targets");
+    const { targets } = reads();
+    expect(targets.kind === "failed" && targets.error).toContain("collie.toml");
+    await writeFile(join(folder, "collie.toml"), TASKS);
+    await Bun.sleep(5);
+    await read("targets");
+    await until("the targets", () => reads().targets.kind === "ready");
   }),
   SLOW_MS,
 );

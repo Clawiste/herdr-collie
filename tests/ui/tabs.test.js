@@ -1,0 +1,180 @@
+import { expect, test } from "bun:test";
+import { reduce } from "../../mods/collie/state/reducer.js";
+import { AT, drawPanel, knowing } from "../support/panel.js";
+import { choice, process, SIMULATORS, target } from "../support/samples.js";
+
+/** @typedef {import("../../mods/collie/state/reducer.js").Message} Message */
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+
+const TARGETS = [
+  target("web"),
+  target("ios", { kind: "app", sim: choice() }),
+  target("api"),
+  target("gen", { kind: "build" }),
+  target("docs", { dir: "/code/app/docs" }),
+];
+const WEB = process("web-1", { port: 8080, since: AT - 12 * MINUTE });
+
+/** @param {string} id @param {Parameters<typeof process>[1]} different */
+function past(id, different) {
+  return process(id, { state: "exited", code: 0, since: AT - 2 * DAY, ended_at: AT - 2 * DAY + 72_000, ...different });
+}
+const HISTORY = [
+  past("web-9", { since: AT - 6 * MINUTE, ended_at: AT - 4 * MINUTE }),
+  past("test-8", { state: "crashed", code: 65, scope: "build-only" }),
+  past("docs-7", { state: "stopped", code: null, worktree: "/code/fix", dir: "/code/fix/docs" }),
+];
+const LEASE = { id: 4, resource: "port", port: 8080, holder: "herdr-collie", agent: null, acquired_at: AT - 12 * MINUTE };
+const LEASES = [
+  LEASE,
+  {
+    id: 5,
+    resource: "simulator",
+    simulator: { name: "collie-ios-1", udid: "U-1", device: "iPhone 17 Pro", runtime: "iOS 26.5" },
+    holder: "claude:12",
+    agent: "reviewer",
+    acquired_at: AT - MINUTE,
+  },
+];
+const QUEUE = [{ resource: "simulator", holder: "claude:14", agent: null, name: "iPhone 17 Pro" }];
+
+/** @param {ReturnType<typeof knowing>} what @param {Message[]} messages  What the person does. */
+function shown({ known, state }, ...messages) {
+  return { known, state: messages.reduce((last, message) => reduce(last, message).state, state) };
+}
+
+/** @param {string} keystroke @returns {Message} */
+function key(keystroke) {
+  return { kind: "key", keystroke };
+}
+
+test("targets: what each does now, build-only last, and the first one chosen unless a run is on show", () => {
+  expect(drawPanel(shown(knowing([], {}, { targets: TARGETS }), key("1")))).toMatchSnapshot();
+  expect(drawPanel(shown(knowing([WEB], {}, { targets: TARGETS }), key("1")))).toMatchSnapshot();
+});
+
+test("history: this worktree, then the others, with how each run ended", () => {
+  expect(drawPanel(shown(knowing([], {}, { targets: TARGETS, history: HISTORY }), key("3")))).toMatchSnapshot();
+});
+
+test("dibs: who holds what, and who waits", () => {
+  const drawing = drawPanel(shown(knowing([WEB], { leases: LEASES, queue: QUEUE }, { targets: TARGETS }), key("4")));
+  expect(drawing).toContain('"Dibs 2"');
+  expect(drawing).toMatchSnapshot();
+});
+
+test("an open lease asks what to do with it", () => {
+  const drawing = drawPanel(shown(knowing([WEB], { leases: LEASES }, { targets: TARGETS }), { kind: "lease-pressed", lease: 4 }));
+  expect(drawing).toMatchSnapshot();
+});
+
+test("empty tabs say so", () => {
+  const live = knowing([WEB]);
+  expect(drawPanel(shown(live, key("1")))).toContain('"No targets found in /code/app"');
+  expect(drawPanel(shown(live, key("3")))).toContain('"no ended runs"');
+  expect(drawPanel(shown(live, key("4")))).toContain('"no dibs"');
+});
+
+/** @param {string} error @param {ReturnType<typeof knowing>} what */
+function failing(error, what) {
+  const { reads } = what.state;
+  /** @type {Message} */
+  const message = { kind: "reads", reads: { ...reads, targets: { kind: "failed", last: null, error } } };
+  return shown(what, message);
+}
+
+test("with nothing to show, the whole panel says why", () => {
+  expect(drawPanel(knowing([]))).toMatchSnapshot();
+  expect(drawPanel(shown(knowing([]), { kind: "tuist", file: "Project.swift" }))).toMatchSnapshot();
+  expect(drawPanel(failing("collie.toml: expected `=` at line 3", knowing([])))).toMatchSnapshot();
+});
+
+test("with runs to show, a mistake in collie.toml stays in its tab", () => {
+  const drawing = drawPanel(shown(failing("collie.toml: expected `=` at line 3", knowing([WEB])), key("1")));
+  expect(drawing).toContain('"RUNNING \u00b7 1"');
+  expect(drawing).toMatchSnapshot();
+});
+
+test("a read that fails keeps the rows of the one before and says why", () => {
+  const what = knowing([WEB], {}, { targets: TARGETS, history: HISTORY });
+  const { reads } = what.state;
+  /** @type {Message} */
+  const failed = {
+    kind: "reads",
+    reads: {
+      ...reads,
+      targets: { kind: "failed", last: TARGETS, error: "collie took too long" },
+      history: { kind: "failed", last: HISTORY, error: "the database is locked" },
+    },
+  };
+  const inTargets = drawPanel(shown(what, failed, key("1")));
+  expect(inTargets).toContain('"docs"');
+  expect(inTargets).toContain("collie took too long");
+  expect(inTargets).not.toContain("No targets found");
+  const inHistory = drawPanel(shown(what, failed, key("3")));
+  expect(inHistory).toContain('"test"');
+  expect(inHistory).toContain("the database is locked");
+});
+
+test("who waits is news also when the leases stay the same", () => {
+  const what = shown(knowing([WEB], { leases: LEASES }, { targets: TARGETS }), key("4"));
+  expect(drawPanel(what)).not.toContain("claude:14");
+  const waiting = { ...what.known, snapshot: { ...what.known.snapshot, queue: QUEUE } };
+  expect(drawPanel({ ...what, known: waiting })).toContain("claude:14");
+});
+
+const IOS = target("ios", { kind: "app", sim: choice() });
+
+/** @type {[string, import("../../mods/collie/core/protocol.js").SimChoice, string[]][]} */
+const BARS = [
+  ["a simulator", choice({ slim: ["photos"] }), ['"iOS 26.5 \u25be"', '"iPhone 17 Pro \u25be"', '"Head off"']],
+  ["one that is not installed", choice({ installed: false }), ['"iOS 26.5 (not installed) \u25be"']],
+  [
+    "a device",
+    choice({ physical: { udid: "D-1", name: "Test phone", model: "iPhone 16 Pro", os: "26.5", state: "connected" } }),
+    ['"Test phone \u25be"', "iPhone 16 Pro"],
+  ],
+];
+
+test.each(BARS)("the simulator bar with %s", (_what, sim, texts) => {
+  const drawing = drawPanel(knowing([], {}, { targets: [{ ...IOS, sim }], sims: SIMULATORS }));
+  for (const text of texts) {
+    expect(drawing).toContain(text);
+  }
+  expect(drawing).toMatchSnapshot();
+});
+
+test("the lists of runtimes and devices, and what the device list says when nothing matches", () => {
+  const ios = knowing([], {}, { targets: [IOS], sims: SIMULATORS });
+  expect(drawPanel(shown(ios, key("i")))).toMatchSnapshot();
+  expect(drawPanel(shown(ios, key("d"), { kind: "typed", field: "device", text: "17" }))).toMatchSnapshot();
+  expect(drawPanel(shown(ios, key("d"), { kind: "typed", field: "device", text: "watch" }))).toContain("no device matching");
+});
+
+test("without a runtime the bar says that none is installed", () => {
+  const none = knowing([], {}, { targets: [{ ...IOS, sim: null }], sims: { runtimes: [], physical: [] } });
+  expect(drawPanel(none)).toContain('"no iOS runtimes installed"');
+});
+
+test("the question before a target is taken over", () => {
+  const start = { name: "web", dir: "/code/app" };
+  const held = "web is held by claude:12 (reviewer); pass --take to take it over";
+  const running = knowing(
+    [process("web-1", { holder: "claude:12", agent: "reviewer", since: AT - 12 * MINUTE })],
+    {},
+    { targets: TARGETS },
+  );
+  /** @type {Message} */
+  const refused = { kind: "started", start: { ...start, verb: "Restart" }, turn: 1, ran: { kind: "held", refusal: held }, now: AT };
+  const drawing = drawPanel(shown(running, key("r"), refused));
+  expect(drawing).toContain('"Take over web?"');
+  expect(drawing).toMatchSnapshot();
+});
+
+test("the banner of an older daemon, over a panel that works", () => {
+  const drawing = drawPanel({ ...knowing([WEB]), outdated: true });
+  expect(drawing).toContain("the daemon is an older build");
+  expect(drawing).toContain('"web"');
+});

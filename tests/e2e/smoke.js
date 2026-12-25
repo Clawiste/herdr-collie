@@ -8,6 +8,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { startDaemon } from "../../mods/collie/flows/link.js";
 import { testedCollie } from "../support/collie.js";
 import { process as sampleRun } from "../support/samples.js";
+import { fakeXcode } from "../support/xcode.js";
 
 /*
  * The real mod and the real collie in a real, hidden Herdr window that is
@@ -236,7 +237,7 @@ async function daemonStarted() {
   await until("the panel to start collie's daemon in the test's state folder", () => existsSync(COLLIE_SOCKET));
   assert.ok(!existsSync(join(USER_HOME, ".local/state/collie")), "The app did not pass COLLIE_STATE_DIR on to collie.");
   const found = await startDaemon({ exec: async (program, args) => ({ kind: "exited", ...(await run([program, ...args])) }) }, null);
-  assert.deepEqual(found, { ok: true, value: STATE }, "collie uses another state folder than the test's own.");
+  assert.equal(found.ok && found.value.folder, STATE, "collie uses another state folder than the test's own.");
 }
 
 /**
@@ -349,7 +350,7 @@ async function start(name, script, { folder = FOLDER, holder = "herdr-collie" } 
       const { processes } = /** @type {{ processes: { target: string, state: string }[] }} */ (known);
       return processes.some(({ target, state }) => target === name && state === "running");
     },
-    "Collie starts nothing beside another run while the machine is short of memory. ",
+    "",
   );
 }
 
@@ -381,7 +382,7 @@ async function followed() {
   for (let below = 3; below > 0; below -= 1) {
     await app("do", "collie.down");
   }
-  await bothThemes("04-live-runs-end", "shop running you");
+  await bothThemes("04-live-runs-end", "/user/shop", { also: ["other projects"] });
   for (let above = 5; above > 0; above -= 1) {
     await app("do", "collie.up");
   }
@@ -399,17 +400,18 @@ async function press(...names) {
 }
 
 /**
- * The full log view. Nothing outside the window can type into its inputs, so in the test's copy of the mod an input that gets the
- * focus gets the next of these texts too.
+ * Nothing outside the window can type into the panel's inputs, so during the steps, in the test's copy of the mod, an input that gets
+ * the focus gets the next of these texts too.
  *
  * @param {number} port
+ * @param {Record<string, string[]>} typed
+ * @param {() => Promise<void>} steps
  */
-async function narrowed(port) {
+async function typing(port, typed, steps) {
   const path = join(HOME, "mods/collie/main.js");
   const original = await readFile(path, "utf8");
   const focuses = "this.inputs?.[effect.field].focus();";
   assert.equal(original.split(focuses).length, 2, "The mod focuses its inputs in another way than this test expects.");
-  const typed = { filter: ["K\u016e\u0147 \u72ac", "nowhere", ""], search: ["cart"] };
   await writeFile(
     path,
     `${original.replace(focuses, `${focuses} type(this.inputs[effect.field], TYPED[effect.field].shift() ?? "");`)}
@@ -420,6 +422,15 @@ function type(input, text) {
 }
 `,
   );
+  await pause(DRAWN_MS);
+  await steps();
+  const [patched] = await connections(port);
+  await writeFile(path, original);
+  await onlyConnection(port, "the restored mod to have the only connection", patched);
+}
+
+/** The full log view. */
+async function narrowed() {
   const lines = [
     "echo 'GET /cart 200'",
     "echo 'found k\u016f\u0148 \u72ac in stock'",
@@ -453,9 +464,69 @@ function type(input, text) {
   await bothThemes("04-log-search", "cannot read the cart", { also: ["slow query", "done"] });
   await press("enter", "c");
   await bothThemes("04-log-cleared", "no output since you cleared", { without: ["GET /cart 200"] });
-  const [patched] = await connections(port);
-  await writeFile(path, original);
-  await onlyConnection(port, "the restored mod to have the only connection", patched);
+}
+
+/** Every reason why there is no target. The mod reads them once more when it is loaded anew. */
+async function targetless() {
+  await bothThemes("04-live-empty", "No targets found in", { also: ["Look again"] });
+  await writeFile(join(FOLDER, "Project.swift"), "");
+  await reloadMod();
+  await bothThemes("04-empty-tuist", "tuist generate");
+  await rm(join(FOLDER, "Project.swift"));
+  await writeFile(join(FOLDER, "collie.toml"), "[tasks.web\n");
+  await reloadMod();
+  await bothThemes("04-empty-mistake", "has a mistake", { also: ["the pane picks it up"] });
+  await rm(join(FOLDER, "collie.toml"));
+  await reloadMod();
+}
+
+/** The tabs with nothing in them and with rows, the simulator bar with its lists, and the questions. */
+async function tabbed() {
+  await press("4");
+  await bothThemes("04-dibs-empty", "no dibs");
+  await press("3");
+  await bothThemes("04-history-empty", "no ended runs");
+  await fakeXcode(BIN, FOLDER);
+  await writeFile(join(FOLDER, "collie.toml"), '[tasks.server]\ncmd = "echo serving; sleep 9999"\n\n[tasks.once]\ncmd = "exit 3"\n');
+  const from = ["env", "-C", FOLDER, "COLLIE_HOLDER=claude:e2e", "collie", "--json"];
+  await succeed([...from, "run", "server"]);
+  await succeed([...from, "run", "once"]);
+  await succeed([...from, "dibs", "acquire", "port"]);
+  await succeed(["env", "-C", FOLDER, "COLLIE_HOLDER=herdr-collie", "collie", "--json", "dibs", "acquire", "port"]);
+  await press("1", "1");
+  await bothThemes("04-targets", "Shop", { also: ["server", "once"] });
+  await press("3");
+  await bothThemes("04-history-web", "GET /api/items", { also: ["once"], without: ["crashed (3)"] });
+  await press("down");
+  await bothThemes("04-history", "crashed (3)", { also: ["once"] });
+  await press("4");
+  await bothThemes("04-dibs", "claude:e2e", { also: ["port"] });
+  await press("down", "enter");
+  await bothThemes("04-dibs-question", "Renew 2h", { also: ["Release"] });
+  await press("escape", "1", "up", "up", "up");
+  await bothThemes("04-simulator", "Phone 17 Pro", { also: ["Slim"] });
+  await press("i");
+  await bothThemes("04-simulator-runtimes", "Test phone", { also: ["disconnected"] });
+  await press("escape", "d");
+  await bothThemes("04-simulator-devices", "Phone 17e");
+  await press("escape", "d");
+  await bothThemes("04-simulator-no-device", "no device matching");
+  await press("escape", "down", "down", "r");
+  await bothThemes("04-take-over", "Take over server?", { also: ["claude:e2e"] });
+  await press("n");
+  assert.deepEqual(await holders("server"), ["claude:e2e"], "The panel took a held target without a yes.");
+  await press("r");
+  await pause(DRAWN_MS);
+  await press("y");
+  await until("the panel to take the target over", async () => (await holders("server")).join(" ") === "herdr-collie");
+}
+
+/** Who holds the live runs of a target. @param {string} name */
+async function holders(name) {
+  /** @type {unknown} */
+  const known = JSON.parse(await succeed(["collie", "--json", "status"]));
+  const { processes } = /** @type {{ processes: { target: string, state: string, holder: string }[] }} */ (known);
+  return processes.filter(({ target, state }) => target === name && state === "running").map(({ holder }) => holder);
 }
 
 /** The real collie: its port off and on, runs, two panels, a hidden window, a reloaded mod, and a stopped daemon. */
@@ -467,9 +538,10 @@ async function linked() {
   const written = JSON.parse(await readFile(PORT_FILE, "utf8"));
   const { port } = /** @type {{ port: number }} */ (written);
   await until("the panels to connect", async () => (await connections(port)).length > 0);
-  await bothThemes("04-live-empty", "nothing running");
+  await targetless();
   await followed();
-  await narrowed(port);
+  await typing(port, { filter: ["K\u016e\u0147 \u72ac", "nowhere", ""], search: ["cart"] }, narrowed);
+  await typing(port, { device: ["", "nothing"] }, tabbed);
   await app("do", "pane.split", "--direction", "right", "--mod", "collie");
   await pause(DRAWN_MS);
   const [shared, ...others] = await connections(port);
@@ -597,10 +669,15 @@ await mkdir(BIN);
 await mkdir(STATE, { mode: 0o700 });
 await writeFile(join(STATE, "config.toml"), BUILDS);
 await mkdir(FOLDER, { recursive: true });
+// Without one, collie goes up to this repo's own and lists its scripts.
+await writeFile(join(FOLDER, "package.json"), "{}");
 // macOS's /etc/zshrc puts the user's name in the prompt, and a home with no .zshrc starts zsh's questions for new users.
 await writeFile(join(USER_HOME, ".zshrc"), "PS1='%# '\n");
 // A copy, so a build that replaces the binary does not change it under the test.
 await cp(collie, join(BIN, "collie"));
+// While macOS is short of memory, collie starts no run beside another one. This one says that it never is.
+const sysctl = '#!/bin/sh\ncase "$*" in *vm_pressure_level) echo 1 ;; *) exec /usr/sbin/sysctl "$@" ;; esac\n';
+await writeFile(join(BIN, "sysctl"), sysctl, { mode: 0o755 });
 for (const { name, path } of programs) {
   assert.ok(path !== null, `${name} must be on PATH.`);
   await symlink(path, join(BIN, name));

@@ -240,6 +240,12 @@ async function open(around, link, logs = []) {
         subscription.follow(runs);
       });
     },
+    /** @param {import("../../mods/collie/flows/reads.js").Read[]} names */
+    want: (names) => {
+      around.as(counted, () => {
+        subscription.want("/code/app", names, around.now);
+      });
+    },
     tryNow: () => {
       around.as(counted, () => {
         link.tryNow();
@@ -287,6 +293,52 @@ test("two panels start collie once and share one connection", async () => {
   });
   expect(first.woken).toBeGreaterThan(0);
   expect(second.woken).toBeGreaterThan(0);
+});
+
+/** Answers what is open, and says how often collie was asked. @param {ReturnType<typeof world>} around @param {"targets" | "history"} name */
+async function readsOf(around, name) {
+  const asked = around.peer.sent.filter(({ method }) => method === name);
+  around.peer.say({ id: asked.at(-1)?.["id"], result: { targets: [], runs: [] } });
+  await around.pass(1000);
+  return asked.length;
+}
+
+test("a run that ends on a later page, or is gone, has collie asked again", async () => {
+  const around = world();
+  const link = new SharedLink(null);
+  const panel = await open(around, link);
+  panel.want(["targets", "history"]);
+  await around.pass(0);
+  around.peer.say(message("c1", { reset: true, more: true, processes: [process("a-1")] }));
+  await around.pass(1000);
+  expect(await readsOf(around, "targets")).toBe(1);
+  expect(await readsOf(around, "history")).toBe(1);
+  around.peer.say(message("c2", { more: true, processes: [process("a-1", { port: 80 })] }));
+  await around.pass(1000);
+  expect(await readsOf(around, "targets")).toBe(1);
+  around.peer.say(message("c3", { processes: [process("a-1", { state: "exited", ended_at: 9 })] }));
+  await around.pass(1000);
+  expect(await readsOf(around, "targets")).toBe(2);
+  around.peer.say(message("c4", { gone: ["a-1"] }));
+  await around.pass(1000);
+  expect(await readsOf(around, "history")).toBe(2);
+});
+
+test("the first news after a reconnect has collie asked again when a run ended in it", async () => {
+  const around = world();
+  const { link, panel } = await live(around);
+  panel.want(["targets"]);
+  await around.pass(1000);
+  expect(await readsOf(around, "targets")).toBe(1);
+  around.peer.drop();
+  await around.pass(1000);
+  expect(around.peers.length).toBe(2);
+  expect(link.connection.kind).toBe("live");
+  expect(await readsOf(around, "targets")).toBe(1);
+  await around.pass(10_000);
+  around.peer.say(message("c2", { processes: [process("a-1", { state: "exited", ended_at: 9 })] }));
+  await around.pass(1000);
+  expect(await readsOf(around, "targets")).toBe(2);
 });
 
 test("the last panel to close ends the connection, and the next one goes on from the cursor", async () => {

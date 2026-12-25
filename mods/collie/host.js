@@ -1,4 +1,4 @@
-import { exec, focused, panes, props, readTextFile, run, spaces, watchFolder, window } from "herdr";
+import { exec, focused, panes, props, readTextFile, run, spaces, terminals, watchFolder, window } from "herdr";
 import { connect } from "net";
 import { fail, ok } from "./core/result.js";
 
@@ -47,6 +47,20 @@ export function save(key, value) {
   } catch (error) {
     return fail(error instanceof Error ? error.message : String(error));
   }
+}
+
+/**
+ * @param {ReadonlySet<string>} last
+ * @returns {ReadonlySet<string>}  Those the app has now; `last` itself when they are the same.
+ */
+export function terminalNames(last) {
+  const names = terminals().map(({ address }) => String(address));
+  return names.length === last.size && names.every((name) => last.has(name)) ? last : new Set(names);
+}
+
+/** @param {string} terminal */
+export function focusTerminal(terminal) {
+  run("pane.focus", { terminal });
 }
 
 /**

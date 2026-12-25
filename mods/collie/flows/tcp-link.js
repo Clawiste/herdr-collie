@@ -1,5 +1,6 @@
 import { FrameReader, helloLine } from "../core/protocol.js";
 import { fail, ok } from "../core/result.js";
+import { HOLDER } from "../core/sections.js";
 
 /** @typedef {import("../core/protocol.js").CollieError} CollieError */
 /**
@@ -18,6 +19,7 @@ import { fail, ok } from "../core/result.js";
  * @property {() => Promise<LinkEvent>} next  One call at a time. It also brings the answers in, so keep calling it.
  * @property {(logs: string[]) => void} follow
  * @property {(method: string, params: Record<string, unknown>) => Promise<Answer<unknown>>} request
+ * @property {() => number | null} built  When the daemon that answers was built; null before its first answer.
  * @property {() => void} close
  */
 
@@ -44,6 +46,8 @@ export async function openTcpLink(host, { port, token }, from) {
   const waiting = new Map();
   let lastId = 0;
   let closed = false;
+  /** @type {number | null} */
+  let built = null;
   let written = Promise.resolve();
 
   const close = () => {
@@ -69,7 +73,7 @@ export async function openTcpLink(host, { port, token }, from) {
    */
   const send = (method, params, settle) => {
     lastId += 1;
-    const line = JSON.stringify({ id: lastId, method, params: { ...params, holder: "herdr-collie", terminal: null } });
+    const line = JSON.stringify({ id: lastId, method, params: { ...params, holder: HOLDER, terminal: null } });
     // Collie counts bytes, and three is the most a UTF-16 unit takes.
     if (line.length * 3 >= REQUEST_LIMIT) {
       settle(fail({ code: "bad_request", message: "The request is too long to send." }));
@@ -99,6 +103,7 @@ export async function openTcpLink(host, { port, token }, from) {
             if (frame.kind === "message") {
               events.push(frame);
             } else if (frame.kind === "answer") {
+              built = frame.built ?? built;
               waiting.get(frame.id)?.(frame.result);
               waiting.delete(frame.id);
             } else if (frame.protocol !== null) {
@@ -122,6 +127,7 @@ export async function openTcpLink(host, { port, token }, from) {
       new Promise((resolve) => {
         send(method, params, resolve);
       }),
+    built: () => built,
     close,
   });
 }

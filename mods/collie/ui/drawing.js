@@ -1,17 +1,34 @@
 import { div } from "gpui-kit";
+import { h_flex, v_flex } from "gpui-base";
 import { tone } from "../core/sections.js";
+
+/** @typedef {import("./palette.js").Palette} Palette */
+
+/** The height of a section's name in the sidebar's lists, in points. */
+export const SECTION_HEIGHT = 22;
+
+/** How wide the sidebar is, and at most, of the panel. */
+export const SIDEBAR = /** @type {const} */ ({ width: 290, most: "40%" });
+
+/**
+ * @param {"good" | "busy" | "bad" | "none"} tone
+ * @param {Palette} palette
+ */
+export function colorOf(tone, palette) {
+  return { good: palette.ansi2, busy: palette.working, bad: palette.blocked, none: palette.muted }[tone];
+}
 
 /**
  * @param {import("../core/protocol.js").Process} run
- * @param {import("./palette.js").Palette} palette
+ * @param {Palette} palette
  */
 export function toneColor(run, palette) {
-  return { good: palette.ansi2, busy: palette.working, bad: palette.blocked, none: palette.muted }[tone(run)];
+  return colorOf(tone(run), palette);
 }
 
 /**
  * @param {number} share  From 0 to 1.
- * @param {import("./palette.js").Palette} palette
+ * @param {Palette} palette
  */
 export function progressBar(share, palette) {
   return div()
@@ -27,4 +44,64 @@ export function progressBar(share, palette) {
         .rounded(3)
         .bg(palette.working),
     );
+}
+
+/**
+ * The box of a row in the sidebar's lists.
+ *
+ * @param {number} height
+ * @param {{ selected: boolean, focused: boolean, dim: boolean }} look  `focused`: its list has the keys.
+ * @param {Palette} palette
+ */
+export function rowBox(height, { selected, focused, dim }, palette) {
+  const box = v_flex()
+    .flex_none()
+    .h(height)
+    .mx(4)
+    .px(9)
+    .py(4)
+    .rounded(6)
+    .border(1)
+    .border_color(selected && focused ? palette.accent : selected ? palette.selected : palette.canvas)
+    .cursor_pointer();
+  const shown = selected ? box.bg(palette.selected) : box.hover((style) => style.bg(palette.hover));
+  return dim ? shown.opacity(0.8) : shown;
+}
+
+/**
+ * @param {string} name
+ * @param {Palette} palette
+ */
+export function sectionRow(name, palette) {
+  return h_flex().flex_none().h(SECTION_HEIGHT).px(14).items_center().text_size(11).text_color(palette.muted).child(name);
+}
+
+/**
+ * Text that wraps, a paragraph for each of its lines. What stands in backticks is drawn as code.
+ *
+ * @param {string} text
+ * @param {Palette} palette
+ * @param {string} mono  The font for code.
+ */
+export function prose(text, palette, mono) {
+  const paragraphs = text.split("\n").map((line) =>
+    h_flex()
+      .flex_wrap()
+      .gap_x(3)
+      .text_size(13)
+      .line_height("18px")
+      .text_color(palette.muted)
+      .children(
+        (line.match(/`[^`]+`\S*|\S+/g) ?? []).map((word) => {
+          const [, code, after] = /^`([^`]+)`(.*)$/.exec(word) ?? [];
+          return code === undefined || after === undefined
+            ? div().child(word)
+            : h_flex()
+                .child(div().px(5).rounded(4).bg(palette.raised).text_color(palette.foreground).font_family(mono).child(code))
+                .child(after);
+        }),
+      ),
+  );
+  const [only] = paragraphs;
+  return paragraphs.length === 1 && only !== undefined ? only : v_flex().children(paragraphs);
 }

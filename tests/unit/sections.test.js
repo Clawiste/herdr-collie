@@ -6,7 +6,7 @@ import { process } from "../support/samples.js";
 
 /** @typedef {import("../../mods/collie/core/protocol.js").Process} Process */
 
-const HERE = { root: "/code/app", repo: "/code/app/.git" };
+const HERE = { folder: "/code/app", root: "/code/app", repo: "/code/app/.git" };
 const MINUTE = 60_000;
 
 /** @param {Process[]} runs @param {[string, string | null][]} repos */
@@ -48,7 +48,11 @@ test("a folder that only starts like the panel's is another one, also before its
 });
 
 test("with no folder known, no run is yours or an agent's by its folder", () => {
-  const rows = runningRows([process("a-1"), process("b-2", { agent: "x" })], { root: "", repo: "" }, new Map([["/code/app", null]]));
+  const rows = runningRows(
+    [process("a-1"), process("b-2", { agent: "x" })],
+    { folder: "", root: "", repo: "" },
+    new Map([["/code/app", null]]),
+  );
   expect(rows.map((row) => row.section)).toEqual(["other projects", "other projects", "other projects"]);
 });
 
@@ -70,7 +74,7 @@ const BADGES = [
   ["running", {}],
   ["running :8080", { port: 8080 }],
   ["running :8080 iPhone 17", { port: 8080, simulator: { name: "iPhone 17" } }],
-  ["running Jan's iPhone", { device: { name: "Jan's iPhone", udid: "U" } }],
+  ["running Test phone", { device: { name: "Test phone", udid: "U" } }],
   ["crashed (101)", { state: "crashed", code: 101 }],
   ["exited (0)", { state: "exited", code: 0 }],
   ["crashed (sig 11)", { state: "crashed", signal: 11 }],
@@ -152,7 +156,7 @@ const WAITS = [
   [
     "queued for iPhone behind claude:12",
     { state: "queued", device: { name: "iPhone", udid: "U" } },
-    { leases: [{ holder: "claude:12", agent: null, device: { name: "iPhone", udid: "U" } }] },
+    { leases: [{ id: 1, resource: "device", acquired_at: 0, holder: "claude:12", agent: null, device: { name: "iPhone", udid: "U" } }] },
   ],
   ["queued for iPhone", { state: "queued", device: { name: "iPhone", udid: "U" } }, {}],
 ];

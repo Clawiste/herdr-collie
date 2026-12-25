@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { AT, drawPanel, knowing } from "../support/panel.js";
+import { target } from "../support/samples.js";
 
-const KNOWN = knowing([]);
+const KNOWN = knowing([], {}, { targets: [target("web")] });
 
 /** @type {[string, import("../../mods/collie/flows/link.js").Connection][]} */
 const TROUBLES = [

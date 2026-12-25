@@ -10,6 +10,8 @@ import { THEME } from "./samples.js";
  */
 
 /** @typedef {import("../../mods/collie/core/protocol.js").LogRecord} Printed */
+/** @typedef {{ code: number, stdout?: string, stderr?: string }} Printout */
+/** @typedef {{ result: unknown } | { error: { code: string, message: string } }} Answer */
 /**
  * @typedef {{ sent: Record<string, unknown>[], closed: boolean, say: (...frames: object[]) => void, tell: () => void, drop: () => void }} Peer
  *   `tell`: sends what the followed runs printed since their places. No line before a place is sent again.
@@ -37,6 +39,26 @@ export const app = {
   /** Why the app cannot save, if it cannot. */
   unsaved: "",
   copied: "",
+  /** @type {string[]}  The addresses it opened. */
+  opened: /** @type {string[]} */ ([]),
+  /** @type {string[]}  Its own commands that the mod ran. */
+  commands: /** @type {string[]} */ ([]),
+  /** @type {string[]}  The terminals it has. */
+  terminals: /** @type {string[]} */ ([]),
+  /** @type {Map<string, string>}  Where a link leads, by its own path. */
+  links: /** @type {Map<string, string>} */ (new Map()),
+  /**
+   * @type {Map<string, () => Printout | Promise<Printout>>}
+   *   What a program that a test names by a part of its command line prints, and how long it takes. Any other one prints a running daemon.
+   */
+  programs: /** @type {Map<string, () => Printout | Promise<Printout>>} */ (new Map()),
+  /**
+   * @type {Map<string, (params: Record<string, unknown>) => Answer | null>}
+   *   What collie answers over its port, by method; null for an answer that never comes.
+   */
+  answers: /** @type {Map<string, (params: Record<string, unknown>) => Answer | null>} */ (new Map()),
+  /** @type {number | undefined}  When the daemon that answers was built. */
+  built: undefined,
   peers: /** @type {Peer[]} */ ([]),
   get peer() {
     const peer = app.peers.at(-1);
@@ -158,7 +180,13 @@ async function connect() {
             for (const run of logs.filter((each) => !places.has(each))) {
               places.set(run, Math.max(0, linesOf(run).length - Number(peer.sent[0]?.["tail"])));
             }
-            push(`${JSON.stringify({ id: request["id"], result: {} })}\n`);
+            push(`${JSON.stringify({ id: request["id"], built: app.built, result: {} })}\n`);
+          } else {
+            const { method, params } = /** @type {{ method: string, params: Record<string, unknown> }} */ (line);
+            const answer = app.answers.get(method)?.(params) ?? null;
+            if (answer !== null) {
+              push(`${ascii({ id: request["id"], built: app.built, ...answer })}\n`);
+            }
           }
           peer.tell();
         }),
@@ -182,11 +210,17 @@ async function connect() {
 
 await mock.module("herdr", () => ({
   checking: () => app.checked,
-  /** @param {string} program @param {string[]} args @param {{ on: string | null }} options */
-  exec: (program, args, { on }) =>
-    owned(() => {
-      app.started.push({ line: [program, ...args].join(" "), on });
-      return { code: 0, stdout: '{"running":true,"socket":"/state/collie.sock"}', stderr: "" };
+  /** @param {string} program @param {string[]} args @param {{ on: string | null, cwd?: string }} options */
+  exec: (program, args, { on, cwd = "" }) =>
+    owned(async () => {
+      const line = [program, ...args].join(" ");
+      if (program === "/bin/pwd") {
+        return { code: 0, stdout: `${app.links.get(cwd) ?? cwd}\n`, stderr: "" };
+      }
+      app.started.push({ line, on });
+      const [, printout] = [...app.programs].find(([part]) => line.includes(part)) ?? [];
+      const printed = printout === undefined ? { code: 0, stdout: '{"running":true,"socket":"/state/collie.sock"}' } : await printout();
+      return { stdout: "", stderr: "", ...printed };
     }),
   focused: () => ({ space: "s-far" }),
   nextCommand: () =>
@@ -202,12 +236,16 @@ await mock.module("herdr", () => ({
     }
     return owned(() => app.files.get(path) ?? Promise.reject(new Error("No such file")));
   },
-  run: () => undefined,
+  /** @param {string} name @param {object} args */
+  run: (name, args) => {
+    app.commands.push(`${name} ${JSON.stringify(args)}`);
+  },
   spaces: () => [
     { id: "s-here", machine: null },
     { id: "s-far", machine: "mini" },
   ],
   settings: () => ({ font_family: "JetBrains Mono" }),
+  terminals: () => app.terminals.map((address) => ({ address })),
   theme: () => THEME,
   watchFolder: () => Object.assign(new Promise(() => undefined), { cancel: () => undefined }),
   window: () => ({ visible: true }),
@@ -330,11 +368,13 @@ export async function openPanel() {
       panel.passed = true;
       return panel.does(null, "on_key_down", { keystroke });
     },
-    /** @param {"filter" | "search"} field */
+    /** The row that the mod last asked to bring into view, of a tab's list. @param {"targets" | "history" | "dibs"} tab */
+    revealedIn: (tab) => /** @type {import("./kit.js").Scroll | undefined} */ (/** @type {unknown} */ (view.scrolls?.tabs[tab]))?.wanted,
+    /** @param {"filter" | "search" | "device"} field */
     input: (field) => /** @type {InputStand} */ (/** @type {unknown} */ (view.inputs?.[field])),
     /** What the person types into the input that has the focus. @param {string} text @param {number} ms  How long nothing else happens. */
     type: async (text, ms = 100) => {
-      const input = [panel.input("filter"), panel.input("search")].find((each) => each.focused);
+      const input = [panel.input("filter"), panel.input("search"), panel.input("device")].find((each) => each.focused);
       if (input === undefined) {
         throw new Error("No input has the focus.");
       }
@@ -388,6 +428,10 @@ export async function openPanel() {
       write_to_clipboard: (text) => {
         app.copied = text;
       },
+      /** @param {string} url */
+      open_url: (url) => {
+        app.opened.push(url);
+      },
       notify: () => {
         panel.asked += 1;
         undrawn.add(panel.draw);
@@ -404,6 +448,7 @@ export async function openPanel() {
   view.init({}, cx);
   panel.input("filter").cx = cx;
   panel.input("search").cx = cx;
+  panel.input("device").cx = cx;
   await settled();
   return panel;
 }

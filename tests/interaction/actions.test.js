@@ -1,0 +1,600 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { sharedLink } from "../../mods/collie/flows/link.js";
+import { app, openPanel, pass } from "../support/app.js";
+import { drawn } from "../support/kit.js";
+import { choice, process, SIMULATORS, target } from "../support/samples.js";
+
+/** @typedef {Awaited<ReturnType<typeof openPanel>>} Panel */
+/** @typedef {{ code: number, stdout?: string, stderr?: string }} Printout */
+
+const QUIET = { more: false, protocol: 1 };
+const HELD = '{"error":{"code":"held","message":"web is held by claude:12 (reviewer); pass --take to take it over"}}';
+const LATER = " \u2014 applies on next run (r to restart)";
+
+/** @type {Panel[]} */
+let panels = [];
+/** @type {import("../../mods/collie/core/protocol.js").Target[]} */
+let targets = [];
+/** @type {import("../../mods/collie/core/protocol.js").Process[]} */
+let past = [];
+
+beforeEach(() => {
+  app.given = { cwd: "/code/app", machine: null };
+  app.checked = false;
+  app.listening = true;
+  app.connectTakes = 0;
+  app.readTakes = 0;
+  app.unsaved = "";
+  app.built = undefined;
+  app.saved.clear();
+  app.files.clear();
+  app.files.set("/state/desktop.json", '{"protocol":1,"port":4000,"token":"t1"}');
+  app.files.set("/code/app/.git/HEAD", "ref: refs/heads/main\n");
+  app.peers.length = 0;
+  targets = [target("web"), target("ios", { kind: "app", sim: choice() }), target("gen", { kind: "build" })];
+  past = [];
+  app.answers.set("targets", () => ({ result: { targets } }));
+  app.answers.set("history", () => ({ result: { runs: past } }));
+  app.answers.set("sims", () => ({ result: SIMULATORS }));
+});
+afterEach(async () => {
+  app.peer.say({ ...QUIET, cursor: "end", reset: true });
+  await pass(1000);
+  for (const panel of panels.splice(0)) {
+    panel.close();
+  }
+  await pass(60_000);
+  for (const kept of [app.answers, app.programs, app.links]) {
+    kept.clear();
+  }
+  for (const list of [app.started, app.opened, app.commands, app.terminals]) {
+    list.length = 0;
+  }
+});
+
+/** @param {object[]} processes @param {object} others */
+async function live(processes = [], others = {}) {
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  await pass(1000);
+  app.peer.say({ ...QUIET, cursor: "c1", reset: true, processes, ...others });
+  await pass(1000);
+  return panel;
+}
+
+/** @param {object} news  What collie says next. */
+async function say(news) {
+  app.peer.say({ ...QUIET, cursor: "c2", ...news });
+  await pass(1000);
+}
+
+/** @param {Panel} panel */
+function on(panel) {
+  return drawn(panel.tree);
+}
+
+/** @param {Panel} panel @param {string} id */
+async function click(panel, id) {
+  await panel.does(id, "on_click", {});
+  await pass(600);
+}
+
+/** @param {Panel} panel @param {...string} keys */
+async function press(panel, ...keys) {
+  for (const key of keys) {
+    await panel.press(key);
+  }
+  await pass(600);
+}
+
+async function simulatorsRead() {
+  for (let looks = 0; sharedLink(null).reads("/code/app").sims.kind !== "ready"; looks += 1) {
+    expect(looks).toBeLessThan(100);
+    await pass(10);
+  }
+}
+
+/** Every `collie run` so far, without what stands before its own arguments. */
+function runs() {
+  return app.started.flatMap(({ line }) => (line.includes("--json run ") ? [line.slice(line.indexOf("run "))] : []));
+}
+
+/** What the panels asked collie's port, without who asks. @param {string} method */
+function asked(method) {
+  return app.peers
+    .flatMap(({ sent }) => sent)
+    .filter((line) => line["method"] === method)
+    .map((line) => Object.fromEntries(Object.entries(line["params"] ?? {}).filter(([name]) => name !== "holder" && name !== "terminal")));
+}
+
+/** @param {string} id @param {Parameters<typeof process>[1]} different */
+function printed(id, different = {}) {
+  return { code: 0, stdout: JSON.stringify(process(id, different)) };
+}
+
+/** A program that goes on until the test ends it. @param {string} part */
+function slow(part) {
+  /** @type {((printout: Printout) => void)[]} */
+  const ends = [];
+  app.programs.set(
+    part,
+    () =>
+      new Promise((resolve) => {
+        ends.push(resolve);
+      }),
+  );
+  return {
+    /** @param {Printout} printout */
+    end: async (printout) => {
+      ends.shift()?.(printout);
+      await pass(600);
+    },
+  };
+}
+
+test("r runs the chosen target; the new run is on show, and the message goes after 4 s", async () => {
+  const panel = await live();
+  expect(on(panel)).toContain('"\u25b6 Run"');
+  app.programs.set("run web", () => printed("web-1"));
+  await press(panel, "r");
+  expect(runs()).toEqual(["run web"]);
+  expect(on(panel)).toContain('"started web"');
+  await say({ processes: [process("web-1", { port: 8080 })] });
+  expect(on(panel)).toContain('"running :8080"');
+  await pass(4000);
+  expect(on(panel)).not.toContain('"started web"');
+});
+
+test("a second press while the run is under way starts nothing; after it, r restarts", async () => {
+  const panel = await live();
+  const run = slow("run web");
+  await press(panel, "r");
+  await click(panel, "collie-run-target");
+  expect(runs()).toHaveLength(1);
+  expect(on(panel)).toContain('"web is already starting"');
+  await run.end(printed("web-1"));
+  await say({ processes: [process("web-1")] });
+  expect(on(panel)).toContain('"\u21bb Restart');
+  await press(panel, "r");
+  expect(runs()).toHaveLength(2);
+});
+
+test("a held target is taken only after y", async () => {
+  const held = process("web-1", { holder: "claude:12", agent: "reviewer", since: app.now - 60_000 });
+  const panel = await live([held]);
+  app.programs.set("run web", () => ({ code: 1, stderr: HELD, stdout: "" }));
+  app.programs.set("run --take web", () => printed("web-2"));
+  await press(panel, "r");
+  expect(on(panel)).toContain('"Take over web?"');
+  expect(on(panel)).toContain("claude:12 (reviewer) has been running it for a minute");
+  await press(panel, "r", "enter", "space");
+  expect(runs()).toEqual(["run web"]);
+  await press(panel, "y");
+  expect(runs()).toEqual(["run web", "run --take web"]);
+  expect(on(panel)).not.toContain('"Take over web?"');
+});
+
+/** @type {[string, (panel: Panel) => Promise<void>][]} */
+const NOES = [
+  ["n", (panel) => press(panel, "n")],
+  ["esc", (panel) => press(panel, "escape")],
+  ["its button", (panel) => click(panel, "collie-answer-n")],
+  ["a click outside", (panel) => click(panel, "collie-sheet")],
+  [
+    "the panel that closes",
+    async (panel) => {
+      panel.close();
+      await pass(1000);
+    },
+  ],
+];
+
+test.each(NOES)("a held target stays with its holder after %s", async (_what, no) => {
+  const panel = await live([process("web-1", { holder: "claude:12" })]);
+  app.programs.set("run web", () => ({ code: 1, stderr: HELD, stdout: "" }));
+  await press(panel, "r");
+  expect(on(panel)).toContain('"Take over web?"');
+  await no(panel);
+  expect(runs()).toEqual(["run web"]);
+});
+
+test("the button of the question takes over, and a refusal while something else is open only says so", async () => {
+  const panel = await live([process("web-1", { holder: "claude:12" })]);
+  const run = slow("run web");
+  await press(panel, "r", "v");
+  await run.end({ code: 1, stderr: HELD, stdout: "" });
+  expect(on(panel)).not.toContain('"Take over web?"');
+  expect(on(panel)).toContain('"web is held by claude:12 (reviewer): run it again to take it over"');
+  await press(panel, "escape", "r");
+  await run.end({ code: 1, stderr: HELD, stdout: "" });
+  await click(panel, "collie-answer-y");
+  expect(runs().at(-1)).toBe("run --take web");
+});
+
+test("a failed run says collie's error, and one that timed out is still starting when collie lists it", async () => {
+  const panel = await live();
+  app.programs.set("run web", () => ({ code: 1, stderr: '{"error":{"code":"config","message":"no such target: web"}}', stdout: "" }));
+  await press(panel, "r");
+  expect(on(panel)).toContain('"no such target: web"');
+  /** What the app does with a program that takes longer than it may. */
+  const outlast = async () => {
+    /** @type {(reason: Error) => void} */
+    let end = () => undefined;
+    app.programs.set(
+      "run web",
+      () =>
+        new Promise((_resolve, reject) => {
+          end = reject;
+        }),
+    );
+    await press(panel, "r");
+    await pass(600_000);
+    end(new Error("timed out"));
+    await pass(600);
+  };
+  await outlast();
+  expect(on(panel)).toContain('"collie did not start web in time"');
+  await say({ processes: [process("web-1", { state: "building" })] });
+  await outlast();
+  expect(on(panel)).toContain('"still starting web"');
+});
+
+test("an exec run cannot be run again, and has no button for it", async () => {
+  const panel = await live([process("cargo test-2", { kind: "exec" })]);
+  expect(on(panel)).not.toContain("collie-run-target");
+  await press(panel, "r");
+  expect(on(panel)).toContain("An exec run cannot be run again: cargo test has no target.");
+  expect(runs()).toEqual([]);
+});
+
+test("the answer to an earlier press changes nothing after a newer one", async () => {
+  const panel = await live();
+  const web = slow("run web");
+  app.programs.set("run ios", () => printed("ios-2", { target: "ios" }));
+  await press(panel, "r", "down", "r");
+  expect(on(panel)).toContain('"started ios"');
+  await web.end({ code: 1, stderr: HELD, stdout: "" });
+  expect(on(panel)).not.toContain('"Take over web?"');
+  expect(on(panel)).toContain('"web is held by claude:12 (reviewer): run it again to take it over"');
+  expect(on(panel)).toContain('"iPhone 17 Pro \u25be"');
+});
+
+test("a run that is gone after collie began anew can only be run: nothing to stop or to open", async () => {
+  const panel = await live([process("web-1", { port: 8080 })]);
+  expect(on(panel)).toContain("collie-stop");
+  await say({ reset: true });
+  expect(on(panel)).toContain('"\u25b6 Run"');
+  expect(on(panel)).not.toContain("collie-stop");
+  await press(panel, "s", "o");
+  expect(asked("stop")).toEqual([]);
+  expect(app.opened).toEqual([]);
+});
+
+test("a panel that closes while its run starts changes nothing in the other one", async () => {
+  const panel = await live();
+  const other = await live();
+  const run = slow("run web");
+  await press(panel, "r");
+  panel.close();
+  await run.end({ code: 1, stderr: HELD, stdout: "" });
+  expect(on(other)).not.toContain('"Take over web?"');
+  await press(other, "down");
+  expect(on(other)).toContain('"iPhone 17 Pro \u25be"');
+});
+
+test("s stops no run that appeared by itself while the keys were in a tab", async () => {
+  targets = [];
+  const panel = await live();
+  await press(panel, "4");
+  await say({ processes: [process("api-1", { holder: "claude:12" })] });
+  await press(panel, "s");
+  expect(asked("stop")).toEqual([]);
+});
+
+test("s stops the run on show by its id; once it has ended, s says so", async () => {
+  const panel = await live([process("web-7")]);
+  app.answers.set("stop", () => ({ result: {} }));
+  await click(panel, "collie-stop");
+  expect(asked("stop")).toEqual([{ cwd: "/code/app", target: "web-7" }]);
+  expect(on(panel)).toContain('"stopped web"');
+  await say({ processes: [process("web-7", { state: "stopped", ended_at: app.now })] });
+  await press(panel, "s");
+  expect(asked("stop")).toHaveLength(1);
+  expect(on(panel)).toContain('"this run of web has ended"');
+  expect(on(panel)).not.toContain("collie-stop");
+});
+
+test("a stop that collie refuses says why, and a second press waits for the first", async () => {
+  const panel = await live([process("web-7")]);
+  app.answers.set("stop", () => null);
+  await press(panel, "s", "s");
+  expect(asked("stop")).toHaveLength(1);
+  const id = app.peer.sent.find((line) => line["method"] === "stop")?.["id"];
+  app.peer.say({ id, error: { code: "held", message: "web is held by claude:12" } });
+  await pass(600);
+  expect(on(panel)).toContain('"web is held by claude:12"');
+  await press(panel, "s");
+  expect(asked("stop")).toHaveLength(2);
+});
+
+test("o opens the port in the browser, or the simulator", async () => {
+  const panel = await live([process("web-1", { port: 8080 })]);
+  await press(panel, "o");
+  expect(app.opened).toEqual(["http://localhost:8080"]);
+  expect(on(panel)).toContain('"opened http://localhost:8080"');
+  await say({ processes: [process("web-1", { simulator: { name: "collie-web", udid: "U-1" } })] });
+  expect(on(panel)).toContain('"\u2197 Open simulator');
+  await press(panel, "o");
+  expect(app.opened).toHaveLength(1);
+  expect(app.started.at(-1)?.line).toBe("open devices://device/open?id=U-1");
+  expect(on(panel)).toContain('"opened DeviceHub on collie-web"');
+});
+
+test("a goes to the terminal that started the run while it is there", async () => {
+  app.terminals.push("t7");
+  const panel = await live([process("web-1", { terminal: "t7" })]);
+  await press(panel, "a");
+  expect(app.commands).toEqual(['pane.focus {"terminal":"t7"}']);
+  app.terminals.length = 0;
+  await say({ processes: [process("web-1", { terminal: "t7", output_at: app.now })] });
+  await click(panel, "collie-terminal");
+  expect(app.commands).toHaveLength(1);
+  expect(on(panel)).toContain('"the terminal that started web is gone"');
+});
+
+test("1, 3 and 4 open the tabs, and a click does too", async () => {
+  past = [process("web-1", { state: "exited", code: 0, ended_at: app.now })];
+  const panel = await live([], {
+    leases: [{ id: 5, resource: "port", port: 8080, holder: "herdr-collie", agent: null, acquired_at: app.now }],
+  });
+  expect(on(panel)).toContain('"Dibs 1"');
+  await press(panel, "3");
+  expect(on(panel)).toContain("collie-tab-rows-history");
+  await press(panel, "4");
+  expect(on(panel)).toContain('"port 8080"');
+  await press(panel, "1");
+  expect(on(panel)).toContain("collie-tab-rows-targets");
+  await click(panel, "collie-tab-dibs");
+  expect(on(panel)).toContain("collie-tab-rows-dibs");
+});
+
+test("tab goes through the open tab, the running list and the log, and back", async () => {
+  const panel = await live([process("api-1")]);
+  app.programs.set("run ", () => printed("web-1"));
+  await press(panel, "tab", "tab", "down", "r");
+  expect(runs()).toEqual(["run ios"]);
+  await press(panel, "tab");
+  expect(on(panel)).toContain('"api"');
+  await press(panel, "shift-tab", "up", "r");
+  expect(runs()).toEqual(["run ios", "run web"]);
+});
+
+test("history shows an ended run's log; left and right go by section", async () => {
+  app.files.set("/code/shop/.git/HEAD", "ref: refs/heads/main\n");
+  const ended = { state: /** @type {const} */ ("exited"), code: 0, ended_at: app.now };
+  past = [
+    process("web-1", { ...ended, since: 3 }),
+    process("web-2", { ...ended, since: 2 }),
+    process("shop-3", { ...ended, since: 1, dir: "/code/shop", worktree: "/code/shop" }),
+  ];
+  const panel = await live();
+  await press(panel, "3");
+  const followed = () => asked("follow").at(-1);
+  expect(followed()).not.toEqual({ logs: ["web-1"] });
+  await press(panel, "down");
+  expect(followed()).toEqual({ logs: ["web-1"] });
+  await press(panel, "down");
+  expect(followed()).toEqual({ logs: ["web-2"] });
+  await press(panel, "right");
+  expect(followed()).toEqual({ logs: ["shop-3"] });
+  await press(panel, "left");
+  expect(followed()).toEqual({ logs: ["web-1"] });
+  await panel.does("collie-tab-rows-history", "on_item_click", JSON.stringify({ kind: "past-pressed", run: "shop-3" }));
+  await pass(600);
+  expect(followed()).toEqual({ logs: ["shop-3"] });
+});
+
+const LEASE = { id: 5, resource: "port", port: 8080, holder: "herdr-collie", agent: null, acquired_at: 0 };
+
+test("enter opens a lease; x releases, n renews and esc only closes, by key and by mouse", async () => {
+  const panel = await live([], { leases: [LEASE] });
+  app.answers.set("lease.release", () => ({ result: {} }));
+  app.answers.set("lease.renew", () => ({ result: {} }));
+  await press(panel, "4", "enter", "escape");
+  expect(asked("lease.release")).toEqual([]);
+  await press(panel, "enter", "n");
+  expect(asked("lease.renew")).toEqual([{ id: 5 }]);
+  expect(on(panel)).toContain('"renewed dibs 5 for 2h"');
+  await panel.does("collie-tab-rows-dibs", "on_item_click", JSON.stringify({ kind: "lease-pressed", lease: 5 }));
+  await click(panel, "collie-answer-x");
+  expect(asked("lease.release")).toEqual([{ id: 5 }]);
+  expect(on(panel)).toContain('"released dibs 5"');
+});
+
+test("the open question of a lease goes with the lease", async () => {
+  const panel = await live([], { leases: [LEASE] });
+  await press(panel, "4", "enter");
+  expect(on(panel)).toContain("collie-question");
+  await say({ leases: [] });
+  expect(on(panel)).not.toContain("collie-question");
+  await press(panel, "x");
+  expect(asked("lease.release")).toEqual([]);
+});
+
+/** Collie stores what it is asked to. */
+function storing() {
+  app.answers.set("sim.set", (params) => {
+    const {
+      target: name,
+      runtime = "",
+      device = "",
+      head,
+      slim,
+    } = /** @type {{ target: string, runtime?: string, device?: string, head?: boolean, slim?: "on" | "off" }} */ (params);
+    const type = SIMULATORS.runtimes.find(({ id }) => id === runtime);
+    const place =
+      type === undefined
+        ? {}
+        : { runtime, runtime_name: type.name, device, device_name: type.devices.find(({ id }) => id === device)?.name ?? "" };
+    return {
+      result: { target: name, sim: choice({ ...place, ...(head === undefined ? {} : { head }), ...(slim === "on" ? { slim: [] } : {}) }) },
+    };
+  });
+}
+
+test("i picks a runtime by key; a device it lacks falls back and says so", async () => {
+  storing();
+  const panel = await live();
+  await press(panel, "down");
+  await simulatorsRead();
+  await press(panel, "i");
+  expect(on(panel)).toContain('"iOS 18.6"');
+  await press(panel, "down", "enter");
+  expect(asked("sim.set")).toEqual([{ cwd: "/code/app", target: "ios", runtime: "iOS-18-6", device: "iPhone-16" }]);
+  expect(on(panel)).toContain('"iPhone 17 Pro isn\'t on iOS 18.6 \u2014 using iPhone 16 \u00b7 iOS 18.6"');
+  expect(on(panel)).toContain('"iPhone 16 \u25be"');
+});
+
+test("d filters the devices by what is typed; a pick for a live run waits for the next one", async () => {
+  storing();
+  const panel = await live([process("ios-1", { kind: "app" })]);
+  await press(panel, "d");
+  await panel.type("17e");
+  expect(on(panel)).toContain('"iPhone 17e"');
+  expect(on(panel)).not.toContain('"iPad Pro 13"');
+  await press(panel, "enter");
+  expect(asked("sim.set")).toEqual([{ cwd: "/code/app", target: "ios", runtime: "iOS-26-5", device: "iPhone-17e" }]);
+  expect(on(panel)).toContain(`"iPhone 17e \u00b7 iOS 26.5${LATER}"`);
+  await press(panel, "d");
+  await panel.type("watch");
+  expect(on(panel)).toContain(JSON.stringify('no device matching "watch" on iOS 26.5'));
+  await press(panel, "enter", "escape");
+  expect(asked("sim.set")).toHaveLength(1);
+});
+
+test("typing into the device filter runs no command", async () => {
+  const panel = await live();
+  await press(panel, "down");
+  await simulatorsRead();
+  await press(panel, "d", "r", "s", "y", "j");
+  expect(runs()).toEqual([]);
+  expect(on(panel)).toContain("collie-device-input");
+});
+
+test("a device or runtime is picked by a click, a physical one too, and an unavailable one says why", async () => {
+  storing();
+  const panel = await live();
+  await press(panel, "down");
+  await click(panel, "collie-runtime");
+  await click(panel, "collie-sim-D-2");
+  expect(on(panel)).toContain('"Lab iPad is unavailable: unlock it and bring it onto this Mac\'s network, or connect it by cable"');
+  await click(panel, "collie-sim-D-1");
+  expect(asked("sim.set")).toEqual([{ cwd: "/code/app", target: "ios", physical: "D-1" }]);
+});
+
+test("h and the slim button flip their mode, and a double press asks once", async () => {
+  storing();
+  const panel = await live();
+  await press(panel, "down", "h");
+  expect(on(panel)).toContain('"iPhone 17 Pro \u00b7 iOS 26.5 \u00b7 head on"');
+  expect(on(panel)).toContain('"Head on"');
+  await click(panel, "collie-slim");
+  expect(asked("sim.set")).toEqual([
+    { cwd: "/code/app", target: "ios", head: true },
+    { cwd: "/code/app", target: "ios", slim: "on" },
+  ]);
+  app.answers.set("sim.set", () => null);
+  await press(panel, "h", "h");
+  expect(asked("sim.set")).toHaveLength(3);
+});
+
+test("d, i and h say when a target has no simulator", async () => {
+  const panel = await live();
+  for (const key of ["d", "i", "h"]) {
+    await press(panel, key);
+    expect(on(panel)).toContain('"web uses no simulator"');
+    await pass(5000);
+  }
+  expect(asked("sims")).toEqual([]);
+});
+
+test("a refused simulator choice says why and keeps the old one", async () => {
+  app.answers.set("sim.set", () => ({ error: { code: "sim", message: "simctl is not there" } }));
+  const panel = await live();
+  await press(panel, "down", "h");
+  expect(on(panel)).toContain('"simctl is not there"');
+  expect(on(panel)).toContain('"Head off"');
+});
+
+test("a mistake in collie.toml is said, and gone once the panel looks again", async () => {
+  app.answers.set("targets", () => ({ error: { code: "config", message: "collie.toml: expected `=`" } }));
+  const panel = await live();
+  expect(on(panel)).toContain('"collie.toml has a mistake"');
+  app.answers.set("targets", () => ({ result: { targets } }));
+  await click(panel, "collie-empty-look-again");
+  await pass(1000);
+  expect(on(panel)).not.toContain("has a mistake");
+  expect(on(panel)).toContain('"web"');
+});
+
+test("targets are read when the panel is shown and when a run here starts or ends, never on a timer", async () => {
+  sharedLink(null).known = null;
+  const panel = await live([process("web-1")]);
+  for (let quiet = 0; quiet < 12; quiet += 1) {
+    await pass(9000);
+    await say({});
+  }
+  expect(asked("targets")).toHaveLength(1);
+  await say({ processes: [process("web-1", { output_at: app.now })] });
+  expect(asked("targets")).toHaveLength(1);
+  await say({ processes: [process("web-1", { state: "exited", code: 0, ended_at: app.now })] });
+  expect(asked("targets")).toHaveLength(2);
+  panel.shown = false;
+  await say({ processes: [process("web-2")] });
+  await pass(20_000);
+  const hidden = asked("targets").length;
+  panel.shown = true;
+  panel.draw();
+  await pass(2000);
+  expect(asked("targets").length).toBe(hidden + 1);
+});
+
+test("two panels on one folder read its targets once", async () => {
+  await live();
+  const before = asked("targets").length;
+  const second = await openPanel();
+  panels.push(second);
+  second.draw();
+  await pass(2000);
+  expect(asked("targets").length).toBeLessThanOrEqual(before + 1);
+  expect(on(second)).toContain('"web"');
+});
+
+test("a panel opened through a link counts the runs of the real folder as its own", async () => {
+  sharedLink(null).known = null;
+  app.given = { cwd: "/tmp/app", machine: null };
+  app.links.set("/tmp/app", "/private/tmp/app");
+  app.files.set("/private/tmp/app/.git/HEAD", "ref: refs/heads/main\n");
+  const here = { dir: "/private/tmp/app", worktree: "/private/tmp/app" };
+  const panel = await live([process("web-1", here)]);
+  expect(on(panel)).not.toContain('"other projects"');
+  expect(asked("targets")).toEqual([{ cwd: "/private/tmp/app" }]);
+});
+
+test("collie's warning of an older daemon shows the banner until another build answers", async () => {
+  app.built = 17;
+  const panel = await live();
+  app.programs.set("run web", () => ({
+    ...printed("web-1"),
+    stderr: '{"warning":"the collie daemon runs an older build than this collie; x"}',
+  }));
+  await press(panel, "r");
+  expect(on(panel)).toContain("the daemon is an older build");
+  expect(app.saved.get("outdated-build")).toBe("17");
+  app.built = 18;
+  app.peer.drop();
+  await pass(2000);
+  await say({ reset: true, processes: [process("web-1")] });
+  expect(on(panel)).not.toContain("the daemon is an older build");
+});

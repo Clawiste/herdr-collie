@@ -15,8 +15,17 @@ Every release of herdr-collie, newest first, by [semantic versioning](https://se
 - A record of many lines shows its first one and `+12 lines`; `enter` or a click unfolds it, `e` all of them. `m` puts a mark with the
   time into the log, and `[` `]` go to the marks. `cmd-c` copies the record under the cursor.
 - `v` picks which of time, level, source and pid are shown under the records that share them. The choice is remembered.
-- Keys: `j` `k` and the arrows move in the focused list or log, `g` `G` go to the log's ends, `pgup` `pgdn` move it by a page. A click
-  chooses a run or a line, and the wheel scrolls.
+- Three tabs above the running list: `1` this folder's targets and how each stands, `3` ended runs with how they ended and after how
+  long, `4` dibs: who holds which build slot, simulator, device or port, and who waits. `enter` on a lease releases or renews it.
+  Without targets the panel says why, such as a mistake in `collie.toml`.
+- `r` runs, builds or restarts the chosen target, `s` stops it, `o` opens its port or simulator, and `a` goes to the terminal that
+  started it; the header has a button for each. A target that somebody else holds is taken over only after `y`.
+- The simulator bar of an iOS target: `i` picks its runtime or a physical device, `d` a device, narrowed by what you type, and `h`
+  switches its window on and off. The choice applies on the next run.
+- The bottom line shows the keys of the focused part, and for 4 seconds what an action did or why it could not.
+- A banner says when collie's daemon is an older build than its command.
+- Keys: `j` `k` and the arrows move in the focused list or log, `g` `G` go to the log's ends, `pgup` `pgdn` move it by a page, `tab`
+  goes to the next part, and `←` `→` to the next section. A click chooses a run or a line, and the wheel scrolls.
 - All panels of a window share one connection to collie. It closes while the window is hidden, and catches up when it is back.
 - The panel says what is wrong and what to do when collie is not installed, does not start, has its port off, speaks another protocol,
   refuses the token, is gone or goes silent. What it knew stays on screen, with the time of the last update, and it connects again

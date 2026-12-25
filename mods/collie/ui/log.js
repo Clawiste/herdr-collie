@@ -7,7 +7,7 @@ import { choiceButton, secondaryButton } from "./buttons.js";
 /** @typedef {import("./palette.js").Palette} Palette */
 /** @typedef {import("gpui-kit").Context} Context */
 /** @typedef {import("../core/log-view.js").LogView} LogView */
-/** @typedef {import("../state/reducer.js").Field} Field */
+/** @typedef {import("../state/reducer.js").LogField} Field */
 
 const LIST = "collie-log";
 const LEFT = 28;

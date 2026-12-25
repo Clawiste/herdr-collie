@@ -169,6 +169,10 @@ export class InputStand {
   tell(event) {
     this.handlers.get(event)?.({}, this.cx);
   }
+  /** @param {string} text  What the mod puts in it. */
+  set_value(text) {
+    this.text = text;
+  }
   /** @param {string} text  What the person leaves in it. */
   type(text) {
     this.text = text;
@@ -238,7 +242,7 @@ await mock.module("gpui-base", () => ({
    *
    * @param {string} id
    * @param {number} count
-   * @param {number} height
+   * @param {number | number[]} height
    * @param {(index: number) => string} key
    * @param {(range: { start: number, end: number }) => unknown[]} rows
    */
@@ -248,7 +252,7 @@ await mock.module("gpui-base", () => ({
       throw new Error("Two rows of a v_virtual_list have one key.");
     }
     const list = /** @type {{ id: (id: string) => { children: (rows: unknown[]) => object } }} */ (
-      element(`v_virtual_list(${String(count)} x ${String(height)})`)
+      element(`v_virtual_list(${typeof height === "number" ? `${String(count)} x ${String(height)}` : `[${height.join(" ")}]`})`)
     );
     return list.id(id).children(rows({ start: 0, end: count }));
   },

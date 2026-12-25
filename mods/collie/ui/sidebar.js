@@ -2,13 +2,12 @@ import { div } from "gpui-kit";
 import { h_flex, Scrollbar, v_flex } from "gpui-base";
 import { ago } from "../core/age.js";
 import { badge, progress, quiet, who } from "../core/sections.js";
-import { progressBar, toneColor } from "./drawing.js";
+import { progressBar, rowBox, SECTION_HEIGHT, sectionRow, SIDEBAR, toneColor } from "./drawing.js";
 
 /** @typedef {import("./palette.js").Palette} Palette */
 /** @typedef {import("../core/sections.js").RunningRow} RunningRow */
 
 const LIST = "collie-running";
-const SECTION_HEIGHT = 22;
 const RUN_HEIGHT = 46;
 
 /**
@@ -55,31 +54,22 @@ function details({ run, section }, palette) {
 /**
  * @param {{ rows: RunningRow[], chosen: string | null, focused: boolean, now: number, view: { offset: number, height: number } }} list
  * @param {{ choose: (run: string, cx: import("gpui-kit").Context) => void, scrolled: (cx: import("gpui-kit").Context) => void }} actions
+ * @param {import("gpui-kit").Element} tabs  What stands above the running list.
  * @param {import("gpui-base").ScrollHandle} scroll
  * @param {Palette} palette
  */
-export function sidebar({ rows, chosen, focused, now, view }, actions, scroll, palette) {
+export function sidebar({ rows, chosen, focused, now, view }, actions, tabs, scroll, palette) {
   const count = rows.filter(({ kind }) => kind === "run").length;
   const { above, below } = outOfView(rows, view);
   const outside = [...(above > 0 ? [`↑ ${String(above)}`] : []), ...(below > 0 ? [`↓ ${String(below)} more`] : [])].join("  ");
   const children = rows.map((row) => {
     if (row.kind === "section") {
-      return h_flex().flex_none().h(SECTION_HEIGHT).px(14).items_center().text_size(11).text_color(palette.muted).child(row.section);
+      return sectionRow(row.section, palette);
     }
     const { run } = row;
-    const selected = run.id === chosen;
     const silent = quiet(run, now);
-    const box = v_flex()
+    return rowBox(RUN_HEIGHT, { selected: run.id === chosen, focused, dim: false }, palette)
       .id(`collie-run-${run.id}`)
-      .flex_none()
-      .h(RUN_HEIGHT)
-      .mx(4)
-      .px(9)
-      .py(4)
-      .rounded(6)
-      .border(1)
-      .border_color(selected && focused ? palette.accent : selected ? palette.selected : palette.canvas)
-      .cursor_pointer()
       .on_click((_event, cx) => {
         actions.choose(run.id, cx);
       })
@@ -99,22 +89,22 @@ export function sidebar({ rows, chosen, focused, now, view }, actions, scroll, p
           ),
       )
       .child(details(row, palette));
-    return selected ? box.bg(palette.selected) : box.hover((style) => style.bg(palette.hover));
   });
   return v_flex()
-    .w(290)
-    .max_w("40%")
+    .w(SIDEBAR.width)
+    .max_w(SIDEBAR.most)
     .h_full()
     .flex_none()
-    .justify_end()
     .bg(palette.canvas)
     .border_r(1)
     .border_color(palette.border)
     .text_size(13)
     .line_height("18px")
+    .child(tabs)
     .child(
       v_flex()
         .id("collie-running-block")
+        .flex_none()
         .w_full()
         .max_h("40%")
         .min_h(0)

@@ -93,12 +93,12 @@ test.each(HEADERS)("the header of %s", (_name, run, texts) => {
 function chosenAs(run) {
   const { state } = knowing([WEB]);
   const { known } = knowing([run]);
-  return { known, state: reduce(state, { kind: "processes", processes: known.snapshot.processes, completeAt: AT }).state };
+  return { known, state: reduce(state, { ...known.snapshot, kind: "processes", terminals: new Set(), completeAt: AT }).state };
 }
 
 test("a run that collie lost without an end is not running", () => {
   const { known } = knowing([]);
-  const { state } = reduce(knowing([WEB]).state, { kind: "processes", processes: known.snapshot.processes, completeAt: AT });
+  const { state } = reduce(knowing([WEB]).state, { ...known.snapshot, kind: "processes", terminals: new Set(), completeAt: AT });
   const panel = drawPanel({ known, state });
   expect(panel).toContain('"not running"');
   expect(panel).not.toContain("running :8080");
@@ -162,4 +162,12 @@ test("the bottom line follows the focus, and gives way to what the panel has to 
   expect(said).toContain('"no further match"');
   expect(said).not.toContain('"to a mark"');
   expect(panel({ message: { text: "no further match", until: AT } })).toContain('"to a mark"');
+});
+
+test("the bottom line leaves out the keys that a narrow panel has no room for", () => {
+  const { known, state } = knowing([WEB]);
+  const narrow = drawPanel({ known, state, log: LOG, width: 250 });
+  expect(narrow).toContain('"section"');
+  expect(narrow).not.toContain('"to a mark"');
+  expect(drawPanel({ known, state, log: LOG, width: 1600 })).toContain('"page"');
 });

@@ -3,6 +3,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { clock } from "../core/age.js";
 import { PROTOCOL } from "../core/protocol.js";
 import { primaryButton, secondaryButton } from "./buttons.js";
+import { prose } from "./drawing.js";
 
 /** @typedef {import("../flows/link.js").Connection} Connection */
 /** @typedef {import("./palette.js").Palette} Palette */
@@ -171,24 +172,7 @@ export function fullPane(connection, actions, palette, mono) {
     .child(div().text_size(24).line_height("28px").text_color(palette[tint]).child(icon))
     .child(div().text_size(15).font_weight(650).child(title));
   if (text !== null) {
-    content.child(
-      h_flex()
-        .flex_wrap()
-        .gap_x(3)
-        .text_size(13)
-        .line_height("18px")
-        .text_color(palette.muted)
-        .children(
-          (text.match(/`[^`]+`\S*|\S+/g) ?? []).map((word) => {
-            const [, code, after] = /^`([^`]+)`(.*)$/.exec(word) ?? [];
-            return code === undefined || after === undefined
-              ? div().child(word)
-              : h_flex()
-                  .child(div().px(5).rounded(4).bg(palette.raised).text_color(palette.foreground).font_family(mono).child(code))
-                  .child(after);
-          }),
-        ),
-    );
+    content.child(prose(text, palette, mono));
   }
   if (connection.kind === "port-off") {
     content.child(div().p(8).rounded(6).bg(palette.raised).text_size(12).font_family(mono).child(CONFIG_LINES));
@@ -221,6 +205,63 @@ export function fullPane(connection, actions, palette, mono) {
 export function banner(connection, lastUpdate, actions, palette) {
   const { icon, tint, short, actions: buttons } = notice(connection, actions);
   const text = connection.kind === "silent" ? short : `${short} Last update ${clock(lastUpdate)}.`;
+  return strip(icon, palette[tint], text, palette).children(
+    buttons.map(({ label, press }, index) => secondaryButton(`collie-banner-${String(index)}`, label, palette, press)),
+  );
+}
+
+/**
+ * While collie's program is newer than the daemon that answers.
+ *
+ * @param {Palette} palette
+ */
+export function outdatedBanner(palette) {
+  return strip("\u26a0", palette.working, "the daemon is an older build", palette);
+}
+
+/**
+ * The folder has no target and nothing is chosen.
+ *
+ * @param {ReturnType<typeof import("../core/targets.js").noTargets>} why
+ * @param {import("./buttons.js").Press} lookAgain
+ * @param {Palette} palette
+ * @param {string} mono
+ */
+export function emptyPane({ title, text, isError }, lookAgain, palette, mono) {
+  return h_flex()
+    .size_full()
+    .items_center()
+    .justify_center()
+    .p(32)
+    .child(
+      v_flex()
+        .w_full()
+        .max_w(360)
+        .gap(8)
+        .child(
+          div()
+            .text_size(24)
+            .line_height("28px")
+            .text_color(isError ? palette.blocked : palette.muted)
+            .child(isError ? "\u2717" : "\u25cb"),
+        )
+        .child(div().text_size(15).font_weight(650).child(title))
+        .child(prose(text, palette, mono))
+        .child(
+          h_flex()
+            .mt(6)
+            .child(secondaryButton("collie-empty-look-again", "\u21bb Look again", palette, lookAgain)),
+        ),
+    );
+}
+
+/**
+ * @param {string} icon
+ * @param {import("gpui-kit").Color} color
+ * @param {string} text
+ * @param {Palette} palette
+ */
+function strip(icon, color, text, palette) {
   return h_flex()
     .flex_none()
     .w_full()
@@ -233,7 +274,6 @@ export function banner(connection, lastUpdate, actions, palette) {
     .border_color(palette.working)
     .text_size(13)
     .line_height("18px")
-    .child(div().flex_none().text_color(palette[tint]).child(icon))
-    .child(div().flex_1().min_w(0).child(text))
-    .children(buttons.map(({ label, press }, index) => secondaryButton(`collie-banner-${String(index)}`, label, palette, press)));
+    .child(div().flex_none().text_color(color).child(icon))
+    .child(div().flex_1().min_w(0).child(text));
 }

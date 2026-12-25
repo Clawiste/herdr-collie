@@ -27,6 +27,13 @@
     "CFFIXED",
     "CFUUID",
     "NSURL",
-    "udid"
+    "udid",
+    "xcrun",
+    "simctl",
+    "devicectl",
+    "xcodeproj",
+    "xcshareddata",
+    "xcschemes",
+    "xcscheme"
   ]
 }

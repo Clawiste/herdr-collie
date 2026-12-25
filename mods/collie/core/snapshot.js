@@ -4,14 +4,14 @@
  * @typedef {object} Snapshot
  * @property {ReadonlyMap<string, import("./protocol.js").Process>} processes  By id.
  * @property {import("./protocol.js").Lease[]} leases
- * @property {unknown[]} queue
+ * @property {import("./protocol.js").Waiter[]} queue
  * @property {import("./protocol.js").Builds | null} builds
  */
 
 /**
  * @param {Snapshot | null} last
  * @param {import("./protocol.js").Message} message
- * @returns {Snapshot}
+ * @returns {Snapshot}  The same one when the message changes nothing of it, as one with log lines only.
  */
 export function applyMessage(last, message) {
   const base = message.reset || last === null ? { processes: new Map(), leases: [], queue: [], builds: null } : last;
@@ -27,5 +27,6 @@ export function applyMessage(last, message) {
     }
     processes = changed;
   }
-  return { processes, leases, queue, builds };
+  const same = processes === base.processes && leases === base.leases && queue === base.queue && builds === base.builds;
+  return same ? base : { processes, leases, queue, builds };
 }

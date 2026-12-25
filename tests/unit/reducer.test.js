@@ -1,13 +1,17 @@
 import { expect, test } from "bun:test";
 import { FOLLOWING } from "../../mods/collie/core/log-rows.js";
+import { NOTHING_READ } from "../../mods/collie/flows/reads.js";
 import { initialState, reduce } from "../../mods/collie/state/reducer.js";
-import { process } from "../support/samples.js";
+import { choice, process, SIMULATORS, target } from "../support/samples.js";
 
 /** @typedef {import("../../mods/collie/state/reducer.js").PanelState} PanelState */
 /** @typedef {import("../../mods/collie/state/reducer.js").Message} Message */
 
-const HERE = { root: "/code/app", repo: "/code/app/.git" };
+const HERE = { folder: "/code/app", root: "/code/app", repo: "/code/app/.git" };
 const HELD = /** @type {const} */ ({ kind: "held", cursor: 3, top: { record: 1, part: 0 } });
+
+/** @type {import("../../mods/collie/core/protocol.js").Lease[]} */
+const LEASES = [];
 
 /** @param {import("../../mods/collie/core/protocol.js").Process[]} runs @returns {Message} */
 function news(...runs) {
@@ -16,7 +20,7 @@ function news(...runs) {
 
 /** @param {number} completeAt @param {import("../../mods/collie/core/protocol.js").Process[]} runs @returns {Extract<Message, { kind: "processes" }>} */
 function newsAt(completeAt, ...runs) {
-  return { kind: "processes", processes: new Map(runs.map((run) => [run.id, run])), completeAt };
+  return { kind: "processes", processes: new Map(runs.map((run) => [run.id, run])), leases: LEASES, terminals: new Set(), completeAt };
 }
 
 /** @param {Message[]} messages @returns {PanelState} */
@@ -138,6 +142,24 @@ test("in the log the same keys move its cursor, and the log's own keys work from
   expect(moves).toEqual(
     /** @type {const} */ (["start", "start", "end", "end", "page-up", "page-down"]).map((move) => [{ kind: "move-log", move }]),
   );
+});
+
+test("the simulators are asked for however a run that uses them gets on show, and only then", () => {
+  const web = process("web-1", { since: 1 });
+  const ios = process("ios-2", { since: 2 });
+  /** @type {Message} */
+  const reads = {
+    kind: "reads",
+    reads: { ...NOTHING_READ, targets: { kind: "ready", value: [target("web"), target("ios", { kind: "app", sim: choice() })] } },
+  };
+  /** @param {{ effects: import("../../mods/collie/state/reducer.js").Effect[] }} step */
+  const wants = ({ effects }) => effects.some(({ kind }) => kind === "want-sims");
+  expect(wants(reduce(after(news(web, ios)), reads))).toBe(false);
+  expect(wants(reduce(after(news(web, ios), reads), { kind: "run-pressed", run: "ios-2" }))).toBe(true);
+  expect(wants(reduce(after(reads), news(ios)))).toBe(true);
+  expect(wants(reduce(after(news(ios)), reads))).toBe(true);
+  const ended = news(web, { ...ios, state: "exited", ended_at: 9 });
+  expect(wants(reduce(after(ended, reads), { kind: "past-pressed", run: "ios-2" }))).toBe(true);
 });
 
 test("a key that means nothing changes nothing", () => {
@@ -285,6 +307,108 @@ test("enter and cmd-c are the log's; escape goes back to the runs", () => {
   expect(then(focused, ...keys("enter", "cmd-c")).effects).toEqual([{ kind: "fold" }, { kind: "copy" }]);
   expect(then(focused, ...keys("escape")).state.focus).toBe("list");
   expect(then(focused, ...keys("m", "c")).effects).toEqual([{ kind: "mark" }, { kind: "clear" }]);
+});
+
+/** @type {import("../../mods/collie/flows/reads.js").FolderReads} */
+const READ = {
+  targets: { kind: "ready", value: [target("web"), target("ios", { kind: "app", sim: choice() })] },
+  history: { kind: "ready", value: [process("web-0", { state: "exited", code: 0, since: 0, ended_at: 1 })] },
+  sims: { kind: "ready", value: SIMULATORS },
+};
+const ON_IOS = after({ kind: "reads", reads: READ }, news(process("ios-2", { kind: "app" })));
+
+test("a run that appears by itself is not chosen once the person put the keys elsewhere, so s stops nothing", () => {
+  for (const { state } of [then(after(news()), ...keys("4")), then(after(news()), { kind: "tab-pressed", tab: "history" })]) {
+    const appeared = then(state, news(process("a-1")));
+    expect(appeared.state).toMatchObject({ focus: "tab", tab: state.tab, chosen: null });
+    expect(then(appeared.state, ...keys("s")).effects).toEqual([]);
+  }
+  expect(then(REOPENED, ...keys("4"), newsAt(150, ...endedAt(60))).state).toMatchObject({ focus: "tab", chosen: { id: "a-1" } });
+});
+
+test("a tab opened by its number or a click leaves the run on show; tab goes to its row", () => {
+  for (const tab of /** @type {const} */ (["targets", "history", "dibs"])) {
+    const opened = then(ON_IOS, { kind: "tab-pressed", tab });
+    expect(opened.state).toMatchObject({ tab, focus: "tab", chosen: { id: "ios-2" }, aim: null });
+    expect(opened.effects).toEqual(tab === "history" ? [{ kind: "want", names: ["history"] }] : []);
+  }
+  expect(then(ON_IOS, ...keys("3")).state.chosen?.id).toBe("ios-2");
+  expect(then(ON_IOS, ...keys("shift-tab")).state.aim).toEqual({ name: "ios", dir: "/code/app" });
+});
+
+test("tab passes over an open tab without rows", () => {
+  expect(then(OPENED, ...keys("shift-tab")).state.focus).toBe("log");
+  expect(then(OPENED, ...keys("tab", "tab")).state.focus).toBe("list");
+});
+
+test("in a simulator list j and k stop at the ends, the arrows go round, and page keys stay inside", () => {
+  /** @param {string[]} keystrokes */
+  const at = (...keystrokes) => then(ON_IOS, ...keys(...keystrokes)).state.open;
+  expect(at("i")).toEqual({ kind: "runtimes", at: 0 });
+  expect(at("i", "k")).toEqual({ kind: "runtimes", at: 0 });
+  expect(at("i", "j", "j", "j", "j", "j")).toEqual({ kind: "runtimes", at: 3 });
+  expect(at("i", "up")).toEqual({ kind: "runtimes", at: 3 });
+  expect(at("i", "up", "down")).toEqual({ kind: "runtimes", at: 0 });
+  expect(at("d", "pagedown")).toEqual({ kind: "devices", at: 4, text: "" });
+  expect(at("d", "pagedown", "pageup")).toEqual({ kind: "devices", at: 0, text: "" });
+  expect(at("d", "j")).toEqual({ kind: "devices", at: 0, text: "" });
+});
+
+test("the commands for the next and previous row move in an open list too", () => {
+  expect(then(ON_IOS, ...keys("i", "next", "next", "previous")).state.open).toEqual({ kind: "runtimes", at: 1 });
+  expect(then(OPENED, ...keys("v", "next")).state.open).toEqual({ kind: "columns", at: 1 });
+});
+
+test("the row that is chosen already can be picked again; while collie stores it, another change says so", () => {
+  const picked = then(ON_IOS, ...keys("i", "enter"));
+  expect(picked.effects).toMatchObject([
+    { kind: "ask", request: { kind: "sim", params: { runtime: "iOS-26-5", device: "iPhone-17-Pro" } } },
+  ]);
+  expect(then(picked.state, ...keys("h")).effects).toEqual([{ kind: "say", text: "ios's simulator is already being changed" }]);
+});
+
+test("a simulator list opens only once there is something to list, and a failed read is tried again", () => {
+  /** @param {import("../../mods/collie/flows/reads.js").FolderReads["sims"]} sims */
+  const press = (sims) => then(ON_IOS, { kind: "reads", reads: { ...READ, sims } }, ...keys("d"));
+  const loading = press({ kind: "loading", last: null });
+  expect(loading.state.open).toBeNull();
+  expect(loading.effects).toEqual([{ kind: "say", text: "loading simulators\u2026" }]);
+  expect(press({ kind: "failed", last: null, error: "xcrun is missing" }).effects).toEqual([
+    { kind: "say", text: "xcrun is missing" },
+    { kind: "want", names: ["sims"] },
+  ]);
+  expect(press({ kind: "failed", last: SIMULATORS, error: "busy" }).state.open).toMatchObject({ kind: "devices" });
+  expect(press({ kind: "ready", value: { runtimes: [], physical: [] } }).effects).toEqual([
+    { kind: "say", text: "no iOS runtimes installed" },
+  ]);
+});
+
+/** @type {[import("../../mods/collie/flows/run.js").Ran, string][]} */
+const REFUSALS = [
+  [
+    { kind: "held", refusal: "a is held by claude:12; pass --take to take it over" },
+    "a is held by claude:12: run it again to take it over",
+  ],
+  [{ kind: "failed", text: "no such target: a" }, "no such target: a"],
+];
+
+test.each(REFUSALS)("a refusal of an earlier press shows along the bottom only", (ran, text) => {
+  const newer = then(OPENED, ...keys("r", "j", "r"));
+  const [first] = newer.effects.flatMap((effect) => (effect.kind === "start" ? [effect] : []));
+  if (first === undefined) {
+    throw new Error("The first press started nothing.");
+  }
+  const late = then(newer.state, { kind: "started", start: first.start, turn: first.turn, ran, now: 0 });
+  expect(late.effects).toEqual([{ kind: "say", text }]);
+  expect(late.state).toEqual({ ...newer.state, pending: late.state.pending });
+});
+
+test("news that changes nothing keeps the same state, and news of a live run keeps the prepared history", () => {
+  const state = after({ kind: "reads", reads: READ }, TWO);
+  expect(reduce(state, TWO).state).toBe(state);
+  const next = reduce(state, news(process("a-1", { since: 1, port: 80 }), process("b-2", { since: 2 }))).state;
+  expect(next.past).toBe(state.past);
+  expect(reduce(state, { kind: "reads", reads: { ...READ, sims: { kind: "idle" } } }).state.targets).toBe(state.targets);
 });
 
 test("without a run, the log's keys do nothing", () => {

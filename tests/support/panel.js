@@ -26,10 +26,14 @@ const ACTIONS = {
     source: nothing,
     open: nothing,
     clear: nothing,
-    mark: nothing,
     toEnd: nothing,
   },
   columns: { flip: nothing, close: nothing },
+  tell: nothing,
+  lookAgain: nothing,
+  resized: nothing,
+  header: { key: nothing, slim: nothing },
+  sheet: { key: nothing, pick: nothing, close: nothing },
 };
 
 /**
@@ -37,38 +41,47 @@ const ACTIONS = {
  *
  * @param {import("../../mods/collie/core/protocol.js").Process[]} runs
  * @param {Partial<import("../../mods/collie/core/snapshot.js").Snapshot>} others
+ * @param {Partial<{ targets: import("../../mods/collie/core/protocol.js").Target[], history: import("../../mods/collie/core/protocol.js").Process[], sims: import("../../mods/collie/core/protocol.js").Simulators }>} read
  */
-export function knowing(runs, others = {}) {
-  const processes = new Map(runs.map((run) => [run.id, run]));
-  return {
-    known: { snapshot: { processes, leases: [], queue: [], builds: null, ...others }, cursor: "c1", at: AT },
-    state: reduce(initialState({ root: "/code/app", repo: "/code/app/.git" }, 0, ["time", "level", "source"]), {
-      kind: "processes",
-      processes,
-      completeAt: AT,
-    }).state,
+export function knowing(runs, others = {}, read = {}) {
+  const snapshot = { processes: new Map(runs.map((run) => [run.id, run])), leases: [], queue: [], builds: null, ...others };
+  const { processes, leases } = snapshot;
+  const empty = initialState({ folder: "/code/app", root: "/code/app", repo: "/code/app/.git" }, 0, ["time", "level", "source"]);
+  const said = reduce(empty, { kind: "processes", processes, leases, terminals: new Set(), completeAt: AT }).state;
+  /** @type {import("../../mods/collie/flows/reads.js").FolderReads} */
+  const reads = {
+    targets: { kind: "ready", value: read.targets ?? [] },
+    history: { kind: "ready", value: read.history ?? [] },
+    sims: { kind: "ready", value: read.sims ?? { runtimes: [], physical: [] } },
   };
+  return { known: { snapshot, cursor: "c1", at: AT }, state: reduce(said, { kind: "reads", reads }).state };
 }
 
 /** @param {Partial<Shown>} shown  Live and knowing nothing where it says nothing. */
 export function drawPanel(shown) {
-  const list = /** @type {import("gpui-base").ScrollHandle} */ (/** @type {unknown} */ (new Scroll()));
-  const log = /** @type {import("gpui-base").VirtualListScrollHandle} */ (/** @type {unknown} */ (new Scroll()));
+  const list = () => /** @type {import("gpui-base").VirtualListScrollHandle} */ (/** @type {unknown} */ (new Scroll()));
+  const box = () => /** @type {import("gpui-base").ScrollHandle} */ (/** @type {unknown} */ (new Scroll()));
   return drawn(
     screen(
       {
         connection: { kind: "live", lastMessageAt: AT },
+        outdated: false,
         known: null,
         state: null,
         log: null,
         listView: { offset: 0, height: 0 },
         below: 0,
+        width: 0,
         now: AT,
         ...shown,
       },
       ACTIONS,
-      { list, log },
-      { filter: InputState.new({ placeholder: "level=warn text" }), search: InputState.new({ placeholder: "" }) },
+      { list: box(), log: list(), tabs: { targets: list(), history: list(), dibs: list() }, sims: box() },
+      {
+        filter: InputState.new({ placeholder: "level=warn text" }),
+        search: InputState.new({ placeholder: "" }),
+        device: InputState.new({ placeholder: "type to filter" }),
+      },
       paletteOf(THEME),
       "JetBrains Mono",
     ),

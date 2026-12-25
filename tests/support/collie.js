@@ -139,7 +139,8 @@ export async function scratchCollie(name, { port = false } = {}) {
     },
   };
   try {
-    assert.deepEqual(await startDaemon(host, null), { ok: true, value: state }, "collie uses another state folder than the test's own.");
+    const started = await startDaemon(host, null);
+    assert.equal(started.ok && started.value.folder, state, "collie uses another state folder than the test's own.");
   } catch (error) {
     await scratch.end();
     throw error;

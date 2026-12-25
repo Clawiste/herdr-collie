@@ -27,13 +27,14 @@ export const PROTOCOL = 1;
  * @property {number | null} [pid]
  * @property {string} holder
  * @property {string | null} agent
+ * @property {string | null} terminal  The app's terminal it was started from. None is known for a run that another machine sent here.
  * @property {number | null} port
- * @property {{ name: string } | null} simulator
+ * @property {Simulator | null} simulator
  * @property {{ name: string, udid: string } | null} device
  * @property {number} since
  * @property {number | null} ended_at
  * @property {number | null} output_at  When it last printed.
- * @property {string} scope  "build-only" for a run that only builds.
+ * @property {string} scope  "build-only" for a run that only builds, "some-tests" for one of chosen tests.
  * @property {boolean} blocked  It waits for another program's lock.
  * @property {boolean} awaits_slot
  * @property {{ name: string, id: string | null } | null} remote  The machine that runs it; no id while it is being sent there.
@@ -41,11 +42,81 @@ export const PROTOCOL = 1;
  */
 
 /**
+ * A simulator that collie made for a run.
+ *
+ * @typedef {object} Simulator
+ * @property {string} name
+ * @property {string} [udid]
+ * @property {string} [device]  Its device type, such as "iPhone 17 Pro".
+ * @property {string} [runtime]  Such as "iOS 26.5".
+ * @property {string[] | null} [slim]  What it leaves in; null when it is not slim.
+ */
+
+/**
  * @typedef {object} Lease
+ * @property {number} id
+ * @property {string} resource  "build", "simulator", "device", "port" or the name of a service.
  * @property {string} holder
  * @property {string | null} agent
+ * @property {number} acquired_at
+ * @property {string | null} [name]
+ * @property {number | null} [port]
+ * @property {string | null} [process]  The run it is for.
+ * @property {object | null} [service]
+ * @property {Simulator | null} [simulator]
  * @property {{ name: string, udid: string } | null} [device]
  */
+
+/**
+ * Who waits for what.
+ *
+ * @typedef {object} Waiter
+ * @property {string} resource
+ * @property {string} holder
+ * @property {string | null} agent
+ * @property {string | null} [name]
+ * @property {number | null} [preferred]  The port it asked for.
+ * @property {string | null} [process]
+ * @property {{ name: string } | null} [device]
+ */
+
+/**
+ * What a target runs on.
+ *
+ * @typedef {object} SimChoice
+ * @property {string} device
+ * @property {string} device_name
+ * @property {string} runtime
+ * @property {string} runtime_name
+ * @property {boolean} default  Nobody chose it.
+ * @property {boolean} installed
+ * @property {boolean} head
+ * @property {boolean} template
+ * @property {string[] | null} [slim]  What it leaves in; null when it is not slim.
+ * @property {PhysicalDevice | null} [physical]
+ */
+
+/**
+ * @typedef {object} PhysicalDevice
+ * @property {string} udid
+ * @property {string} name
+ * @property {string | null} [model]
+ * @property {string | null} [os]
+ * @property {string} state
+ */
+
+/**
+ * @typedef {object} Target
+ * @property {string} name
+ * @property {string} dir
+ * @property {string} kind
+ * @property {{ kind: string }[]} [needs]
+ * @property {SimChoice | null} [sim]  Null when no runtime is installed. Absent when it needs no simulator.
+ */
+
+/** @typedef {{ id: string, name: string }} DeviceType */
+/** @typedef {{ id: string, name: string, devices: DeviceType[] }} Runtime */
+/** @typedef {{ runtimes: Runtime[], physical: PhysicalDevice[] }} Simulators */
 
 /**
  * The build slots, here and on the machine that collie forwards builds to.
@@ -76,7 +147,7 @@ export const PROTOCOL = 1;
  * @property {Process[]} [processes]
  * @property {string[]} [gone]
  * @property {Lease[]} [leases]
- * @property {unknown[]} [queue]
+ * @property {Waiter[]} [queue]
  * @property {Builds} [builds]
  * @property {LogRecord[]} [records]
  */
@@ -87,8 +158,9 @@ export const PROTOCOL = 1;
  * One line of collie's, or an answer joined from its parts.
  *
  * @typedef {{ kind: "message", message: Message }
- *   | { kind: "answer", id: number, result: import("./result.js").Result<unknown, CollieError> }
+ *   | { kind: "answer", id: number, built: number | null, result: import("./result.js").Result<unknown, CollieError> }
  *   | { kind: "error", error: CollieError, protocol: number | null }} Frame
+ *   `built` is when the daemon that answers was built.
  *   An `error` names no request: a refused hello, which carries the daemon's protocol, or a request line collie could not read.
  */
 
@@ -125,7 +197,7 @@ export class FrameReader {
     /** @type {unknown} */
     const parsed = JSON.parse(line);
     const value =
-      /** @type {Message | { id: number, part: string, more: boolean } | { id: number, result: unknown } | { id: number | null, error: CollieError, protocol?: number }} */ (
+      /** @type {Message | { id: number, part: string, more: boolean } | { id: number, result: unknown, built?: number } | { id: number | null, error: CollieError, protocol?: number, built?: number }} */ (
         parsed
       );
     if ("cursor" in value) {
@@ -140,11 +212,12 @@ export class FrameReader {
       this.#parts.delete(value.id);
       return this.#frame(joined);
     }
+    const built = value.built ?? null;
     if ("result" in value) {
-      return [{ kind: "answer", id: value.id, result: { ok: true, value: value.result } }];
+      return [{ kind: "answer", id: value.id, built, result: { ok: true, value: value.result } }];
     }
     return value.id === null
       ? [{ kind: "error", error: value.error, protocol: value.protocol ?? null }]
-      : [{ kind: "answer", id: value.id, result: { ok: false, error: value.error } }];
+      : [{ kind: "answer", id: value.id, built, result: { ok: false, error: value.error } }];
   }
 }

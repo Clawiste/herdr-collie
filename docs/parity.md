@@ -23,30 +23,30 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 
 ## Running block
 
-| Id  | In the TUI                                                                                                | In the panel                                                                         | Test                       |
-| --- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------- |
-| R1  | Every live process of every project, in sections: yours, agents, other worktrees, other projects          | Same                                                                                 | `sections`, `live`; e2e 04 |
-| R2  | Section headers show only when there is more than "yours"                                                 | Same                                                                                 | `sections`, `live`; e2e 04 |
-| R3  | Title with the count, and ↑/↓ for rows out of view                                                        | Same                                                                                 | `live`; e2e 04             |
-| R4  | Badge: state, exit code or signal, port, simulator, `→host` or `@host`, "waiting for a lock"              | Same                                                                                 | `sections`                 |
-| R5  | Colours: running green, building and queued yellow, crashed and timed-out red, others dim                 | Same                                                                                 | `sections`, `live`         |
-| R6  | Build progress: bar, `31/126 crates`, `target 2/4 · ~210/323 steps`; `~` when estimated, no total past it | Same                                                                                 | `sections`, `live`         |
-| R7  | `(exec)`, `(build only)`                                                                                  | Same                                                                                 | `sections`, `live`; e2e 04 |
-| R8  | "quiet 12m" when a run that should print has gone silent                                                  | Same                                                                                 | `sections`, `live`         |
-| R9  | Who holds it, the folder for other sections, the age                                                      | Same (**D5** for ages)                                                               | `sections`, `live`; e2e 04 |
-| R10 | Choosing a row shows its header and logs                                                                  | Same                                                                                 | `reducer`, `panel`; e2e 04 |
-| R11 | Empty: "nothing running"                                                                                  | Same                                                                                 | `live`; e2e 04             |
-| R12 | –                                                                                                         | **new** `a`: go to the terminal that started the run; dim when it is gone or unknown |                            |
+| Id  | In the TUI                                                                                                | In the panel                                                                         | Test                                  |
+| --- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------- |
+| R1  | Every live process of every project, in sections: yours, agents, other worktrees, other projects          | Same                                                                                 | `sections`, `live`; e2e 04            |
+| R2  | Section headers show only when there is more than "yours"                                                 | Same                                                                                 | `sections`, `live`; e2e 04            |
+| R3  | Title with the count, and ↑/↓ for rows out of view                                                        | Same                                                                                 | `live`; e2e 04                        |
+| R4  | Badge: state, exit code or signal, port, simulator, `→host` or `@host`, "waiting for a lock"              | Same                                                                                 | `sections`                            |
+| R5  | Colours: running green, building and queued yellow, crashed and timed-out red, others dim                 | Same                                                                                 | `sections`, `live`                    |
+| R6  | Build progress: bar, `31/126 crates`, `target 2/4 · ~210/323 steps`; `~` when estimated, no total past it | Same                                                                                 | `sections`, `live`                    |
+| R7  | `(exec)`, `(build only)`                                                                                  | Same                                                                                 | `sections`, `live`; e2e 04            |
+| R8  | "quiet 12m" when a run that should print has gone silent                                                  | Same                                                                                 | `sections`, `live`                    |
+| R9  | Who holds it, the folder for other sections, the age                                                      | Same (**D5** for ages)                                                               | `sections`, `live`; e2e 04            |
+| R10 | Choosing a row shows its header and logs                                                                  | Same                                                                                 | `reducer`, `panel`; e2e 04            |
+| R11 | Empty: "nothing running"                                                                                  | Same                                                                                 | `live`; e2e 04                        |
+| R12 | –                                                                                                         | **new** `a`: go to the terminal that started the run; dim when it is gone or unknown | `unit/actions`, `interaction/actions` |
 
 ## Targets tab (`1`)
 
-| Id  | In the TUI                                                                   | In the panel                       | Test |
-| --- | ---------------------------------------------------------------------------- | ---------------------------------- | ---- |
-| T1  | This folder's targets with their state; build-only ones last, marked "build" | Same                               |      |
-| T2  | Picks up new targets and `collie.toml` edits within 2 s                      | On its own at set moments (**D2**) |      |
-| T3  | "no targets found in …", with the error when there is one                    | Same                               |      |
-| T4  | "Project.swift found, run `tuist generate`"                                  | Same                               |      |
-| T5  | A broken `collie.toml`: the error and "fix it; the pane picks it up"         | Same                               |      |
+| Id  | In the TUI                                                                   | In the panel                       | Test                                                         |
+| --- | ---------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------ |
+| T1  | This folder's targets with their state; build-only ones last, marked "build" | Same                               | `unit/tabs`, `ui/tabs`; e2e 04                               |
+| T2  | Picks up new targets and `collie.toml` edits within 2 s                      | On its own at set moments (**D2**) | `reads`, `shared-link`, `interaction/actions`                |
+| T3  | "no targets found in …", with the error when there is one                    | Same                               | `unit/tabs`, `ui/tabs`; e2e 04                               |
+| T4  | "Project.swift found, run `tuist generate`"                                  | Same                               | `unit/tabs`, `ui/tabs`; e2e 04                               |
+| T5  | A broken `collie.toml`: the error and "fix it; the pane picks it up"         | Same                               | `ui/tabs`, `interaction/actions`; `integration/link`; e2e 04 |
 
 ## Tests tab (`2`)
 
@@ -63,40 +63,40 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 
 ## History tab (`3`)
 
-| Id  | In the TUI                                                               | In the panel | Test |
-| --- | ------------------------------------------------------------------------ | ------------ | ---- |
-| H1  | Ended runs, newest first: this worktree, other worktrees, other projects | Same         |      |
-| H2  | `✓ 4m ago · 1m12s`, `✗ 65`, `✗ sig 9`, `⏱`, `■`                          | Same         |      |
-| H3  | "(only)", "(build only)", the folder; dim when it is not here            | Same         |      |
-| H4  | Choosing a run shows its logs, or its report when it has failures        | Same         |      |
-| H5  | "no ended runs"                                                          | Same         |      |
+| Id  | In the TUI                                                               | In the panel | Test                           |
+| --- | ------------------------------------------------------------------------ | ------------ | ------------------------------ |
+| H1  | Ended runs, newest first: this worktree, other worktrees, other projects | Same         | `unit/tabs`, `ui/tabs`; e2e 04 |
+| H2  | `✓ 4m ago · 1m12s`, `✗ 65`, `✗ sig 9`, `⏱`, `■`                          | Same         | `unit/tabs`, `ui/tabs`; e2e 04 |
+| H3  | "(only)", "(build only)", the folder; dim when it is not here            | Same         | `unit/tabs`, `ui/tabs`         |
+| H4  | Choosing a run shows its logs, or its report when it has failures        | Same         |                                |
+| H5  | "no ended runs"                                                          | Same         | `ui/tabs`; e2e 04              |
 
 ## Dibs tab (`4`)
 
-| Id  | In the TUI                                                               | In the panel | Test |
-| --- | ------------------------------------------------------------------------ | ------------ | ---- |
-| D-1 | Build slots, simulators, devices and ports, each with its holder and age | Same         |      |
-| D-2 | Dim lines for who waits for what                                         | Same         |      |
-| D-3 | The remote Mac: "1 of 2 slots free, 3 queued", or its error              | Same         |      |
-| D-4 | `enter`: "dibs N: x release / n renew 2h / esc cancel"                   | Same         |      |
-| D-5 | The count on the tab; "no dibs"                                          | Same         |      |
+| Id  | In the TUI                                                               | In the panel | Test                                                         |
+| --- | ------------------------------------------------------------------------ | ------------ | ------------------------------------------------------------ |
+| D-1 | Build slots, simulators, devices and ports, each with its holder and age | Same         | `unit/tabs`, `ui/tabs`; e2e 04                               |
+| D-2 | Dim lines for who waits for what                                         | Same         | `unit/tabs`, `ui/tabs`                                       |
+| D-3 | The remote Mac: "1 of 2 slots free, 3 queued", or its error              | Same         | `unit/tabs`                                                  |
+| D-4 | `enter`: "dibs N: x release / n renew 2h / esc cancel"                   | Same         | `ui/tabs`, `interaction/actions`; `integration/link`; e2e 04 |
+| D-5 | The count on the tab; "no dibs"                                          | Same         | `ui/tabs`; e2e 04                                            |
 
 ## Header and simulator
 
-| Id  | In the TUI                                                                                                      | In the panel                                                          | Test               |
-| --- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------ |
-| P1  | Name, badge, progress, "build only", quiet, holder, up time or how long it took                                 | Same                                                                  | `live`; e2e 04     |
-| P2  | "queued for a build slot (2 of 2 busy, machine short of memory)", "queued for a build slot on …", "moving to …" | Same                                                                  | `sections`, `live` |
-| P3  | "queued for <device> behind <holder>"                                                                           | Same                                                                  | `sections`         |
-| P4  | The folder when the run is not here; "not running"                                                              | Same                                                                  | `live`             |
-| P5  | Buttons: run, build or restart (none for exec), `↻ failed`, `■ stop`, `↗ open`, `⚑ mark`                        | Same, and open says what it opens: `↗ Open :8080`, `↗ Open simulator` |                    |
-| S1  | Runtime ▾ and device ▾; default; template; "(not installed)"; a physical device with its model and state        | Same                                                                  |                    |
-| S2  | Head on/off, slim on/off, "except …", "running: …", "running slim"                                              | Same                                                                  |                    |
-| S3  | Runtime list, then physical devices; an unavailable one is dim and says why                                     | Same                                                                  |                    |
-| S4  | Device list: type to filter, count, "no match", `•` on the current one                                          | Same                                                                  |                    |
-| S5  | A runtime without the chosen device falls back to its first iPhone and says so                                  | Same                                                                  |                    |
-| S6  | "applies on next run (r to restart)"                                                                            | Same                                                                  |                    |
-| S7  | "loading simulators…", "no iOS runtimes installed"                                                              | Same                                                                  |                    |
+| Id  | In the TUI                                                                                                      | In the panel                                                          | Test                                             |
+| --- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
+| P1  | Name, badge, progress, "build only", quiet, holder, up time or how long it took                                 | Same                                                                  | `live`; e2e 04                                   |
+| P2  | "queued for a build slot (2 of 2 busy, machine short of memory)", "queued for a build slot on …", "moving to …" | Same                                                                  | `sections`, `live`                               |
+| P3  | "queued for <device> behind <holder>"                                                                           | Same                                                                  | `sections`                                       |
+| P4  | The folder when the run is not here; "not running"                                                              | Same                                                                  | `live`                                           |
+| P5  | Buttons: run, build or restart (none for exec), `↻ failed`, `■ stop`, `↗ open`, `⚑ mark`                        | Same, and open says what it opens: `↗ Open :8080`, `↗ Open simulator` |                                                  |
+| S1  | Runtime ▾ and device ▾; default; template; "(not installed)"; a physical device with its model and state        | Same                                                                  | `sims`, `ui/tabs`; `integration/link`; e2e 04    |
+| S2  | Head on/off, slim on/off, "except …", "running: …", "running slim"                                              | Same                                                                  | `sims`, `ui/tabs`, `interaction/actions`         |
+| S3  | Runtime list, then physical devices; an unavailable one is dim and says why                                     | Same                                                                  | `sims`, `ui/tabs`, `interaction/actions`; e2e 04 |
+| S4  | Device list: type to filter, count, "no match", `•` on the current one                                          | Same                                                                  | `sims`, `ui/tabs`, `interaction/actions`; e2e 04 |
+| S5  | A runtime without the chosen device falls back to its first iPhone and says so                                  | Same                                                                  | `sims`, `interaction/actions`                    |
+| S6  | "applies on next run (r to restart)"                                                                            | Same                                                                  | `sims`, `interaction/actions`                    |
+| S7  | "loading simulators…", "no iOS runtimes installed"                                                              | Same                                                                  | `sims`, `reducer`, `ui/tabs`                     |
 
 ## Logs
 
@@ -150,88 +150,88 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 
 Every key is also a command, `collie.<name>`, for `keys.json`. Keys work while the panel has the keyboard.
 
-| Id  | Where               | Key             | Does                            | In the panel                | Test                           |
-| --- | ------------------- | --------------- | ------------------------------- | --------------------------- | ------------------------------ |
-| K1  | anywhere            | `q`             | quit                            | Closes the panel (**D1**)   |                                |
-| K2  | anywhere            | `?`             | these keys; `?` or `esc` closes | Same                        |                                |
-| K3  | anywhere            | `tab` `⇧tab`    | next / previous block           | Same                        |                                |
-| K4  | anywhere            | `1`-`4`         | targets, tests, history, dibs   | Same                        |                                |
-| K5  | anywhere            | `z`             | hide / show the sidebar         | Same                        |                                |
-| K6  | anywhere            | `j`/`k` `↑`/`↓` | move in the focused list        | Same                        | `reducer`, `panel`             |
-| K7  | anywhere            | `r`             | run, build or restart           | Same (**D3**)               |                                |
-| K8  | anywhere            | `F`             | rerun the failed tests          | Same                        |                                |
-| K9  | anywhere            | `s`             | stop                            | Same                        |                                |
-| K10 | anywhere            | `o`             | open its port or simulator      | Same (**D8** on a remote)   |                                |
-| K11 | anywhere            | `t`             | report / logs                   | Same                        |                                |
-| K12 | anywhere            | `p`             | problems / back                 | Same                        |                                |
-| K13 | anywhere            | `f`             | filter the logs                 | Same                        | `reducer`, `panel`; e2e 04     |
-| K14 | anywhere            | `/`             | search the logs                 | Same                        | `reducer`, `panel`; e2e 04     |
-| K15 | anywhere            | `v`             | metadata columns                | Same                        | `reducer`, `panel`; e2e 04     |
-| K16 | running, history    | `←`/`→`         | previous / next section         | Same                        |                                |
-| K17 | logs                | `j`/`k` `↑`/`↓` | move the cursor a record        | Same                        | `reducer`, `log-rows`, `panel` |
-| K18 | logs                | `enter`         | expand / fold the record        | Same                        | `reducer`, `panel`             |
-| K19 | logs                | `esc`           | back to the sidebar             | Same                        | `reducer`                      |
-| K20 | logs, from anywhere | `m`             | add a mark                      | Same                        | `reducer`, `panel`; e2e 04     |
-| K21 | logs, from anywhere | `[` `]`         | older / newer mark              | Same                        | `log-rows`, `panel`            |
-| K22 | logs, from anywhere | `n` `N`         | older / newer match             | Same                        | `log-rows`, `panel`            |
-| K23 | logs, from anywhere | `e`             | expand all / none               | Same                        | `reducer`, `panel`; e2e 04     |
-| K24 | logs, from anywhere | `c`             | clear                           | Same                        | `reducer`, `panel`; e2e 04     |
-| K25 | logs, from anywhere | `g` `G`         | top / end (`home` `end`)        | Same                        | `reducer`, `log-rows`, `panel` |
-| K26 | logs, from anywhere | `pgup` `pgdn`   | a page up / down                | Same                        | `reducer`, `log-rows`, `panel` |
-| K27 | report              | `j`/`k` `↑`/`↓` | select a failure                | Same                        |                                |
-| K28 | report              | `enter`         | open it in the logs             | Same                        |                                |
-| K29 | report              | `r`             | rerun it                        | Same                        |                                |
-| K30 | tests tab           | `enter`         | fold / open a failure           | Same                        |                                |
-| K31 | tests tab           | `←`/`→`         | fold / unfold                   | Same                        |                                |
-| K32 | tests tab           | `space`         | mark a test or group            | Same                        |                                |
-| K33 | tests tab           | `r`             | run it, or the marked           | Same                        |                                |
-| K34 | tests tab           | `esc`           | unmark all                      | Same                        |                                |
-| K35 | problems            | `enter`         | edit at the line / fold         | Same                        |                                |
-| K36 | problems            | `←`/`→`         | fold / unfold                   | Same                        |                                |
-| K37 | problems            | `b`             | new only / all                  | Same                        |                                |
-| K38 | problems            | `w`             | next kind                       | Same                        |                                |
-| K39 | problems            | `u`             | rescan                          | Same                        |                                |
-| K40 | dibs tab            | `enter`         | release (`x`) / renew (`n`)     | Same                        |                                |
-| K41 | simulator           | `d`             | pick a device                   | Same                        |                                |
-| K42 | simulator           | `i`             | pick a runtime or device        | Same                        |                                |
-| K43 | simulator           | `h`             | head on / off                   | Same                        |                                |
-| K44 | lists, prompts      | `enter`         | pick                            | Same                        |                                |
-| K45 | lists, prompts      | `esc`           | close / cancel                  | Same                        |                                |
-| K46 | lists, prompts      | type            | filter the devices              | Same                        |                                |
-| K47 | lists, prompts      | `space`         | flip a metadata column          | Same                        | `reducer`, `panel`; e2e 04     |
-| K48 | lists, prompts      | `y`             | take over a held target         | Same                        |                                |
-| K49 | lists, prompts      | `n`             | don't take it over              | Same                        |                                |
-| K50 | anywhere            | `a`             | –                               | **new**: go to its terminal |                                |
-| K51 | logs                | `cmd-c`         | –                               | **new**: copy the record    | `reducer`, `panel`             |
+| Id  | Where               | Key             | Does                            | In the panel                | Test                                                                     |
+| --- | ------------------- | --------------- | ------------------------------- | --------------------------- | ------------------------------------------------------------------------ |
+| K1  | anywhere            | `q`             | quit                            | Closes the panel (**D1**)   |                                                                          |
+| K2  | anywhere            | `?`             | these keys; `?` or `esc` closes | Same                        |                                                                          |
+| K3  | anywhere            | `tab` `⇧tab`    | next / previous block           | Same                        | `reducer`, `interaction/actions`                                         |
+| K4  | anywhere            | `1`-`4`         | targets, tests, history, dibs   | Same                        |                                                                          |
+| K5  | anywhere            | `z`             | hide / show the sidebar         | Same                        |                                                                          |
+| K6  | anywhere            | `j`/`k` `↑`/`↓` | move in the focused list        | Same                        | `reducer`, `panel`                                                       |
+| K7  | anywhere            | `r`             | run, build or restart           | Same (**D3**)               | `unit/actions`, `run`, `interaction/actions`; `integration/link`; e2e 04 |
+| K8  | anywhere            | `F`             | rerun the failed tests          | Same                        |                                                                          |
+| K9  | anywhere            | `s`             | stop                            | Same                        | `unit/actions`, `interaction/actions`; `integration/link`                |
+| K10 | anywhere            | `o`             | open its port or simulator      | Same (**D8** on a remote)   | `unit/actions`, `interaction/actions`                                    |
+| K11 | anywhere            | `t`             | report / logs                   | Same                        |                                                                          |
+| K12 | anywhere            | `p`             | problems / back                 | Same                        |                                                                          |
+| K13 | anywhere            | `f`             | filter the logs                 | Same                        | `reducer`, `panel`; e2e 04                                               |
+| K14 | anywhere            | `/`             | search the logs                 | Same                        | `reducer`, `panel`; e2e 04                                               |
+| K15 | anywhere            | `v`             | metadata columns                | Same                        | `reducer`, `panel`; e2e 04                                               |
+| K16 | running, history    | `←`/`→`         | previous / next section         | Same                        | `interaction/actions`                                                    |
+| K17 | logs                | `j`/`k` `↑`/`↓` | move the cursor a record        | Same                        | `reducer`, `log-rows`, `panel`                                           |
+| K18 | logs                | `enter`         | expand / fold the record        | Same                        | `reducer`, `panel`                                                       |
+| K19 | logs                | `esc`           | back to the sidebar             | Same                        | `reducer`                                                                |
+| K20 | logs, from anywhere | `m`             | add a mark                      | Same                        | `reducer`, `panel`; e2e 04                                               |
+| K21 | logs, from anywhere | `[` `]`         | older / newer mark              | Same                        | `log-rows`, `panel`                                                      |
+| K22 | logs, from anywhere | `n` `N`         | older / newer match             | Same                        | `log-rows`, `panel`                                                      |
+| K23 | logs, from anywhere | `e`             | expand all / none               | Same                        | `reducer`, `panel`; e2e 04                                               |
+| K24 | logs, from anywhere | `c`             | clear                           | Same                        | `reducer`, `panel`; e2e 04                                               |
+| K25 | logs, from anywhere | `g` `G`         | top / end (`home` `end`)        | Same                        | `reducer`, `log-rows`, `panel`                                           |
+| K26 | logs, from anywhere | `pgup` `pgdn`   | a page up / down                | Same                        | `reducer`, `log-rows`, `panel`                                           |
+| K27 | report              | `j`/`k` `↑`/`↓` | select a failure                | Same                        |                                                                          |
+| K28 | report              | `enter`         | open it in the logs             | Same                        |                                                                          |
+| K29 | report              | `r`             | rerun it                        | Same                        |                                                                          |
+| K30 | tests tab           | `enter`         | fold / open a failure           | Same                        |                                                                          |
+| K31 | tests tab           | `←`/`→`         | fold / unfold                   | Same                        |                                                                          |
+| K32 | tests tab           | `space`         | mark a test or group            | Same                        |                                                                          |
+| K33 | tests tab           | `r`             | run it, or the marked           | Same                        |                                                                          |
+| K34 | tests tab           | `esc`           | unmark all                      | Same                        |                                                                          |
+| K35 | problems            | `enter`         | edit at the line / fold         | Same                        |                                                                          |
+| K36 | problems            | `←`/`→`         | fold / unfold                   | Same                        |                                                                          |
+| K37 | problems            | `b`             | new only / all                  | Same                        |                                                                          |
+| K38 | problems            | `w`             | next kind                       | Same                        |                                                                          |
+| K39 | problems            | `u`             | rescan                          | Same                        |                                                                          |
+| K40 | dibs tab            | `enter`         | release (`x`) / renew (`n`)     | Same                        | `interaction/actions`; `integration/link`; e2e 04                        |
+| K41 | simulator           | `d`             | pick a device                   | Same                        | `interaction/actions`; e2e 04                                            |
+| K42 | simulator           | `i`             | pick a runtime or device        | Same                        | `interaction/actions`; e2e 04                                            |
+| K43 | simulator           | `h`             | head on / off                   | Same                        | `interaction/actions`                                                    |
+| K44 | lists, prompts      | `enter`         | pick                            | Same                        | `interaction/actions`                                                    |
+| K45 | lists, prompts      | `esc`           | close / cancel                  | Same                        | `interaction/actions`, `panel`; e2e 04                                   |
+| K46 | lists, prompts      | type            | filter the devices              | Same                        | `sims`, `interaction/actions`; e2e 04                                    |
+| K47 | lists, prompts      | `space`         | flip a metadata column          | Same                        | `reducer`, `panel`; e2e 04                                               |
+| K48 | lists, prompts      | `y`             | take over a held target         | Same                        | `interaction/actions`; `integration/link`; e2e 04                        |
+| K49 | lists, prompts      | `n`             | don't take it over              | Same                        | `interaction/actions`; e2e 04                                            |
+| K50 | anywhere            | `a`             | –                               | **new**: go to its terminal | `unit/actions`, `interaction/actions`                                    |
+| K51 | logs                | `cmd-c`         | –                               | **new**: copy the record    | `reducer`, `panel`                                                       |
 
 ## Mouse
 
-| Id  | In the TUI                                   | In the panel                                                                                                                                         | Test                |
-| --- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| M1  | Click a row, button or chip                  | Same, with a hover colour                                                                                                                            |                     |
-| M2  | Click a log line: the cursor                 | Same                                                                                                                                                 | `log-rows`, `panel` |
-| M3  | Click a long record: expand                  | Same                                                                                                                                                 | `panel`             |
-| M4  | Click outside a popup: close                 | Same                                                                                                                                                 |                     |
-| M5  | Wheel: move a list; scroll the help and logs | Scrolls every list; the choice stays where it is                                                                                                     |                     |
-| M6  | –                                            | **new**: what only a key does in the TUI is also clickable: fold, mark a test, filter, search, clear, go to end, help, close, dibs release and renew |                     |
+| Id  | In the TUI                                   | In the panel                                                                                                                                         | Test                  |
+| --- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| M1  | Click a row, button or chip                  | Same, with a hover colour                                                                                                                            |                       |
+| M2  | Click a log line: the cursor                 | Same                                                                                                                                                 | `log-rows`, `panel`   |
+| M3  | Click a long record: expand                  | Same                                                                                                                                                 | `panel`               |
+| M4  | Click outside a popup: close                 | Same                                                                                                                                                 | `interaction/actions` |
+| M5  | Wheel: move a list; scroll the help and logs | Scrolls every list; the choice stays where it is                                                                                                     |                       |
+| M6  | –                                            | **new**: what only a key does in the TUI is also clickable: fold, mark a test, filter, search, clear, go to end, help, close, dibs release and renew |                       |
 
 ## Messages and states
 
-| Id  | In the TUI                                                         | In the panel                                                                                     | Test                                                    |
-| --- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| X1  | "X is held by Y. Take it over? y take over / n cancel"             | Same                                                                                             |                                                         |
-| X2  | "daemon gone, reconnecting…"; waits, never starts a second daemon  | Same; the old data stays, dim, with "last update 14:02:11"                                       | `shared-link`, `states`; `integration/link`; e2e 05, 09 |
-| X3  | "⚠ the daemon is an older build"                                   | Same                                                                                             |                                                         |
-| X4  | Opening the TUI starts the daemon when none runs                   | Same (**D4**)                                                                                    | `interaction/link`; `integration/link`; e2e             |
-| X5  | An exec run cannot be run again; "this run of X has ended" on stop | Same                                                                                             |                                                         |
-| X6  | A failed action shows the daemon's error                           | Same                                                                                             |                                                         |
-| X7  | –                                                                  | **new** loading: "connecting to collie…", only after 300 ms                                      | `states`; e2e 07                                        |
-| X8  | –                                                                  | **new** collie is not installed: what to run                                                     | `interaction/link`, `states`; e2e 06                    |
-| X9  | –                                                                  | **new** wrong protocol number: which side to update, and how                                     | `shared-link`, `states`; e2e 10, 11                     |
-| X10 | –                                                                  | **new** token refused: read the file again once, then say so                                     | `shared-link`, `states`; e2e 12                         |
-| X11 | –                                                                  | **new** no message for 25 s (a heartbeat comes every 20 s): "no word from collie since 14:02:11" | `shared-link`, `states`; e2e 13                         |
-| X12 | –                                                                  | **new** a space on another machine: its name in the header; "can't reach macmini" with Try again |                                                         |
-| X13 | –                                                                  | **new** a hidden window closes the connection and catches up when shown                          | `shared-link`; e2e                                      |
+| Id  | In the TUI                                                         | In the panel                                                                                     | Test                                                                                |
+| --- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| X1  | "X is held by Y. Take it over? y take over / n cancel"             | Same                                                                                             | `unit/actions`, `run`, `ui/tabs`, `interaction/actions`; `integration/link`; e2e 04 |
+| X2  | "daemon gone, reconnecting…"; waits, never starts a second daemon  | Same; the old data stays, dim, with "last update 14:02:11"                                       | `shared-link`, `states`; `integration/link`; e2e 05, 09                             |
+| X3  | "⚠ the daemon is an older build"                                   | Same                                                                                             | `ui/tabs`, `interaction/actions`                                                    |
+| X4  | Opening the TUI starts the daemon when none runs                   | Same (**D4**)                                                                                    | `interaction/link`; `integration/link`; e2e                                         |
+| X5  | An exec run cannot be run again; "this run of X has ended" on stop | Same                                                                                             | `unit/actions`, `interaction/actions`                                               |
+| X6  | A failed action shows the daemon's error                           | Same                                                                                             | `run`, `interaction/actions`                                                        |
+| X7  | –                                                                  | **new** loading: "connecting to collie…", only after 300 ms                                      | `states`; e2e 07                                                                    |
+| X8  | –                                                                  | **new** collie is not installed: what to run                                                     | `interaction/link`, `states`; e2e 06                                                |
+| X9  | –                                                                  | **new** wrong protocol number: which side to update, and how                                     | `shared-link`, `states`; e2e 10, 11                                                 |
+| X10 | –                                                                  | **new** token refused: read the file again once, then say so                                     | `shared-link`, `states`; e2e 12                                                     |
+| X11 | –                                                                  | **new** no message for 25 s (a heartbeat comes every 20 s): "no word from collie since 14:02:11" | `shared-link`, `states`; e2e 13                                                     |
+| X12 | –                                                                  | **new** a space on another machine: its name in the header; "can't reach macmini" with Try again |                                                                                     |
+| X13 | –                                                                  | **new** a hidden window closes the connection and catches up when shown                          | `shared-link`; e2e                                                                  |
 
 ## Differences
 
