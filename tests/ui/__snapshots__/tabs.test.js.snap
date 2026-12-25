@@ -1,10 +1,10 @@
 // Bun Snapshot v1, https://bun.sh/docs/test/snapshots
 
 exports[`targets: what each does now, build-only last, and the first one chosen unless a run is on show 1`] = `
-"v_flex size_full bg("#background") text_color("#foreground")
+"v_flex id("collie-panel") on_size_change(fn) size_full bg("#background") text_color("#foreground")
   v_flex flex_1 w_full min_h(0)
-    h_flex flex_1 w_full min_h(0) items_stretch
-      v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
+    h_flex items_stretch flex_1 w_full min_h(0)
+      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
@@ -16,7 +16,7 @@ exports[`targets: what each does now, build-only last, and the first one chosen 
             h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
             div flex_1
-            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "↻"
           v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
             v_virtual_list([28 28 28 28 28]) id("collie-tab-rows-targets") size_full track_scroll(handle) on_item_click(fn)
@@ -56,7 +56,7 @@ exports[`targets: what each does now, build-only last, and the first one chosen 
                   div flex_none text_size(12) text_color("#muted")
                     "build"
             Scrollbar(collie-tab-rows-targets) absolute inset_0
-        v_flex id("collie-running-block") flex_none w_full max_h("40%") min_h(0) pb(6) border_t(1) border_color("#border")
+        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
@@ -64,96 +64,70 @@ exports[`targets: what each does now, build-only last, and the first one chosen 
               ""
           div px(14) pb(6) text_color("#dim")
             "nothing running"
-      v_flex flex_1 h_full min_w(0)
+      v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
-          h_flex w_full flex_wrap items_center gap(10)
-            div text_size(16) font_weight(650) text_color("#foreground")
+          h_flex w_full items_center gap(10) overflow_hidden
+            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
+              "☰"
+            div min_w(0) truncate text_size(16) font_weight(650) text_color("#foreground")
               "web"
-            div
+            div flex_none text_color("#muted")
               "not running"
-            h_flex flex_grow(1) justify_end gap(10)
-              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
+            div flex_1
+            h_flex flex_none gap(6)
+              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas") hover(border_color("#foreground")) opacity(1)
                 "▶ Run"
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
-          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn) hover(text_color("#foreground") border_color("#border"))
             "Problems"
           div flex_1
-    h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "j k"
-        "move"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "r"
-        "run"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "s"
-        "stop"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "o"
-        "open"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "a"
-        "terminal"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "tab"
-        "next"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "d i h"
-        "simulator"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "/"
-        "search"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "f"
-        "filter"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "m"
-        "mark"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "n N"
-        "match"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "[ ]"
-        "to a mark"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "v"
-        "metadata"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "e"
-        "fold all"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "c"
-        "clear"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "g G"
-        "top, end"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "pgup pgdn"
-        "page""
+    h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+      h_flex flex_1 min_w(0) overflow_hidden gap(14)
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-j") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "j"
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-k") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "k"
+          div pl(3)
+            "move"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-r") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "r"
+          div pl(3)
+            "run"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-s") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "s"
+          div pl(3)
+            "stop"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-o") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "o"
+          div pl(3)
+            "open"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-a") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "a"
+          div pl(3)
+            "terminal"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-tab") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "tab"
+          div pl(3)
+            "next"
+      h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "?"
+        "keys"
+      div id("collie-quit") flex_none px(4) rounded(4) cursor_pointer tooltip("Close the panel (q)") hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        "×""
 `;
 
 exports[`targets: what each does now, build-only last, and the first one chosen unless a run is on show 2`] = `
-"v_flex size_full bg("#background") text_color("#foreground")
+"v_flex id("collie-panel") on_size_change(fn) size_full bg("#background") text_color("#foreground")
   v_flex flex_1 w_full min_h(0)
-    h_flex flex_1 w_full min_h(0) items_stretch
-      v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
+    h_flex items_stretch flex_1 w_full min_h(0)
+      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
@@ -165,7 +139,7 @@ exports[`targets: what each does now, build-only last, and the first one chosen 
             h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
             div flex_1
-            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "↻"
           v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
             v_virtual_list([28 28 28 28 28]) id("collie-tab-rows-targets") size_full track_scroll(handle) on_item_click(fn)
@@ -205,7 +179,7 @@ exports[`targets: what each does now, build-only last, and the first one chosen 
                   div flex_none text_size(12) text_color("#muted")
                     "build"
             Scrollbar(collie-tab-rows-targets) absolute inset_0
-        v_flex id("collie-running-block") flex_none w_full max_h("40%") min_h(0) pb(6) border_t(1) border_color("#border")
+        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING · 1"
@@ -224,144 +198,118 @@ exports[`targets: what each does now, build-only last, and the first one chosen 
                   div flex_1 min_w(0) truncate
                     "running :8080"
             Scrollbar(collie-running) absolute inset_0
-      v_flex flex_1 h_full min_w(0)
+      v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
-          h_flex w_full flex_wrap items_center gap(10)
-            div text_size(16) font_weight(650) text_color("#foreground")
+          h_flex w_full items_center gap(10) overflow_hidden
+            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
+              "☰"
+            div min_w(0) truncate text_size(16) font_weight(650) text_color("#foreground")
               "web"
-            div text_color("#ansi2")
+            div flex_none text_color("#ansi2")
               "running :8080"
-            div
+            div flex_none text_color("#muted")
               "you · up 12m"
-            h_flex flex_grow(1) justify_end gap(10)
-              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            div flex_1
+            h_flex flex_none gap(6)
+              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "↻ Restart"
-              h_flex id("collie-stop") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+              h_flex id("collie-stop") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "■ Stop"
-              h_flex id("collie-open") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+              h_flex id("collie-open") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "↗ Open :8080"
-              h_flex id("collie-terminal") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") opacity(0.5)
+              h_flex id("collie-terminal") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(0.5)
                 "→ Terminal"
-              h_flex id("collie-mark") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+              h_flex id("collie-mark") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "⚑ Mark"
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
           h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
-          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn) hover(text_color("#foreground") border_color("#border"))
             "Problems"
           div flex_1
-        h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(8) text_size(12) line_height("18px")
-          h_flex flex_none gap(4)
-            h_flex id("collie-level-all") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground") border_color("#accent") bg("#selected")
-              "All"
-            h_flex id("collie-level-error") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#blocked")
-              "Err"
-            h_flex id("collie-level-warn") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#working")
-              "Warn"
-            h_flex id("collie-level-info") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Info"
-          h_flex flex_none gap(4)
-            h_flex id("collie-source-all") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground") border_color("#accent") bg("#selected")
-              "All"
-            h_flex id("collie-source-build") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Build"
-            h_flex id("collie-source-stdout") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Out"
-            h_flex id("collie-source-stderr") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Err"
-          div flex_1
-          h_flex id("collie-metadata") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-            "Meta ▾"
-          h_flex flex_none gap(4) items_center gap(6)
-            div text_color("#muted")
-              "Search"
-            h_flex id("collie-search") flex_none w(130) h(26) px(7) rounded(6) border(1) border_color("#input") bg("#background") font_family("JetBrains Mono")
-              Input({"handlers":{},"text":"","cx":null,"placeholder":""}) flex_1 h_full text_color("#foreground")
-          h_flex id("collie-open-filter") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-            "Filter"
-          h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-            "Clear"
+        v_flex flex_none w_full gap(6) px(14) py(8) text_size(12) line_height("18px") overflow_hidden
+          h_flex flex_none w_full items_center gap(8)
+            h_flex flex_none gap(16)
+              h_flex flex_none gap(4)
+                h_flex id("collie-all") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#accent") bg("#selected") text_color("#foreground") hover(bg("#selected") border_color("#foreground")) px(9)
+                  "All"
+                h_flex id("collie-level-error") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#blocked") px(9)
+                  "Err"
+                h_flex id("collie-level-warn") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#working") px(9)
+                  "Warn"
+                h_flex id("collie-level-info") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Info"
+              h_flex flex_none gap(4)
+                h_flex id("collie-source-build") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Build"
+                h_flex id("collie-source-stdout") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Out"
+                h_flex id("collie-source-stderr") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Err"
+            div flex_1
+            h_flex id("collie-metadata") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+              "Meta ▾"
+            h_flex flex_none items_center gap(6)
+              div text_color("#muted")
+                "Search"
+              h_flex id("collie-search") tooltip("Search the log (/)") flex_none w(130) h(26) px(7) rounded(6) border(1) border_color("#input") bg("#background") font_family("JetBrains Mono")
+                Input({"handlers":{},"text":"","cx":null,"placeholder":"search"}) flex_1 h_full text_color("#foreground")
+            h_flex id("collie-open-filter") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+              "Filter"
+            h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+              "Clear"
         v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) items_center justify_center
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           div text_color("#muted")
             "no output yet"
-    h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "j k"
-        "move"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "r"
-        "run"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "s"
-        "stop"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "o"
-        "open"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "a"
-        "terminal"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "tab"
-        "next"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "d i h"
-        "simulator"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "/"
-        "search"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "f"
-        "filter"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "m"
-        "mark"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "n N"
-        "match"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "[ ]"
-        "to a mark"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "v"
-        "metadata"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "e"
-        "fold all"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "c"
-        "clear"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "g G"
-        "top, end"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "pgup pgdn"
-        "page""
+    h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+      h_flex flex_1 min_w(0) overflow_hidden gap(14)
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-j") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "j"
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-k") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "k"
+          div pl(3)
+            "move"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-r") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "r"
+          div pl(3)
+            "run"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-s") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "s"
+          div pl(3)
+            "stop"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-o") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "o"
+          div pl(3)
+            "open"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-a") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "a"
+          div pl(3)
+            "terminal"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-tab") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "tab"
+          div pl(3)
+            "next"
+      h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "?"
+        "keys"
+      div id("collie-quit") flex_none px(4) rounded(4) cursor_pointer tooltip("Close the panel (q)") hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        "×""
 `;
 
 exports[`history: this worktree, then the others, with how each run ended 1`] = `
-"v_flex size_full bg("#background") text_color("#foreground")
+"v_flex id("collie-panel") on_size_change(fn) size_full bg("#background") text_color("#foreground")
   v_flex flex_1 w_full min_h(0)
-    h_flex flex_1 w_full min_h(0) items_stretch
-      v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
+    h_flex items_stretch flex_1 w_full min_h(0)
+      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -414,7 +362,7 @@ exports[`history: this worktree, then the others, with how each run ended 1`] = 
                 div h(18) truncate text_size(12) text_color("#muted")
                   "1d23h ago · 1m12s · docs"
             Scrollbar(collie-tab-rows-history) absolute inset_0
-        v_flex id("collie-running-block") flex_none w_full max_h("40%") min_h(0) pb(6) border_t(1) border_color("#border")
+        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
@@ -422,84 +370,72 @@ exports[`history: this worktree, then the others, with how each run ended 1`] = 
               ""
           div px(14) pb(6) text_color("#dim")
             "nothing running"
-      v_flex flex_1 h_full min_w(0)
+      v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
-          h_flex w_full flex_wrap items_center gap(10)
-            div text_size(16) font_weight(650) text_color("#foreground")
+          h_flex w_full items_center gap(10) overflow_hidden
+            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
+              "☰"
+            div min_w(0) truncate text_size(16) font_weight(650) text_color("#foreground")
               "web"
-            div
+            div flex_none text_color("#muted")
               "not running"
-            h_flex flex_grow(1) justify_end gap(10)
-              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
+            div flex_1
+            h_flex flex_none gap(6)
+              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas") hover(border_color("#foreground")) opacity(1)
                 "▶ Run"
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
-          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn) hover(text_color("#foreground") border_color("#border"))
             "Problems"
           div flex_1
-    h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "j k"
-        "move"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "← →"
-        "section"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "r"
-        "run"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "tab"
-        "next"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "/"
-        "search"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "f"
-        "filter"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "m"
-        "mark"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "n N"
-        "match"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "[ ]"
-        "to a mark"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "v"
-        "metadata"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "e"
-        "fold all"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "c"
-        "clear"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "g G"
-        "top, end"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "pgup pgdn"
-        "page""
+    h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+      h_flex flex_1 min_w(0) overflow_hidden gap(14)
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-j") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "j"
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-k") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "k"
+          div pl(3)
+            "move"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-←") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "←"
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-→") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "→"
+          div pl(3)
+            "section"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-r") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "r"
+          div pl(3)
+            "run"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-tab") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "tab"
+          div pl(3)
+            "next"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-/") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "/"
+          div pl(3)
+            "search"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-f") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "f"
+          div pl(3)
+            "filter"
+      h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "?"
+        "keys"
+      div id("collie-quit") flex_none px(4) rounded(4) cursor_pointer tooltip("Close the panel (q)") hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        "×""
 `;
 
 exports[`dibs: who holds what, and who waits 1`] = `
-"v_flex size_full bg("#background") text_color("#foreground")
+"v_flex id("collie-panel") on_size_change(fn) size_full bg("#background") text_color("#foreground")
   v_flex flex_1 w_full min_h(0)
-    h_flex flex_1 w_full min_h(0) items_stretch
-      v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
+    h_flex items_stretch flex_1 w_full min_h(0)
+      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -533,7 +469,7 @@ exports[`dibs: who holds what, and who waits 1`] = `
               div h(26) px(14) py(4) truncate text_size(12) text_color("#muted")
                 "… claude:14 waits for any port"
             Scrollbar(collie-tab-rows-dibs) absolute inset_0
-        v_flex id("collie-running-block") flex_none w_full max_h("40%") min_h(0) pb(6) border_t(1) border_color("#border")
+        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING · 1"
@@ -552,88 +488,103 @@ exports[`dibs: who holds what, and who waits 1`] = `
                   div flex_1 min_w(0) truncate
                     "running :8080"
             Scrollbar(collie-running) absolute inset_0
-      v_flex flex_1 h_full min_w(0)
+      v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
-          h_flex w_full flex_wrap items_center gap(10)
-            div text_size(16) font_weight(650) text_color("#foreground")
+          h_flex w_full items_center gap(10) overflow_hidden
+            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
+              "☰"
+            div min_w(0) truncate text_size(16) font_weight(650) text_color("#foreground")
               "web"
-            div text_color("#ansi2")
+            div flex_none text_color("#ansi2")
               "running :8080"
-            div
+            div flex_none text_color("#muted")
               "you · up 12m"
-            h_flex flex_grow(1) justify_end gap(10)
-              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            div flex_1
+            h_flex flex_none gap(6)
+              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "↻ Restart"
-              h_flex id("collie-stop") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+              h_flex id("collie-stop") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "■ Stop"
-              h_flex id("collie-open") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+              h_flex id("collie-open") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "↗ Open :8080"
-              h_flex id("collie-terminal") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") opacity(0.5)
+              h_flex id("collie-terminal") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(0.5)
                 "→ Terminal"
-              h_flex id("collie-mark") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+              h_flex id("collie-mark") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "⚑ Mark"
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
           h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
-          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn) hover(text_color("#foreground") border_color("#border"))
             "Problems"
           div flex_1
-        h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(8) text_size(12) line_height("18px")
-          h_flex flex_none gap(4)
-            h_flex id("collie-level-all") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground") border_color("#accent") bg("#selected")
-              "All"
-            h_flex id("collie-level-error") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#blocked")
-              "Err"
-            h_flex id("collie-level-warn") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#working")
-              "Warn"
-            h_flex id("collie-level-info") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Info"
-          h_flex flex_none gap(4)
-            h_flex id("collie-source-all") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground") border_color("#accent") bg("#selected")
-              "All"
-            h_flex id("collie-source-build") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Build"
-            h_flex id("collie-source-stdout") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Out"
-            h_flex id("collie-source-stderr") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Err"
-          div flex_1
-          h_flex id("collie-metadata") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-            "Meta ▾"
-          h_flex flex_none gap(4) items_center gap(6)
-            div text_color("#muted")
-              "Search"
-            h_flex id("collie-search") flex_none w(130) h(26) px(7) rounded(6) border(1) border_color("#input") bg("#background") font_family("JetBrains Mono")
-              Input({"handlers":{},"text":"","cx":null,"placeholder":""}) flex_1 h_full text_color("#foreground")
-          h_flex id("collie-open-filter") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-            "Filter"
-          h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-            "Clear"
+        v_flex flex_none w_full gap(6) px(14) py(8) text_size(12) line_height("18px") overflow_hidden
+          h_flex flex_none w_full items_center gap(8)
+            h_flex flex_none gap(16)
+              h_flex flex_none gap(4)
+                h_flex id("collie-all") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#accent") bg("#selected") text_color("#foreground") hover(bg("#selected") border_color("#foreground")) px(9)
+                  "All"
+                h_flex id("collie-level-error") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#blocked") px(9)
+                  "Err"
+                h_flex id("collie-level-warn") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#working") px(9)
+                  "Warn"
+                h_flex id("collie-level-info") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Info"
+              h_flex flex_none gap(4)
+                h_flex id("collie-source-build") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Build"
+                h_flex id("collie-source-stdout") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Out"
+                h_flex id("collie-source-stderr") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Err"
+            div flex_1
+            h_flex id("collie-metadata") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+              "Meta ▾"
+            h_flex flex_none items_center gap(6)
+              div text_color("#muted")
+                "Search"
+              h_flex id("collie-search") tooltip("Search the log (/)") flex_none w(130) h(26) px(7) rounded(6) border(1) border_color("#input") bg("#background") font_family("JetBrains Mono")
+                Input({"handlers":{},"text":"","cx":null,"placeholder":"search"}) flex_1 h_full text_color("#foreground")
+            h_flex id("collie-open-filter") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+              "Filter"
+            h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+              "Clear"
         v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) items_center justify_center
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           div text_color("#muted")
             "no output yet"
-    h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "j k"
-        "move"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "enter"
-        "release or renew"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "tab"
-        "next""
+    h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+      h_flex flex_1 min_w(0) overflow_hidden gap(14)
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-j") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "j"
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-k") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "k"
+          div pl(3)
+            "move"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-enter") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "enter"
+          div pl(3)
+            "release or renew"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-tab") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "tab"
+          div pl(3)
+            "next"
+      h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "?"
+        "keys"
+      div id("collie-quit") flex_none px(4) rounded(4) cursor_pointer tooltip("Close the panel (q)") hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        "×""
 `;
 
 exports[`an open lease asks what to do with it 1`] = `
-"v_flex size_full bg("#background") text_color("#foreground") relative
+"v_flex id("collie-panel") on_size_change(fn) size_full bg("#background") text_color("#foreground") relative
   v_flex flex_1 w_full min_h(0)
-    h_flex flex_1 w_full min_h(0) items_stretch
-      v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
+    h_flex items_stretch flex_1 w_full min_h(0)
+      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -665,7 +616,7 @@ exports[`an open lease asks what to do with it 1`] = `
                 div h(18) truncate text_size(12) text_color("#muted")
                   "claude:12 (reviewer) · collie-ios-1"
             Scrollbar(collie-tab-rows-dibs) absolute inset_0
-        v_flex id("collie-running-block") flex_none w_full max_h("40%") min_h(0) pb(6) border_t(1) border_color("#border")
+        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING · 1"
@@ -684,101 +635,114 @@ exports[`an open lease asks what to do with it 1`] = `
                   div flex_1 min_w(0) truncate
                     "running :8080"
             Scrollbar(collie-running) absolute inset_0
-      v_flex flex_1 h_full min_w(0)
+      v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
-          h_flex w_full flex_wrap items_center gap(10)
-            div text_size(16) font_weight(650) text_color("#foreground")
+          h_flex w_full items_center gap(10) overflow_hidden
+            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
+              "☰"
+            div min_w(0) truncate text_size(16) font_weight(650) text_color("#foreground")
               "web"
-            div text_color("#ansi2")
+            div flex_none text_color("#ansi2")
               "running :8080"
-            div
+            div flex_none text_color("#muted")
               "you · up 12m"
-            h_flex flex_grow(1) justify_end gap(10)
-              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            div flex_1
+            h_flex flex_none gap(6)
+              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "↻ Restart"
-              h_flex id("collie-stop") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+              h_flex id("collie-stop") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "■ Stop"
-              h_flex id("collie-open") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+              h_flex id("collie-open") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "↗ Open :8080"
-              h_flex id("collie-terminal") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") opacity(0.5)
+              h_flex id("collie-terminal") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(0.5)
                 "→ Terminal"
-              h_flex id("collie-mark") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+              h_flex id("collie-mark") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "⚑ Mark"
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
           h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
-          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn) hover(text_color("#foreground") border_color("#border"))
             "Problems"
           div flex_1
-        h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(8) text_size(12) line_height("18px")
-          h_flex flex_none gap(4)
-            h_flex id("collie-level-all") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground") border_color("#accent") bg("#selected")
-              "All"
-            h_flex id("collie-level-error") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#blocked")
-              "Err"
-            h_flex id("collie-level-warn") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#working")
-              "Warn"
-            h_flex id("collie-level-info") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Info"
-          h_flex flex_none gap(4)
-            h_flex id("collie-source-all") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground") border_color("#accent") bg("#selected")
-              "All"
-            h_flex id("collie-source-build") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Build"
-            h_flex id("collie-source-stdout") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Out"
-            h_flex id("collie-source-stderr") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Err"
-          div flex_1
-          h_flex id("collie-metadata") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-            "Meta ▾"
-          h_flex flex_none gap(4) items_center gap(6)
-            div text_color("#muted")
-              "Search"
-            h_flex id("collie-search") flex_none w(130) h(26) px(7) rounded(6) border(1) border_color("#input") bg("#background") font_family("JetBrains Mono")
-              Input({"handlers":{},"text":"","cx":null,"placeholder":""}) flex_1 h_full text_color("#foreground")
-          h_flex id("collie-open-filter") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-            "Filter"
-          h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-            "Clear"
+        v_flex flex_none w_full gap(6) px(14) py(8) text_size(12) line_height("18px") overflow_hidden
+          h_flex flex_none w_full items_center gap(8)
+            h_flex flex_none gap(16)
+              h_flex flex_none gap(4)
+                h_flex id("collie-all") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#accent") bg("#selected") text_color("#foreground") hover(bg("#selected") border_color("#foreground")) px(9)
+                  "All"
+                h_flex id("collie-level-error") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#blocked") px(9)
+                  "Err"
+                h_flex id("collie-level-warn") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#working") px(9)
+                  "Warn"
+                h_flex id("collie-level-info") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Info"
+              h_flex flex_none gap(4)
+                h_flex id("collie-source-build") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Build"
+                h_flex id("collie-source-stdout") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Out"
+                h_flex id("collie-source-stderr") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Err"
+            div flex_1
+            h_flex id("collie-metadata") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+              "Meta ▾"
+            h_flex flex_none items_center gap(6)
+              div text_color("#muted")
+                "Search"
+              h_flex id("collie-search") tooltip("Search the log (/)") flex_none w(130) h(26) px(7) rounded(6) border(1) border_color("#input") bg("#background") font_family("JetBrains Mono")
+                Input({"handlers":{},"text":"","cx":null,"placeholder":"search"}) flex_1 h_full text_color("#foreground")
+            h_flex id("collie-open-filter") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+              "Filter"
+            h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+              "Clear"
         v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) items_center justify_center
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           div text_color("#muted")
             "no output yet"
-    h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "x"
-        "release"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "n"
-        "renew 2h"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "esc"
-        "cancel"
+    h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+      h_flex flex_1 min_w(0) overflow_hidden gap(14)
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-x") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "x"
+          div pl(3)
+            "release"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-n") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "n"
+          div pl(3)
+            "renew 2h"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-esc") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "esc"
+          div pl(3)
+            "cancel"
+      h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "?"
+        "keys"
+      div id("collie-quit") flex_none px(4) rounded(4) cursor_pointer tooltip("Close the panel (q)") hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        "×"
   div id("collie-sheet") absolute inset_0 on_click(fn)
     div absolute inset_0 bg("#canvas") opacity(0.6)
-    h_flex absolute inset_0 p(24) items_center justify_center
-      v_flex id("collie-question") w(440) rounded(10) border(1) border_color("#border") bg("#popover") shadow_lg on_click(fn) px(20) py(18) gap(8)
+    h_flex absolute inset_0 p(12) items_center justify_center
+      v_flex id("collie-question") w(440) max_w("100%") rounded(10) border(1) border_color("#border") bg("#popover") shadow_lg on_click(fn) px(20) py(18) gap(8) max_h("100%") overflow_y_scroll
         div text_size(15) line_height("20px") font_weight(650)
           "dibs 4"
         div text_size(13) line_height("18px") text_color("#muted")
           "port 8080 · you"
-        h_flex mt(8) gap(8) justify_end
-          h_flex id("collie-answer-escape") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+        h_flex mt(8) gap(8) flex_wrap justify_end
+          h_flex id("collie-answer-escape") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
             "Cancel  esc"
-          h_flex id("collie-answer-n") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+          h_flex id("collie-answer-n") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
             "Renew 2h  n"
-          h_flex id("collie-answer-x") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+          h_flex id("collie-answer-x") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
             "Release  x""
 `;
 
 exports[`with nothing to show, the whole panel says why 1`] = `
-"v_flex size_full bg("#background") text_color("#foreground")
-  h_flex size_full items_center justify_center p(32)
+"v_flex id("collie-panel") on_size_change(fn) size_full bg("#background") text_color("#foreground")
+  h_flex flex_1 w_full min_h(0) overflow_hidden items_center justify_center p(32)
     v_flex w_full max_w(360) gap(8)
       div text_size(24) line_height("28px") text_color("#muted")
         "○"
@@ -818,13 +782,21 @@ exports[`with nothing to show, the whole panel says why 1`] = `
             "collie.toml"
           "."
       h_flex mt(6)
-        h_flex id("collie-empty-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-          "↻ Look again""
+        h_flex id("collie-empty-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+          "↻ Look again"
+  h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+    h_flex flex_1 min_w(0) overflow_hidden gap(14)
+    h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+      div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+        "?"
+      "keys"
+    div id("collie-quit") flex_none px(4) rounded(4) cursor_pointer tooltip("Close the panel (q)") hover(bg("#hover") text_color("#foreground")) on_click(fn)
+      "×""
 `;
 
 exports[`with nothing to show, the whole panel says why 2`] = `
-"v_flex size_full bg("#background") text_color("#foreground")
-  h_flex size_full items_center justify_center p(32)
+"v_flex id("collie-panel") on_size_change(fn) size_full bg("#background") text_color("#foreground")
+  h_flex flex_1 w_full min_h(0) overflow_hidden items_center justify_center p(32)
     v_flex w_full max_w(360) gap(8)
       div text_size(24) line_height("28px") text_color("#muted")
         "○"
@@ -842,13 +814,21 @@ exports[`with nothing to show, the whole panel says why 2`] = `
             "tuist generate"
           ""
       h_flex mt(6)
-        h_flex id("collie-empty-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-          "↻ Look again""
+        h_flex id("collie-empty-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+          "↻ Look again"
+  h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+    h_flex flex_1 min_w(0) overflow_hidden gap(14)
+    h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+      div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+        "?"
+      "keys"
+    div id("collie-quit") flex_none px(4) rounded(4) cursor_pointer tooltip("Close the panel (q)") hover(bg("#hover") text_color("#foreground")) on_click(fn)
+      "×""
 `;
 
 exports[`with nothing to show, the whole panel says why 3`] = `
-"v_flex size_full bg("#background") text_color("#foreground")
-  h_flex size_full items_center justify_center p(32)
+"v_flex id("collie-panel") on_size_change(fn) size_full bg("#background") text_color("#foreground")
+  h_flex flex_1 w_full min_h(0) overflow_hidden items_center justify_center p(32)
     v_flex w_full max_w(360) gap(8)
       div text_size(24) line_height("28px") text_color("#blocked")
         "✗"
@@ -886,15 +866,23 @@ exports[`with nothing to show, the whole panel says why 3`] = `
           div
             "up"
       h_flex mt(6)
-        h_flex id("collie-empty-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-          "↻ Look again""
+        h_flex id("collie-empty-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+          "↻ Look again"
+  h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+    h_flex flex_1 min_w(0) overflow_hidden gap(14)
+    h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+      div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+        "?"
+      "keys"
+    div id("collie-quit") flex_none px(4) rounded(4) cursor_pointer tooltip("Close the panel (q)") hover(bg("#hover") text_color("#foreground")) on_click(fn)
+      "×""
 `;
 
 exports[`with runs to show, a mistake in collie.toml stays in its tab 1`] = `
-"v_flex size_full bg("#background") text_color("#foreground")
+"v_flex id("collie-panel") on_size_change(fn) size_full bg("#background") text_color("#foreground")
   v_flex flex_1 w_full min_h(0)
-    h_flex flex_1 w_full min_h(0) items_stretch
-      v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
+    h_flex items_stretch flex_1 w_full min_h(0)
+      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
@@ -906,14 +894,14 @@ exports[`with runs to show, a mistake in collie.toml stays in its tab 1`] = `
             h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
             div flex_1
-            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "↻"
-          v_flex flex_none px(14) py(6) gap(4)
+          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
             div text_color("#blocked")
               "collie.toml has a mistake"
             div text_size(13) line_height("18px") text_color("#muted")
               "collie.toml: expected \`=\` at line 3\\nfix it; the pane picks it up"
-        v_flex id("collie-running-block") flex_none w_full max_h("40%") min_h(0) pb(6) border_t(1) border_color("#border")
+        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING · 1"
@@ -932,144 +920,118 @@ exports[`with runs to show, a mistake in collie.toml stays in its tab 1`] = `
                   div flex_1 min_w(0) truncate
                     "running :8080"
             Scrollbar(collie-running) absolute inset_0
-      v_flex flex_1 h_full min_w(0)
+      v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
-          h_flex w_full flex_wrap items_center gap(10)
-            div text_size(16) font_weight(650) text_color("#foreground")
+          h_flex w_full items_center gap(10) overflow_hidden
+            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
+              "☰"
+            div min_w(0) truncate text_size(16) font_weight(650) text_color("#foreground")
               "web"
-            div text_color("#ansi2")
+            div flex_none text_color("#ansi2")
               "running :8080"
-            div
+            div flex_none text_color("#muted")
               "you · up 12m"
-            h_flex flex_grow(1) justify_end gap(10)
-              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            div flex_1
+            h_flex flex_none gap(6)
+              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "↻ Restart"
-              h_flex id("collie-stop") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+              h_flex id("collie-stop") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "■ Stop"
-              h_flex id("collie-open") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+              h_flex id("collie-open") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "↗ Open :8080"
-              h_flex id("collie-terminal") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") opacity(0.5)
+              h_flex id("collie-terminal") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(0.5)
                 "→ Terminal"
-              h_flex id("collie-mark") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+              h_flex id("collie-mark") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "⚑ Mark"
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
           h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
-          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn) hover(text_color("#foreground") border_color("#border"))
             "Problems"
           div flex_1
-        h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(8) text_size(12) line_height("18px")
-          h_flex flex_none gap(4)
-            h_flex id("collie-level-all") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground") border_color("#accent") bg("#selected")
-              "All"
-            h_flex id("collie-level-error") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#blocked")
-              "Err"
-            h_flex id("collie-level-warn") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#working")
-              "Warn"
-            h_flex id("collie-level-info") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Info"
-          h_flex flex_none gap(4)
-            h_flex id("collie-source-all") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground") border_color("#accent") bg("#selected")
-              "All"
-            h_flex id("collie-source-build") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Build"
-            h_flex id("collie-source-stdout") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Out"
-            h_flex id("collie-source-stderr") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Err"
-          div flex_1
-          h_flex id("collie-metadata") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-            "Meta ▾"
-          h_flex flex_none gap(4) items_center gap(6)
-            div text_color("#muted")
-              "Search"
-            h_flex id("collie-search") flex_none w(130) h(26) px(7) rounded(6) border(1) border_color("#input") bg("#background") font_family("JetBrains Mono")
-              Input({"handlers":{},"text":"","cx":null,"placeholder":""}) flex_1 h_full text_color("#foreground")
-          h_flex id("collie-open-filter") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-            "Filter"
-          h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-            "Clear"
+        v_flex flex_none w_full gap(6) px(14) py(8) text_size(12) line_height("18px") overflow_hidden
+          h_flex flex_none w_full items_center gap(8)
+            h_flex flex_none gap(16)
+              h_flex flex_none gap(4)
+                h_flex id("collie-all") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#accent") bg("#selected") text_color("#foreground") hover(bg("#selected") border_color("#foreground")) px(9)
+                  "All"
+                h_flex id("collie-level-error") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#blocked") px(9)
+                  "Err"
+                h_flex id("collie-level-warn") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#working") px(9)
+                  "Warn"
+                h_flex id("collie-level-info") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Info"
+              h_flex flex_none gap(4)
+                h_flex id("collie-source-build") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Build"
+                h_flex id("collie-source-stdout") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Out"
+                h_flex id("collie-source-stderr") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Err"
+            div flex_1
+            h_flex id("collie-metadata") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+              "Meta ▾"
+            h_flex flex_none items_center gap(6)
+              div text_color("#muted")
+                "Search"
+              h_flex id("collie-search") tooltip("Search the log (/)") flex_none w(130) h(26) px(7) rounded(6) border(1) border_color("#input") bg("#background") font_family("JetBrains Mono")
+                Input({"handlers":{},"text":"","cx":null,"placeholder":"search"}) flex_1 h_full text_color("#foreground")
+            h_flex id("collie-open-filter") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+              "Filter"
+            h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+              "Clear"
         v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) items_center justify_center
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           div text_color("#muted")
             "no output yet"
-    h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "j k"
-        "move"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "r"
-        "run"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "s"
-        "stop"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "o"
-        "open"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "a"
-        "terminal"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "tab"
-        "next"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "d i h"
-        "simulator"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "/"
-        "search"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "f"
-        "filter"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "m"
-        "mark"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "n N"
-        "match"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "[ ]"
-        "to a mark"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "v"
-        "metadata"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "e"
-        "fold all"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "c"
-        "clear"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "g G"
-        "top, end"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "pgup pgdn"
-        "page""
+    h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+      h_flex flex_1 min_w(0) overflow_hidden gap(14)
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-j") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "j"
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-k") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "k"
+          div pl(3)
+            "move"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-r") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "r"
+          div pl(3)
+            "run"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-s") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "s"
+          div pl(3)
+            "stop"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-o") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "o"
+          div pl(3)
+            "open"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-a") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "a"
+          div pl(3)
+            "terminal"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-tab") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "tab"
+          div pl(3)
+            "next"
+      h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "?"
+        "keys"
+      div id("collie-quit") flex_none px(4) rounded(4) cursor_pointer tooltip("Close the panel (q)") hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        "×""
 `;
 
 exports[`the simulator bar with a simulator 1`] = `
-"v_flex size_full bg("#background") text_color("#foreground")
+"v_flex id("collie-panel") on_size_change(fn) size_full bg("#background") text_color("#foreground")
   v_flex flex_1 w_full min_h(0)
-    h_flex flex_1 w_full min_h(0) items_stretch
-      v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
+    h_flex items_stretch flex_1 w_full min_h(0)
+      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
@@ -1081,7 +1043,7 @@ exports[`the simulator bar with a simulator 1`] = `
             h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
             div flex_1
-            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "↻"
           v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
             v_virtual_list([28]) id("collie-tab-rows-targets") size_full track_scroll(handle) on_item_click(fn)
@@ -1093,7 +1055,7 @@ exports[`the simulator bar with a simulator 1`] = `
                   div flex_none text_size(12) text_color("#muted")
                     "–"
             Scrollbar(collie-tab-rows-targets) absolute inset_0
-        v_flex id("collie-running-block") flex_none w_full max_h("40%") min_h(0) pb(6) border_t(1) border_color("#border")
+        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
@@ -1101,106 +1063,80 @@ exports[`the simulator bar with a simulator 1`] = `
               ""
           div px(14) pb(6) text_color("#dim")
             "nothing running"
-      v_flex flex_1 h_full min_w(0)
+      v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
-          h_flex w_full flex_wrap items_center gap(10)
-            div text_size(16) font_weight(650) text_color("#foreground")
+          h_flex w_full items_center gap(10) overflow_hidden
+            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
+              "☰"
+            div min_w(0) truncate text_size(16) font_weight(650) text_color("#foreground")
               "ios"
-            div
+            div flex_none text_color("#muted")
               "not running"
-            h_flex flex_grow(1) justify_end gap(10)
-              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
+            div flex_1
+            h_flex flex_none gap(6)
+              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas") hover(border_color("#foreground")) opacity(1)
                 "▶ Run"
-          h_flex w_full flex_wrap items_center gap(8) text_size(12)
+          h_flex w_full items_center gap(6) text_size(12) overflow_hidden
             "Simulator"
-            h_flex id("collie-runtime") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-runtime") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "iOS 26.5 ▾"
-            h_flex id("collie-device") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-device") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "iPhone 17 Pro ▾"
-            h_flex id("collie-head") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
+            h_flex id("collie-head") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") opacity(1)
               "Head off"
-            h_flex id("collie-slim") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground") border_color("#accent") bg("#selected")
+            h_flex id("collie-slim") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#accent") bg("#selected") text_color("#foreground") hover(bg("#selected") border_color("#foreground")) opacity(1)
               "Slim on except photos"
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
-          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn) hover(text_color("#foreground") border_color("#border"))
             "Problems"
           div flex_1
-    h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "j k"
-        "move"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "r"
-        "run"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "s"
-        "stop"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "o"
-        "open"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "a"
-        "terminal"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "tab"
-        "next"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "d i h"
-        "simulator"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "/"
-        "search"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "f"
-        "filter"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "m"
-        "mark"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "n N"
-        "match"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "[ ]"
-        "to a mark"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "v"
-        "metadata"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "e"
-        "fold all"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "c"
-        "clear"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "g G"
-        "top, end"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "pgup pgdn"
-        "page""
+    h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+      h_flex flex_1 min_w(0) overflow_hidden gap(14)
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-j") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "j"
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-k") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "k"
+          div pl(3)
+            "move"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-r") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "r"
+          div pl(3)
+            "run"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-s") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "s"
+          div pl(3)
+            "stop"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-o") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "o"
+          div pl(3)
+            "open"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-a") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "a"
+          div pl(3)
+            "terminal"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-tab") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "tab"
+          div pl(3)
+            "next"
+      h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "?"
+        "keys"
+      div id("collie-quit") flex_none px(4) rounded(4) cursor_pointer tooltip("Close the panel (q)") hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        "×""
 `;
 
 exports[`the simulator bar with one that is not installed 1`] = `
-"v_flex size_full bg("#background") text_color("#foreground")
+"v_flex id("collie-panel") on_size_change(fn) size_full bg("#background") text_color("#foreground")
   v_flex flex_1 w_full min_h(0)
-    h_flex flex_1 w_full min_h(0) items_stretch
-      v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
+    h_flex items_stretch flex_1 w_full min_h(0)
+      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
@@ -1212,7 +1148,7 @@ exports[`the simulator bar with one that is not installed 1`] = `
             h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
             div flex_1
-            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "↻"
           v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
             v_virtual_list([28]) id("collie-tab-rows-targets") size_full track_scroll(handle) on_item_click(fn)
@@ -1224,7 +1160,7 @@ exports[`the simulator bar with one that is not installed 1`] = `
                   div flex_none text_size(12) text_color("#muted")
                     "–"
             Scrollbar(collie-tab-rows-targets) absolute inset_0
-        v_flex id("collie-running-block") flex_none w_full max_h("40%") min_h(0) pb(6) border_t(1) border_color("#border")
+        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
@@ -1232,106 +1168,80 @@ exports[`the simulator bar with one that is not installed 1`] = `
               ""
           div px(14) pb(6) text_color("#dim")
             "nothing running"
-      v_flex flex_1 h_full min_w(0)
+      v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
-          h_flex w_full flex_wrap items_center gap(10)
-            div text_size(16) font_weight(650) text_color("#foreground")
+          h_flex w_full items_center gap(10) overflow_hidden
+            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
+              "☰"
+            div min_w(0) truncate text_size(16) font_weight(650) text_color("#foreground")
               "ios"
-            div
+            div flex_none text_color("#muted")
               "not running"
-            h_flex flex_grow(1) justify_end gap(10)
-              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
+            div flex_1
+            h_flex flex_none gap(6)
+              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas") hover(border_color("#foreground")) opacity(1)
                 "▶ Run"
-          h_flex w_full flex_wrap items_center gap(8) text_size(12)
+          h_flex w_full items_center gap(6) text_size(12) overflow_hidden
             "Simulator"
-            h_flex id("collie-runtime") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#blocked")
+            h_flex id("collie-runtime") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#blocked") tooltip("not installed")
               "iOS 26.5 (not installed) ▾"
-            h_flex id("collie-device") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-device") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "iPhone 17 Pro ▾"
-            h_flex id("collie-head") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
+            h_flex id("collie-head") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") opacity(1)
               "Head off"
-            h_flex id("collie-slim") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
+            h_flex id("collie-slim") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") opacity(1)
               "Slim off"
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
-          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn) hover(text_color("#foreground") border_color("#border"))
             "Problems"
           div flex_1
-    h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "j k"
-        "move"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "r"
-        "run"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "s"
-        "stop"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "o"
-        "open"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "a"
-        "terminal"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "tab"
-        "next"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "d i h"
-        "simulator"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "/"
-        "search"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "f"
-        "filter"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "m"
-        "mark"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "n N"
-        "match"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "[ ]"
-        "to a mark"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "v"
-        "metadata"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "e"
-        "fold all"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "c"
-        "clear"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "g G"
-        "top, end"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "pgup pgdn"
-        "page""
+    h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+      h_flex flex_1 min_w(0) overflow_hidden gap(14)
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-j") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "j"
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-k") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "k"
+          div pl(3)
+            "move"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-r") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "r"
+          div pl(3)
+            "run"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-s") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "s"
+          div pl(3)
+            "stop"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-o") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "o"
+          div pl(3)
+            "open"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-a") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "a"
+          div pl(3)
+            "terminal"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-tab") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "tab"
+          div pl(3)
+            "next"
+      h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "?"
+        "keys"
+      div id("collie-quit") flex_none px(4) rounded(4) cursor_pointer tooltip("Close the panel (q)") hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        "×""
 `;
 
 exports[`the simulator bar with a device 1`] = `
-"v_flex size_full bg("#background") text_color("#foreground")
+"v_flex id("collie-panel") on_size_change(fn) size_full bg("#background") text_color("#foreground")
   v_flex flex_1 w_full min_h(0)
-    h_flex flex_1 w_full min_h(0) items_stretch
-      v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
+    h_flex items_stretch flex_1 w_full min_h(0)
+      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
@@ -1343,7 +1253,7 @@ exports[`the simulator bar with a device 1`] = `
             h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
             div flex_1
-            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "↻"
           v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
             v_virtual_list([28]) id("collie-tab-rows-targets") size_full track_scroll(handle) on_item_click(fn)
@@ -1355,7 +1265,7 @@ exports[`the simulator bar with a device 1`] = `
                   div flex_none text_size(12) text_color("#muted")
                     "–"
             Scrollbar(collie-tab-rows-targets) absolute inset_0
-        v_flex id("collie-running-block") flex_none w_full max_h("40%") min_h(0) pb(6) border_t(1) border_color("#border")
+        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
@@ -1363,101 +1273,76 @@ exports[`the simulator bar with a device 1`] = `
               ""
           div px(14) pb(6) text_color("#dim")
             "nothing running"
-      v_flex flex_1 h_full min_w(0)
+      v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
-          h_flex w_full flex_wrap items_center gap(10)
-            div text_size(16) font_weight(650) text_color("#foreground")
+          h_flex w_full items_center gap(10) overflow_hidden
+            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
+              "☰"
+            div min_w(0) truncate text_size(16) font_weight(650) text_color("#foreground")
               "ios"
-            div
+            div flex_none text_color("#muted")
               "not running"
-            h_flex flex_grow(1) justify_end gap(10)
-              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
+            div flex_1
+            h_flex flex_none gap(6)
+              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas") hover(border_color("#foreground")) opacity(1)
                 "▶ Run"
-          h_flex w_full flex_wrap items_center gap(8) text_size(12)
+          h_flex w_full items_center gap(6) text_size(12) overflow_hidden
             "Simulator"
-            h_flex id("collie-runtime") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-runtime") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Test phone ▾"
-            "iPhone 16 Pro · connected"
+            div flex_1 min_w(0)
+              "iPhone 16 Pro · connected"
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
-          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn) hover(text_color("#foreground") border_color("#border"))
             "Problems"
           div flex_1
-    h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "j k"
-        "move"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "r"
-        "run"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "s"
-        "stop"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "o"
-        "open"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "a"
-        "terminal"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "tab"
-        "next"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "d i h"
-        "simulator"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "/"
-        "search"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "f"
-        "filter"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "m"
-        "mark"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "n N"
-        "match"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "[ ]"
-        "to a mark"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "v"
-        "metadata"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "e"
-        "fold all"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "c"
-        "clear"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "g G"
-        "top, end"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "pgup pgdn"
-        "page""
+    h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+      h_flex flex_1 min_w(0) overflow_hidden gap(14)
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-j") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "j"
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-k") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "k"
+          div pl(3)
+            "move"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-r") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "r"
+          div pl(3)
+            "run"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-s") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "s"
+          div pl(3)
+            "stop"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-o") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "o"
+          div pl(3)
+            "open"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-a") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "a"
+          div pl(3)
+            "terminal"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-tab") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "tab"
+          div pl(3)
+            "next"
+      h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "?"
+        "keys"
+      div id("collie-quit") flex_none px(4) rounded(4) cursor_pointer tooltip("Close the panel (q)") hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        "×""
 `;
 
 exports[`the lists of runtimes and devices, and what the device list says when nothing matches 1`] = `
-"v_flex size_full bg("#background") text_color("#foreground") relative
+"v_flex id("collie-panel") on_size_change(fn) size_full bg("#background") text_color("#foreground") relative
   v_flex flex_1 w_full min_h(0)
-    h_flex flex_1 w_full min_h(0) items_stretch
-      v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
+    h_flex items_stretch flex_1 w_full min_h(0)
+      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
@@ -1469,7 +1354,7 @@ exports[`the lists of runtimes and devices, and what the device list says when n
             h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
             div flex_1
-            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "↻"
           v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
             v_virtual_list([28]) id("collie-tab-rows-targets") size_full track_scroll(handle) on_item_click(fn)
@@ -1481,7 +1366,7 @@ exports[`the lists of runtimes and devices, and what the device list says when n
                   div flex_none text_size(12) text_color("#muted")
                     "–"
             Scrollbar(collie-tab-rows-targets) absolute inset_0
-        v_flex id("collie-running-block") flex_none w_full max_h("40%") min_h(0) pb(6) border_t(1) border_color("#border")
+        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
@@ -1489,59 +1374,72 @@ exports[`the lists of runtimes and devices, and what the device list says when n
               ""
           div px(14) pb(6) text_color("#dim")
             "nothing running"
-      v_flex flex_1 h_full min_w(0)
+      v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
-          h_flex w_full flex_wrap items_center gap(10)
-            div text_size(16) font_weight(650) text_color("#foreground")
+          h_flex w_full items_center gap(10) overflow_hidden
+            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
+              "☰"
+            div min_w(0) truncate text_size(16) font_weight(650) text_color("#foreground")
               "ios"
-            div
+            div flex_none text_color("#muted")
               "not running"
-            h_flex flex_grow(1) justify_end gap(10)
-              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
+            div flex_1
+            h_flex flex_none gap(6)
+              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas") hover(border_color("#foreground")) opacity(1)
                 "▶ Run"
-          h_flex w_full flex_wrap items_center gap(8) text_size(12)
+          h_flex w_full items_center gap(6) text_size(12) overflow_hidden
             "Simulator"
-            h_flex id("collie-runtime") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-runtime") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "iOS 26.5 ▾"
-            h_flex id("collie-device") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-device") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "iPhone 17 Pro ▾"
-            h_flex id("collie-head") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
+            h_flex id("collie-head") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") opacity(1)
               "Head off"
-            h_flex id("collie-slim") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
+            h_flex id("collie-slim") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") opacity(1)
               "Slim off"
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
-          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn) hover(text_color("#foreground") border_color("#border"))
             "Problems"
           div flex_1
-    h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "j k"
-        "move"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "enter"
-        "pick"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "esc"
-        "close"
+    h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+      h_flex flex_1 min_w(0) overflow_hidden gap(14)
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-j") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "j"
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-k") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "k"
+          div pl(3)
+            "move"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-enter") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "enter"
+          div pl(3)
+            "pick"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-esc") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "esc"
+          div pl(3)
+            "close"
+      h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "?"
+        "keys"
+      div id("collie-quit") flex_none px(4) rounded(4) cursor_pointer tooltip("Close the panel (q)") hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        "×"
   div id("collie-sheet") absolute inset_0 on_click(fn)
     div absolute inset_0 bg("#canvas") opacity(0.6)
-    h_flex absolute inset_0 items_start pt(92) pb(24)
-      div w(290) max_w("40%") flex_none
-      div w(190) min_w(0) flex_shrink(1)
-      v_flex id("collie-sim-list") w(400) rounded(10) border(1) border_color("#border") bg("#popover") shadow_lg on_click(fn) flex_none max_h("100%") overflow_hidden
+    h_flex absolute inset_0 p(12) items_center justify_center items_start justify_start pt(92) pl(480)
+      v_flex id("collie-sim-list") w(400) max_w("100%") rounded(10) border(1) border_color("#border") bg("#popover") shadow_lg on_click(fn) max_h("100%") overflow_hidden
         h_flex flex_none px(12) py(10) gap(8) items_center border_b(1) border_color("#border") text_size(13)
           div flex_none font_weight(600)
             "Runtime"
           div flex_1
           div flex_none text_size(12) text_color("#muted")
-            "2"
+            "4"
         v_flex relative flex_shrink(1) min_h(0)
           v_flex id("collie-sims") w_full min_h(0) py(4) overflow_y_scroll track_scroll(handle)
             h_flex id("collie-sim-iOS-26-5") flex_none w_full h(28) px(12) gap(8) items_center text_size(13) cursor_pointer on_click(fn) bg("#selected")
-              div flex_none text_color("#foreground")
+              div min_w(0) truncate text_color("#foreground")
                 "iOS 26.5"
               div flex_none text_color("#accent")
                 "•"
@@ -1549,7 +1447,7 @@ exports[`the lists of runtimes and devices, and what the device list says when n
               div min_w(0) truncate text_size(12) text_color("#muted")
                 ""
             h_flex id("collie-sim-iOS-18-6") flex_none w_full h(28) px(12) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
-              div flex_none text_color("#foreground")
+              div min_w(0) truncate text_color("#foreground")
                 "iOS 18.6"
               div flex_1
               div min_w(0) truncate text_size(12) text_color("#muted")
@@ -1557,13 +1455,13 @@ exports[`the lists of runtimes and devices, and what the device list says when n
             h_flex flex_none h(28) px(12) items_center text_size(11) font_weight(600) text_color("#muted")
               "PHYSICAL DEVICES"
             h_flex id("collie-sim-D-1") flex_none w_full h(28) px(12) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
-              div flex_none text_color("#foreground")
+              div min_w(0) truncate text_color("#foreground")
                 "Test phone"
               div flex_1
               div min_w(0) truncate text_size(12) text_color("#muted")
                 "iPhone 16 Pro · 26.5 · connected"
             h_flex id("collie-sim-D-2") flex_none w_full h(28) px(12) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover")) opacity(0.6)
-              div flex_none text_color("#foreground")
+              div min_w(0) truncate text_color("#foreground")
                 "Lab iPad"
               div flex_1
               div min_w(0) truncate text_size(12) text_color("#muted")
@@ -1572,10 +1470,10 @@ exports[`the lists of runtimes and devices, and what the device list says when n
 `;
 
 exports[`the lists of runtimes and devices, and what the device list says when nothing matches 2`] = `
-"v_flex size_full bg("#background") text_color("#foreground") relative
+"v_flex id("collie-panel") on_size_change(fn) size_full bg("#background") text_color("#foreground") relative
   v_flex flex_1 w_full min_h(0)
-    h_flex flex_1 w_full min_h(0) items_stretch
-      v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
+    h_flex items_stretch flex_1 w_full min_h(0)
+      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
@@ -1587,7 +1485,7 @@ exports[`the lists of runtimes and devices, and what the device list says when n
             h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
             div flex_1
-            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "↻"
           v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
             v_virtual_list([28]) id("collie-tab-rows-targets") size_full track_scroll(handle) on_item_click(fn)
@@ -1599,7 +1497,7 @@ exports[`the lists of runtimes and devices, and what the device list says when n
                   div flex_none text_size(12) text_color("#muted")
                     "–"
             Scrollbar(collie-tab-rows-targets) absolute inset_0
-        v_flex id("collie-running-block") flex_none w_full max_h("40%") min_h(0) pb(6) border_t(1) border_color("#border")
+        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
@@ -1607,64 +1505,78 @@ exports[`the lists of runtimes and devices, and what the device list says when n
               ""
           div px(14) pb(6) text_color("#dim")
             "nothing running"
-      v_flex flex_1 h_full min_w(0)
+      v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
-          h_flex w_full flex_wrap items_center gap(10)
-            div text_size(16) font_weight(650) text_color("#foreground")
+          h_flex w_full items_center gap(10) overflow_hidden
+            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
+              "☰"
+            div min_w(0) truncate text_size(16) font_weight(650) text_color("#foreground")
               "ios"
-            div
+            div flex_none text_color("#muted")
               "not running"
-            h_flex flex_grow(1) justify_end gap(10)
-              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
+            div flex_1
+            h_flex flex_none gap(6)
+              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas") hover(border_color("#foreground")) opacity(1)
                 "▶ Run"
-          h_flex w_full flex_wrap items_center gap(8) text_size(12)
+          h_flex w_full items_center gap(6) text_size(12) overflow_hidden
             "Simulator"
-            h_flex id("collie-runtime") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-runtime") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "iOS 26.5 ▾"
-            h_flex id("collie-device") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-device") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "iPhone 17 Pro ▾"
-            h_flex id("collie-head") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
+            h_flex id("collie-head") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") opacity(1)
               "Head off"
-            h_flex id("collie-slim") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
+            h_flex id("collie-slim") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") opacity(1)
               "Slim off"
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
-          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn) hover(text_color("#foreground") border_color("#border"))
             "Problems"
           div flex_1
-    h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "type"
-        "filter"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "↑ ↓"
-        "move"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "enter"
-        "pick"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "esc"
-        "close"
+    h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+      h_flex flex_1 min_w(0) overflow_hidden gap(14)
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+            "type"
+          div pl(3)
+            "filter"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-↑") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "↑"
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-↓") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "↓"
+          div pl(3)
+            "move"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-enter") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "enter"
+          div pl(3)
+            "pick"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-esc") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "esc"
+          div pl(3)
+            "close"
+      h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "?"
+        "keys"
+      div id("collie-quit") flex_none px(4) rounded(4) cursor_pointer tooltip("Close the panel (q)") hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        "×"
   div id("collie-sheet") absolute inset_0 on_click(fn)
     div absolute inset_0 bg("#canvas") opacity(0.6)
-    h_flex absolute inset_0 items_start pt(92) pb(24)
-      div w(290) max_w("40%") flex_none
-      div w(190) min_w(0) flex_shrink(1)
-      v_flex id("collie-sim-list") w(400) rounded(10) border(1) border_color("#border") bg("#popover") shadow_lg on_click(fn) flex_none max_h("100%") overflow_hidden
+    h_flex absolute inset_0 p(12) items_center justify_center items_start justify_start pt(92) pl(480)
+      v_flex id("collie-sim-list") w(400) max_w("100%") rounded(10) border(1) border_color("#border") bg("#popover") shadow_lg on_click(fn) max_h("100%") overflow_hidden
         h_flex flex_none px(12) py(10) gap(8) items_center border_b(1) border_color("#border") text_size(13)
           div flex_none font_weight(600)
             "Device"
           h_flex id("collie-device-input") flex_1 h(26) px(7) rounded(6) border(1) border_color("#accent") bg("#background")
             Input({"handlers":{},"text":"","cx":null,"placeholder":"type to filter"}) flex_1 h_full text_color("#foreground")
           div flex_none text_size(12) text_color("#muted")
-            "2 of 3"
+            "2 of 5"
         v_flex relative flex_shrink(1) min_h(0)
           v_flex id("collie-sims") w_full min_h(0) py(4) overflow_y_scroll track_scroll(handle)
             h_flex id("collie-sim-iPhone-17-Pro") flex_none w_full h(28) px(12) gap(8) items_center text_size(13) cursor_pointer on_click(fn) bg("#selected")
-              div flex_none text_color("#foreground")
+              div min_w(0) truncate text_color("#foreground")
                 "iPhone 17 Pro"
               div flex_none text_color("#accent")
                 "•"
@@ -1672,7 +1584,7 @@ exports[`the lists of runtimes and devices, and what the device list says when n
               div min_w(0) truncate text_size(12) text_color("#muted")
                 "iOS 26.5"
             h_flex id("collie-sim-iPhone-17e") flex_none w_full h(28) px(12) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
-              div flex_none text_color("#foreground")
+              div min_w(0) truncate text_color("#foreground")
                 "iPhone 17e"
               div flex_1
               div min_w(0) truncate text_size(12) text_color("#muted")
@@ -1681,10 +1593,10 @@ exports[`the lists of runtimes and devices, and what the device list says when n
 `;
 
 exports[`the question before a target is taken over 1`] = `
-"v_flex size_full bg("#background") text_color("#foreground") relative
+"v_flex id("collie-panel") on_size_change(fn) size_full bg("#background") text_color("#foreground") relative
   v_flex flex_1 w_full min_h(0)
-    h_flex flex_1 w_full min_h(0) items_stretch
-      v_flex w(290) max_w("40%") h_full flex_none bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
+    h_flex items_stretch flex_1 w_full min_h(0)
+      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
@@ -1696,7 +1608,7 @@ exports[`the question before a target is taken over 1`] = `
             h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
             div flex_1
-            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "↻"
           v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
             v_virtual_list([28 28 28 28 28]) id("collie-tab-rows-targets") size_full track_scroll(handle) on_item_click(fn)
@@ -1736,7 +1648,7 @@ exports[`the question before a target is taken over 1`] = `
                   div flex_none text_size(12) text_color("#muted")
                     "build"
             Scrollbar(collie-tab-rows-targets) absolute inset_0
-        v_flex id("collie-running-block") flex_none w_full max_h("40%") min_h(0) pb(6) border_t(1) border_color("#border")
+        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING · 1"
@@ -1757,86 +1669,98 @@ exports[`the question before a target is taken over 1`] = `
                   div flex_1 min_w(0) truncate
                     "running · claude:12 (reviewer)"
             Scrollbar(collie-running) absolute inset_0
-      v_flex flex_1 h_full min_w(0)
+      v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
-          h_flex w_full flex_wrap items_center gap(10)
-            div text_size(16) font_weight(650) text_color("#foreground")
+          h_flex w_full items_center gap(10) overflow_hidden
+            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
+              "☰"
+            div min_w(0) truncate text_size(16) font_weight(650) text_color("#foreground")
               "web"
-            div text_color("#ansi2")
+            div flex_none text_color("#ansi2")
               "running"
-            div
+            div flex_none text_color("#muted")
               "claude:12 (reviewer) · up 12m"
-            h_flex flex_grow(1) justify_end gap(10)
-              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+            div flex_1
+            h_flex flex_none gap(6)
+              h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "↻ Restart"
-              h_flex id("collie-stop") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+              h_flex id("collie-stop") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "■ Stop"
-              h_flex id("collie-terminal") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") opacity(0.5)
+              h_flex id("collie-terminal") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(0.5)
                 "→ Terminal"
-              h_flex id("collie-mark") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+              h_flex id("collie-mark") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
                 "⚑ Mark"
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
           h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
-          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn) hover(text_color("#foreground") border_color("#border"))
             "Problems"
           div flex_1
-        h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(8) text_size(12) line_height("18px")
-          h_flex flex_none gap(4)
-            h_flex id("collie-level-all") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground") border_color("#accent") bg("#selected")
-              "All"
-            h_flex id("collie-level-error") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#blocked")
-              "Err"
-            h_flex id("collie-level-warn") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#working")
-              "Warn"
-            h_flex id("collie-level-info") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Info"
-          h_flex flex_none gap(4)
-            h_flex id("collie-source-all") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground") border_color("#accent") bg("#selected")
-              "All"
-            h_flex id("collie-source-build") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Build"
-            h_flex id("collie-source-stdout") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Out"
-            h_flex id("collie-source-stderr") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") text_color("#foreground")
-              "Err"
-          div flex_1
-          h_flex id("collie-metadata") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-            "Meta ▾"
-          h_flex flex_none gap(4) items_center gap(6)
-            div text_color("#muted")
-              "Search"
-            h_flex id("collie-search") flex_none w(130) h(26) px(7) rounded(6) border(1) border_color("#input") bg("#background") font_family("JetBrains Mono")
-              Input({"handlers":{},"text":"","cx":null,"placeholder":""}) flex_1 h_full text_color("#foreground")
-          h_flex id("collie-open-filter") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-            "Filter"
-          h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
-            "Clear"
+        v_flex flex_none w_full gap(6) px(14) py(8) text_size(12) line_height("18px") overflow_hidden
+          h_flex flex_none w_full items_center gap(8)
+            h_flex flex_none gap(16)
+              h_flex flex_none gap(4)
+                h_flex id("collie-all") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#accent") bg("#selected") text_color("#foreground") hover(bg("#selected") border_color("#foreground")) px(9)
+                  "All"
+                h_flex id("collie-level-error") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#blocked") px(9)
+                  "Err"
+                h_flex id("collie-level-warn") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#working") px(9)
+                  "Warn"
+                h_flex id("collie-level-info") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Info"
+              h_flex flex_none gap(4)
+                h_flex id("collie-source-build") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Build"
+                h_flex id("collie-source-stdout") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Out"
+                h_flex id("collie-source-stderr") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) text_color("#foreground") px(9)
+                  "Err"
+            div flex_1
+            h_flex id("collie-metadata") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+              "Meta ▾"
+            h_flex flex_none items_center gap(6)
+              div text_color("#muted")
+                "Search"
+              h_flex id("collie-search") tooltip("Search the log (/)") flex_none w(130) h(26) px(7) rounded(6) border(1) border_color("#input") bg("#background") font_family("JetBrains Mono")
+                Input({"handlers":{},"text":"","cx":null,"placeholder":"search"}) flex_1 h_full text_color("#foreground")
+            h_flex id("collie-open-filter") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+              "Filter"
+            h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
+              "Clear"
         v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) items_center justify_center
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           div text_color("#muted")
             "no output yet"
-    h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "y"
-        "take over"
-      h_flex flex_none gap(6) items_center
-        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
-          "n"
-        "cancel"
+    h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+      h_flex flex_1 min_w(0) overflow_hidden gap(14)
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-y") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "y"
+          div pl(3)
+            "take over"
+        h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-n") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "n"
+          div pl(3)
+            "cancel"
+      h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "?"
+        "keys"
+      div id("collie-quit") flex_none px(4) rounded(4) cursor_pointer tooltip("Close the panel (q)") hover(bg("#hover") text_color("#foreground")) on_click(fn)
+        "×"
   div id("collie-sheet") absolute inset_0 on_click(fn)
     div absolute inset_0 bg("#canvas") opacity(0.6)
-    h_flex absolute inset_0 p(24) items_center justify_center
-      v_flex id("collie-question") w(440) rounded(10) border(1) border_color("#border") bg("#popover") shadow_lg on_click(fn) px(20) py(18) gap(8)
+    h_flex absolute inset_0 p(12) items_center justify_center
+      v_flex id("collie-question") w(440) max_w("100%") rounded(10) border(1) border_color("#border") bg("#popover") shadow_lg on_click(fn) px(20) py(18) gap(8) max_h("100%") overflow_y_scroll
         div text_size(15) line_height("20px") font_weight(650)
           "Take over web?"
         div text_size(13) line_height("18px") text_color("#muted")
           "claude:12 (reviewer) has been running it for 12 minutes. Taking over stops their process."
-        h_flex mt(8) gap(8) justify_end
-          h_flex id("collie-answer-n") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground")
+        h_flex mt(8) gap(8) flex_wrap justify_end
+          h_flex id("collie-answer-n") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
             "Cancel  n"
-          h_flex id("collie-answer-y") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
+          h_flex id("collie-answer-y") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas") hover(border_color("#foreground"))
             "Take over  y""
 `;

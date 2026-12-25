@@ -16,13 +16,26 @@ import { findPlace, readRepo } from "./flows/place.js";
 import { runTarget } from "./flows/run.js";
 import { testsKey } from "./flows/test-reads.js";
 import { isAlone, lastUsed, leave, remember, saveChoices, use } from "./flows/used.js";
-import { choiceStore, focusTerminal, Host, load, openTerminal, ownErrand, save, terminalNames } from "./host.js";
+import {
+  choiceStore,
+  closePane,
+  closePaneKey,
+  focusTerminal,
+  Host,
+  load,
+  openTerminal,
+  ownErrand,
+  ownOverlay,
+  panelPanes,
+  save,
+  terminalNames,
+} from "./host.js";
 import { contentOf, initialState, reduce, simRows, subject, testsShown } from "./state/reducer.js";
 import { columnsIn, LINE_HEIGHT, SAMPLE_LENGTH } from "./ui/log.js";
 import { paletteOf } from "./ui/palette.js";
 import { showsChosen } from "./ui/problems.js";
 import { QUIET_CONNECTING_MS, screen } from "./ui/screen.js";
-import { simChild } from "./ui/sheets.js";
+import { HELP_LINE, simChild } from "./ui/sheets.js";
 
 /**
  * How long a redraw may stay undrawn before the panel counts as hidden. A busy machine draws late too. Longer than `lastUsed` waits: there
@@ -44,6 +57,8 @@ const MOVED_MS = 200;
 const UNSEEN_MS = 100;
 /** The metadata columns' name in Herdr's storage. */
 const COLUMNS_KEY = "columns";
+/** Holds "hidden" once the person hid the sidebar. */
+const SIDEBAR_KEY = "sidebar";
 /** Where the build of the daemon that collie warned about is kept: collie says it only once. */
 const OUTDATED_KEY = "outdated-build";
 /** What Tuist makes a project from. */
@@ -87,6 +102,8 @@ const BY_ITSELF = new Set(/** @type {const} */ (["started", "repo", "tuist", "fi
 export default class Collie extends View {
   /** @type {ErrandCopy | null}  Null in a panel. */
   errand = null;
+  /** @type {ReturnType<typeof ownOverlay>}  Null in a pane. */
+  overlay = null;
   /** @type {import("./flows/link.js").SharedLink | null} */
   link = null;
   /** @type {string | null}  Where the panel's folder is; null for this computer. */
@@ -112,8 +129,10 @@ export default class Collie extends View {
   character = 0;
   /** Of the problems' list, in points; 0 until it is laid out. */
   listWidth = 0;
-  /** The panel's, in points; 0 until it is laid out. */
-  width = 0;
+  /** The panel's, in the window's pixels, since a change of the zoom alone tells no new size; 0 until it is laid out. */
+  size = { width: 0, height: 0 };
+  /** Where in the help the line is that the keys brought into view, in points. */
+  helpLine = 0;
   /** True from a scroll that the panel asked for until it is laid out: the position read before is an old one. */
   scrolling = false;
   /** The last redraw had the log in it: else its scroll position is an old one. */
@@ -178,13 +197,16 @@ export default class Collie extends View {
     lookAgain: () => {
       this.look();
     },
-    resized: ({ width }, cx) => {
-      this.width = width / Number(settings()["zoom"] ?? 1);
+    resized: (size, cx) => {
+      this.size = size;
       this.redraw(cx);
     },
     header: {
       key: (keystroke, cx) => {
         this.act({ kind: "key", keystroke }, cx);
+      },
+      frame: (does, cx) => {
+        this.act({ kind: "frame-pressed", does }, cx);
       },
       run: (cx) => {
         this.act({ kind: "button-pressed", does: "run" }, cx);
@@ -299,21 +321,28 @@ export default class Collie extends View {
         dibs: VirtualListScrollHandle.new(),
       },
       sims: ScrollHandle.new(),
+      help: ScrollHandle.new(),
     };
     this.inputs = {
       filter: this.logInput("filter", "level=warn text"),
-      search: this.logInput("search", ""),
+      search: this.logInput("search", "search"),
       device: this.input("device", "type to filter"),
     };
     // `herdr-app check` runs init for real; it must not start programs.
     if (checking()) {
       return;
     }
+    const overlay = ownOverlay();
     const errand = ownErrand();
-    if (errand !== null) {
-      this.errand = new ErrandCopy(errand, focus);
+    if (errand !== null && overlay !== null) {
+      this.errand = new ErrandCopy(errand, overlay, focus);
       this.errand.begin(cx);
       return;
+    }
+    this.overlay = overlay;
+    if (overlay !== null) {
+      // Herdr leaves the keyboard where it is when it opens a window.
+      focus.focus();
     }
     use(this);
     cx.spawn(async (own) => {
@@ -365,7 +394,7 @@ export default class Collie extends View {
       this.subscription = subscription;
       own.spawn((ticking) => this.tick(ticking, subscription));
       const place = machine === null ? await findPlace(host, folder, machine) : { folder, root: folder, repo: folder };
-      this.state = initialState(place, openedAt, columnsFrom(load(COLUMNS_KEY)));
+      this.state = initialState(place, openedAt, columnsFrom(load(COLUMNS_KEY)), load(SIDEBAR_KEY) !== "hidden");
       this.look();
       // Starts no timer: another panel's code may have woken it, and Herdr would end the timer with that panel.
       for (;;) {
@@ -674,6 +703,10 @@ export default class Collie extends View {
     if (state.open !== open && (state.open?.kind === "runtimes" || state.open?.kind === "devices")) {
       this.scrolls?.sims.scroll_to_item(simChild(simRows(state, subject(state), state.open), state.open.at));
     }
+    if (state.open !== open && state.open?.kind === "help") {
+      this.helpLine = 0;
+      this.scrolls?.help.scroll_to_item(0);
+    }
     const isReplaced = effects.some(({ kind }) => kind === "follow" || kind === "read-from" || kind === "read-record");
     if (state.view !== view && this.rows !== null && !this.hidden && !isReplaced) {
       if (message.kind === "typed") {
@@ -961,11 +994,46 @@ export default class Collie extends View {
       case "stop-typing":
         this.focus?.focus();
         break;
+      case "empty-fields":
+        this.inputs?.filter.set_value("");
+        this.inputs?.search.set_value("");
+        break;
       case "save-columns": {
         const saved = save(COLUMNS_KEY, JSON.stringify(effect.columns));
         if (!saved.ok) {
           this.say(`couldn't save the metadata choice: ${saved.error}`, cx);
         }
+        break;
+      }
+      case "save-sidebar": {
+        const saved = save(SIDEBAR_KEY, effect.shown ? "shown" : "hidden");
+        if (!saved.ok) {
+          this.say(`couldn't save whether the lists are shown: ${saved.error}`, cx);
+        }
+        break;
+      }
+      case "scroll-help": {
+        const help = this.scrolls?.help;
+        if (help !== undefined) {
+          const top = help.offset().y;
+          const below = Math.min(help.content_size().height - HELP_LINE, top + help.viewport_size().height);
+          this.helpLine = Math.max(0, effect.by === 1 ? below : top - HELP_LINE);
+          help.scroll_to_item(0);
+        }
+        break;
+      }
+      case "quit": {
+        const { overlay } = this;
+        if (overlay !== null) {
+          overlay.close();
+          break;
+        }
+        const [only, ...others] = panelPanes();
+        if (only !== undefined && others.length === 0) {
+          closePane(only.pane);
+          break;
+        }
+        this.say(`${closePaneKey() ?? "Close pane in the palette"} closes Herdr's focused pane: can't tell the Collie panes apart`, cx);
         break;
       }
     }
@@ -1047,6 +1115,7 @@ export default class Collie extends View {
       known: null,
     };
     const { rows, state, scrolls } = this;
+    const zoom = Number(settings()["zoom"] ?? 1);
     const panel = screen(
       {
         connection,
@@ -1057,7 +1126,9 @@ export default class Collie extends View {
         listView: { offset: scrolls?.list.offset().y ?? 0, height: scrolls?.list.viewport_size().height ?? 0 },
         page: this.page(),
         below: rows === null || state === null ? 0 : rows.below(state.log, this.page()),
-        width: this.width,
+        width: this.size.width / zoom,
+        height: this.size.height / zoom,
+        helpLine: this.helpLine,
         cells: { width: this.listWidth, character: this.character },
         now: Date.now(),
       },
@@ -1067,6 +1138,12 @@ export default class Collie extends View {
       paletteOf(theme()),
       String(settings()["font_family"]),
     );
+    if (this.overlay !== null) {
+      // Herdr drags a window by every press that nothing in it took, also when a text is selected.
+      panel.on_mouse_down("left", (_event, cx) => {
+        cx.stop_propagation();
+      });
+    }
     return this.focus === null ? panel : panel.track_focus(this.focus).on_key_down(this.keyPressed);
   }
 }

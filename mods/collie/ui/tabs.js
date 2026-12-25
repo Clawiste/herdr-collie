@@ -3,6 +3,7 @@ import { h_flex, Scrollbar, v_flex, v_virtual_list } from "gpui-base";
 import { ago } from "../core/age.js";
 import { leaseRow, waitingLines } from "../core/dibs.js";
 import { pastRun } from "../core/history.js";
+import { firstFit, widthOf } from "../core/layout.js";
 import { valueOf } from "../core/loaded.js";
 import { noTargets } from "../core/targets.js";
 import { markedIn, statusOf } from "../core/test-tree.js";
@@ -22,6 +23,10 @@ const PAIR_HEIGHT = 46;
 const LINE_HEIGHT = 26;
 /** How far each level of the test tree is moved to the right. */
 const INDENT = 14;
+/** What the strip takes beside the tabs, with the button to look again. */
+const STRIP_REST = 58;
+/** How high the lists must be for the buttons that mark tests; the bottom line has their keys. */
+const LEAST_TO_MARK = 150;
 
 /** @type {readonly { tab: Tab, label: string }[]} */
 const TABS = [
@@ -262,17 +267,48 @@ function remark({ tab, reads, place, tuist, suites }, count) {
 }
 
 /**
+ * @param {import("../core/layout.js").Layout} layout
+ * @param {boolean} runs  Whether the running list stands beside the tabs of a medium panel.
+ */
+function stripWidth(layout, runs) {
+  switch (layout.kind) {
+    case "wide":
+      return layout.sidebar ?? 0;
+    case "medium":
+      return runs ? layout.room * 0.55 : layout.room;
+    case "narrow":
+      return layout.room;
+  }
+}
+
+/**
  * The upper part of the sidebar: the tabs and what the open one lists.
  *
  * @param {PanelState} state
  * @param {{ snapshot: import("../core/snapshot.js").Snapshot, focused: boolean, now: number }} shown
+ * @param {import("../core/layout.js").Layout} layout
  * @param {{ tell: (message: Message, cx: Context) => void, lookAgain: (cx: Context) => void }} actions
  * @param {import("gpui-base").VirtualListScrollHandle} scroll
  * @param {Palette} palette
  */
-export function tabs(state, shown, actions, scroll, palette) {
+export function tabs(state, shown, layout, actions, scroll, palette) {
   const { rows, heights } = listOf(state, shown.snapshot);
   const said = remark(state, rows.length);
+  const dibs = state.leases.length > 0 ? ` ${String(state.leases.length)}` : "";
+  const failed = state.failedTests > 0 ? `\u2717${String(state.failedTests)}` : "";
+  const labels = TABS.map(({ label }) => label).join("");
+  const { padding, notes } = firstFit(
+    [
+      { padding: 8, notes: { dibs, failed } },
+      { padding: 5, notes: { dibs, failed } },
+      { padding: 5, notes: { dibs: "", failed } },
+      { padding: 5, notes: { dibs: "", failed: failed.slice(0, 1) } },
+      { padding: 2, notes: { dibs: "", failed: failed.slice(0, 1) } },
+    ],
+    (look) =>
+      widthOf(`${labels}${look.notes.dibs}${look.notes.failed}`, 12) + 2 * TABS.length * look.padding + STRIP_REST <=
+      stripWidth(layout, state.rows.length > 0),
+  );
   const strip = h_flex()
     .flex_none()
     .items_center()
@@ -282,11 +318,10 @@ export function tabs(state, shown, actions, scroll, palette) {
     .gap(2)
     .children(
       TABS.map(({ tab, label }) => {
-        const count = tab === "dibs" && state.leases.length > 0 ? ` ${String(state.leases.length)}` : "";
         const box = h_flex()
           .id(`collie-tab-${tab}`)
           .flex_none()
-          .px(8)
+          .px(padding)
           .py(4)
           .rounded(6)
           .text_size(12)
@@ -295,16 +330,8 @@ export function tabs(state, shown, actions, scroll, palette) {
             actions.tell({ kind: "tab-pressed", tab }, cx);
           })
           .gap(5)
-          .child(`${label}${count}`)
-          .children(
-            tab === "tests" && state.failedTests > 0
-              ? [
-                  div()
-                    .text_color(palette.blocked)
-                    .child(`\u2717${String(state.failedTests)}`),
-                ]
-              : [],
-          );
+          .child(tab === "dibs" ? `${label}${notes.dibs}` : label)
+          .children(tab === "tests" && notes.failed !== "" ? [div().text_color(palette.blocked).child(notes.failed)] : []);
         return tab === state.tab
           ? box.bg(palette.selected).text_color(palette.foreground).font_weight(600)
           : box.text_color(palette.muted).hover((style) => style.bg(palette.hover));
@@ -315,6 +342,7 @@ export function tabs(state, shown, actions, scroll, palette) {
   const markable = chosen !== null && chosen.kind !== "target";
   const isMarked = markable && markedIn(state.marks, chosen.target).includes(chosen.id);
   const what = chosen?.kind === "group" ? "group" : "test";
+  const hasRoomToMark = layout.kind === "wide" || (layout.lists ?? 0) >= LEAST_TO_MARK;
   /** @param {"mark" | "unmark"} does */
   const press = (does) => (/** @type {Context} */ cx) => {
     actions.tell({ kind: "button-pressed", does }, cx);
@@ -355,13 +383,16 @@ export function tabs(state, shown, actions, scroll, palette) {
     .min_h(0)
     .overflow_hidden()
     .child(strip)
-    .children(state.tab === "tests" && rows.length > 0 ? [marking] : [])
+    .children(state.tab === "tests" && rows.length > 0 && hasRoomToMark ? [marking] : [])
     .children(
       said === null
         ? []
         : [
             v_flex()
-              .flex_none()
+              .id("collie-tab-remark")
+              .flex_shrink(1)
+              .min_h(0)
+              .overflow_y_scroll()
               .px(14)
               .py(6)
               .gap(4)

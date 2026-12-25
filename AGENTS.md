@@ -44,7 +44,9 @@ The table is about code that runs; a JSDoc type may come from any layer. ESLint 
 What exists is in the folders. The rest is the plan. The names are a guide: merge small files, and add no layers.
 
 - `core/`: whatever starts, stops or opens something asks `actions` whether it may, and shows its refusal text. A new key,
-  command or help text goes into `commands`.
+  command or help text goes into `commands`. Which parts stand where goes into `layoutOf` of `layout`, and so do the rules that shorten
+  text: header facts, messages, notes and buttons are cut there by their estimated width, and the whole is in a tooltip. Names and rows
+  of a list are cut by the kit's `truncate`.
 - `flows/`: `exec-link` (the transport for other machines).
 - `ui/`: every sheet goes into `sheets`.
 
@@ -58,7 +60,7 @@ dibs, simulator; 6 tests tab, report, problems; 7 all sizes, keys, mouse, help; 
 ## Interfaces
 
 `FlowHost` is in `flows/host.js`. Ticket 8 adds the reasons "unreachable" and "needs-login" to `ExecOutcome`. `host.js` also gets
-`bindings()` and `panelShown()`, for `main.js` only, beside its `load` and `save`.
+`panelPanes()`, `closePane()` and `closePaneKey()`, for `main.js` only, beside its `load` and `save`.
 
 Both transports give the `Link` of `flows/tcp-link.js`:
 
@@ -72,10 +74,10 @@ Both transports give the `Link` of `flows/tcp-link.js`:
 COLLIE_HOLDER=herdr-collie collie …`, so its CLI calls and its requests have one holder. Exit 127 from `env` means collie is
   missing.
 - Panel props are `{ cwd: string, machine: string | null }`. Opened from the palette it gets none, and takes the focused space's.
-  Commands are `collie.<name>`, one for each of K1 to K51; `core/commands.js` lists them. Herdr hands a
-  command to every panel on screen, not only the focused one. One that acts outside the panel (`actsOutside`) runs only in the panel
-  that `lastUsed` names: all are asked to draw, and of those that did, the one the person used last. Others move every panel, and the
-  one that `lastUsed` names remembers its new choice.
+  Commands are `collie.<name>`, one for each of K1 to K51; `core/commands.js` lists them, and the other keys too. Herdr hands a
+  command to every panel on screen, not only the focused one. One that acts outside the panel, closes it or covers it with a sheet,
+  such as the help or the metadata list (`actsOutside`), runs only in the panel that `lastUsed` names: all are asked to draw,
+  and of those that did, the one the person used last. Others move every panel, and the one that `lastUsed` names remembers its new choice.
 - `lastUsed` gives up after 15 looks, 20 ms apart. Looks are counted, not time, since a busy machine is late with both the looks and the
   drawing. All panels that got one command share one answer. This wait is short because a person waits for it. `UNDRAWN_MS` in
   `main.js`, 5 s, is another question: whether a panel may stop its work.
@@ -111,7 +113,8 @@ A reopened panel first chooses from what the link still knows. If that run had e
 live one at collie's first whole answer (`completeAt`), unless the person chose a run or moved in the log before that.
 
 A run is chosen by itself only while the keys are in the running list and no target is chosen: otherwise `s` could stop a run that
-the person never chose. For the same reason, a number key or a click on a tab leaves the run on show.
+the person never chose. For the same reason, a number key or a click on a tab leaves the run on show. The one exception is `tab` into
+Targets: as in the TUI, it chooses the target of the run on show, else the first one, and so may show another run.
 
 ## Keys from anywhere
 
@@ -214,6 +217,10 @@ Herdr:
   captures the variable, `const` or `let`, through which that promise is settled. Inside an async function this is enough:
   `let wake; const woken = new Promise((r) => { wake = r; }); kept.add(() => wake()); await woken;`. Make such functions in a plain
   function and hand them over themselves, as `wakeUp` in `main.js` does; `() => signal.wake()` around one aborts too.
+- Herdr tells no panel which pane it is in: `props()` is null in a pane, and `panes()` does not give back the props of one. As seen in
+  Herdr 0.1.21, a handle's `focus()` gives the panel the keyboard, but the mark of `panes()` and `focused()` does not follow, also not when
+  keys are pressed there. So `q` and × close a pane only when it is the tab's one Collie pane; else they close none and name Herdr's key
+  for `pane.close`, which closes the marked pane. Never search by moving the focus: typed letters could land in a terminal.
 - When the last panel closes, its `close()` runs and all tasks end, but module state stays. After a socket's `close()`, a waiting
   `read()` gives null.
 - Timers run while the window is hidden, `render` does not. No flag says "this panel is visible", so a panel whose redraw is not drawn
@@ -223,6 +230,8 @@ Herdr:
 - `setShared` saves to disk and redraws every mod. Never use it for live data.
 - A copy that `openOverlay` opens starts while the opener's code runs, so what its `init` starts belongs to the opener and hangs when
   that one closes. Wait for the copy's own timer first, as `errand.js` does.
+- Herdr takes `esc` itself in an overlay of kind `dialog`, and closes it. In one of kind `window` the mod gets `esc`, but it opens without
+  the keyboard, so the panel takes that itself. This is why `mod.json` opens the panel as a `window`.
 - `v_virtual_list` needs a definite height, stated row heights and unique keys. No handlers inside rows; use `on_item_click`.
 - `scroll_to_item(i, "top")` puts row `i` on top only when it was above the view. A row below the view ends at the bottom edge, and one
   in view does not move; `"center"` always centres. So the log's list is a whole number of lines high, and to go down, `main.js` asks
@@ -289,6 +298,8 @@ CI runs on every pull request and every push to `main`; `api.yml` checks the typ
 - A changed screen changes `tests/ui/__snapshots__/`. Run `bun test tests/ui --update-snapshots`, then read the diff line by line.
 - `smoke.js` shows light and dark by `appearance` in the test home's `settings.json`; `app.theme` sets only one half of the pair. Never use
   `app.show_all`: it brings back every app the person has hidden.
+- `smoke.js` sends real keys to its own window only. Clicks and wheel turns sent the same way do nothing there, and any other way moves
+  the person's pointer, so those are tested in `tests/interaction/`.
 - Keep load tests short, stop only what the test started, and leave no window, core or daemon behind.
 
 ## Safety

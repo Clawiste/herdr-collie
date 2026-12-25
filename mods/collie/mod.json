@@ -2,6 +2,7 @@
   "place": "none",
   "title": "Collie",
   "focusable": true,
+  "overlay": { "kind": "window", "width": 0.85, "height": 0.85 },
   "palette": [
     {
       "title": "Collie: open beside the terminal",

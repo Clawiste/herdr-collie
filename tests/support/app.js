@@ -28,7 +28,7 @@ export const app = {
   /** @type {unknown}  What the app gives a panel. */
   given: /** @type {unknown} */ (null),
   /** Where the person is. */
-  focused: /** @type {{ space: string, cwd?: string }} */ ({ space: "s-far" }),
+  focused: /** @type {{ space: string, cwd?: string, tab?: string }} */ ({ space: "s-far" }),
   /** @type {{ title: string, body?: string, level?: string }[]}  Its small messages, in order. */
   messages: /** @type {{ title: string, body?: string, level?: string }[]} */ ([]),
   /** @type {Map<string, unknown>}  What all mods see. */
@@ -38,6 +38,11 @@ export const app = {
   /** @type {Overlay[]}  The mods open above everything, the newest last. */
   overlays: /** @type {Overlay[]} */ ([]),
   checked: false,
+  zoom: 1,
+  /** @type {{ mod: string | null, pane: string, tab: string, focused: boolean }[]}  The panes of the window. */
+  panes: /** @type {{ mod: string | null, pane: string, tab: string, focused: boolean }[]} */ ([]),
+  /** @type {{ section: string, keys: string, action: string }[]}  The app's key bindings. */
+  bindings: /** @type {{ section: string, keys: string, action: string }[]} */ ([]),
   /** Whether the window gets to its next frame: a busy one runs timers in between. */
   draws: true,
   /** @type {Map<string, string>}  By path. */
@@ -96,6 +101,8 @@ let overlaysOpened = 0;
 const undrawn = new Set();
 /** @type {{ owner: object, settle: (name: string) => void }[]}  The panels that wait for a command. */
 let commanded = [];
+/** @type {object | null}  The panel that has the keyboard. As seen in Herdr 0.1.21, taking it leaves the mark in `app.panes` where it is. */
+let keyboard = null;
 
 /** @param {object} frame  Printed as collie prints it: with a code for every sign that is not ASCII. */
 function ascii(frame) {
@@ -280,6 +287,7 @@ await mock.module("herdr", () => ({
       return { stdout: "", stderr: "", ...printed };
     }),
   focused: () => app.focused,
+  keys: () => app.bindings,
   nextCommand: () =>
     new Promise((settle) => {
       commanded.push({ owner: running, settle });
@@ -289,7 +297,7 @@ await mock.module("herdr", () => ({
     app.messages.push(message);
   },
   openOverlay,
-  panes: () => [],
+  panes: () => app.panes,
   props: () => running.given ?? app.given,
   /** @param {string} path */
   readTextFile: async (path) => {
@@ -316,7 +324,7 @@ await mock.module("herdr", () => ({
   },
   /** @param {string} key */
   shared: (key) => app.shared.get(key) ?? null,
-  settings: () => ({ font_family: "JetBrains Mono" }),
+  settings: () => ({ font_family: "JetBrains Mono", zoom: app.zoom }),
   terminals: () => app.terminals.map((address) => ({ address })),
   theme: () => THEME,
   watchFolder: () => Object.assign(new Promise(() => undefined), { cancel: () => undefined }),
@@ -552,6 +560,18 @@ function openCopy(view, given) {
       await panel.does("collie-log-sample", "on_size_change", { width: 700, height: 18 });
       await panel.does("collie-log-area", "on_size_change", { width, height });
     },
+    /** Gives the panel its size, in the window's pixels. @param {number} width @param {number} height */
+    size: async (width, height) => {
+      await panel.does("collie-panel", "on_size_change", { width, height });
+      await pass(500);
+    },
+    /** The scroll handle of the help. */
+    get helpScroll() {
+      return /** @type {import("./kit.js").Scroll} */ (/** @type {unknown} */ (view.scrolls?.help));
+    },
+    get hasKeyboard() {
+      return keyboard === panel;
+    },
     /** @param {number} y  Where the wheel moves the log to. */
     wheelTo: async (y) => {
       if (view.scrolls) {
@@ -584,6 +604,7 @@ function openCopy(view, given) {
     /** @type {unknown} */ ({
       focus_handle: () => ({
         focus: () => {
+          keyboard = panel;
           InputStand.leave();
         },
       }),

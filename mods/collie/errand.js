@@ -3,7 +3,7 @@ import { ScrollHandle } from "gpui-base";
 import { theme } from "herdr";
 import { carryOut, claimChoosing, press, release } from "./flows/errand.js";
 import { lastUsed, rememberedChoices } from "./flows/used.js";
-import { choiceStore, Host, keys, openErrand, ownOverlay, tell } from "./host.js";
+import { choiceStore, Host, keys, openErrand, tell } from "./host.js";
 import { moved, subject } from "./state/reducer.js";
 import { paletteOf } from "./ui/palette.js";
 import { pickBox, questionBox } from "./ui/sheets.js";
@@ -37,12 +37,13 @@ export class ErrandCopy {
 
   /**
    * @param {Errand} errand
+   * @param {NonNullable<ReturnType<typeof import("./host.js").ownOverlay>>} overlay
    * @param {import("gpui-kit").FocusHandle} focus
    */
-  constructor(errand, focus) {
+  constructor(errand, overlay, focus) {
     this.errand = errand;
     this.focus = focus;
-    this.overlay = ownOverlay();
+    this.overlay = overlay;
   }
 
   /** @param {import("gpui-kit").AsyncContext} cx */

@@ -26,13 +26,13 @@ function newsAt(completeAt, ...runs) {
 
 /** @param {Message[]} messages @returns {PanelState} */
 function after(...messages) {
-  return messages.reduce((state, message) => reduce(state, message).state, initialState(HERE, 0, []));
+  return messages.reduce((state, message) => reduce(state, message).state, initialState(HERE, 0, [], true));
 }
 
 const TWO = news(process("a-1", { since: 1 }), process("b-2", { since: 2 }));
 
 test("the first run is chosen by itself, once", () => {
-  const { state, effects } = reduce(initialState(HERE, 0, []), TWO);
+  const { state, effects } = reduce(initialState(HERE, 0, [], true), TWO);
   expect(state.chosen?.id).toBe("a-1");
   expect(effects).toEqual([
     { kind: "follow", run: "a-1" },
@@ -52,7 +52,7 @@ test("a chosen run stays when it ends and when collie forgets it", () => {
 });
 
 /** A panel opened at 100, which starts from what collie said at 50. */
-const REOPENED = reduce(initialState(HERE, 100, []), newsAt(50, process("a-1", { since: 1 }), process("b-2", { since: 2 }))).state;
+const REOPENED = reduce(initialState(HERE, 100, [], true), newsAt(50, process("a-1", { since: 1 }), process("b-2", { since: 2 }))).state;
 
 /** @param {number} ended_at */
 function endedAt(ended_at) {
@@ -87,7 +87,7 @@ test("the whole answer settles the choice even when it brings no news of the run
 });
 
 test("a run that collie forgets after the panel was opened stays chosen", () => {
-  const opened = reduce(initialState(HERE, 100, []), newsAt(100, process("a-1", { since: 1 }), process("b-2", { since: 2 }))).state;
+  const opened = reduce(initialState(HERE, 100, [], true), newsAt(100, process("a-1", { since: 1 }), process("b-2", { since: 2 }))).state;
   const { state, effects } = reduce(opened, newsAt(150, process("b-2", { since: 2 })));
   expect(state.chosen?.id).toBe("a-1");
   expect(effects).toEqual([]);
@@ -172,7 +172,7 @@ test("a key that means nothing changes nothing", () => {
 
 test("the repo of a worktree is read once, and only for a run outside the panel's own", () => {
   const away = process("c-3", { dir: "/code/fix/web", worktree: "/code/fix" });
-  const first = reduce(initialState(HERE, 0, []), news(process("a-1"), away));
+  const first = reduce(initialState(HERE, 0, [], true), news(process("a-1"), away));
   expect(first.effects.filter(({ kind }) => kind === "read-repo")).toEqual([{ kind: "read-repo", worktree: "/code/fix" }]);
   const again = reduce(first.state, news(process("a-1"), away, process("d-4", { dir: "/code/fix", worktree: "/code/fix" })));
   expect(again.effects).toEqual([]);
@@ -302,6 +302,40 @@ test("clear and another run drop marks and folds; filter, search, chips and colu
   expect(then(used, ...keys("e"), { kind: "cleared", from: 9 }).state.view.expanded).toEqual({ kind: "all" });
 });
 
+test("the chosen level and the chosen source go off by themselves when they are pressed again", () => {
+  const both = then(OPENED, { kind: "level", level: "warn" }, { kind: "source", source: "stderr" }).state;
+  expect(then(both, { kind: "source", source: "stderr" }).state.view).toMatchObject({ level: "warn", source: null });
+  expect(then(both, { kind: "level", level: "warn" }).state.view).toMatchObject({ level: null, source: "stderr" });
+  expect(then(both, { kind: "level", level: "error" }).state.view).toMatchObject({ level: "error", source: "stderr" });
+});
+
+test("one press takes off all that narrows the log, also while the filter is being typed", () => {
+  const typing = then(
+    OPENED,
+    { kind: "level", level: "warn" },
+    { kind: "source", source: "stderr" },
+    { kind: "typed", field: "search", text: "post" },
+    ...keys("f"),
+    { kind: "typed", field: "filter", text: "cart" },
+  ).state;
+  const all = then(typing, { kind: "all-pressed" });
+  expect(all.state.view).toEqual(OPENED.view);
+  expect(all.state.open).toBe(null);
+  expect(all.effects).toEqual([{ kind: "stop-typing" }, { kind: "empty-fields" }]);
+});
+
+test("the help, the lists' button and the way out work while a filter is being typed, and its text stays", () => {
+  const typing = then(OPENED, ...keys("f"), { kind: "typed", field: "filter", text: "cart" }).state;
+  expect(then(typing, { kind: "frame-pressed", does: "quit" })).toEqual({ state: typing, effects: [{ kind: "quit" }] });
+  const help = then(typing, { kind: "frame-pressed", does: "help" });
+  expect(help.state.open).toEqual({ kind: "help" });
+  expect(help.state.view.filter).toBe("cart");
+  expect(help.effects).toEqual([{ kind: "stop-typing" }]);
+  const lists = then(typing, { kind: "frame-pressed", does: "sidebar" });
+  expect(lists.state).toMatchObject({ sidebar: false, open: typing.open, view: { filter: "cart" } });
+  expect(lists.effects).toEqual([{ kind: "save-sidebar", shown: false }]);
+});
+
 test("enter and cmd-c are the log's; escape goes back to the runs", () => {
   expect(then(OPENED, ...keys("enter", "cmd-c")).effects).toEqual([]);
   const focused = then(OPENED, { kind: "log-pressed", log: HELD }).state;
@@ -343,7 +377,7 @@ test("tab passes over an open tab without rows", () => {
   expect(then(OPENED, ...keys("tab", "tab")).state.focus).toBe("list");
 });
 
-test("in a simulator list j and k stop at the ends, the arrows go round, and page keys stay inside", () => {
+test("in a simulator list j and k stop at the ends, the arrows and tab go round, and page keys stay inside", () => {
   /** @param {string[]} keystrokes */
   const at = (...keystrokes) => then(ON_IOS, ...keys(...keystrokes)).state.open;
   expect(at("i")).toEqual({ kind: "runtimes", at: 0 });
@@ -351,6 +385,9 @@ test("in a simulator list j and k stop at the ends, the arrows go round, and pag
   expect(at("i", "j", "j", "j", "j", "j")).toEqual({ kind: "runtimes", at: 3 });
   expect(at("i", "up")).toEqual({ kind: "runtimes", at: 3 });
   expect(at("i", "up", "down")).toEqual({ kind: "runtimes", at: 0 });
+  expect(at("i", "shift-tab")).toEqual({ kind: "runtimes", at: 3 });
+  expect(at("i", "shift-tab", "tab")).toEqual({ kind: "runtimes", at: 0 });
+  expect(at("d", "tab")).toEqual({ kind: "devices", at: 1, text: "" });
   expect(at("d", "pagedown")).toEqual({ kind: "devices", at: 4, text: "" });
   expect(at("d", "pagedown", "pageup")).toEqual({ kind: "devices", at: 0, text: "" });
   expect(at("d", "j")).toEqual({ kind: "devices", at: 0, text: "" });
@@ -369,20 +406,90 @@ test("the row that is chosen already can be picked again; while collie stores it
   expect(then(picked.state, ...keys("h")).effects).toEqual([{ kind: "say", text: "ios's simulator is already being changed" }]);
 });
 
-test("a simulator list opens only once there is something to list, and a failed read is tried again", () => {
+/** @param {import("../../mods/collie/flows/reads.js").FolderReads["sims"]} sims @returns {Message} */
+const simsRead = (sims) => ({ kind: "reads", reads: { ...READ, sims } });
+
+test("a simulator list opens before the simulators are known; a failed read is tried again, and with none installed it stays shut", () => {
   /** @param {import("../../mods/collie/flows/reads.js").FolderReads["sims"]} sims */
-  const press = (sims) => then(ON_IOS, { kind: "reads", reads: { ...READ, sims } }, ...keys("d"));
-  const loading = press({ kind: "loading", last: null });
-  expect(loading.state.open).toBeNull();
-  expect(loading.effects).toEqual([{ kind: "say", text: "loading simulators\u2026" }]);
-  expect(press({ kind: "failed", last: null, error: "xcrun is missing" }).effects).toEqual([
-    { kind: "say", text: "xcrun is missing" },
-    { kind: "want", names: ["sims"] },
-  ]);
+  const press = (sims) => then(ON_IOS, simsRead(sims), ...keys("d"));
+  expect(press({ kind: "loading", last: null }).state.open).toEqual({ kind: "devices", at: 0, text: "" });
+  const failed = press({ kind: "failed", last: null, error: "xcrun is missing" });
+  expect(failed.state.open).toMatchObject({ kind: "devices" });
+  expect(failed.effects).toContainEqual({ kind: "want", names: ["sims"] });
   expect(press({ kind: "failed", last: SIMULATORS, error: "busy" }).state.open).toMatchObject({ kind: "devices" });
-  expect(press({ kind: "ready", value: { runtimes: [], physical: [] } }).effects).toEqual([
-    { kind: "say", text: "no iOS runtimes installed" },
+  expect(press({ kind: "ready", value: { runtimes: [], physical: [] } })).toMatchObject({
+    state: { open: null },
+    effects: [{ kind: "say", text: "no iOS runtimes installed" }],
+  });
+});
+
+test("letters typed for a list that still loads start and stop nothing, and the list opens at the current one", () => {
+  for (const key of ["d", "i"]) {
+    const typed = then(ON_IOS, simsRead({ kind: "loading", last: null }), ...keys(key, "r", "s", "o", "shift-f", "q", "enter"));
+    expect(typed.effects.filter(({ kind }) => kind !== "type")).toEqual([]);
+    expect(typed.state.open).toMatchObject({ at: 0 });
+  }
+  /** @type {import("../../mods/collie/flows/reads.js").FolderReads["targets"]} */
+  const targets = { kind: "ready", value: [target("ios", { kind: "app", sim: choice({ device: "iPhone-17e" }) })] };
+  const later = then(ON_IOS, { kind: "reads", reads: { ...READ, targets, sims: { kind: "loading", last: null } } }, ...keys("d"), {
+    kind: "reads",
+    reads: { ...READ, targets },
+  });
+  expect(later.state.open).toEqual({ kind: "devices", at: 1, text: "" });
+});
+
+test("q asks to close the panel, but is a letter while the person types", () => {
+  expect(then(OPENED, ...keys("q")).effects).toEqual([{ kind: "quit" }]);
+  expect(then(OPENED, ...keys("f", "q")).effects).toEqual([{ kind: "type", field: "filter" }]);
+});
+
+test("the help scrolls, and its keys reach nothing behind it", () => {
+  const help = then(OPENED, ...keys("?"));
+  expect(help).toMatchObject({ state: { open: { kind: "help" } }, effects: [] });
+  expect(then(help.state, ...keys("j", "up")).effects).toEqual([
+    { kind: "scroll-help", by: 1 },
+    { kind: "scroll-help", by: -1 },
   ]);
+  expect(then(help.state, ...keys("r", "s", "q", "z", "c", "enter", "tab", "4"))).toEqual({ state: help.state, effects: [] });
+  for (const end of ["?", "shift-/", "escape"]) {
+    expect(then(help.state, ...keys(end)).state).toEqual(OPENED);
+  }
+});
+
+test("hiding the sidebar keeps the run, the tab, the place in the log and what is typed, and gives the log the keys", () => {
+  const used = then(
+    OPENED,
+    ...keys("3"),
+    { kind: "run-pressed", run: "b-2" },
+    { kind: "log-moved", log: HELD },
+    { kind: "typed", field: "filter", text: "cart" },
+  ).state;
+  const hidden = then(used, ...keys("z"));
+  expect(hidden.effects).toEqual([{ kind: "save-sidebar", shown: false }]);
+  expect(hidden.state).toEqual({ ...used, sidebar: false, focus: "log" });
+  expect(then(hidden.state, ...keys("j")).effects).toEqual([{ kind: "move-log", move: "down" }]);
+  const shown = then(hidden.state, ...keys("z"));
+  expect(shown.effects).toEqual([{ kind: "save-sidebar", shown: true }]);
+  expect(shown.state).toEqual({ ...used, focus: "log" });
+});
+
+test("while the sidebar is hidden no key goes to a list that nobody sees; a tab's number shows it again", () => {
+  const hidden = then(OPENED, ...keys("z")).state;
+  expect(then(hidden, ...keys("tab", "shift-tab", "escape"))).toEqual({ state: hidden, effects: [] });
+  const tab = then(hidden, ...keys("4"));
+  expect(tab.state).toMatchObject({ sidebar: true, tab: "dibs", focus: "tab" });
+  expect(tab.effects).toContainEqual({ kind: "save-sidebar", shown: true });
+});
+
+test("tab into the targets with an older run on show chooses its target's row", () => {
+  const older = then(
+    after({ kind: "reads", reads: READ }, news(process("web-1", { since: 5 }), process("ios-2", { kind: "app", since: 6 }))),
+    { kind: "past-pressed", run: "web-0" },
+    { kind: "tab-pressed", tab: "targets" },
+    { kind: "log-pressed", log: HELD },
+  ).state;
+  expect(older).toMatchObject({ focus: "log", aim: null, chosen: { id: "web-0" } });
+  expect(then(older, ...keys("tab")).state).toMatchObject({ focus: "tab", tab: "targets", aim: { name: "web", dir: "/code/app" } });
 });
 
 /** @type {[import("../../mods/collie/flows/run.js").Ran, string][]} */
@@ -570,6 +677,15 @@ test.each(LOG_TOOLS)("with %s open when the run ends with failures, its log stay
   const ended = then(RUNNING, open, news(ENDED)).state;
   expect(contentOf(ended)).toEqual({ kind: "logs" });
   expect(contentOf(then(ended, close).state)).toEqual({ kind: "logs" });
+});
+
+test.each(LOG_TOOLS)("with %s open, another run with failures that the person clicks shows its report", (_what, open) => {
+  const web = process("web-1", { since: 5 });
+  const typing = then(after({ kind: "reads", reads: WITH_TESTS }, news(web, ENDED), { kind: "tests", results: RESULTS }), open).state;
+  expect(contentOf(typing)).toEqual({ kind: "logs" });
+  const picked = then(typing, { kind: "past-pressed", run: "unit-1" }).state;
+  expect(contentOf(picked)?.kind).toBe("report");
+  expect(picked.open).toBeNull();
 });
 
 test.each(LOG_TOOLS)("with %s closed before the run ends with failures, its report comes by itself", (_what, open, close) => {

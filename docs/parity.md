@@ -10,16 +10,17 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 
 | Id  | In the TUI                                                                         | In the panel                                                    | Test                                  |
 | --- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------- |
-| L1  | From 100 columns: a left column with the tabs above and the running block below    | Same, from 860 px                                               |                                       |
-| L2  | Under 100 columns: tabs and running side by side in a band on top                  | Same, from 520 to 860 px                                        |                                       |
-| L3  | Under 70 columns: chips on their own line, buttons lose their words                | Same, under 520 px; tabs and running stack                      |                                       |
+| L1  | From 100 columns: a left column with the tabs above and the running block below    | Same, from 860 px                                               | `layout`, `sizes`; e2e 05             |
+| L2  | Under 100 columns: tabs and running side by side in a band on top                  | Same, from 520 to 860 px                                        | `layout`, `sizes`                     |
+| L3  | Under 70 columns: chips on their own line, buttons lose their words                | Same, under 520 px; tabs and running stack                      | `layout`, `sizes`; e2e 05             |
 | L4  | The running block takes at most 2/5 of the height                                  | Same                                                            | `live`; e2e 04                        |
-| L5  | Sidebar hidden: a `☰` button and "⟳ N running" or "nothing running" in the header | Same                                                            |                                       |
+| L5  | Sidebar hidden: a `☰` button and "⟳ N running" or "nothing running" in the header | Same                                                            | `sizes`; e2e 05                       |
 | L6  | The sidebar choice and the metadata columns are remembered                         | Same, in Herdr's storage for the mod (not the TUI's `tui.json`) | `log-view`, `panel`; e2e 04 (columns) |
 | L7  | The focused block has a brighter border                                            | Same, with the theme's accent                                   | `live`; e2e 04                        |
-| L8  | The terminal's colours                                                             | The Herdr theme's colours, light and dark                       |                                       |
-| L9  | Bottom line: keys for the focused block, "? keys", messages for 4 s                | Same                                                            |                                       |
-| L10 | A pane in a terminal, opened with `collie tui`                                     | A Herdr pane, tab or overlay (**D1**)                           |                                       |
+| L8  | The terminal's colours                                                             | The Herdr theme's colours, light and dark                       | e2e, each picture in both             |
+| L9  | Bottom line: keys for the focused block, "? keys", messages for 4 s                | Same                                                            | `commands`, `live`, `sizes`; e2e 05   |
+| L10 | A pane in a terminal, opened with `collie tui`                                     | A Herdr pane, tab or overlay (**D1**)                           | `sizes`; e2e 01, 02, 05               |
+| L11 | Sidebar hidden: `1` to `4` bring it back; `tab` and `esc` do nothing               | Same                                                            | `reducer`                             |
 
 ## Running block
 
@@ -153,11 +154,11 @@ also with the panel closed, once they are in Herdr's `keys.json`. The [README](.
 
 | Id  | Where               | Key             | Does                            | In the panel                | Test                                                                     |
 | --- | ------------------- | --------------- | ------------------------------- | --------------------------- | ------------------------------------------------------------------------ |
-| K1  | anywhere            | `q`             | quit                            | Closes the panel (**D1**)   |                                                                          |
-| K2  | anywhere            | `?`             | these keys; `?` or `esc` closes | Same                        |                                                                          |
+| K1  | anywhere            | `q`             | quit                            | Closes the panel (**D1**)   | `sizes`; e2e 05                                                          |
+| K2  | anywhere            | `?`             | these keys; `?` or `esc` closes | Same                        | `commands`, `sizes`; e2e 05                                              |
 | K3  | anywhere            | `tab` `⇧tab`    | next / previous block           | Same                        | `reducer`, `interaction/actions`, `interaction/tests`                    |
 | K4  | anywhere            | `1`-`4`         | targets, tests, history, dibs   | Same                        | `reducer`, `interaction/tests`; e2e 04                                   |
-| K5  | anywhere            | `z`             | hide / show the sidebar         | Same                        |                                                                          |
+| K5  | anywhere            | `z`             | hide / show the sidebar         | Same                        | `layout`, `sizes`; e2e 05                                                |
 | K6  | anywhere            | `j`/`k` `↑`/`↓` | move in the focused list        | Same                        | `reducer`, `panel`                                                       |
 | K7  | anywhere            | `r`             | run, build or restart           | Same (**D3**)               | `unit/actions`, `run`, `interaction/actions`; `integration/link`; e2e 04 |
 | K8  | anywhere            | `F`             | rerun the failed tests          | Same                        | `reducer`, `run`, `interaction/tests`; `integration/link`                |
@@ -207,17 +208,21 @@ also with the panel closed, once they are in Herdr's `keys.json`. The [README](.
 | K52 | all of Herdr        | `cmd-r`         | –                               | **new**: run or restart     | `unit/errand`, `interaction/errand`; e2e 04                              |
 | K53 | all of Herdr        | `cmd-u`         | –                               | **new**: run tests          | `unit/errand`, `interaction/errand`; e2e 04                              |
 | K54 | all of Herdr        | `cmd-.`         | –                               | **new**: stop               | `unit/errand`, `interaction/errand`; install, e2e 04                     |
+| K55 | anywhere            | `R`             | same as `r`                     | Same                        | `commands`, `interaction/actions`                                        |
+| K56 | lists, prompts      | `tab` `⇧tab`    | next / previous row             | Same                        | `reducer`                                                                |
+| K57 | lists, prompts      | `pgup` `pgdn`   | a page up / down                | Same, 10 rows at a time     | `reducer`                                                                |
+| K58 | lists, prompts      | `v`             | close the metadata list         | Same                        | `reducer`                                                                |
 
 ## Mouse
 
-| Id  | In the TUI                                   | In the panel                                                                                                                                         | Test                  |
-| --- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| M1  | Click a row, button or chip                  | Same, with a hover colour                                                                                                                            |                       |
-| M2  | Click a log line: the cursor                 | Same                                                                                                                                                 | `log-rows`, `panel`   |
-| M3  | Click a long record: expand                  | Same                                                                                                                                                 | `panel`               |
-| M4  | Click outside a popup: close                 | Same                                                                                                                                                 | `interaction/actions` |
-| M5  | Wheel: move a list; scroll the help and logs | Scrolls every list; the choice stays where it is                                                                                                     |                       |
-| M6  | –                                            | **new**: what only a key does in the TUI is also clickable: fold, mark a test, filter, search, clear, go to end, help, close, dibs release and renew |                       |
+| Id  | In the TUI                                   | In the panel                                                                                                                                         | Test                                 |
+| --- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| M1  | Click a row, button or chip                  | Same, with a hover colour                                                                                                                            | `sizes`                              |
+| M2  | Click a log line: the cursor                 | Same                                                                                                                                                 | `log-rows`, `panel`                  |
+| M3  | Click a long record: expand                  | Same                                                                                                                                                 | `panel`                              |
+| M4  | Click outside a popup: close                 | Same                                                                                                                                                 | `interaction/actions`                |
+| M5  | Wheel: move a list; scroll the help and logs | Scrolls every list; the choice stays where it is                                                                                                     | `sizes`                              |
+| M6  | –                                            | **new**: what only a key does in the TUI is also clickable: fold, mark a test, filter, search, clear, go to end, help, close, dibs release and renew | `panel`, `actions`, `tests`, `sizes` |
 
 ## Messages and states
 
@@ -240,7 +245,10 @@ also with the panel closed, once they are in Herdr's `keys.json`. The [README](.
 ## Differences
 
 - **D1 A pane, not a program.** The panel opens beside the terminal, in a tab or as an overlay, all from the command palette.
-  `q` closes the panel; runs go on, as they do when the TUI quits.
+  `q` closes the panel; runs go on, as they do when the TUI quits. With two or more Collie panes in one tab, `q` and × close none:
+  Herdr tells no panel which pane is its own, so it names Herdr's key for closing the focused pane. Over the window it is a window
+  of the mod's own: it has the keyboard at once, `esc` closes only what is open in it, and a click beside it does not close it. `q`, its ×,
+  or the key that opened it does.
 - **D2 No polling for targets.** The TUI asks every 2 s. The panel reads the targets again when it is shown or gets the
   keyboard, when a run here starts or ends, and on a click on ↻. So a target added while you look at the panel shows after
   one of those, not within 2 s.

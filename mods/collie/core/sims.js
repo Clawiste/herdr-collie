@@ -137,7 +137,7 @@ export function runtimeRows({ runtimes, physical }, sim) {
  * @param {Simulators} simulators
  * @param {SimChoice | null} sim
  * @param {string} text
- * @returns {{ devices: SimRow[], physical: SimRow[], total: number }}  `total` counts the runtime's devices without the text.
+ * @returns {{ devices: SimRow[], physical: SimRow[], total: number }}  `total` counts them all without the text.
  */
 export function deviceRows({ runtimes, physical }, sim, text) {
   const runtime = runtimes.find(({ id }) => id === sim?.runtime) ?? runtimes[0];
@@ -156,7 +156,7 @@ export function deviceRows({ runtimes, physical }, sim, text) {
             pick: ok({ kind: "device", runtime: runtime.id, device: id }),
           })),
     physical: physical.filter(matches).map((device) => physicalRow(device, sim)),
-    total: devices.length,
+    total: devices.length + physical.length,
   };
 }
 

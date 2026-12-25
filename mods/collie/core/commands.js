@@ -1,3 +1,5 @@
+import { rowWidth, widthOf } from "./layout.js";
+
 /** @typedef {"targets" | "tests" | "history" | "dibs"} Tab */
 
 /**
@@ -8,7 +10,7 @@
  *   | { kind: "block", by: 1 | -1 }
  *   | { kind: "tab", tab: Tab }
  *   | { kind: "open", what: "filter" | "search" | "columns" | "devices" | "runtimes" }
- *   | { kind: "run" | "failed" | "stop" | "browse" | "jump" | "content" | "problems" | "only-new" | "next-kind" | "rescan" | "head" | "enter" | "check" | "back" }
+ *   | { kind: "run" | "failed" | "stop" | "browse" | "jump" | "content" | "problems" | "only-new" | "next-kind" | "rescan" | "head" | "enter" | "check" | "back" | "quit" | "help" | "sidebar" }
  *   | LogAction} CommandAction
  */
 /**
@@ -17,60 +19,58 @@
  * @typedef {{ kind: "log", move: import("./log-rows.js").LogMove } | { kind: "fold-all" | "mark" | "clear" | "copy" }} LogAction
  */
 
-/** @typedef {{ name: string, keys: string[], help: string, does: CommandAction }} Command */
+/** @typedef {{ name: string, keys: string[], does: CommandAction }} Command */
 
 /**
- * Every command of the panel, in the order the help names them.
+ * Every command of the panel. `HELP` has the words for their keys.
  *
  * @type {readonly Command[]}
  */
 export const COMMANDS = [
-  { name: "run", keys: ["r"], help: "run, build or restart", does: { kind: "run" } },
-  { name: "failed", keys: ["shift-f"], help: "rerun the failed tests", does: { kind: "failed" } },
-  { name: "stop", keys: ["s"], help: "stop", does: { kind: "stop" } },
-  { name: "open", keys: ["o"], help: "open its port or simulator", does: { kind: "browse" } },
-  { name: "terminal", keys: ["a"], help: "go to the terminal that started it", does: { kind: "jump" } },
-  { name: "report", keys: ["t"], help: "report or logs of a test run", does: { kind: "content" } },
-  { name: "problems", keys: ["p"], help: "problems, or back", does: { kind: "problems" } },
-  { name: "next-block", keys: ["tab"], help: "next block", does: { kind: "block", by: 1 } },
-  { name: "previous-block", keys: ["shift-tab"], help: "previous block", does: { kind: "block", by: -1 } },
-  { name: "targets", keys: ["1"], help: "targets", does: { kind: "tab", tab: "targets" } },
-  { name: "tests", keys: ["2"], help: "tests", does: { kind: "tab", tab: "tests" } },
-  { name: "history", keys: ["3"], help: "history", does: { kind: "tab", tab: "history" } },
-  { name: "dibs", keys: ["4"], help: "dibs", does: { kind: "tab", tab: "dibs" } },
-  { name: "next", keys: ["j", "down"], help: "next row or line", does: { kind: "step", by: 1 } },
-  { name: "previous", keys: ["k", "up"], help: "previous row or line", does: { kind: "step", by: -1 } },
-  { name: "next-section", keys: ["right"], help: "next section, or unfold tests or problems", does: { kind: "section", by: 1 } },
-  { name: "previous-section", keys: ["left"], help: "previous section, or fold tests or problems", does: { kind: "section", by: -1 } },
-  { name: "mark-test", keys: ["space"], help: "mark a test or a group to run", does: { kind: "check" } },
-  { name: "device", keys: ["d"], help: "pick a device", does: { kind: "open", what: "devices" } },
-  { name: "runtime", keys: ["i"], help: "pick a runtime or a physical device", does: { kind: "open", what: "runtimes" } },
-  { name: "head", keys: ["h"], help: "simulator window on or off", does: { kind: "head" } },
-  { name: "only-new", keys: ["b"], help: "new problems only, or all", does: { kind: "only-new" } },
-  { name: "next-kind", keys: ["w"], help: "next kind of problem", does: { kind: "next-kind" } },
-  { name: "rescan", keys: ["u"], help: "read the problems and scan the TODOs again", does: { kind: "rescan" } },
-  {
-    name: "enter",
-    keys: ["enter"],
-    help: "fold a record or a file, open a failed test, edit at a problem, or release or renew dibs",
-    does: { kind: "enter" },
-  },
-  { name: "back", keys: ["escape"], help: "back to the list, or unmark all tests", does: { kind: "back" } },
-  { name: "start-of-log", keys: ["g", "home"], help: "start of the log", does: { kind: "log", move: "start" } },
-  { name: "end-of-log", keys: ["shift-g", "end"], help: "end of the log", does: { kind: "log", move: "end" } },
-  { name: "page-up", keys: ["pageup"], help: "a page up", does: { kind: "log", move: "page-up" } },
-  { name: "page-down", keys: ["pagedown"], help: "a page down", does: { kind: "log", move: "page-down" } },
-  { name: "older-match", keys: ["n"], help: "older match", does: { kind: "log", move: "older-match" } },
-  { name: "newer-match", keys: ["shift-n"], help: "newer match", does: { kind: "log", move: "newer-match" } },
-  { name: "older-mark", keys: ["["], help: "older mark", does: { kind: "log", move: "older-mark" } },
-  { name: "newer-mark", keys: ["]"], help: "newer mark", does: { kind: "log", move: "newer-mark" } },
-  { name: "filter", keys: ["f"], help: "filter the log", does: { kind: "open", what: "filter" } },
-  { name: "search", keys: ["/"], help: "search the log", does: { kind: "open", what: "search" } },
-  { name: "metadata", keys: ["v"], help: "metadata columns", does: { kind: "open", what: "columns" } },
-  { name: "fold-all", keys: ["e"], help: "fold or unfold every record", does: { kind: "fold-all" } },
-  { name: "mark", keys: ["m"], help: "mark the end of the log", does: { kind: "mark" } },
-  { name: "clear", keys: ["c"], help: "clear the log", does: { kind: "clear" } },
-  { name: "copy", keys: ["cmd-c"], help: "copy the record", does: { kind: "copy" } },
+  { name: "quit", keys: ["q"], does: { kind: "quit" } },
+  { name: "help", keys: ["?", "shift-/"], does: { kind: "help" } },
+  { name: "sidebar", keys: ["z"], does: { kind: "sidebar" } },
+  { name: "run", keys: ["r", "shift-r"], does: { kind: "run" } },
+  { name: "failed", keys: ["shift-f"], does: { kind: "failed" } },
+  { name: "stop", keys: ["s"], does: { kind: "stop" } },
+  { name: "open", keys: ["o"], does: { kind: "browse" } },
+  { name: "terminal", keys: ["a"], does: { kind: "jump" } },
+  { name: "report", keys: ["t"], does: { kind: "content" } },
+  { name: "problems", keys: ["p"], does: { kind: "problems" } },
+  { name: "next-block", keys: ["tab"], does: { kind: "block", by: 1 } },
+  { name: "previous-block", keys: ["shift-tab"], does: { kind: "block", by: -1 } },
+  { name: "targets", keys: ["1"], does: { kind: "tab", tab: "targets" } },
+  { name: "tests", keys: ["2"], does: { kind: "tab", tab: "tests" } },
+  { name: "history", keys: ["3"], does: { kind: "tab", tab: "history" } },
+  { name: "dibs", keys: ["4"], does: { kind: "tab", tab: "dibs" } },
+  { name: "next", keys: ["j", "down"], does: { kind: "step", by: 1 } },
+  { name: "previous", keys: ["k", "up"], does: { kind: "step", by: -1 } },
+  { name: "next-section", keys: ["right"], does: { kind: "section", by: 1 } },
+  { name: "previous-section", keys: ["left"], does: { kind: "section", by: -1 } },
+  { name: "mark-test", keys: ["space"], does: { kind: "check" } },
+  { name: "device", keys: ["d"], does: { kind: "open", what: "devices" } },
+  { name: "runtime", keys: ["i"], does: { kind: "open", what: "runtimes" } },
+  { name: "head", keys: ["h"], does: { kind: "head" } },
+  { name: "only-new", keys: ["b"], does: { kind: "only-new" } },
+  { name: "next-kind", keys: ["w"], does: { kind: "next-kind" } },
+  { name: "rescan", keys: ["u"], does: { kind: "rescan" } },
+  { name: "enter", keys: ["enter"], does: { kind: "enter" } },
+  { name: "back", keys: ["escape"], does: { kind: "back" } },
+  { name: "start-of-log", keys: ["g", "home"], does: { kind: "log", move: "start" } },
+  { name: "end-of-log", keys: ["shift-g", "end"], does: { kind: "log", move: "end" } },
+  { name: "page-up", keys: ["pageup"], does: { kind: "log", move: "page-up" } },
+  { name: "page-down", keys: ["pagedown"], does: { kind: "log", move: "page-down" } },
+  { name: "older-match", keys: ["n"], does: { kind: "log", move: "older-match" } },
+  { name: "newer-match", keys: ["shift-n"], does: { kind: "log", move: "newer-match" } },
+  { name: "older-mark", keys: ["["], does: { kind: "log", move: "older-mark" } },
+  { name: "newer-mark", keys: ["]"], does: { kind: "log", move: "newer-mark" } },
+  { name: "filter", keys: ["f"], does: { kind: "open", what: "filter" } },
+  { name: "search", keys: ["/"], does: { kind: "open", what: "search" } },
+  { name: "metadata", keys: ["v"], does: { kind: "open", what: "columns" } },
+  { name: "fold-all", keys: ["e"], does: { kind: "fold-all" } },
+  { name: "mark", keys: ["m"], does: { kind: "mark" } },
+  { name: "clear", keys: ["c"], does: { kind: "clear" } },
+  { name: "copy", keys: ["cmd-c"], does: { kind: "copy" } },
 ];
 
 const BY_WORD = new Map(COMMANDS.flatMap((command) => [command.name, ...command.keys].map((word) => [word, command.does])));
@@ -84,17 +84,17 @@ export function commandOf(word) {
 }
 
 /** @type {ReadonlySet<CommandAction["kind"]>} */
-const OUTSIDE = new Set(/** @type {const} */ (["run", "failed", "stop", "browse", "jump", "head", "enter", "copy"]));
+const OUTSIDE = new Set(/** @type {const} */ (["run", "failed", "stop", "browse", "jump", "head", "enter", "copy", "quit", "help"]));
 
 /**
- * Whether a command can change something outside the panel, at once or by the question it opens. Bound to a global key it reaches every
- * panel on screen, and only one of them may do that.
+ * Whether a command can change something outside the panel, at once or by the question it opens, or closes the panel or covers it with a
+ * sheet. Bound to a global key it reaches every panel on screen, and only one of them may do that.
  *
  * @param {string} word
  */
 export function actsOutside(word) {
   const action = commandOf(word);
-  return action !== null && (OUTSIDE.has(action.kind) || (action.kind === "open" && ["devices", "runtimes"].includes(action.what)));
+  return action !== null && (OUTSIDE.has(action.kind) || (action.kind === "open" && !["filter", "search"].includes(action.what)));
 }
 
 /**
@@ -104,12 +104,136 @@ export function actsOutside(word) {
  * @type {readonly { key: string, mod: string, does: import("./errand.js").Deed, help: string }[]}
  */
 export const EVERYWHERE = [
-  { key: "cmd-r", mod: "collie-run", does: "run", help: "run, build or restart" },
-  { key: "cmd-u", mod: "collie-test", does: "test", help: "run the tests" },
+  { key: "cmd-r", mod: "collie-run", does: "run", help: "run or restart" },
+  { key: "cmd-u", mod: "collie-test", does: "test", help: "run tests" },
   { key: "cmd-.", mod: "collie-stop", does: "stop", help: "stop" },
 ];
 
-/** @typedef {"runs" | Tab | "log" | "report" | "problems" | "input" | "columns" | "devices" | "runtimes" | "take" | "lease"} Block  Where the keys go. */
+/** @typedef {"runs" | Tab | "log" | "report" | "problems" | "input" | "columns" | "devices" | "runtimes" | "take" | "lease" | "help"} Block  Where the keys go. */
+
+/**
+ * Every key by where it works, in the words of docs/parity.md. `note` is what these words leave open.
+ *
+ * @type {readonly { place: string, keys: readonly { keys: readonly string[], words: string, note?: string }[] }[]}
+ */
+export const HELP = [
+  {
+    place: "anywhere",
+    keys: [
+      { keys: ["q"], words: "quit" },
+      { keys: ["?"], words: "these keys; ? or esc closes" },
+      { keys: ["tab", "\u21e7tab"], words: "next / previous block" },
+      { keys: ["1", "2", "3", "4"], words: "targets, tests, history, dibs" },
+      { keys: ["z"], words: "hide / show the sidebar" },
+      { keys: ["j", "k", "\u2191", "\u2193"], words: "move in the focused list" },
+      { keys: ["r"], words: "run, build or restart" },
+      { keys: ["R"], words: "same as r" },
+      { keys: ["F"], words: "rerun the failed tests" },
+      { keys: ["s"], words: "stop" },
+      { keys: ["o"], words: "open its port or simulator" },
+      { keys: ["a"], words: "go to its terminal" },
+      { keys: ["t"], words: "report / logs" },
+      { keys: ["p"], words: "problems / back" },
+      { keys: ["f"], words: "filter the logs" },
+      { keys: ["/"], words: "search the logs" },
+      { keys: ["v"], words: "metadata columns" },
+    ],
+  },
+  { place: "running, history", keys: [{ keys: ["\u2190", "\u2192"], words: "previous / next section" }] },
+  {
+    place: "logs",
+    keys: [
+      { keys: ["j", "k", "\u2191", "\u2193"], words: "move the cursor a record" },
+      { keys: ["enter"], words: "expand / fold the record" },
+      { keys: ["esc"], words: "back to the sidebar" },
+      { keys: ["cmd-c"], words: "copy the record" },
+    ],
+  },
+  {
+    place: "logs, from anywhere",
+    keys: [
+      { keys: ["m"], words: "add a mark" },
+      { keys: ["[", "]"], words: "older / newer mark" },
+      { keys: ["n", "N"], words: "older / newer match" },
+      { keys: ["e"], words: "expand all / none" },
+      { keys: ["c"], words: "clear" },
+      { keys: ["g", "G"], words: "top / end (home end)" },
+      { keys: ["pgup", "pgdn"], words: "a page up / down" },
+    ],
+  },
+  {
+    place: "report",
+    keys: [
+      { keys: ["j", "k", "\u2191", "\u2193"], words: "select a failure" },
+      { keys: ["enter"], words: "open it in the logs" },
+      { keys: ["r"], words: "rerun it", note: "only the chosen failure; the whole target when none is chosen" },
+    ],
+  },
+  {
+    place: "tests tab",
+    keys: [
+      { keys: ["enter"], words: "fold / open a failure" },
+      { keys: ["\u2190", "\u2192"], words: "fold / unfold" },
+      { keys: ["space"], words: "mark a test or group" },
+      { keys: ["r"], words: "run it, or the marked" },
+      { keys: ["esc"], words: "unmark all" },
+    ],
+  },
+  {
+    place: "problems",
+    keys: [
+      { keys: ["enter"], words: "edit at the line / fold" },
+      { keys: ["\u2190", "\u2192"], words: "fold / unfold" },
+      { keys: ["b"], words: "new only / all" },
+      { keys: ["w"], words: "next kind" },
+      { keys: ["u"], words: "rescan" },
+    ],
+  },
+  { place: "dibs tab", keys: [{ keys: ["enter"], words: "release (x) / renew (n)" }] },
+  {
+    place: "simulator",
+    keys: [
+      { keys: ["d"], words: "pick a device" },
+      { keys: ["i"], words: "pick a runtime or device" },
+      { keys: ["h"], words: "head on / off" },
+    ],
+  },
+  {
+    place: "lists, prompts",
+    keys: [
+      { keys: ["tab", "\u21e7tab"], words: "next / previous row" },
+      { keys: ["pgup", "pgdn"], words: "a page up / down" },
+      { keys: ["enter"], words: "pick" },
+      { keys: ["esc"], words: "close / cancel" },
+      { keys: ["type"], words: "filter the devices" },
+      { keys: ["space"], words: "flip a metadata column" },
+      { keys: ["v"], words: "close the metadata list" },
+      { keys: ["y"], words: "take over a held target" },
+      { keys: ["n"], words: "don't take it over" },
+    ],
+  },
+  { place: "all of Herdr", keys: EVERYWHERE.map(({ key, help }) => ({ keys: [key], words: help })) },
+];
+
+/** @type {ReadonlyMap<string, string>} */
+const KEY_CAPS = new Map([
+  ["\u2190", "left"],
+  ["\u2192", "right"],
+  ["\u2191", "up"],
+  ["\u2193", "down"],
+  ["\u21e7tab", "shift-tab"],
+  ["esc", "escape"],
+  ["pgup", "pageup"],
+  ["pgdn", "pagedown"],
+]);
+
+/**
+ * @param {string} cap  A key as the help and the hints write it: "F", "esc".
+ * @returns {string | null}  As the app spells it; null for "type", which is no key.
+ */
+export function keystrokeOf(cap) {
+  return cap === "type" ? null : (KEY_CAPS.get(cap) ?? (/^[A-Z]$/.test(cap) ? `shift-${cap.toLowerCase()}` : cap));
+}
 
 const LOG = /** @type {const} */ ([
   ["/", "search"],
@@ -133,7 +257,7 @@ const ACT = /** @type {const} */ ([
 ]);
 
 /** @type {Record<Block, readonly (readonly [keys: string, words: string])[]>}  The keys that matter most in each block, first ones first. */
-export const HINTS = {
+const HINTS = {
   runs: [MOVE, ["\u2190 \u2192", "section"], ...ACT, ...LOG],
   targets: [MOVE, ...ACT, ["d i h", "simulator"], ...LOG],
   tests: [
@@ -192,4 +316,40 @@ export const HINTS = {
     ["n", "renew 2h"],
     ["esc", "cancel"],
   ],
+  help: [
+    ["j k", "scroll"],
+    ["esc", "close"],
+  ],
 };
+
+const MOST_HINTS = 6;
+/** Of the bottom line: its text's size, what a boxed key and its words take beside their texts, and the gaps. */
+const HINT = { size: 12, box: 12, gap: 14, key: 3 };
+
+/**
+ * The most used keys of a block that fit a line, none of them cut.
+ *
+ * @param {Block} block
+ * @param {number} room
+ * @param {boolean} sidebar  Whether it is shown: without it there is no other block to go to, and nothing to go back to.
+ */
+export function hintsIn(block, room, sidebar) {
+  const hints = HINTS[block].filter(([keys]) => sidebar || (keys !== "tab" && !(keys === "esc" && isContent(block))));
+  const known = sidebar || !isContent(block) ? hints : [...hints.slice(0, 2), /** @type {const} */ (["z", "sidebar"]), ...hints.slice(2)];
+  let left = room;
+  const shown = [];
+  for (const [keys, words] of known.slice(0, MOST_HINTS)) {
+    const caps = keys.split(" ");
+    left -= rowWidth(caps, { size: HINT.size, box: HINT.box, gap: HINT.key }) + HINT.key + widthOf(words, HINT.size) + HINT.gap;
+    if (left < 0) {
+      break;
+    }
+    shown.push({ caps, words });
+  }
+  return shown;
+}
+
+/** @param {Block} block */
+function isContent(block) {
+  return block === "log" || block === "report" || block === "problems";
+}

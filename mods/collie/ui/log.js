@@ -1,7 +1,9 @@
 import { div } from "gpui-kit";
 import { h_flex, Input, Scrollbar, v_flex, v_virtual_list } from "gpui-base";
 import { clock } from "../core/age.js";
+import { firstFit, rowWidth } from "../core/layout.js";
 import { hiddenLines } from "../core/log-rows.js";
+import { KEPT_RECORDS } from "../core/records.js";
 import { choiceButton, secondaryButton } from "./buttons.js";
 
 /** @typedef {import("./palette.js").Palette} Palette */
@@ -15,17 +17,17 @@ const LIST = "collie-log";
 const LEFT = 28;
 const RIGHT = 14;
 
-/** @type {{ level: LogView["level"], label: string }[]} */
+const ALL = "All";
+
+/** @type {{ level: NonNullable<LogView["level"]>, label: string }[]} */
 const LEVELS = [
-  { level: null, label: "All" },
   { level: "error", label: "Err" },
   { level: "warn", label: "Warn" },
   { level: "info", label: "Info" },
 ];
 
-/** @type {{ source: LogView["source"], label: string }[]} */
+/** @type {{ source: NonNullable<LogView["source"]>, label: string }[]} */
 const SOURCES = [
-  { source: null, label: "All" },
   { source: "build", label: "Build" },
   { source: "stdout", label: "Out" },
   { source: "stderr", label: "Err" },
@@ -54,13 +56,19 @@ export function columnsIn(width, character) {
  *   problems: ProblemCounts | null,
  *   below: number,
  *   focused: boolean,
+ *   narrowed: LogView | null,
  * }} shown
  *   `run` is null when there is none to show. `failed` is null for what is no test run. `below` is how many lines are below the view.
- * @param {{ open: (content: Content["kind"], cx: Context) => void, toEnd: import("./buttons.js").Press }} actions
+ *   `narrowed` is the log's view while the tools that would show it are not there.
+ * @param {number} room  The content's width.
+ * @param {{
+ *   open: (content: Content["kind"], cx: Context) => void,
+ *   toEnd: import("./buttons.js").Press,
+ *   showAll: import("./buttons.js").Press,
+ * }} actions
  * @param {Palette} palette
  */
-export function contentTitle({ open, run, problems, below, focused }, actions, palette) {
-  const failed = run?.failed ?? null;
+export function contentTitle({ open, run, problems, below, focused, narrowed }, room, actions, palette) {
   const counts =
     problems === null
       ? []
@@ -70,12 +78,49 @@ export function contentTitle({ open, run, problems, below, focused }, actions, p
           ...(problems.fresh > 0 ? [`(+${String(problems.fresh)})`] : []),
         ];
   const worst = problems?.worst ?? null;
+  const lost = run?.failed ? `\u2717${String(run.failed)}` : "";
+  const end = open === "logs" && below > 0 ? `\u2191${String(below)}` : "";
+  const tabs = [...(run === null ? [] : ["Logs"]), ...(run?.failed === null || run === null ? [] : ["Report"]), "Problems"];
+  const narrowing =
+    narrowed === null
+      ? []
+      : [
+          ...LEVELS.filter(({ level }) => level === narrowed.level).map(({ label }) => ({ short: label, whole: label })),
+          ...SOURCES.filter(({ source }) => source === narrowed.source).map(({ label }) => ({
+            short: label,
+            whole: label === "Err" ? "stderr" : label,
+          })),
+          ...(narrowed.filter === "" ? [] : [{ short: "filter", whole: `filter ${narrowed.filter}` }]),
+          ...(narrowed.search === "" ? [] : [{ short: "search", whole: `search ${narrowed.search}` }]),
+        ];
+  const [first, ...others] = narrowing;
+  const by = narrowing.map(({ whole }) => whole).join(" \u00b7 ");
+  const all = first === undefined ? "" : `${by} \u00d7`;
+  const few = first === undefined ? "" : `${first.short}${others.length === 0 ? "" : ` +${String(others.length)}`} \u00d7`;
+  const { found, failed, reset, toEnd, gap } = firstFit(
+    [
+      { found: counts.join(" "), failed: lost, reset: all, toEnd: end === "" ? "" : `${end} (G to follow)`, gap: 18 },
+      { found: counts.join(" "), failed: lost, reset: all, toEnd: end, gap: 18 },
+      { found: counts.join(" "), failed: lost, reset: few, toEnd: end, gap: 18 },
+      { found: counts[0] ?? "", failed: lost, reset: few, toEnd: end, gap: 12 },
+      { found: "", failed: lost, reset: few, toEnd: end, gap: 10 },
+      { found: "", failed: "", reset: few, toEnd: end, gap: 8 },
+      { found: "", failed: "", reset: few, toEnd: end === "" ? "" : "\u2191", gap: 6 },
+    ],
+    (words) =>
+      rowWidth([...tabs, ...[words.found, words.failed, words.reset, words.toEnd].filter((text) => text !== "")], {
+        size: 13,
+        box: 4,
+        gap: words.gap,
+      }) <=
+      room - 2 * RIGHT,
+  );
   /**
    * @param {Content["kind"]} content
    * @param {string} label
    */
-  const tab = (content, label) =>
-    h_flex()
+  const tab = (content, label) => {
+    const box = h_flex()
       .id(`collie-content-${content}`)
       .flex_none()
       .py(7)
@@ -90,66 +135,152 @@ export function contentTitle({ open, run, problems, below, focused }, actions, p
         actions.open(content, cx);
       })
       .child(label);
+    return content === open ? box : box.hover((style) => style.text_color(palette.foreground).border_color(palette.border));
+  };
   return h_flex()
     .flex_none()
     .w_full()
-    .px(14)
+    .px(RIGHT)
     .items_center()
     .border_b(1)
     .border_color(focused ? palette.accent : palette.border)
     .text_size(13)
     .line_height("18px")
-    .gap(18)
+    .gap(gap)
     .children(run === null ? [] : [tab("logs", "Logs")])
     .children(
-      failed === null
+      run === null || run.failed === null
         ? []
-        : [
-            tab("report", "Report").children(
-              failed > 0
-                ? [
-                    div()
-                      .text_color(palette.blocked)
-                      .child(`\u2717${String(failed)}`),
-                  ]
-                : [],
-            ),
-          ],
+        : [tab("report", "Report").children(failed === "" ? [] : [div().text_color(palette.blocked).child(failed)])],
     )
     .child(
       tab("problems", "Problems").children(
-        counts.length === 0
+        found === ""
           ? []
           : [
               div()
                 .text_color(worst === null ? palette.muted : worst === "error" ? palette.blocked : palette.working)
-                .child(counts.join(" ")),
+                .child(found),
             ],
       ),
     )
     .child(div().flex_1())
     .children(
-      open === "logs" && below > 0
-        ? [
+      reset === ""
+        ? []
+        : [
+            div()
+              .id("collie-show-all")
+              .flex_none()
+              .rounded(4)
+              .cursor_pointer()
+              .tooltip(`On in this log: ${by}. Click to take it off.`)
+              .hover((style) => style.bg(palette.hover))
+              .on_click((_event, cx) => {
+                actions.showAll(cx);
+              })
+              .text_size(12)
+              .text_color(palette.accent)
+              .child(reset),
+          ],
+    )
+    .children(
+      toEnd === ""
+        ? []
+        : [
             div()
               .id("collie-log-end")
               .flex_none()
+              .rounded(4)
               .cursor_pointer()
+              .hover((style) => style.bg(palette.hover))
               .on_click((_event, cx) => {
                 actions.toEnd(cx);
               })
               .text_size(12)
               .text_color(palette.working)
-              .child(`↑${String(below)} (G to follow)`),
-          ]
-        : [],
+              .child(toEnd),
+          ],
     );
 }
 
+/** Of the tools: the text's size, what a button takes beside its text, and the gaps. */
+const TOOL = { size: 12, box: 20, gap: 4 };
+const TOOL_GAP = 8;
+const LEVELS_TO_SOURCES = 16;
+const META = "Meta \u25be";
+const NAME_OF_FIELD = 48;
+/** A field that is typed into and would be smaller than this gets the row for itself. */
+const LEAST_FIELD = 90;
+
 /**
- * What narrows the log down, and what it shows beside the lines.
+ * How wide the chips are in their row.
+ *
+ * @param {readonly string[]} texts
+ * @param {number} padding  At each end of a chip.
+ */
+function chipsWidth(texts, padding) {
+  return rowWidth(texts, { ...TOOL, box: 2 * padding + 2 }) + LEVELS_TO_SOURCES - TOOL.gap;
+}
+
+const WIDEST_CHIPS = chipsWidth(
+  [ALL, ...LEVELS.map(({ label }) => `${label} ${String(KEPT_RECORDS)}`), ...SOURCES.map(({ label }) => label)],
+  5,
+);
+
+/**
+ * How wide the fields are, and what room the chips have. It never goes by the counts, so that no field moves while the log grows.
+ *
+ * @param {import("../core/layout.js").Layout} layout
+ * @param {Field | null} typing
+ * @param {boolean} filters  Whether the filter's field is open.
+ * @returns {{ search: number, filter: number, words: boolean, chips: number }}  `words`: there is room to name the fields.
+ */
+function toolsIn({ room, tools }, typing, filters) {
+  const inner = room - 2 * RIGHT;
+  const buttons = rowWidth([META, "Clear", ...(filters ? [] : ["Filter"])], { ...TOOL, gap: TOOL_GAP });
+  const count = filters ? 2 : 1;
+  const forFields = inner - buttons - count * TOOL_GAP;
+  const left = tools === "stacked" ? forFields : forFields - WIDEST_CHIPS - TOOL_GAP;
+  const words = left >= count * NAME_OF_FIELD + 130 + (filters ? 180 : 0);
+  const names = words ? count * NAME_OF_FIELD : 0;
+  const spare = left - names;
+  const filter = filters ? Math.min(180, Math.floor(spare * (typing === "search" ? 0.38 : 0.62))) : 0;
+  const search = Math.min(130, spare - filter);
+  return { search, filter, words, chips: tools === "stacked" ? inner : forFields - names - search - filter - TOOL_GAP };
+}
+
+/** @typedef {{ id: string, label: string, count: number, on: boolean, color: import("gpui-kit").Color, press: import("./buttons.js").Press }} Chip */
+
+/**
+ * How the chips fit one row: with their counts, if those have room.
+ *
+ * @param {Chip[]} chips
+ * @param {number} room
+ */
+function chipsIn(chips, room) {
+  /** @param {Chip} chip */
+  const counted = ({ label, count }) => (count === 0 ? label : `${label} ${String(count)}`);
+  /** @param {Chip} chip */
+  const bare = ({ label }) => label;
+  return firstFit(
+    [
+      { words: counted, padding: 9 },
+      { words: counted, padding: 5 },
+      { words: bare, padding: 9 },
+      { words: bare, padding: 5 },
+      { words: bare, padding: 2 },
+      { words: bare, padding: 0 },
+    ],
+    (look) => chipsWidth(chips.map(look.words), look.padding) <= room,
+  );
+}
+
+/**
+ * What narrows the log down, and what it shows beside the lines: in one row, or in two where there is less room.
  *
  * @param {{ view: LogView, counts: import("../core/log-rows.js").LogRows["counts"] | null, typing: Field | null }} shown
+ * @param {import("../core/layout.js").Layout} layout
  * @param {Record<Field, import("gpui-base").InputState>} inputs
  * @param {{
  *   level: (level: LogView["level"], cx: Context) => void,
@@ -160,8 +291,11 @@ export function contentTitle({ open, run, problems, below, focused }, actions, p
  * @param {Palette} palette
  * @param {string} mono
  */
-export function logTools({ view, counts, typing }, inputs, actions, palette, mono) {
+export function logTools({ view, counts, typing }, layout, inputs, actions, palette, mono) {
   const colors = { error: palette.blocked, warn: palette.working, info: palette.foreground, debug: palette.dim };
+  const isStacked = layout.tools === "stacked";
+  const filters = typing === "filter" || view.filter !== "";
+  const fields = toolsIn(layout, typing, filters);
   /**
    * @param {Field} field
    * @param {number} width
@@ -169,6 +303,7 @@ export function logTools({ view, counts, typing }, inputs, actions, palette, mon
   const input = (field, width) =>
     h_flex()
       .id(`collie-${field}`)
+      .tooltip({ search: "Search the log (/)", filter: "Filter the log (f)" }[field])
       .flex_none()
       .w(width)
       .h(26)
@@ -179,79 +314,110 @@ export function logTools({ view, counts, typing }, inputs, actions, palette, mon
       .bg(palette.background)
       .font_family(mono)
       .child(Input.new(inputs[field]).flex_1().h_full().text_color(palette.foreground));
-  const group = () => h_flex().flex_none().gap(4);
-  return h_flex()
-    .flex_none()
-    .w_full()
-    .flex_wrap()
-    .items_center()
-    .gap(10)
-    .px(14)
-    .py(8)
-    .text_size(12)
-    .line_height("18px")
-    .child(
-      group().children(
-        LEVELS.map(({ level, label }) => {
-          const count = level === null ? 0 : (counts?.[level] ?? 0);
-          const look = { on: view.level === level, color: level === null ? palette.foreground : colors[level] };
-          return choiceButton(`collie-level-${level ?? "all"}`, count === 0 ? label : `${label} ${String(count)}`, look, palette, (cx) => {
-            actions.level(level, cx);
-          });
+  /**
+   * @param {string} name
+   * @param {import("gpui-kit").Element} field
+   */
+  const named = (name, field) =>
+    h_flex()
+      .flex_none()
+      .items_center()
+      .gap(6)
+      .children(fields.words ? [div().text_color(palette.muted).child(name)] : [])
+      .child(field);
+  /** @type {Chip[]} */
+  const levels = LEVELS.map(({ level, label }) => ({
+    id: `collie-level-${level}`,
+    label,
+    count: counts?.[level] ?? 0,
+    on: view.level === level,
+    color: colors[level],
+    press: (cx) => {
+      actions.level(level, cx);
+    },
+  }));
+  /** @type {Chip[]} */
+  const sources = SOURCES.map(({ source, label }) => ({
+    id: `collie-source-${source}`,
+    label,
+    count: 0,
+    on: view.source === source,
+    color: palette.foreground,
+    press: (cx) => {
+      actions.source(source, cx);
+    },
+  }));
+  /** @type {Chip} */
+  const all = {
+    id: "collie-all",
+    label: ALL,
+    count: 0,
+    on: view.level === null && view.source === null,
+    color: palette.foreground,
+    press: (cx) => {
+      actions.level(null, cx);
+      actions.source(null, cx);
+    },
+  };
+  const tools = [
+    secondaryButton("collie-metadata", META, palette, (cx) => {
+      actions.open("columns", cx);
+    }),
+    named("Search", input("search", fields.search)),
+    filters
+      ? named("Filter", input("filter", fields.filter))
+      : secondaryButton("collie-open-filter", "Filter", palette, (cx) => {
+          actions.open("filter", cx);
         }),
-      ),
-    )
-    .child(
-      group().children(
-        SOURCES.map(({ source, label }) =>
-          choiceButton(
-            `collie-source-${source ?? "all"}`,
-            label,
-            { on: view.source === source, color: palette.foreground },
-            palette,
-            (cx) => {
-              actions.source(source, cx);
-            },
-          ),
-        ),
-      ),
-    )
-    .child(div().flex_1())
-    .child(
-      secondaryButton("collie-metadata", "Meta \u25be", palette, (cx) => {
-        actions.open("columns", cx);
-      }),
-    )
-    .child(group().items_center().gap(6).child(div().text_color(palette.muted).child("Search")).child(input("search", 130)))
-    .child(
-      typing === "filter" || view.filter !== ""
-        ? group().items_center().gap(6).child(div().text_color(palette.muted).child("Filter")).child(input("filter", 180))
-        : secondaryButton("collie-open-filter", "Filter", palette, (cx) => {
-            actions.open("filter", cx);
-          }),
-    )
-    .child(secondaryButton("collie-clear", "Clear", palette, actions.clear));
+    secondaryButton("collie-clear", "Clear", palette, actions.clear),
+  ];
+  const typed = isStacked && typing !== null && fields[typing] < LEAST_FIELD ? [input(typing, layout.room - 2 * RIGHT)] : null;
+  const { words, padding } = chipsIn([all, ...levels, ...sources], fields.chips);
+  /** @param {Chip[]} chips */
+  const group = (chips) =>
+    h_flex()
+      .flex_none()
+      .gap(TOOL.gap)
+      .children(chips.map((chip) => choiceButton(chip.id, words(chip), chip, palette, chip.press).px(padding)));
+  const drawnChips = h_flex()
+    .flex_none()
+    .gap(LEVELS_TO_SOURCES)
+    .child(group([all, ...levels]))
+    .child(group(sources));
+  const line = () => h_flex().flex_none().w_full().items_center().gap(TOOL_GAP);
+  const box = v_flex().flex_none().w_full().gap(6).px(RIGHT).py(8).text_size(TOOL.size).line_height("18px").overflow_hidden();
+  if (!isStacked) {
+    return box.child(line().child(drawnChips).child(div().flex_1()).children(tools));
+  }
+  return box.children(layout.chrome === "whole" ? [line().child(drawnChips)] : []).child(line().children(typed ?? tools));
 }
 
 /**
  * Why there is no line to show.
  *
- * @param {{ hidesAll: boolean, cleared: boolean, printed: boolean }} log
+ * @param {{ hidesAll: boolean, cleared: boolean, printed: boolean, ended: boolean }} log
  */
-function emptyText({ hidesAll, cleared, printed }) {
+function emptyText({ hidesAll, cleared, printed, ended }) {
   if (hidesAll) {
     return "nothing matches the filter";
   }
   if (cleared) {
     return "no output since you cleared";
   }
-  return printed ? null : "no output yet";
+  return printed ? null : ended ? "no output" : "no output yet";
 }
 
 /**
- * @param {{ rows: import("../core/log-rows.js").LogRows | null, page: number, cursor: number | null, cleared: boolean, printed: boolean }} log
+ * @param {{
+ *   rows: import("../core/log-rows.js").LogRows | null,
+ *   page: number,
+ *   cursor: number | null,
+ *   cleared: boolean,
+ *   printed: boolean,
+ *   ended: boolean,
+ * }} log
  *   `page` is how many whole lines fit in view. `cursor` is the record or mark under the cursor, null while the log is not focused.
- *   `printed` says that the run has output.
+ *   `printed` says that the run has output, `ended` that no more will come.
  * @param {{
  *   press: (key: string, cx: Context) => void,
  *   scrolled: (cx: Context) => void,
@@ -262,7 +428,7 @@ function emptyText({ hidesAll, cleared, printed }) {
  * @param {Palette} palette
  * @param {string} mono
  */
-export function logView({ rows, page, cursor, cleared, printed }, actions, scroll, palette, mono) {
+export function logView({ rows, page, cursor, cleared, printed, ended }, actions, scroll, palette, mono) {
   const colors = { error: palette.blocked, warn: palette.working, info: palette.foreground, debug: palette.dim };
   const area = v_flex()
     .id("collie-log-area")
@@ -291,10 +457,11 @@ export function logView({ rows, page, cursor, cleared, printed }, actions, scrol
     );
   const hidesAll = rows?.hidesAll ?? false;
   if (rows === null || rows.count === 0 || hidesAll) {
-    const text = emptyText({ hidesAll, cleared, printed });
+    const text = emptyText({ hidesAll, cleared, printed, ended });
     return text === null ? area : area.items_center().justify_center().child(div().text_color(palette.muted).child(text));
   }
   return area
+    .justify_end()
     .child(
       v_virtual_list(
         LIST,
@@ -311,7 +478,7 @@ export function logView({ rows, page, cursor, cleared, printed }, actions, scrol
             if (row === undefined) {
               return line;
             }
-            const placed = row.record === cursor ? line.bg(palette.selected) : line;
+            const placed = row.record === cursor ? line.bg(palette.selected) : line.hover((style) => style.bg(palette.hover));
             switch (row.kind) {
               case "metadata":
                 return placed.text_size(11).text_color(palette.muted).child(rows.metadata(row.of));
@@ -328,7 +495,7 @@ export function logView({ rows, page, cursor, cleared, printed }, actions, scrol
               case "text": {
                 const { fold, hit, part } = row;
                 return (hit || fold !== null ? placed.relative() : placed)
-                  .text_color(colors[row.level])
+                  .text_color(hit ? palette.foreground : colors[row.level])
                   .children(hit ? [div().absolute().inset_0().bg(palette.working).opacity(0.3)] : [])
                   .children(
                     fold !== null && part === 0
@@ -347,6 +514,7 @@ export function logView({ rows, page, cursor, cleared, printed }, actions, scrol
             }
           }),
       )
+        .flex_none()
         .w_full()
         .h(page * LINE_HEIGHT)
         .track_scroll(scroll)

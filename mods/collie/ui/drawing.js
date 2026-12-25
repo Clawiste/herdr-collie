@@ -1,14 +1,12 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
+import { cut } from "../core/layout.js";
 import { tone } from "../core/sections.js";
 
 /** @typedef {import("./palette.js").Palette} Palette */
 
 /** The height of a section's name in the sidebar's lists, in points. */
 export const SECTION_HEIGHT = 22;
-
-/** How wide the sidebar is, and at most, of the panel. */
-export const SIDEBAR = /** @type {const} */ ({ width: 290, most: "40%" });
 
 /**
  * @param {"good" | "busy" | "bad" | "none"} tone
@@ -24,6 +22,27 @@ export function colorOf(tone, palette) {
  */
 export function toneColor(run, palette) {
   return colorOf(tone(run), palette);
+}
+
+/**
+ * What there is room for of a line of text. When that is less than all of it, a tooltip has the whole.
+ *
+ * @param {string} id
+ * @param {string} text
+ * @param {number} size  Of the text.
+ * @param {number} room
+ */
+export function cutText(id, text, size, room) {
+  return shortText(id, cut(text, size, room), text);
+}
+
+/**
+ * @param {string} id
+ * @param {string} shown
+ * @param {string} whole
+ */
+export function shortText(id, shown, whole) {
+  return shown === whole ? div().child(shown) : div().id(id).tooltip(whole).child(shown);
 }
 
 /**

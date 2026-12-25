@@ -33,7 +33,7 @@ const ACTIONS = {
   tell: nothing,
   lookAgain: nothing,
   resized: nothing,
-  header: { key: nothing, run: nothing, slim: nothing },
+  header: { key: nothing, frame: nothing, run: nothing, slim: nothing },
   sheet: { key: nothing, pick: nothing, close: nothing },
 };
 
@@ -47,7 +47,7 @@ const ACTIONS = {
 export function knowing(runs, others = {}, read = {}) {
   const snapshot = { processes: new Map(runs.map((run) => [run.id, run])), leases: [], queue: [], builds: null, ...others };
   const { processes, leases } = snapshot;
-  const empty = initialState({ folder: "/code/app", root: "/code/app", repo: "/code/app/.git" }, 0, ["time", "level", "source"]);
+  const empty = initialState({ folder: "/code/app", root: "/code/app", repo: "/code/app/.git" }, 0, ["time", "level", "source"], true);
   const said = reduce(empty, { kind: "processes", processes, leases, terminals: new Set(), completeAt: AT }).state;
   /** @type {import("../../mods/collie/flows/reads.js").FolderReads} */
   const reads = {
@@ -75,6 +75,8 @@ export function drawPanel(shown) {
         page: 10,
         below: 0,
         width: 0,
+        height: 0,
+        helpLine: 0,
         cells: { width: 0, character: 0 },
         now: AT,
         ...shown,
@@ -87,10 +89,11 @@ export function drawPanel(shown) {
         problems: list(),
         tabs: { targets: list(), tests: list(), history: list(), dibs: list() },
         sims: box(),
+        help: box(),
       },
       {
         filter: InputState.new({ placeholder: "level=warn text" }),
-        search: InputState.new({ placeholder: "" }),
+        search: InputState.new({ placeholder: "search" }),
         device: InputState.new({ placeholder: "type to filter" }),
       },
       paletteOf(THEME),

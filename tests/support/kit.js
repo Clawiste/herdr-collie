@@ -62,6 +62,8 @@ function element(kind) {
             }
             if (isBuilder(first)) {
               record.handlers.set(String(name), first);
+            } else if (isBuilder(second)) {
+              record.handlers.set(String(name), second);
             }
             if (name === "track_scroll" && first instanceof Scroll) {
               first.laidOut(record);

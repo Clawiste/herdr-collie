@@ -11,7 +11,9 @@ Every release of herdr-collie, newest first, by [semantic versioning](https://se
 - The chosen run's header and its live log: the last 5,000 lines, long ones wrapped. It follows the end; scrolled up it stays where it
   is and counts the new lines, as in `↑12 (G to follow)`.
 - The log can be narrowed: `f` filters by text, also with `level=warn` and `source=stderr`, and chips do the same with a click and count
-  what they hold. `/` searches, and `n` `N` go to the next older or newer match. `c` clears the view; collie keeps the lines.
+  what they hold: a second click takes one off again, and `All` takes off the level and the source. A low panel has no chips, so the
+  line above its log says what narrows it, and a click there takes all of it off. `/` searches, and `n` `N` go to the next older
+  or newer match. `c` clears the view; collie keeps the lines.
 - A record of many lines shows its first one and `+12 lines`; `enter` or a click unfolds it, `e` all of them. `m` puts a mark with the
   time into the log, and `[` `]` go to the marks. `cmd-c` copies the record under the cursor.
 - `v` picks which of time, level, source and pid are shown under the records that share them. The choice is remembered.
@@ -30,19 +32,26 @@ Every release of herdr-collie, newest first, by [semantic versioning](https://se
 - Three more tabs above the running list: `1` this folder's targets and how each stands, `3` ended runs with how they ended and after how
   long, `4` dibs: who holds which build slot, simulator, device or port, and who waits. `enter` on a lease releases or renews it.
   Without targets the panel says why, such as a mistake in `collie.toml`.
-- `r` runs, builds or restarts the chosen target, `s` stops it, `o` opens its port or simulator, and `a` goes to the terminal that
+- `r` or `R` runs, builds or restarts the chosen target, `s` stops it, `o` opens its port or simulator, and `a` goes to the terminal that
   started it; the header has a button for each. A target that somebody else holds is taken over only after `y`.
 - `cmd-r` runs, `cmd-u` tests and `cmd-.` stops from anywhere in Herdr, also while you type in a terminal and while the panel is closed.
   They take the target selected in Collie, else the folder's last one, else a short list asks. A message says what happened. A held
   key counts once: the same key works again after 2.5 seconds, or at once when you answered a question or the list. They need three
   more mod folders and three lines in `keys.json`; the README says how.
-- With several panels on screen, a command that starts, stops, opens, copies, releases or renews acts once, in the panel used last.
+- With several panels on screen, a command that starts, stops, opens, copies, releases or renews acts once, in the panel used last;
+  so do quitting, the help and the metadata list.
 - The simulator bar of an iOS target: `i` picks its runtime or a physical device, `d` a device, narrowed by what you type, and `h`
   switches its window on and off. The choice applies on the next run.
 - The bottom line shows the keys of the focused part, and for 4 seconds what an action did or why it could not.
 - A banner says when collie's daemon is an older build than its command.
 - Keys: `j` `k` and the arrows move in the focused list or log, `g` `G` go to the log's ends, `pgup` `pgdn` move it by a page, `tab`
   goes to the next part, and `←` `→` to the next section. A click chooses a run or a line, and the wheel scrolls.
+- `?` shows all keys. Everything a key does can be clicked too: what has no button of its own is a key to click in that list.
+- The panel fits any width from 280 px, such as two or three side by side: the lists stand beside the log from 860 px, else above it, and
+  a low panel still shows log lines. A header fact, message or note that is cut is whole in its tooltip. `z` or ☰ hides
+  the lists, and a new panel opens as you left the last one.
+- `q` or the × closes the panel, and the runs go on. With two or more Collie panes in a tab it closes none, and names Herdr's key for it.
+  Over the window the panel has the keyboard at once, and `esc` closes only what is open in it.
 - All panels of a window share one connection to collie. It closes while the window is hidden, and catches up when it is back.
 - The panel says what is wrong and what to do when collie is not installed, does not start, has its port off, speaks another protocol,
   refuses the token, is gone or goes silent. What it knew stays on screen, with the time of the last update, and it connects again

@@ -81,6 +81,7 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  * @property {import("../core/log-rows.js").LogPlace} log
  * @property {LogView} view
  * @property {Open | null} open
+ * @property {boolean} sidebar  Whether the person has it shown. While it is hidden the keys are in the content, whatever `focus` says.
  * @property {{ text: string, until: number } | null} message  Along the bottom, until that time.
  */
 
@@ -90,9 +91,9 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
 /** @typedef {LogField | "device"} Field */
 
 /**
- * The one thing that is open: an input of the log, a list to choose from, or a question. What it asks is done only on "yes".
+ * The one thing that is open: an input of the log, a list to choose from, the help, or a question. What it asks is done only on "yes".
  *
- * @typedef {{ kind: LogField }
+ * @typedef {{ kind: LogField | "help" }
  *   | { kind: "columns", at: number }
  *   | { kind: "runtimes", at: number }
  *   | { kind: "devices", at: number, text: string }
@@ -119,6 +120,7 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "only-new-pressed", on: boolean }
  *   | { kind: "problem-kind-pressed", of: import("../core/protocol.js").ProblemKind }
  *   | { kind: "button-pressed", does: "run" | "failed" | "mark" | "unmark" | "open-failure" | "rerun-failure" | "rescan" }
+ *   | { kind: "frame-pressed", does: "quit" | "help" | "sidebar" }
  *   | { kind: "tuist", file: string | null }
  *   | { kind: "tab-pressed", tab: Tab }
  *   | { kind: "target-pressed", target: { name: string, dir: string } }
@@ -140,14 +142,16 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "typed", field: Field, text: string }
  *   | { kind: "level", level: LogView["level"] }
  *   | { kind: "source", source: LogView["source"] }
+ *   | { kind: "all-pressed" }
  *   | { kind: "column-pressed", column: import("../core/log-view.js").Column }
  *   | { kind: "fold-pressed", record: number }
  *   | { kind: "marked", after: number, ts: number }
  *   | { kind: "cleared", from: number }
  *   | { kind: "view-moved", view: LogView }
  *   | { kind: "said", text: string, until: number }} Message
- *   `log-scrolled`: the person moved it. `log-moved`: where the log's rows put it. `view-moved`: the same view of the log collie sent anew.
- *   `after` and `from` are how many records the log had by then.
+ *   `frame-pressed` works while something is open, which takes the keys. `level` and `source`: the one that is on goes off. `all-pressed`:
+ *   nothing narrows the log or is searched any more. `log-scrolled`: the person moved it. `log-moved`: where the log's rows put it.
+ *   `view-moved`: the same view of the log collie sent anew. `after` and `from` are how many records the log had by then.
  */
 
 /**
@@ -172,7 +176,10 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "move-log", move: import("../core/log-rows.js").LogMove }
  *   | { kind: "fold" | "mark" | "clear" | "copy" | "show-cursor" }
  *   | { kind: "type", field: Field }
- *   | { kind: "stop-typing" }
+ *   | { kind: "stop-typing" | "empty-fields" }
+ *   | { kind: "scroll-help", by: 1 | -1 }
+ *   | { kind: "quit" }
+ *   | { kind: "save-sidebar", shown: boolean }
  *   | { kind: "save-columns", columns: LogView["columns"] }} Effect
  *   `move-log` comes back as `log-moved`, `fold` as `fold-pressed`, `mark` as `marked` and `clear` as `cleared`: only the log can tell
  *   where a move ends, which record the cursor is on and how many there are. `want-sims` reads them only if nobody has yet. `read-from`
@@ -186,9 +193,10 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  * @param {import("../core/sections.js").Place} place
  * @param {number} opened  When the panel was opened.
  * @param {LogView["columns"]} columns
+ * @param {boolean} sidebar  Whether it was shown last.
  * @returns {PanelState}
  */
-export function initialState(place, opened, columns) {
+export function initialState(place, opened, columns, sidebar) {
   return {
     place,
     opened,
@@ -233,6 +241,7 @@ export function initialState(place, opened, columns) {
       columns,
     },
     open: null,
+    sidebar,
     message: null,
   };
 }
@@ -446,7 +455,7 @@ export function blockOf(state) {
   if (state.open !== null) {
     return state.open.kind === "filter" || state.open.kind === "search" ? "input" : state.open.kind;
   }
-  if (state.focus === "log") {
+  if (state.focus === "log" || !state.sidebar) {
     const kind = contentOf(state)?.kind;
     return kind === "report" || kind === "problems" ? kind : "log";
   }
@@ -531,7 +540,7 @@ export function simRows(state, chosen, opened) {
   }
   if (opened.kind === "runtimes") {
     const { runtimes, physical } = runtimeRows(simulators, sim);
-    return { rows: [...runtimes, ...physical], split: runtimes.length, total: runtimes.length };
+    return { rows: [...runtimes, ...physical], split: runtimes.length, total: runtimes.length + physical.length };
   }
   const { devices, physical, total } = deviceRows(simulators, sim, opened.text);
   return { rows: [...devices, ...physical], split: devices.length, total };
@@ -634,6 +643,21 @@ function keyIn(state, opened, keystroke) {
         return then(close(state), (closed) => ask(closed, { kind: word === "x" ? "release" : "renew", lease: opened.lease }));
       }
       return { state, effects: [] };
+    case "help":
+      switch (word) {
+        case "help":
+        case "?":
+        case "shift-/":
+          return close(state);
+        case "down":
+        case "j":
+          return { state, effects: [{ kind: "scroll-help", by: 1 }] };
+        case "up":
+        case "k":
+          return { state, effects: [{ kind: "scroll-help", by: -1 }] };
+        default:
+          return { state, effects: [] };
+      }
     case "columns":
     case "runtimes":
     case "devices": {
@@ -688,9 +712,12 @@ function showLog(state) {
  * @returns {PanelState}
  */
 function keepLog(before, after) {
-  const kind = before.open?.kind;
-  const isUsed = (kind === "filter" || kind === "search" || kind === "columns") && contentOf(before)?.kind === "logs";
-  return isUsed ? showLog(after) : after;
+  return isOfLog(before.open) && contentOf(before)?.kind === "logs" ? showLog(after) : after;
+}
+
+/** @param {Open | null} open */
+function isOfLog(open) {
+  return open?.kind === "filter" || open?.kind === "search" || open?.kind === "columns";
 }
 
 /**
@@ -729,7 +756,8 @@ function track(state) {
 }
 
 /**
- * After the person chose something in the sidebar: another run that ended with failed tests shows its report, not the problems.
+ * After the person chose something in the sidebar: another run that ended with failed tests shows its report, not the problems, and not
+ * the log because a field of the log before was open.
  *
  * @param {PanelState} before
  * @param {Step} step
@@ -737,13 +765,14 @@ function track(state) {
  */
 function leaveProblems(before, { state, effects }) {
   const { chosen, problemsFrom } = state;
-  const leaves =
-    problemsFrom !== null &&
-    chosen !== null &&
-    chosen.id !== before.chosen?.id &&
-    chosen.ended_at !== null &&
-    (chosen.tests?.failed ?? 0) > 0;
-  return { state: leaves ? { ...state, problemsFrom: null, logsOf: null } : state, effects };
+  if (chosen === null || chosen.id === before.chosen?.id) {
+    return { state, effects };
+  }
+  const leaves = problemsFrom !== null && chosen.ended_at !== null && (chosen.tests?.failed ?? 0) > 0;
+  const next = leaves ? { ...state, problemsFrom: null, logsOf: null } : { ...state, logsOf: before.logsOf };
+  return then({ state: next, effects }, (shown) =>
+    contentOf(shown)?.kind !== "logs" && isOfLog(shown.open) ? close(shown) : { state: shown, effects: [] },
+  );
 }
 
 /**
@@ -1063,8 +1092,8 @@ function isOlderRunOf({ aim, chosen, processes }, target) {
 }
 
 /**
- * Goes to the open tab. History then has a row chosen; targets too, and tests one of the target on show, unless an older run of that
- * target is on show.
+ * Goes to the open tab. Targets and history then have a row chosen, and a target shows its newest run. Tests has one of the target on
+ * show, unless an older run of that target is on show.
  *
  * @param {PanelState} state
  * @returns {Step}
@@ -1076,7 +1105,7 @@ function focusTab(state) {
       case "targets": {
         const targets = targetsOf(opened);
         const target = aim ?? (chosen && targets.find((each) => isOf(chosen, each))) ?? targets[0];
-        return target === undefined || isOlderRunOf(opened, target) ? { state: opened, effects: [] } : aimAt(opened, target);
+        return target === undefined ? { state: opened, effects: [] } : aimAt(opened, target);
       }
       case "tests": {
         /** @param {TestRow} row */
@@ -1113,6 +1142,9 @@ function focusList(state) {
  * @returns {Step}
  */
 function nextBlock(state, by) {
+  if (!state.sidebar) {
+    return { state, effects: [] };
+  }
   const { tab, rows, targets, tree, past, leases, chosen, problemsFrom } = state;
   const blocks = /** @type {const} */ (["tab", "list", "log"]);
   const filled = {
@@ -1193,6 +1225,7 @@ function step(state, by) {
     case "runtimes":
     case "take":
     case "lease":
+    case "help":
       return state.chosen === null ? { state, effects: [] } : { state, effects: [{ kind: "move-log", move: by === 1 ? "down" : "up" }] };
   }
 }
@@ -1267,21 +1300,27 @@ function openSims(state, what) {
   /** @type {Effect[]} */
   const again = sims.kind === "failed" ? [{ kind: "want", names: ["sims"] }] : sims.kind === "idle" ? [{ kind: "want-sims" }] : [];
   const opened = what === "runtimes" ? { kind: what, at: 0 } : { kind: what, at: 0, text: "" };
-  const known = valueOf(sims);
-  const { rows } = simRows(state, chosen, opened);
-  const refusal =
-    known === null
-      ? sims.kind === "failed"
-        ? sims.error
-        : "loading simulators\u2026"
-      : known.runtimes.length === 0 && rows.length === 0
-        ? "no iOS runtimes installed"
-        : null;
-  const at = Math.max(
-    0,
-    rows.findIndex(({ current }) => current),
-  );
-  return then(refusal === null ? open(state, { ...opened, at }) : say(state, refusal), (next) => ({ state: next, effects: again }));
+  // Opened before the simulators are known too: the letters typed for it would else start or stop something.
+  const isEmpty = valueOf(sims)?.runtimes.length === 0 && simRows(state, chosen, opened).rows.length === 0;
+  return then(isEmpty ? say(state, "no iOS runtimes installed") : open(state, atCurrent(state, opened)), (next) => ({
+    state: next,
+    effects: again,
+  }));
+}
+
+/**
+ * @param {PanelState} state
+ * @param {Extract<Open, { kind: "runtimes" | "devices" }>} opened
+ */
+function atCurrent(state, opened) {
+  const { rows } = simRows(state, subject(state), opened);
+  return {
+    ...opened,
+    at: Math.max(
+      0,
+      rows.findIndex(({ current }) => current),
+    ),
+  };
 }
 
 /**
@@ -1459,7 +1498,13 @@ function press(state, keystroke) {
     case "block":
       return nextBlock(state, action.by);
     case "tab":
-      return openTab(state, action.tab);
+      return then(state.sidebar ? { state, effects: [] } : flipSidebar(state), (shown) => openTab(shown, action.tab));
+    case "quit":
+      return { state, effects: [{ kind: "quit" }] };
+    case "help":
+      return open(state, { kind: "help" });
+    case "sidebar":
+      return flipSidebar(state);
     case "run":
       return beginHere(state);
     case "failed":
@@ -1514,7 +1559,7 @@ function press(state, keystroke) {
       if (blockOf(state) === "tests") {
         return { state: { ...state, marks: null }, effects: [] };
       }
-      if (state.focus !== "log") {
+      if (state.focus !== "log" || !state.sidebar) {
         return { state, effects: [] };
       }
       const { aim, chosen, rows, tab } = state;
@@ -1526,6 +1571,20 @@ function press(state, keystroke) {
         : openTab(state, (chosen?.ended_at ?? null) === null ? tab : "history");
     }
   }
+}
+
+/**
+ * Hides the sidebar, or shows it. What is on show has the keys then.
+ *
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function flipSidebar(state) {
+  const shown = !state.sidebar;
+  return {
+    state: { ...state, sidebar: shown, focus: !shown && contentOf(state) !== null ? "log" : state.focus },
+    effects: [{ kind: "save-sidebar", shown }],
+  };
 }
 
 /**
@@ -1557,6 +1616,7 @@ function enter(state) {
     case "runtimes":
     case "take":
     case "lease":
+    case "help":
       return { state, effects: [] };
   }
 }
@@ -1807,7 +1867,10 @@ export function reduce(state, message) {
       if (state.problemsFrom !== null && read.problems.at !== state.problems.at) {
         effects.push({ kind: "keep-problem", at: read.problems.at });
       }
-      return then({ state: read, effects }, track);
+      const { open: opened } = read;
+      const arrived =
+        (opened?.kind === "runtimes" || opened?.kind === "devices") && valueOf(state.reads.sims) === null && valueOf(reads.sims) !== null;
+      return then({ state: arrived ? { ...read, open: atCurrent(read, opened) } : read, effects }, track);
     }
     case "tests":
       return { state: withResults(state, message.results), effects: [] };
@@ -1882,6 +1945,8 @@ export function reduce(state, message) {
     }
     case "key":
       return state.open === null ? press(state, message.keystroke) : keyIn(state, state.open, message.keystroke);
+    case "frame-pressed":
+      return press(state, message.does);
     case "run-pressed": {
       const run = listedRuns(state.rows).find(({ id }) => id === message.run);
       return run === undefined ? { state, effects: [] } : choose({ ...state, settled: true }, run);
@@ -1911,9 +1976,14 @@ export function reduce(state, message) {
         ? { state, effects: [] }
         : { state: viewing(state, { [message.field]: message.text }), effects: [] };
     case "level":
-      return { state: viewing(state, { level: message.level }), effects: [] };
+      return { state: viewing(state, { level: message.level === state.view.level ? null : message.level }), effects: [] };
     case "source":
-      return { state: viewing(state, { source: message.source }), effects: [] };
+      return { state: viewing(state, { source: message.source === state.view.source ? null : message.source }), effects: [] };
+    case "all-pressed":
+      return then(close(state), (closed) => ({
+        state: viewing(closed, { filter: "", search: "", level: null, source: null }),
+        effects: [{ kind: "empty-fields" }],
+      }));
     case "column-pressed":
       return flip(state, message.column);
     case "fold-pressed": {

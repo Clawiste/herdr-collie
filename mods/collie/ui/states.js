@@ -191,7 +191,7 @@ export function fullPane(connection, actions, palette, mono) {
         ),
     );
   }
-  return h_flex().size_full().items_center().justify_center().p(32).child(content);
+  return h_flex().flex_1().w_full().min_h(0).overflow_hidden().items_center().justify_center().p(32).child(content);
 }
 
 /**
@@ -229,7 +229,10 @@ export function outdatedBanner(palette) {
  */
 export function emptyPane({ title, text, isError }, lookAgain, palette, mono) {
   return h_flex()
-    .size_full()
+    .flex_1()
+    .w_full()
+    .min_h(0)
+    .overflow_hidden()
     .items_center()
     .justify_center()
     .p(32)
@@ -265,6 +268,7 @@ function strip(icon, color, text, palette) {
   return h_flex()
     .flex_none()
     .w_full()
+    .flex_wrap()
     .items_center()
     .gap(8)
     .px(14)
@@ -275,5 +279,5 @@ function strip(icon, color, text, palette) {
     .text_size(13)
     .line_height("18px")
     .child(div().flex_none().text_color(color).child(icon))
-    .child(div().flex_1().min_w(0).child(text));
+    .child(div().flex_1().min_w(170).child(text));
 }

@@ -37,6 +37,16 @@ You need the Herdr desktop app and collie, with its `collie events` command, on 
    enabled = true
    ```
 
+## In the panel
+
+Press `?`, or click it at the bottom right, for all keys. A click on a key in that list does what the key does.
+
+- `q` closes the panel, and your runs go on. With two or more Collie panes in one tab it closes none, and names Herdr's key for closing
+  the focused pane. Over the window, `esc` closes only what is open in the panel, such as a list; the panel itself closes with `q`, its
+  ×, or `cmd-j` again.
+- `z` or ☰ hides the lists, so a narrow panel shows only the log. Below 860 px the lists stand above the log.
+- `r` in a test report runs only the chosen failure again, or the whole target when none is chosen.
+
 ## Keys that work everywhere
 
 | Key     | Does                                                  |

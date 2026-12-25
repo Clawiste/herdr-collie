@@ -1,8 +1,9 @@
 import { div } from "gpui-kit";
 import { h_flex, Input, Scrollbar, v_flex } from "gpui-base";
+import { HELP, keystrokeOf } from "../core/commands.js";
 import { COLUMNS } from "../core/log-view.js";
 import { primaryButton, secondaryButton } from "./buttons.js";
-import { SIDEBAR } from "./drawing.js";
+import { keyCap, keyButton } from "./frame.js";
 
 /** @typedef {import("../core/log-view.js").Column} Column */
 /** @typedef {import("gpui-kit").Context} Context */
@@ -13,6 +14,16 @@ const LABELS = { time: "Time", level: "Level", source: "Source", pid: "PID" };
 
 const SIM_LIST = "collie-sims";
 const SIM_ROW = 28;
+const HELP_LIST = "collie-help-list";
+/** The places whose keys mean nothing or something else once the help is closed. @type {ReadonlySet<string>} */
+const UNPRESSED = new Set(["lists, prompts", "all of Herdr"]);
+/** In points. */
+export const HELP_LINE = 18;
+
+/** What stays free around a sheet, and how wide the sheets are where there is room, in points. */
+const MARGIN = 12;
+const PICK_WIDTH = 400;
+const HELP_WIDTH = 880;
 
 /**
  * What lies over the panel: a click beside the sheet closes it.
@@ -37,22 +48,25 @@ function backdrop(close, palette) {
  * @param {number} width
  * @param {Palette} palette
  */
+function card(id, width, palette) {
+  return v_flex().id(id).w(width).max_w("100%").rounded(10).border(1).border_color(palette.border).bg(palette.popover).shadow_lg();
+}
+
+/**
+ * A card that a click in it does not close.
+ *
+ * @param {string} id
+ * @param {number} width
+ * @param {Palette} palette
+ */
 function box(id, width, palette) {
-  return v_flex()
-    .id(id)
-    .w(width)
-    .rounded(10)
-    .border(1)
-    .border_color(palette.border)
-    .bg(palette.popover)
-    .shadow_lg()
-    .on_click((_event, cx) => {
-      cx.stop_propagation();
-    });
+  return card(id, width, palette).on_click((_event, cx) => {
+    cx.stop_propagation();
+  });
 }
 
 function centred() {
-  return h_flex().absolute().inset_0().p(24).items_center().justify_center();
+  return h_flex().absolute().inset_0().p(MARGIN).items_center().justify_center();
 }
 
 /**
@@ -93,8 +107,142 @@ export function columnsSheet({ at, columns }, actions, palette) {
                   .child(columns.includes(column) ? "\u2713" : ""),
               )
               .child(LABELS[column]);
-            return index === at ? row.bg(palette.selected) : row;
+            return index === at ? row.bg(palette.selected) : row.hover((style) => style.bg(palette.hover));
           }),
+        ),
+    ),
+  );
+}
+
+/** @param {typeof HELP[number]} section */
+function linesOf({ keys }) {
+  return keys.reduce((sum, { note }) => sum + (note === undefined ? 1 : 3), 2);
+}
+
+/**
+ * The sections side by side, in their order and about as long as each other.
+ *
+ * @param {number} count
+ */
+function helpColumns(count) {
+  const whole = HELP.reduce((sum, section) => sum + linesOf(section), 0);
+  /** @type {(typeof HELP[number])[][]} */
+  const columns = Array.from({ length: count }, () => []);
+  let before = 0;
+  for (const section of HELP) {
+    const lines = linesOf(section);
+    columns[Math.min(count - 1, Math.floor(((before + lines / 2) / whole) * count))]?.push(section);
+    before += lines;
+  }
+  return columns;
+}
+
+/**
+ * Every key by where it works. A click on a key closes it and does what the key does, a click anywhere else only closes it.
+ *
+ * @param {number} width  Of the panel.
+ * @param {number} line  Where in the text the line is that the keys brought into view.
+ * @param {{ close: (cx: Context) => void, key: (keystroke: string, cx: Context) => void }} actions
+ * @param {import("gpui-base").ScrollHandle} scroll
+ * @param {Palette} palette
+ * @param {string} mono
+ */
+export function helpSheet(width, line, actions, scroll, palette, mono) {
+  const room = width === 0 ? HELP_WIDTH : Math.min(HELP_WIDTH, width - 2 * MARGIN);
+  const columns = helpColumns(room >= 780 ? 3 : room >= 500 ? 2 : 1);
+  return backdrop(actions.close, palette).child(
+    centred().child(
+      card("collie-help-sheet", HELP_WIDTH, palette)
+        .max_h("100%")
+        .overflow_hidden()
+        .child(
+          h_flex()
+            .flex_none()
+            .items_center()
+            .px(18)
+            .py(10)
+            .border_b(1)
+            .border_color(palette.border)
+            .child(div().flex_1().text_size(15).line_height("20px").font_weight(650).child("Keys"))
+            .child(
+              secondaryButton("collie-help-close", "Close  esc", palette, (cx) => {
+                actions.close(cx);
+                cx.stop_propagation();
+              }),
+            ),
+        )
+        .child(
+          v_flex()
+            .relative()
+            .flex_shrink(1)
+            .min_h(0)
+            .child(
+              h_flex()
+                .id(HELP_LIST)
+                .relative()
+                .w_full()
+                .min_h(0)
+                .items_start()
+                .gap(24)
+                .px(18)
+                .py(12)
+                .overflow_y_scroll()
+                .track_scroll(scroll)
+                .text_size(12)
+                .line_height("18px")
+                // Herdr scrolls a plain list only to one of its children, and here a child is a whole column.
+                .child(div().absolute().top(line).left(0).w(1).h(HELP_LINE))
+                .children(
+                  columns.map((sections) =>
+                    v_flex()
+                      .flex_1()
+                      .min_w(0)
+                      .gap(12)
+                      .children(
+                        sections.map(({ place, keys }) =>
+                          v_flex()
+                            .w_full()
+                            .gap(4)
+                            .child(div().text_size(11).font_weight(600).text_color(palette.muted).child(place.toUpperCase()))
+                            .children(
+                              keys.map(({ keys: caps, words, note }) =>
+                                h_flex()
+                                  .w_full()
+                                  .items_start()
+                                  .gap(8)
+                                  .child(
+                                    h_flex()
+                                      .flex_none()
+                                      .w(88)
+                                      .gap(3)
+                                      .children(
+                                        caps.map((cap) => {
+                                          const keystroke = keystrokeOf(cap);
+                                          return keystroke === null || cap === "?" || UNPRESSED.has(place)
+                                            ? keyCap(cap, palette, mono)
+                                            : keyButton(`collie-help-${place}-${cap}`, cap, palette, mono, (cx) => {
+                                                actions.close(cx);
+                                                actions.key(keystroke, cx);
+                                                cx.stop_propagation();
+                                              });
+                                        }),
+                                      ),
+                                  )
+                                  .child(
+                                    v_flex()
+                                      .flex_1()
+                                      .min_w(0)
+                                      .child(words)
+                                      .children(note === undefined ? [] : [div().text_color(palette.muted).child(note)]),
+                                  ),
+                              ),
+                            ),
+                        ),
+                      ),
+                  ),
+                ),
+            )
+            .child(Scrollbar.vertical(HELP_LIST).absolute().inset_0()),
         ),
     ),
   );
@@ -122,6 +270,7 @@ export function questionBox({ title, text, answers }, onKey, palette) {
       h_flex()
         .mt(8)
         .gap(8)
+        .flex_wrap()
         .justify_end()
         .children(
           answers.map(({ label, key, main }) =>
@@ -145,7 +294,9 @@ export function questionBox({ title, text, answers }, onKey, palette) {
  * @param {Palette} palette
  */
 export function questionSheet(question, actions, palette) {
-  return backdrop(actions.close, palette).child(centred().child(questionBox(question, actions.key, palette)));
+  return backdrop(actions.close, palette).child(
+    centred().child(questionBox(question, actions.key, palette).max_h("100%").overflow_y_scroll()),
+  );
 }
 
 /**
@@ -168,22 +319,23 @@ export function simChild({ split }, at) {
  *   input: import("gpui-base").InputState | null,
  *   empty: string,
  * }} shown  `input` narrows the list down.
+ * @param {import("../core/layout.js").Layout} layout
  * @param {{ pick: (at: number, cx: Context) => void, close: (cx: Context) => void }} actions
  * @param {import("gpui-base").ScrollHandle} scroll
  * @param {Palette} palette
  */
-export function simSheet(shown, actions, scroll, palette) {
-  return backdrop(actions.close, palette).child(
-    h_flex()
-      .absolute()
-      .inset_0()
-      .items_start()
-      .pt(92)
-      .pb(24)
-      .child(div().w(SIDEBAR.width).max_w(SIDEBAR.most).flex_none())
-      .child(div().w(190).min_w(0).flex_shrink(1))
-      .child(pickBox(shown, actions.pick, scroll, palette)),
-  );
+export function simSheet(shown, layout, actions, scroll, palette) {
+  const list = pickBox(shown, actions.pick, scroll, palette);
+  // Below the header's device button where there is room for both, over everything elsewhere.
+  const place =
+    layout.kind === "wide" && layout.chrome !== "bare"
+      ? centred()
+          .items_start()
+          .justify_start()
+          .pt(92)
+          .pl((layout.sidebar ?? 0) + Math.min(190, layout.room - PICK_WIDTH - MARGIN))
+      : centred();
+  return backdrop(actions.close, palette).child(place.child(list));
 }
 
 /** @typedef {Pick<ReturnType<typeof import("../state/reducer.js").simRows>, "split" | "total"> & {
@@ -214,7 +366,7 @@ export function pickBox({ title, at, list, input, empty }, onPick, scroll, palet
         onPick(index, cx);
         cx.stop_propagation();
       })
-      .child(div().flex_none().text_color(palette.foreground).child(name))
+      .child(div().min_w(0).truncate().text_color(palette.foreground).child(name))
       .children(current ? [div().flex_none().text_color(palette.accent).child("\u2022")] : [])
       .child(div().flex_1())
       .child(div().min_w(0).truncate().text_size(12).text_color(palette.muted).child(facts));
@@ -231,8 +383,7 @@ export function pickBox({ title, at, list, input, empty }, onPick, scroll, palet
     .text_color(palette.muted)
     .child("PHYSICAL DEVICES");
   const shown = split === 0 ? [div().px(12).py(8).text_size(13).text_color(palette.muted).child(empty)] : [];
-  return box("collie-sim-list", 400, palette)
-    .flex_none()
+  return box("collie-sim-list", PICK_WIDTH, palette)
     .max_h("100%")
     .overflow_hidden()
     .child(
@@ -265,7 +416,7 @@ export function pickBox({ title, at, list, input, empty }, onPick, scroll, palet
             .flex_none()
             .text_size(12)
             .text_color(palette.muted)
-            .child(input === null ? String(total) : `${String(split)} of ${String(total)}`),
+            .child(input === null ? String(total) : `${String(rows.length)} of ${String(total)}`),
         ),
     )
     .child(

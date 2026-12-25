@@ -567,8 +567,13 @@ test("the chips narrow by level and source, and count what the log has", async (
   await panel.does("collie-source-stderr", "on_click", {});
   expect(rowsIn(panel)).toEqual(["line 4", "line 5"]);
   expect(drawn(panel.tree)).toContain('"Err 2"');
-  await panel.does("collie-level-all", "on_click", {});
-  await panel.does("collie-source-all", "on_click", {});
+  await panel.does("collie-source-stderr", "on_click", {});
+  expect(rowsIn(panel)).toEqual(["line 0", "line 1", "line 4", "line 5"]);
+  await panel.does("collie-source-stderr", "on_click", {});
+  await panel.does("collie-level-warn", "on_click", {});
+  expect(rowsIn(panel)).toEqual(["line 4", "line 5", "line 6", "line 7"]);
+  await panel.does("collie-level-warn", "on_click", {});
+  await panel.does("collie-all", "on_click", {});
   expect(rowsIn(panel).length).toBe(8);
 });
 

@@ -31,7 +31,11 @@ function button(id, label, onPress) {
  * @param {Press} onPress
  */
 export function primaryButton(id, label, palette, onPress) {
-  return button(id, label, onPress).bg(palette.accent).border_color(palette.accent).text_color(palette.canvas);
+  return button(id, label, onPress)
+    .bg(palette.accent)
+    .border_color(palette.accent)
+    .text_color(palette.canvas)
+    .hover((style) => style.border_color(palette.foreground));
 }
 
 /**
@@ -41,7 +45,10 @@ export function primaryButton(id, label, palette, onPress) {
  * @param {Press} onPress
  */
 export function secondaryButton(id, label, palette, onPress) {
-  return button(id, label, onPress).border_color(palette.input).text_color(palette.foreground);
+  return button(id, label, onPress)
+    .border_color(palette.input)
+    .text_color(palette.foreground)
+    .hover((style) => style.bg(palette.hover));
 }
 
 /**
@@ -54,6 +61,11 @@ export function secondaryButton(id, label, palette, onPress) {
  * @param {Press} onPress
  */
 export function choiceButton(id, label, { on, color }, palette, onPress) {
-  const chip = secondaryButton(id, label, palette, onPress).text_color(color);
-  return on ? chip.border_color(palette.accent).bg(palette.selected) : chip;
+  return on
+    ? button(id, label, onPress)
+        .border_color(palette.accent)
+        .bg(palette.selected)
+        .text_color(color)
+        .hover((style) => style.bg(palette.selected).border_color(palette.foreground))
+    : secondaryButton(id, label, palette, onPress).text_color(color);
 }

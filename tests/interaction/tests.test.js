@@ -273,14 +273,14 @@ test.each(BEFORE)("tab goes to Tests, where %s was chosen, and the run on show s
   expect(asked("stop")).toEqual([{ target: "web-2", cwd: "/code/app" }]);
 });
 
-test.each(["1", "2"])("tab goes back to tab %s and an older run of the target stays on show, so s stops nothing", async (tab) => {
+test("tab goes back to the tests and an older run of the target stays on show, so s stops nothing", async () => {
   app.answers.set("history", () => ({ result: { runs: [ended()] } }));
   app.answers.set("stop", () => ({ result: {} }));
   const newer = { state: /** @type {const} */ ("running"), code: null, ended_at: null, tests: null, since: 95_000 };
   const panel = await live([ended(), ended({ id: "unit-2", ...newer })]);
   await press(panel, "3");
   await panel.does("collie-tab-rows-history", "on_item_click", JSON.stringify({ kind: "past-pressed", run: "unit-1" }));
-  await press(panel, tab, "shift-tab", "tab");
+  await press(panel, "2", "shift-tab", "tab");
   expect(on(panel)).toContain("collie-report-area");
   await press(panel, "s");
   expect(asked("stop")).toEqual([]);

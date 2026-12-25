@@ -2,6 +2,7 @@ import {
   closeOverlay,
   exec,
   focused,
+  keys as bindings,
   notify,
   openOverlay,
   panes,
@@ -117,17 +118,40 @@ export function tell(message) {
   notify(message);
 }
 
-/** @returns {{ id: string, close: () => void }}  The overlay this copy is in. `close` also works from code that runs later. */
+/** @returns {{ id: string, close: () => void } | null}  The overlay this copy is in. `close` also works from code that runs later. */
 export function ownOverlay() {
   /** @type {unknown} */
   const given = props();
-  const { overlay } = /** @type {{ overlay: string }} */ (given);
+  if (typeof given !== "object" || given === null || !("overlay" in given) || typeof given.overlay !== "string") {
+    return null;
+  }
+  const { overlay } = given;
   return {
     id: overlay,
     close: () => {
       closeOverlay(overlay);
     },
   };
+}
+
+/**
+ * The panels in the tab on show. Herdr tells no panel which of them it is.
+ *
+ * @returns {readonly { pane: string, focused: boolean }[]}
+ */
+export function panelPanes() {
+  const tab = focused()?.tab;
+  return panes().filter((pane) => pane.mod === "collie" && pane.tab === tab);
+}
+
+/** @param {string} pane */
+export function closePane(pane) {
+  run("pane.close", { pane });
+}
+
+/** @returns {string | null}  The person's key for closing Herdr's focused pane; null when they have none. */
+export function closePaneKey() {
+  return bindings().find(({ section, action }) => section === "global" && action === "pane.close")?.keys ?? null;
 }
 
 /** @returns {import("./core/errand.js").Errand | null}  What this copy was opened for; null for a panel. */

@@ -1,6 +1,7 @@
 import { div } from "gpui-kit";
 import { h_flex, Scrollbar, v_flex, v_virtual_list } from "gpui-base";
 import { ago } from "../core/age.js";
+import { firstFit, rowWidth } from "../core/layout.js";
 import { valueOf } from "../core/loaded.js";
 import { printable } from "../core/log-rows.js";
 import { comparison, elide, noProblems, PROBLEM_KINDS, problemFacts, wrapWords } from "../core/problems.js";
@@ -20,6 +21,8 @@ const LINE = 18;
 /** What a row's box takes beside its lines, and beside its text. */
 const BOX = { height: 10, width: 28 };
 const GAP = 6;
+const CHIP_GAP = 4;
+const TOOL_GAP = 10;
 const MARK = 10;
 const NUMBER = 36;
 const SIGN = { error: 12, warning: 12, lint: 12, todo: 38 };
@@ -240,8 +243,8 @@ function notes(answer, onlyNew, now, palette) {
 /**
  * The errors, warnings, lints and todos of the panel's worktree.
  *
- * @param {Shown & { focused: boolean, now: number, width: number, character: number }} shown
- *   `width` of the list and of one character, in points; 0 until they are laid out.
+ * @param {Shown & { focused: boolean, now: number, room: number, width: number, character: number }} shown
+ *   `room` is the content's width; `width` that of the list, and `character` that of one, in points, 0 until they are laid out.
  * @param {{
  *   tell: (message: import("../state/reducer.js").Message, cx: Context) => void,
  *   problems: { resized: (size: { width: number, height: number }, cx: Context) => void },
@@ -251,7 +254,7 @@ function notes(answer, onlyNew, now, palette) {
  * @param {Palette} palette
  * @param {string} mono
  */
-export function problemsView({ read, problems, rebuilding, focused, now, width, character }, actions, scroll, palette, mono) {
+export function problemsView({ read, problems, rebuilding, focused, now, room, width, character }, actions, scroll, palette, mono) {
   const { view, rows, at } = problems;
   const answer = valueOf(read);
   const colors = colorsOf(palette);
@@ -262,58 +265,82 @@ export function problemsView({ read, problems, rebuilding, focused, now, width, 
   const chosen = rows[at];
   const problem = chosen?.kind === "problem" ? chosen.problem : null;
   const added = answer?.new_totals ?? null;
-  const group = () => h_flex().flex_none().gap(4);
-  const tools = h_flex()
+  const all = answer === null ? "All" : `All ${String(answer.items.length)}`;
+  const fresh = added === null ? [] : [`New +${String(PROBLEM_KINDS.reduce((sum, kind) => sum + added[kind], 0))}`];
+  const kinds = PROBLEM_KINDS.map((kind) => {
+    const count = kind === "todo" && read.kind === "loading" ? "\u2026" : String(answer?.totals[kind] ?? 0);
+    return { kind, text: `${{ ...NAMES, lint: "Lint", todo: "Todo" }[kind]} ${count}` };
+  });
+  const words = kinds.map(({ text }) => text);
+  const inner = room - BOX.width;
+  const {
+    rows: toolRows,
+    padding,
+    rescan,
+  } = firstFit(
+    [
+      { rows: 1, padding: 9, rescan: "\u21bb Rescan" },
+      { rows: 1, padding: 9, rescan: "\u21bb" },
+      { rows: 2, padding: 9, rescan: "\u21bb Rescan" },
+      { rows: 2, padding: 5, rescan: "\u21bb" },
+      { rows: 2, padding: 2, rescan: "\u21bb" },
+    ],
+    (look) => {
+      const chips = { size: 12, box: 2 * look.padding + 2, gap: CHIP_GAP };
+      const first = rowWidth([all, ...fresh], chips) + TOOL_GAP + rowWidth([look.rescan], { ...chips, box: 20 });
+      const second = rowWidth(words, chips);
+      return look.rows === 1 ? first + TOOL_GAP + second <= inner : Math.max(first, second) <= inner;
+    },
+  );
+  const group = () => h_flex().flex_none().gap(CHIP_GAP);
+  const which = group()
+    .child(
+      choiceButton(
+        "collie-problems-all",
+        all,
+        { on: !view.onlyNew, color: palette.foreground },
+        palette,
+        tells({ kind: "only-new-pressed", on: false }),
+      ).px(padding),
+    )
+    .children(
+      fresh.map((label) =>
+        choiceButton(
+          "collie-problems-new",
+          label,
+          { on: view.onlyNew, color: palette.foreground },
+          palette,
+          tells({ kind: "only-new-pressed", on: true }),
+        ).px(padding),
+      ),
+    );
+  const ofKind = group().children(
+    kinds.map(({ kind, text }) =>
+      choiceButton(
+        `collie-problems-${kind}`,
+        text,
+        { on: view.kind === kind, color: kind === "todo" && (answer?.scan.error ?? null) !== null ? palette.dim : colors[kind] },
+        palette,
+        tells({ kind: "problem-kind-pressed", of: kind }),
+      ).px(padding),
+    ),
+  );
+  const again = secondaryButton("collie-rescan", rescan, palette, tells({ kind: "button-pressed", does: "rescan" })).tooltip("Rescan (u)");
+  const line = () => h_flex().w_full().items_center().gap(TOOL_GAP);
+  const tools = v_flex()
     .flex_none()
     .w_full()
-    .flex_wrap()
-    .items_center()
-    .gap(10)
+    .gap(6)
     .px(14)
     .py(8)
     .text_size(12)
     .line_height("18px")
-    .child(
-      group()
-        .child(
-          choiceButton(
-            "collie-problems-all",
-            answer === null ? "All" : `All ${String(answer.items.length)}`,
-            { on: !view.onlyNew, color: palette.foreground },
-            palette,
-            tells({ kind: "only-new-pressed", on: false }),
-          ),
-        )
-        .children(
-          added === null
-            ? []
-            : [
-                choiceButton(
-                  "collie-problems-new",
-                  `New +${String(PROBLEM_KINDS.reduce((sum, kind) => sum + added[kind], 0))}`,
-                  { on: view.onlyNew, color: palette.foreground },
-                  palette,
-                  tells({ kind: "only-new-pressed", on: true }),
-                ),
-              ],
-        ),
-    )
-    .child(
-      group().children(
-        PROBLEM_KINDS.map((kind) => {
-          const count = kind === "todo" && read.kind === "loading" ? "\u2026" : String(answer?.totals[kind] ?? 0);
-          return choiceButton(
-            `collie-problems-${kind}`,
-            `${{ ...NAMES, lint: "Lint", todo: "Todo" }[kind]} ${count}`,
-            { on: view.kind === kind, color: kind === "todo" && (answer?.scan.error ?? null) !== null ? palette.dim : colors[kind] },
-            palette,
-            tells({ kind: "problem-kind-pressed", of: kind }),
-          );
-        }),
-      ),
-    )
-    .child(div().flex_1())
-    .child(secondaryButton("collie-rescan", "\u21bb Rescan", palette, tells({ kind: "button-pressed", does: "rescan" })));
+    .overflow_hidden()
+    .children(
+      toolRows === 1
+        ? [line().child(which).child(ofKind).child(div().flex_1()).child(again)]
+        : [line().child(which).child(div().flex_1()).child(again), line().child(ofKind)],
+    );
   const said = read.kind === "failed" ? [div().text_color(palette.blocked).child(`couldn't read the problems: ${read.error}`)] : [];
   const lines = [...said, ...notes(answer, view.onlyNew, now, palette)];
   const area = v_flex()
@@ -359,7 +386,7 @@ export function problemsView({ read, problems, rebuilding, focused, now, width, 
         ? area
             .items_center()
             .justify_center()
-            .children(empty === null ? [] : [div().text_color(palette.muted).child(empty)])
+            .children(empty === null ? [] : [div().max_w_full().px(14).text_center().text_color(palette.muted).child(empty)])
         : area
             .child(
               v_virtual_list(

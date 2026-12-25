@@ -58,7 +58,7 @@ const SHOT_ATTEMPTS = 5;
 const KEY_MS = 2000;
 /** What macOS calls the keys that `strike` can press. */
 const KEY_CODES = {
-  ...{ r: 15, u: 32, ".": 47, y: 16, n: 45, j: 38, enter: 36, escape: 53 },
+  ...{ r: 15, u: 32, ".": 47, y: 16, n: 45, j: 38, v: 9, q: 12, "/": 44, enter: 36, escape: 53 },
   ...{ up: 126, down: 125, pageup: 116, pagedown: 121 },
 };
 /** The mod takes the same key within this time for one that is still held. */
@@ -680,9 +680,9 @@ async function branched() {
     `${"deep/".repeat(40)}gone.rs:7:1: error: cannot find total`,
   ];
   await build(branch, said);
-  await bothThemes("04-problems", "expected a price", { also: ["never mutated", "read the tax rate", "money.rs", "cannot find total"] });
+  await bothThemes("04-problems", "price in the shop", { also: ["never mutated", "read the tax rate", "money.rs", "cannot find total"] });
   await press("only-new");
-  await bothThemes("04-problems-only-new", "expected a price", { also: ["vs main", "main built"], without: ["never mutated"] });
+  await bothThemes("04-problems-only-new", "price in the shop", { also: ["vs main", "main built"], without: ["never mutated"] });
   await press("only-new", "next-kind", "next-kind");
   await bothThemes("04-problems-one-kind", "never mutated", { also: ["money.rs"], without: ["read the tax rate", "cannot find total"] });
   await press("next-kind", "next-kind", "next-kind");
@@ -790,7 +790,9 @@ async function strike(key, { command = true, times = 1, every = 0 } = {}) {
         $.CGEventSetFlags(event, ${command ? "$.kCGEventFlagMaskCommand" : "0"});
         $.CGEventPostToPid(${String(launched.pid)}, event);
       }
-    }`;
+    }
+    // Of 418 keys whose sender ended at once, macOS lost 2; of 357 with this wait, none.
+    delay(0.2);`;
   await succeed(["osascript", "-l", "JavaScript", "-e", script]);
 }
 
@@ -988,6 +990,63 @@ async function fromAnywhere() {
   await pause(DRAWN_MS);
 }
 
+/** Every view in a panel as wide as the tab, half as wide and a quarter. The commands reach every panel, the help only one. */
+async function sized() {
+  for (const width of ["full", "half", "quarter"]) {
+    if (width !== "full") {
+      await app("do", "pane.split", "--direction", "right", "--mod", "collie");
+    }
+    await reloadMod();
+    await pause(DRAWN_MS);
+    await bothThemes(`05-${width}-log`, "GET /api/items", { also: ["Dibs", "RUNNING"] });
+    await press("z");
+    await bothThemes(`05-${width}-hidden`, "GET /api/items", { without: ["Dibs", "RUNNING"] });
+    await press("z", "2");
+    await bothThemes(`05-${width}-tests`, "cargo test", { also: ["Dibs"] });
+    await press("3");
+    await bothThemes(`05-${width}-history`, "once", { also: ["Dibs"] });
+    await press("4");
+    await bothThemes(`05-${width}-dibs`, "port 3", { also: ["Dibs"] });
+    await press("problems", "home", "right");
+    await bothThemes(`05-${width}-problems`, "unused variable");
+    await press("problems", "help");
+    await bothThemes(`05-${width}-help`, "Keys");
+    await press("escape");
+  }
+  await app("do", "pane.close");
+  await app("do", "pane.close");
+  await pause(DRAWN_MS);
+}
+
+/** Real keys in the panel over the window: it has the keyboard from the start, and what is open in it takes `esc`, not the window. */
+async function overTheWindow() {
+  const isOpen = async () => (await status()).overlays.includes("collie");
+  await app("do", "mod.open", "--name", "collie");
+  await bothThemes("05-over-the-window", "GET /api/items", { also: ["RUNNING"], without: ["Metadata"] });
+  await strike("v", { command: false });
+  await bothThemes("05-over-the-window-picker", "Metadata");
+  await strike("escape", { command: false });
+  await pause(KEY_MS);
+  assert.ok(await isOpen(), "The key that closes the picker closed the panel too.");
+  const runs = await succeed(["collie", "--json", "status"]);
+  for (const key of /** @type {const} */ (["/", "r", "u", "n"])) {
+    await strike(key, { command: false });
+  }
+  await bothThemes("05-over-the-window-typed", "run", { without: ["Metadata"] });
+  await strike("escape", { command: false });
+  await pause(KEY_MS);
+  assert.ok(await isOpen(), "The key that closes the search closed the panel too.");
+  /** @param {string} answer */
+  const ids = (answer) => {
+    /** @type {unknown} */
+    const said = JSON.parse(answer);
+    return /** @type {{ processes: { id: string }[] }} */ (said).processes.map(({ id }) => id);
+  };
+  assert.deepEqual(ids(await succeed(["collie", "--json", "status"])), ids(runs), "A typed letter started a run.");
+  await strike("q", { command: false });
+  await until("the panel over the window to close", async () => !(await isOpen()));
+}
+
 /** The real collie: its port off and on, runs, two panels, a hidden window, a reloaded mod, and a stopped daemon. */
 async function linked() {
   await bothThemes("03-port-off", PORT_OFF);
@@ -1006,6 +1065,8 @@ async function linked() {
   await fromAnywhere();
   // The stand-in was the other folder's until now.
   await fakeCargo(BIN, FOLDER);
+  await sized();
+  await overTheWindow();
   await app("do", "pane.split", "--direction", "right", "--mod", "collie");
   await pause(DRAWN_MS);
   const [shared, ...others] = await connections(port);
@@ -1030,7 +1091,7 @@ async function linked() {
   await succeed(["collie", "daemon", "stop"]);
   await pause(8000);
   await bothThemes("05-gone-with-problems", "daemon is gone. Reconnecting", { also: ["unused variable"] });
-  await press("escape");
+  await press("problems");
   await bothThemes("05-gone-with-data", "daemon is gone. Reconnecting", { without: ["unused variable"] });
   await press("2");
   await bothThemes("05-gone-with-tests", "converts", { also: ["daemon is gone"] });

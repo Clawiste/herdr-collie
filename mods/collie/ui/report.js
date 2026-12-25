@@ -108,7 +108,9 @@ function summaryLine(report, now, openErrors, palette) {
     case "unbuilt":
       return div()
         .id("collie-report-errors")
+        .rounded(4)
         .cursor_pointer()
+        .hover((style) => style.bg(palette.hover))
         .text_color(palette.blocked)
         .on_click((_event, cx) => {
           openErrors(cx);
@@ -138,13 +140,13 @@ function summaryLine(report, now, openErrors, palette) {
 /**
  * What a test run gave.
  *
- * @param {{ report: Report, at: number, focused: boolean, now: number }} shown  `at` is the chosen failure's place.
+ * @param {{ report: Report, at: number, focused: boolean, now: number, isNarrow: boolean }} shown  `at` is the chosen failure's place.
  * @param {{ tell: (message: import("../state/reducer.js").Message, cx: Context) => void }} actions
  * @param {import("gpui-base").VirtualListScrollHandle} scroll
  * @param {Palette} palette
  * @param {string} mono
  */
-export function reportView({ report, at, focused, now }, actions, scroll, palette, mono) {
+export function reportView({ report, at, focused, now, isNarrow }, actions, scroll, palette, mono) {
   /** @param {"open-failure" | "rerun-failure"} does */
   const press = (does) => (/** @type {Context} */ cx) => {
     actions.tell({ kind: "button-pressed", does }, cx);
@@ -166,8 +168,12 @@ export function reportView({ report, at, focused, now }, actions, scroll, palett
     .children(
       rows[0]?.kind === "failure"
         ? [
-            secondaryButton("collie-open-failure", "Open in logs", palette, press("open-failure")),
-            secondaryButton("collie-rerun-failure", "\u21bb Rerun", palette, press("rerun-failure")),
+            secondaryButton("collie-open-failure", isNarrow ? "Logs" : "Open in logs", palette, press("open-failure")).tooltip(
+              "Open the failure in the logs (enter)",
+            ),
+            secondaryButton("collie-rerun-failure", isNarrow ? "\u21bb" : "\u21bb Rerun", palette, press("rerun-failure")).tooltip(
+              "Run this test again (r)",
+            ),
           ]
         : [],
     );

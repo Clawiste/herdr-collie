@@ -87,8 +87,10 @@ test("typed text narrows the devices of the chosen runtime, whatever its case, a
   expect(devices.map(({ name }) => name)).toEqual(["iPhone 17 Pro", "iPhone 17e"]);
   expect(devices.map(({ current }) => current)).toEqual([true, false]);
   expect(physical.map(({ name }) => name)).toEqual(["Test phone"]);
-  expect(total).toBe(3);
-  expect(deviceRows(SIMULATORS, choice(), "watch")).toEqual({ devices: [], physical: [], total: 3 });
+  expect(total).toBe(5);
+  const all = deviceRows(SIMULATORS, choice(), "");
+  expect(all.devices.length + all.physical.length).toBe(5);
+  expect(deviceRows(SIMULATORS, choice(), "watch")).toEqual({ devices: [], physical: [], total: 5 });
 });
 
 test("a choice whose runtime is gone lists the first runtime's devices", () => {

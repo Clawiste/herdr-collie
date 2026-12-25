@@ -1,10 +1,57 @@
 import { expect, test } from "bun:test";
-import { actsOutside, COMMANDS, commandOf, EVERYWHERE } from "../../mods/collie/core/commands.js";
+import { actsOutside, COMMANDS, commandOf, EVERYWHERE, HELP, hintsIn, keystrokeOf } from "../../mods/collie/core/commands.js";
 
-test("no name and no key means two things, and each command says what it is for", () => {
+test("no name and no key means two things", () => {
   const words = COMMANDS.flatMap(({ name, keys }) => [...new Set([name, ...keys])]);
   expect(words).toHaveLength(new Set(words).size);
-  expect(COMMANDS.filter(({ help }) => help.trim() === "")).toEqual([]);
+});
+
+/** @param {string} cell  Of the spec's table of keys: "`j`/`k` `↑`/`↓`", "`1`-`4`" or "type". */
+function capsOf(cell) {
+  if (cell === "`1`-`4`") {
+    return ["1", "2", "3", "4"];
+  }
+  return cell.startsWith("`") ? [...cell.matchAll(/`([^`]+)`/g)].map(([, cap]) => String(cap)) : [cell];
+}
+
+const SPEC = (await Bun.file(new URL("../../docs/parity.md", import.meta.url)).text())
+  .split("\n")
+  .filter((line) => /^\| K\d+ /.test(line))
+  .map((line) => {
+    const [, , place = "", keys = "", words = "", panel = ""] = line.split("|").map((cell) => cell.trim());
+    const said = words === "\u2013" ? panel.replace("**new**: ", "") : words;
+    return `${place}: ${capsOf(keys).join(" ")}: ${said.replaceAll("`", "")}`;
+  });
+const HELPED = HELP.flatMap(({ place, keys }) => keys.map(({ keys: caps, words }) => `${place}: ${caps.join(" ")}: ${words}`));
+
+test("the help has every key of docs/parity.md once, with the same words, and no other", () => {
+  expect(SPEC).toHaveLength(58);
+  expect([...HELPED].sort()).toEqual([...SPEC].sort());
+});
+
+test("every command has a key in the help", () => {
+  const helped = new Set(HELP.flatMap(({ keys }) => keys.flatMap(({ keys: caps }) => caps.map(keystrokeOf))));
+  expect(COMMANDS.filter(({ keys }) => !keys.some((key) => helped.has(key)))).toEqual([]);
+});
+
+test("every key of the help that the whole panel knows has a command", () => {
+  const known = HELP.filter(({ place }) => !["all of Herdr", "lists, prompts"].includes(place));
+  const keys = known.flatMap(({ keys }) => keys.flatMap(({ keys: caps }) => caps.map((cap) => keystrokeOf(cap) ?? cap)));
+  expect(keys.filter((key) => commandOf(key) === null)).toEqual([]);
+});
+
+test("the help says what r runs in the report", () => {
+  const report = HELP.find(({ place }) => place === "report");
+  expect(report?.keys.find(({ keys }) => keys.includes("r"))?.note).toBe("only the chosen failure; the whole target when none is chosen");
+});
+
+test("the bottom line takes as many keys as fit whole, and never tells of one that does nothing", () => {
+  const caps = (/** @type {number} */ room, /** @type {boolean} */ sidebar) =>
+    hintsIn("log", room, sidebar).map(({ caps: keys }) => keys.join(" "));
+  expect(caps(1000, true)).toEqual(["j k", "enter", "esc", "cmd-c", "/", "f"]);
+  expect(caps(1000, false)).toEqual(["j k", "enter", "z", "cmd-c", "/", "f"]);
+  expect(caps(200, true)).toEqual(["j k", "enter"]);
+  expect(caps(20, true)).toEqual([]);
 });
 
 test("a command answers to its name and to each of its keys", () => {
@@ -16,6 +63,9 @@ test("a command answers to its name and to each of its keys", () => {
 
 /** @type {[string, object][]} */
 const KEYS = [
+  ["q", { kind: "quit" }],
+  ["?", { kind: "help" }],
+  ["z", { kind: "sidebar" }],
   ["1", { kind: "tab", tab: "targets" }],
   ["2", { kind: "tab", tab: "tests" }],
   ["3", { kind: "tab", tab: "history" }],
@@ -25,6 +75,7 @@ const KEYS = [
   ["left", { kind: "section", by: -1 }],
   ["right", { kind: "section", by: 1 }],
   ["r", { kind: "run" }],
+  ["shift-r", { kind: "run" }],
   ["shift-f", { kind: "failed" }],
   ["space", { kind: "check" }],
   ["t", { kind: "content" }],
@@ -44,10 +95,6 @@ test.each(KEYS)("the key %s keeps its meaning", (key, does) => {
   expect(commandOf(key)).toEqual(/** @type {any} */ (does));
 });
 
-test("the key ? waits for its ticket", () => {
-  expect(commandOf("?")).toBeNull();
-});
-
 test("the repo's keys.json binds every key that works everywhere, and nothing else but the panel's own", async () => {
   /** @type {unknown} */
   const bound = await Bun.file(new URL("../../keys.json", import.meta.url)).json();
@@ -56,8 +103,10 @@ test("the repo's keys.json binds every key that works everywhere, and nothing el
   });
 });
 
-test("only a command that can start, stop or open something outside the panel is one panel's alone", () => {
+test("only a command that closes or covers the panel, or can start, stop or open something outside it, is one panel's alone", () => {
   expect(COMMANDS.map(({ name }) => name).filter(actsOutside)).toEqual([
+    "quit",
+    "help",
     "run",
     "failed",
     "stop",
@@ -67,6 +116,7 @@ test("only a command that can start, stop or open something outside the panel is
     "runtime",
     "head",
     "enter",
+    "metadata",
     "copy",
   ]);
 });

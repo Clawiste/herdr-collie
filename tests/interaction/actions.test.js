@@ -146,6 +146,14 @@ test("r runs the chosen target; the new run is on show, and the message goes aft
   expect(on(panel)).not.toContain('"started web"');
 });
 
+test("R does the same as r", async () => {
+  const panel = await live();
+  app.programs.set("run web", () => printed("web-1"));
+  await press(panel, "shift-r");
+  expect(runs()).toEqual(["run web"]);
+  expect(on(panel)).toContain('"started web"');
+});
+
 test("a second press while the run is under way starts nothing; after it, r restarts", async () => {
   const panel = await live();
   const run = slow("run web");

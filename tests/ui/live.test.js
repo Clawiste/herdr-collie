@@ -157,17 +157,17 @@ test("the bottom line follows the focus, and gives way to what the panel has to 
   expect(panel({ focus: "log" })).toContain('"copy"');
   const typing = panel({ open: { kind: "search" } });
   expect(typing).toContain('"done"');
-  expect(typing).not.toContain('"to a mark"');
+  expect(typing).not.toContain('"section"');
   const said = panel({ message: { text: "no further match", until: AT + 1 } });
   expect(said).toContain('"no further match"');
-  expect(said).not.toContain('"to a mark"');
-  expect(panel({ message: { text: "no further match", until: AT } })).toContain('"to a mark"');
+  expect(said).not.toContain('"section"');
+  expect(panel({ message: { text: "no further match", until: AT } })).toContain('"section"');
 });
 
 test("the bottom line leaves out the keys that a narrow panel has no room for", () => {
   const { known, state } = knowing([WEB]);
   const narrow = drawPanel({ known, state, log: LOG, width: 250 });
-  expect(narrow).toContain('"section"');
-  expect(narrow).not.toContain('"to a mark"');
-  expect(drawPanel({ known, state, log: LOG, width: 1600 })).toContain('"page"');
+  expect(narrow).toContain('"move"');
+  expect(narrow).not.toContain('"section"');
+  expect(drawPanel({ known, state, log: LOG, width: 1600 })).toContain('"section"');
 });
