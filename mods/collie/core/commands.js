@@ -8,13 +8,13 @@
  *   | { kind: "block", by: 1 | -1 }
  *   | { kind: "tab", tab: Tab }
  *   | { kind: "open", what: "filter" | "search" | "columns" | "devices" | "runtimes" }
- *   | { kind: "run" | "failed" | "stop" | "browse" | "jump" | "content" | "head" | "enter" | "check" }
+ *   | { kind: "run" | "failed" | "stop" | "browse" | "jump" | "content" | "problems" | "only-new" | "next-kind" | "rescan" | "head" | "enter" | "check" | "back" }
  *   | LogAction} CommandAction
  */
 /**
  * What only does something once there is a log.
  *
- * @typedef {{ kind: "log", move: import("./log-rows.js").LogMove } | { kind: "fold-all" | "mark" | "clear" | "copy" | "back" }} LogAction
+ * @typedef {{ kind: "log", move: import("./log-rows.js").LogMove } | { kind: "fold-all" | "mark" | "clear" | "copy" }} LogAction
  */
 
 /** @typedef {{ name: string, keys: string[], help: string, does: CommandAction }} Command */
@@ -31,6 +31,7 @@ export const COMMANDS = [
   { name: "open", keys: ["o"], help: "open its port or simulator", does: { kind: "browse" } },
   { name: "terminal", keys: ["a"], help: "go to the terminal that started it", does: { kind: "jump" } },
   { name: "report", keys: ["t"], help: "report or logs of a test run", does: { kind: "content" } },
+  { name: "problems", keys: ["p"], help: "problems, or back", does: { kind: "problems" } },
   { name: "next-block", keys: ["tab"], help: "next block", does: { kind: "block", by: 1 } },
   { name: "previous-block", keys: ["shift-tab"], help: "previous block", does: { kind: "block", by: -1 } },
   { name: "targets", keys: ["1"], help: "targets", does: { kind: "tab", tab: "targets" } },
@@ -39,13 +40,21 @@ export const COMMANDS = [
   { name: "dibs", keys: ["4"], help: "dibs", does: { kind: "tab", tab: "dibs" } },
   { name: "next", keys: ["j", "down"], help: "next row or line", does: { kind: "step", by: 1 } },
   { name: "previous", keys: ["k", "up"], help: "previous row or line", does: { kind: "step", by: -1 } },
-  { name: "next-section", keys: ["right"], help: "next section, or unfold tests", does: { kind: "section", by: 1 } },
-  { name: "previous-section", keys: ["left"], help: "previous section, or fold tests", does: { kind: "section", by: -1 } },
+  { name: "next-section", keys: ["right"], help: "next section, or unfold tests or problems", does: { kind: "section", by: 1 } },
+  { name: "previous-section", keys: ["left"], help: "previous section, or fold tests or problems", does: { kind: "section", by: -1 } },
   { name: "mark-test", keys: ["space"], help: "mark a test or a group to run", does: { kind: "check" } },
   { name: "device", keys: ["d"], help: "pick a device", does: { kind: "open", what: "devices" } },
   { name: "runtime", keys: ["i"], help: "pick a runtime or a physical device", does: { kind: "open", what: "runtimes" } },
   { name: "head", keys: ["h"], help: "simulator window on or off", does: { kind: "head" } },
-  { name: "enter", keys: ["enter"], help: "fold a record, open a failed test, or release or renew dibs", does: { kind: "enter" } },
+  { name: "only-new", keys: ["b"], help: "new problems only, or all", does: { kind: "only-new" } },
+  { name: "next-kind", keys: ["w"], help: "next kind of problem", does: { kind: "next-kind" } },
+  { name: "rescan", keys: ["u"], help: "read the problems and scan the TODOs again", does: { kind: "rescan" } },
+  {
+    name: "enter",
+    keys: ["enter"],
+    help: "fold a record or a file, open a failed test, edit at a problem, or release or renew dibs",
+    does: { kind: "enter" },
+  },
   { name: "back", keys: ["escape"], help: "back to the list, or unmark all tests", does: { kind: "back" } },
   { name: "start-of-log", keys: ["g", "home"], help: "start of the log", does: { kind: "log", move: "start" } },
   { name: "end-of-log", keys: ["shift-g", "end"], help: "end of the log", does: { kind: "log", move: "end" } },
@@ -100,7 +109,7 @@ export const EVERYWHERE = [
   { key: "cmd-.", mod: "collie-stop", does: "stop", help: "stop" },
 ];
 
-/** @typedef {"runs" | Tab | "log" | "report" | "input" | "columns" | "devices" | "runtimes" | "take" | "lease"} Block  Where the keys go. */
+/** @typedef {"runs" | Tab | "log" | "report" | "problems" | "input" | "columns" | "devices" | "runtimes" | "take" | "lease"} Block  Where the keys go. */
 
 const LOG = /** @type {const} */ ([
   ["/", "search"],
@@ -150,6 +159,19 @@ export const HINTS = {
     ["t", "logs"],
     ["esc", "back"],
     ["s", "stop"],
+    ["tab", "next"],
+  ],
+  problems: [
+    MOVE,
+    ["enter", "edit"],
+    ["b", "new only"],
+    ["w", "next kind"],
+    ["u", "rescan"],
+    ["\u2190 \u2192", "fold"],
+    ["p", "back"],
+    ["esc", "list"],
+    ["pgup pgdn", "page"],
+    ["g G", "top, end"],
     ["tab", "next"],
   ],
   input: [["enter esc", "done"]],

@@ -21,6 +21,12 @@ Every release of herdr-collie, newest first, by [semantic versioning](https://se
 - A test run that ends with failures shows a report: the totals, each failure with its place and message, and the slowest tests. While
   it runs, the report counts. `t` or a click on the two tabs switches between report and log, and the choice is kept. In the report,
   `enter` opens a failure in the log and `r` reruns it; `F` or the header's button reruns all that failed.
+- `p` or the Problems tab shows the errors, warnings, lint and TODOs of this worktree by file, and goes back to the log. The tab counts
+  them, as in `✗1 ⚠3 (+2)`. A `+` marks what this branch added. `b` shows only those, compared with the last build of main, `w` goes
+  through the kinds, and `u` scans again; chips and a button do the same. `←` `→` or a click fold a file. Moving to a problem puts the
+  build that found it on show: `p` then shows its log from the line that the build printed, and `r` runs it again. `esc` gives the keys
+  to the sidebar. `enter` or a second click on a problem opens it at its line in `$EDITOR`, in a split. Herdr does not know an `$EDITOR`
+  that only your shell sets, so your login shell is asked for it. Without one, the app that macOS picks opens the file.
 - Three more tabs above the running list: `1` this folder's targets and how each stands, `3` ended runs with how they ended and after how
   long, `4` dibs: who holds which build slot, simulator, device or port, and who waits. `enter` on a lease releases or renews it.
   Without targets the panel says why, such as a mistake in `collie.toml`.

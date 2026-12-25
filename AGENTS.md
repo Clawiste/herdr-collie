@@ -43,10 +43,10 @@ The table is about code that runs; a JSDoc type may come from any layer. ESLint 
 
 What exists is in the folders. The rest is the plan. The names are a guide: merge small files, and add no layers.
 
-- `core/`: new is `problems`. Whatever starts, stops or opens something asks `actions` whether it may, and shows
-  its refusal text. A new key, command or help text goes into `commands`.
-- `flows/`: `exec-link` (the transport for other machines); opening a file.
-- `ui/`: `problems`; every sheet goes into `sheets`.
+- `core/`: whatever starts, stops or opens something asks `actions` whether it may, and shows its refusal text. A new key,
+  command or help text goes into `commands`.
+- `flows/`: `exec-link` (the transport for other machines).
+- `ui/`: every sheet goes into `sheets`.
 
 Components: extend spacr's buttons, frame and sheets (one sheet at a time, `esc` works). One tab strip for sidebar and content,
 one sidebar row for runs, targets, history and dibs, one banner and one full-pane state driven by `Connection`. The log view is
@@ -88,11 +88,21 @@ Three separate stores, so a log line never passes through the reducer.
    derived, never stored: `known` is there and the connection is not `live`.
 2. Records: one bounded store per followed run, shared: `SharedLink.log(run)`.
 3. The panel's, one per copy: `PanelState` in the reducer. `contentOf` gives what is beside the sidebar, as a union whose members carry
-   their data: the log or the report. `problems` will be one more.
+   their data: the log, the report or the problems.
 
-Targets, history and simulators are answers, not live data: `Reads` in `flows/reads.js` keeps them per folder, one question for all
+Targets, history, problems and simulators are answers, not live data: `Reads` in `flows/reads.js` keeps them per folder, one question for all
 panels on it, and asks again only at the moments D2 names. `TestReads` in `flows/test-reads.js` does the same for test results, per
 target and per ended run, and also asks for a target's when a run of it ends. While tests run, the counts come from the live feed.
+
+Collie answers `problems` only after its TODO scan, so "todo …" is shown while that read is under way and needs no timer. Collie keeps
+a file's problems until a build names that file again or the file is gone, so an old problem in the list can be right.
+
+A key or a click that moves to a problem puts its run on show, at its record, as the TUI does. Nothing else in the problems does: not
+opening them, a file's row, a filter or a new answer, since `s` could then stop a run that the person never chose. The panel asks collie
+for the record only 0.2 s after the last move, so a held `down` asks once.
+
+`flows/editor.js` looks for `$EDITOR` in Herdr's environment, then in the person's login shell, since Herdr started from the Dock has none.
+The shell gets 3 s. Then `open` takes the file, as text if it can be run: `open` alone would run it.
 
 Whether a run shows its report or its log is `showsReport` in `core/report.js`: by itself only an ended run with failures shows its
 report, but once the person switched, that choice holds for later runs too.

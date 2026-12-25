@@ -141,7 +141,7 @@ export function wrap(text, columns, plain) {
  *
  * @param {string} line
  */
-function printable(line) {
+export function printable(line) {
   return (
     line
       .replaceAll("\t", "    ")

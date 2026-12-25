@@ -93,6 +93,8 @@ exports[`the runs in their sections, the chosen one with its header and its log 
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
           h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
           div flex_1
         h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(8) text_size(12) line_height("18px")
           h_flex flex_none gap(4)
@@ -276,6 +278,8 @@ exports[`scrolled up, with the log focused: the cursor's record is marked, and h
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#accent") text_size(13) line_height("18px") gap(18)
           h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
           div flex_1
           div id("collie-log-end") flex_none cursor_pointer on_click(fn) text_size(12) text_color("#working")
             "↑3 (G to follow)"
@@ -495,6 +499,8 @@ exports[`the log with a search 1`] = `
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
           h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
           div flex_1
         h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(8) text_size(12) line_height("18px")
           h_flex flex_none gap(4)
@@ -683,6 +689,8 @@ exports[`the log with a filter, chips and metadata 1`] = `
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
           h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
           div flex_1
         h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(8) text_size(12) line_height("18px")
           h_flex flex_none gap(4)
@@ -863,6 +871,8 @@ exports[`the log with a mark, one record unfolded and one folded 1`] = `
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
           h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
           div flex_1
         h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(8) text_size(12) line_height("18px")
           h_flex flex_none gap(4)
@@ -1054,6 +1064,8 @@ exports[`the metadata list lies over the panel, and the bottom line names its ke
         h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
           h_flex id("collie-content-logs") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Logs"
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
           div flex_1
         h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(8) text_size(12) line_height("18px")
           h_flex flex_none gap(4)

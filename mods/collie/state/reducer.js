@@ -17,6 +17,7 @@ import { historyRows } from "../core/history.js";
 import { valueOf } from "../core/loaded.js";
 import { FOLLOWING } from "../core/log-rows.js";
 import { COLUMNS } from "../core/log-view.js";
+import { PROBLEM_KINDS, problemRows } from "../core/problems.js";
 import { isTestRun, reportOf, showsReport } from "../core/report.js";
 import { inside, runningRows } from "../core/sections.js";
 import { chosenText, deviceRows, runtimeRows } from "../core/sims.js";
@@ -32,9 +33,12 @@ import { testsKey } from "../flows/test-reads.js";
 /** @typedef {import("../core/commands.js").Tab} Tab */
 /** @typedef {import("../core/test-tree.js").TestRow} TestRow */
 /** @typedef {import("../flows/test-reads.js").TestsOf} TestsOf */
+/** @typedef {import("../core/problems.js").ProblemsView} ProblemsView */
 
-/** How many rows of a simulator list a page key moves. */
+/** How many rows of a list a page key moves. */
 const LIST_PAGE = 10;
+/** @type {import("../core/log-rows.js").LogPlace}  A log that is read from a record on has that record first. */
+const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
 
 /**
  * One panel's state. The log's lines are not here: they never pass through the reducer.
@@ -61,6 +65,9 @@ const LIST_PAGE = 10;
  * @property {string | null} logsOf  The run whose log stays though it has a report: the person left that report for it, or was using a
  *   field or the columns of the log when the report came.
  * @property {number} failure  The one chosen in the report, by its place.
+ * @property {{ view: ProblemsView, rows: readonly import("../core/problems.js").ProblemRow[], at: number, picked: string | null }} problems
+ *   `at`: the chosen row's place. `picked`: the key of the row that the person chose; null when the panel chose one.
+ * @property {PanelState["focus"] | null} problemsFrom  Where the keys were when the problems were opened; null while they are not on show.
  * @property {string | null} tuist  The Tuist file in a folder without targets.
  * @property {{ name: string, dir: string } | null} aim The target chosen among the targets: `chosen` is always its newest run, if any.
  * @property {number | null} lease  The one chosen among the dibs; the first one when it is not held any more.
@@ -107,8 +114,11 @@ const LIST_PAGE = 10;
  *   | { kind: "tests", results: PanelState["results"] }
  *   | { kind: "test-pressed", key: string }
  *   | { kind: "failure-pressed", at: number }
- *   | { kind: "content-pressed", content: "logs" | "report" }
- *   | { kind: "button-pressed", does: "run" | "failed" | "mark" | "unmark" | "open-failure" | "rerun-failure" }
+ *   | { kind: "content-pressed", content: Content["kind"] }
+ *   | { kind: "problem-pressed", key: string }
+ *   | { kind: "only-new-pressed", on: boolean }
+ *   | { kind: "problem-kind-pressed", of: import("../core/protocol.js").ProblemKind }
+ *   | { kind: "button-pressed", does: "run" | "failed" | "mark" | "unmark" | "open-failure" | "rerun-failure" | "rescan" }
  *   | { kind: "tuist", file: string | null }
  *   | { kind: "tab-pressed", tab: Tab }
  *   | { kind: "target-pressed", target: { name: string, dir: string } }
@@ -147,7 +157,10 @@ const LIST_PAGE = 10;
  *   | { kind: "reveal", run: string }
  *   | { kind: "reveal-row", row: number }
  *   | { kind: "reveal-failure", at: number }
- *   | { kind: "read-from", cursor: string | null }
+ *   | { kind: "reveal-problem" | "keep-problem", at: number }
+ *   | { kind: "rescan" }
+ *   | { kind: "edit", root: string, path: string, line: number }
+ *   | { kind: "read-from" | "read-record", cursor: string | null }
  *   | { kind: "want", names: import("../flows/reads.js").Read[] }
  *   | { kind: "want-sims" }
  *   | { kind: "start", start: import("../core/actions.js").Start, take: boolean, turn: number }
@@ -163,7 +176,8 @@ const LIST_PAGE = 10;
  *   | { kind: "save-columns", columns: LogView["columns"] }} Effect
  *   `move-log` comes back as `log-moved`, `fold` as `fold-pressed`, `mark` as `marked` and `clear` as `cleared`: only the log can tell
  *   where a move ends, which record the cursor is on and how many there are. `want-sims` reads them only if nobody has yet. `read-from`
- *   shows the chosen run's log from the cursor on, or its whole log again.
+ *   shows the chosen run's log from the cursor on, or its whole log again. `read-record` does the same for a run that may have just been
+ *   chosen, and asks collie only for the last one of many in a row. `keep-problem` leaves a list alone that the person scrolled.
  */
 
 /** @typedef {{ state: PanelState, effects: Effect[] }} Step */
@@ -196,6 +210,8 @@ export function initialState(place, opened, columns) {
     prefers: null,
     logsOf: null,
     failure: 0,
+    problems: { view: { onlyNew: false, kind: null, flipped: new Set() }, rows: [], at: 0, picked: null },
+    problemsFrom: null,
     tuist: null,
     aim: null,
     lease: null,
@@ -307,18 +323,27 @@ export function subject(state) {
 }
 
 /**
- * What the content shows of the chosen run.
+ * What the content shows: the problems of the panel's worktree, or something of the chosen run.
  *
- * @typedef {{ kind: "logs" } | { kind: "report", run: Process, report: import("../core/report.js").Report, at: number }} Content
- *   `at`: the chosen failure's place.
+ * @typedef {{ kind: "logs" }
+ *   | { kind: "report", run: Process, report: import("../core/report.js").Report, at: number }
+ *   | { kind: "problems", read: import("../flows/reads.js").FolderReads["problems"], problems: PanelState["problems"],
+ *       rebuilding: ReadonlySet<string> }} Content
+ *   `at`: the chosen failure's place. `rebuilding`: the targets that are being built, so their problems may be out of date.
  */
 
 /**
  * @param {PanelState} state
- * @returns {Content | null}  Null while no run is chosen.
+ * @returns {Content | null}  Null while there is nothing to show.
  */
 export function contentOf(state) {
   const { chosen, prefers, logsOf } = state;
+  if (state.problemsFrom !== null) {
+    const { problems: read } = state.reads;
+    const root = valueOf(read)?.root;
+    const live = [...state.processes.values()].filter((run) => run.ended_at === null && run.kind !== "exec" && run.worktree === root);
+    return { kind: "problems", read, problems: state.problems, rebuilding: new Set(live.map(({ target }) => target)) };
+  }
   if (chosen === null) {
     return null;
   }
@@ -395,6 +420,23 @@ function withTree(state, unfolded = state.unfolded) {
 }
 
 /**
+ * The state with the rows of the problems that were read. The chosen one stays chosen, wherever it is now.
+ *
+ * @param {PanelState} state
+ * @param {ProblemsView} [view]
+ * @returns {PanelState}
+ */
+function withProblems(state, view = state.problems.view) {
+  const { rows: before, at, picked } = state.problems;
+  const problems = valueOf(state.reads.problems);
+  const shown = view.onlyNew && problems?.new_totals === null ? { ...view, onlyNew: false } : view;
+  const rows = problemRows(problems?.items ?? [], shown);
+  const kept = rows.findIndex(({ key }) => key === before[at]?.key);
+  const place = kept === -1 ? { at: Math.max(0, Math.min(at, rows.length - 1)), picked: null } : { at: kept, picked };
+  return { ...state, problems: { view: shown, rows, ...place } };
+}
+
+/**
  * Where the keys go.
  *
  * @param {PanelState} state
@@ -405,7 +447,8 @@ export function blockOf(state) {
     return state.open.kind === "filter" || state.open.kind === "search" ? "input" : state.open.kind;
   }
   if (state.focus === "log") {
-    return contentOf(state)?.kind === "report" ? "report" : "log";
+    const kind = contentOf(state)?.kind;
+    return kind === "report" || kind === "problems" ? kind : "log";
   }
   return state.focus === "list" && state.rows.length > 0 ? "runs" : state.tab;
 }
@@ -627,13 +670,14 @@ function show(state, run) {
 }
 
 /**
- * Shows the log of the run on show, if its report is there now.
+ * Shows the log of the run on show, if its report or the problems are there now.
  *
  * @param {PanelState} state
  * @returns {PanelState}
  */
-function leaveReport(state) {
-  return state.chosen !== null && contentOf(state)?.kind === "report" ? { ...state, logsOf: state.chosen.id } : state;
+function showLog(state) {
+  const next = state.problemsFrom === null ? state : { ...state, problemsFrom: null };
+  return next.chosen !== null && contentOf(next)?.kind === "report" ? { ...next, logsOf: next.chosen.id } : next;
 }
 
 /**
@@ -646,7 +690,7 @@ function leaveReport(state) {
 function keepLog(before, after) {
   const kind = before.open?.kind;
   const isUsed = (kind === "filter" || kind === "search" || kind === "columns") && contentOf(before)?.kind === "logs";
-  return isUsed ? leaveReport(after) : after;
+  return isUsed ? showLog(after) : after;
 }
 
 /**
@@ -685,12 +729,30 @@ function track(state) {
 }
 
 /**
+ * After the person chose something in the sidebar: another run that ended with failed tests shows its report, not the problems.
+ *
+ * @param {PanelState} before
+ * @param {Step} step
+ * @returns {Step}
+ */
+function leaveProblems(before, { state, effects }) {
+  const { chosen, problemsFrom } = state;
+  const leaves =
+    problemsFrom !== null &&
+    chosen !== null &&
+    chosen.id !== before.chosen?.id &&
+    chosen.ended_at !== null &&
+    (chosen.tests?.failed ?? 0) > 0;
+  return { state: leaves ? { ...state, problemsFrom: null, logsOf: null } : state, effects };
+}
+
+/**
  * @param {PanelState} state
  * @param {Process} run
  * @returns {Step}
  */
 function choose(state, run) {
-  return then(withSims(show({ ...state, aim: null, focus: "list" }, run)), (next) => ({
+  return then(leaveProblems(state, withSims(show({ ...state, aim: null, focus: "list" }, run))), (next) => ({
     state: next,
     effects: [{ kind: "reveal", run: run.id }],
   }));
@@ -705,10 +767,13 @@ function aimAt(state, target) {
   const row = targetsOf(state).findIndex(({ name, dir }) => name === target.name && dir === target.dir);
   return row === -1
     ? { state, effects: [] }
-    : then(track({ ...state, aim: { name: target.name, dir: target.dir }, tab: "targets", focus: "tab", settled: true }), (next) => ({
-        state: next,
-        effects: [{ kind: "reveal-row", row }],
-      }));
+    : then(
+        leaveProblems(state, track({ ...state, aim: { name: target.name, dir: target.dir }, tab: "targets", focus: "tab", settled: true })),
+        (next) => ({
+          state: next,
+          effects: [{ kind: "reveal-row", row }],
+        }),
+      );
 }
 
 /**
@@ -739,6 +804,14 @@ function fold(state, row) {
 }
 
 /**
+ * @param {PanelState} state
+ * @param {string} id
+ */
+function knownRun({ chosen, processes, reads }, id) {
+  return processes.get(id) ?? (valueOf(reads.history) ?? []).find((each) => each.id === id) ?? (chosen?.id === id ? chosen : null);
+}
+
+/**
  * Shows a run's log, at a failed test or else at its errors.
  *
  * @param {PanelState} state
@@ -747,20 +820,20 @@ function fold(state, row) {
  * @returns {Step}
  */
 function openFailure(state, id, cursor) {
-  const { chosen, processes, reads } = state;
-  const run = processes.get(id) ?? (valueOf(reads.history) ?? []).find((each) => each.id === id) ?? (chosen?.id === id ? chosen : null);
+  const run = knownRun(state, id);
   if (run === null) {
     return say(state, `${id} is no longer in the history`);
   }
-  return then(show(id === chosen?.id ? state : { ...state, aim: null }, run), (next) => {
+  return then(show(id === state.chosen?.id ? state : { ...state, aim: null }, run), (next) => {
     const view = fresh(next.view, 0);
     return {
       state: {
         ...next,
         logsOf: id,
+        problemsFrom: null,
         focus: "log",
         settled: true,
-        log: cursor === null ? FOLLOWING : { kind: "held", cursor: 0, top: { record: 0, part: 0 } },
+        log: cursor === null ? FOLLOWING : AT_FIRST,
         view: cursor === null ? { ...view, level: "error" } : view,
       },
       effects: [{ kind: "read-from", cursor }],
@@ -787,6 +860,153 @@ function openReported(state) {
 }
 
 /**
+ * Shows the problems and gives them the keys.
+ *
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function openProblems(state) {
+  const { kind } = state.reads.problems;
+  return then(close(state), (closed) => ({
+    state: { ...closed, problemsFrom: closed.problemsFrom ?? closed.focus, focus: "log", settled: true },
+    effects: [
+      ...(kind === "idle" || kind === "failed" ? [/** @type {Effect} */ ({ kind: "want", names: ["problems"] })] : []),
+      { kind: "reveal-problem", at: closed.problems.at },
+    ],
+  }));
+}
+
+/**
+ * Shows the run again. The keys go back to where they were, unless they went elsewhere since, or there is no log any more.
+ *
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function closeProblems(state) {
+  const { chosen, problemsFrom } = state;
+  const focus = state.focus === "log" && problemsFrom !== null ? problemsFrom : state.focus;
+  return { state: { ...state, problemsFrom: null, focus: focus === "log" && chosen === null ? "list" : focus }, effects: [] };
+}
+
+/**
+ * Moves to a row of the problems. The run on show stays.
+ *
+ * @param {PanelState} state
+ * @param {number} to
+ * @returns {Step}
+ */
+function chooseProblem(state, to) {
+  const { problems } = state;
+  const at = Math.max(0, Math.min(to, problems.rows.length - 1));
+  return {
+    state: { ...state, focus: "log", settled: true, problems: { ...problems, at, picked: null } },
+    effects: [{ kind: "reveal-problem", at }],
+  };
+}
+
+/**
+ * Chooses a row for the person. A problem that a build found puts that build on show behind the problems, where it wrote the problem.
+ *
+ * @param {PanelState} state
+ * @param {number} to
+ * @returns {Step}
+ */
+function pickProblem(state, to) {
+  return then(chooseProblem(state, to), (moved) => {
+    const row = moved.problems.rows[moved.problems.at];
+    const next = { ...moved, problems: { ...moved.problems, picked: row?.key ?? null } };
+    const source = row?.kind === "problem" && row.problem.sources !== "scan" ? row.problem.sources[0] : undefined;
+    if (source === undefined) {
+      return { state: next, effects: [] };
+    }
+    const run = knownRun(next, source.process);
+    if (run === null) {
+      const { history } = next.reads;
+      const isUnread = valueOf(history) === null && history.kind !== "failed";
+      return isUnread ? { state: next, effects: [] } : say(next, "log no longer kept");
+    }
+    const { cursor } = source;
+    const isShown = run.id === next.chosen?.id;
+    const behind = /** @type {const} */ ({ logsOf: run.id, problemsFrom: "log" });
+    if (isShown && cursor === null) {
+      return { state: { ...next, ...behind }, effects: [] };
+    }
+    const { state: shown } = show(isShown ? next : { ...next, aim: null }, run);
+    return withSims({
+      state: { ...shown, ...behind, log: cursor === null ? FOLLOWING : AT_FIRST, view: fresh(shown.view, 0) },
+      effects: [{ kind: "read-record", cursor }],
+    });
+  });
+}
+
+/**
+ * Shows only some of the problems, from the first one on.
+ *
+ * @param {PanelState} state
+ * @param {Partial<ProblemsView>} change
+ * @returns {Step}
+ */
+function filterProblems(state, change) {
+  return chooseProblem(withProblems(state, { ...state.problems.view, ...change }), 0);
+}
+
+/**
+ * Opens the file of the chosen problem at its line, or folds or unfolds the chosen file.
+ *
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function enterProblem(state) {
+  const { view, rows, at } = state.problems;
+  const row = rows[at];
+  const root = valueOf(state.reads.problems)?.root;
+  if (row === undefined || root === undefined) {
+    return { state, effects: [] };
+  }
+  if (row.kind === "file") {
+    const flipped = new Set(view.flipped);
+    if (!flipped.delete(row.path)) {
+      flipped.add(row.path);
+    }
+    return { state: withProblems(state, { ...view, flipped }), effects: [] };
+  }
+  const { path, line, resolved } = row.problem;
+  if (path === "") {
+    return say(state, "no file to open: the build failed without one");
+  }
+  return resolved ? { state, effects: [{ kind: "edit", root, path, line: line ?? 1 }] } : say(state, `${path} isn't in this worktree`);
+}
+
+/**
+ * Forwards, unfolds the chosen file. Backwards, folds it, or goes from a problem to its file.
+ *
+ * @param {PanelState} state
+ * @param {1 | -1} by
+ * @returns {Step}
+ */
+function stepFile(state, by) {
+  const { rows, at } = state.problems;
+  const row = rows[at];
+  if (row?.kind === "problem") {
+    return by === 1
+      ? { state, effects: [] }
+      : chooseProblem(
+          state,
+          rows.slice(0, at).reduce((last, { kind }, index) => (kind === "file" ? index : last), 0),
+        );
+  }
+  return row === undefined || (by === 1) === row.unfolded ? { state, effects: [] } : enterProblem(state);
+}
+
+/**
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function rescan(state) {
+  return { state, effects: state.reads.problems.kind === "loading" ? [] : [{ kind: "rescan" }] };
+}
+
+/**
  * @param {PanelState} state
  * @param {TestRow} row
  * @returns {Step}
@@ -809,10 +1029,13 @@ function choosePast(state, id) {
   const found = state.past[row];
   return found?.kind !== "run"
     ? { state, effects: [] }
-    : then(withSims(show({ ...state, aim: null, tab: "history", focus: "tab", settled: true }, found.run)), (next) => ({
-        state: next,
-        effects: [{ kind: "reveal-row", row: row === 1 && next.past[0]?.kind === "section" ? 0 : row }],
-      }));
+    : then(
+        leaveProblems(state, withSims(show({ ...state, aim: null, tab: "history", focus: "tab", settled: true }, found.run))),
+        (next) => ({
+          state: next,
+          effects: [{ kind: "reveal-row", row: row === 1 && next.past[0]?.kind === "section" ? 0 : row }],
+        }),
+      );
 }
 
 /**
@@ -890,12 +1113,12 @@ function focusList(state) {
  * @returns {Step}
  */
 function nextBlock(state, by) {
-  const { tab, rows, targets, tree, past, leases, chosen } = state;
+  const { tab, rows, targets, tree, past, leases, chosen, problemsFrom } = state;
   const blocks = /** @type {const} */ (["tab", "list", "log"]);
   const filled = {
     tab: { targets, tests: tree, history: past, dibs: leases }[tab].length > 0,
     list: rows.length > 0,
-    log: chosen !== null,
+    log: chosen !== null || problemsFrom !== null,
   };
   const at = blocks.indexOf(state.focus === "list" && !filled.list ? "tab" : state.focus);
   const next = [blocks[(at + by + 3) % 3], blocks[(at + 2 * by + 3) % 3]].find((block) => block !== undefined && filled[block]);
@@ -952,6 +1175,8 @@ function step(state, by) {
       const at = content?.kind === "report" ? Math.max(0, Math.min(failuresOf(state).length - 1, content.at + by)) : 0;
       return { state: { ...state, failure: at, settled: true }, effects: [{ kind: "reveal-failure", at }] };
     }
+    case "problems":
+      return pickProblem(state, state.problems.at + by);
     case "history":
       return choosePast(state, beside(listedRuns(state.past), isChosen, by)?.id);
     case "dibs": {
@@ -1006,6 +1231,9 @@ function stepSection(state, by) {
   const block = blockOf(state);
   if (block === "tests") {
     return stepFold(state, by);
+  }
+  if (block === "problems") {
+    return stepFile(state, by);
   }
   if (block !== "runs" && block !== "history") {
     return { state, effects: [] };
@@ -1172,7 +1400,10 @@ function check(state) {
  * @returns {Step}
  */
 function prefer(state, content) {
-  return { state: state.chosen !== null && isTestRun(state.chosen) ? { ...state, prefers: content, logsOf: null } : state, effects: [] };
+  return {
+    state: state.chosen !== null && isTestRun(state.chosen) ? { ...state, prefers: content, logsOf: null, problemsFrom: null } : state,
+    effects: [],
+  };
 }
 
 /**
@@ -1239,6 +1470,20 @@ function press(state, keystroke) {
       return act(state, action.kind);
     case "content":
       return prefer(state, contentOf(state)?.kind === "report" ? "logs" : "report");
+    case "problems":
+      return state.problemsFrom === null ? openProblems(state) : closeProblems(state);
+    case "only-new":
+      return blockOf(state) === "problems" && (valueOf(state.reads.problems)?.new_totals ?? null) !== null
+        ? filterProblems(state, { onlyNew: !state.problems.view.onlyNew })
+        : { state, effects: [] };
+    case "next-kind": {
+      const { kind } = state.problems.view;
+      return blockOf(state) === "problems"
+        ? filterProblems(state, { kind: PROBLEM_KINDS[kind === null ? 0 : PROBLEM_KINDS.indexOf(kind) + 1] ?? null })
+        : { state, effects: [] };
+    }
+    case "rescan":
+      return blockOf(state) === "problems" ? rescan(state) : { state, effects: [] };
     case "head":
       return flipSim(state, "head");
     case "check":
@@ -1255,12 +1500,31 @@ function press(state, keystroke) {
     case "mark":
     case "clear":
     case "copy":
-      return state.chosen === null ? { state, effects: [] } : pressInLog(state, state.chosen, action);
-    case "back":
+      if (state.problemsFrom !== null && action.kind === "log") {
+        const { rows, at } = state.problems;
+        /** @type {Partial<Record<import("../core/log-rows.js").LogMove, number>>} */
+        const to = { start: 0, end: rows.length - 1, "page-up": at - LIST_PAGE, "page-down": at + LIST_PAGE };
+        const row = to[action.move];
+        if (row !== undefined) {
+          return blockOf(state) === "problems" ? pickProblem(state, row) : { state, effects: [] };
+        }
+      }
+      return state.chosen === null ? { state, effects: [] } : pressInLog(state, action);
+    case "back": {
       if (blockOf(state) === "tests") {
         return { state: { ...state, marks: null }, effects: [] };
       }
-      return state.chosen === null ? { state, effects: [] } : pressInLog(state, state.chosen, action);
+      if (state.focus !== "log") {
+        return { state, effects: [] };
+      }
+      const { aim, chosen, rows, tab } = state;
+      if (aim !== null) {
+        return openTab(state, tab === "tests" ? "tests" : "targets");
+      }
+      return listedRuns(rows).some(({ id }) => id === chosen?.id)
+        ? { state: { ...state, focus: "list" }, effects: [] }
+        : openTab(state, (chosen?.ended_at ?? null) === null ? tab : "history");
+    }
   }
 }
 
@@ -1280,6 +1544,8 @@ function enter(state) {
     }
     case "report":
       return openReported(state);
+    case "problems":
+      return enterProblem(state);
     case "log":
       return { state, effects: state.chosen === null ? [] : [{ kind: "fold" }] };
     case "runs":
@@ -1301,16 +1567,15 @@ function enter(state) {
  * @returns {Step}
  */
 function openLog(state, what) {
-  return open(leaveReport(state), what === "columns" ? { kind: what, at: 0 } : { kind: what });
+  return open(showLog(state), what === "columns" ? { kind: what, at: 0 } : { kind: what });
 }
 
 /**
  * @param {PanelState} state
- * @param {Process} chosen
  * @param {import("../core/commands.js").LogAction} action
  * @returns {Step}
  */
-function pressInLog(state, chosen, action) {
+function pressInLog(state, action) {
   const settled = { ...state, settled: true };
   switch (action.kind) {
     case "log":
@@ -1325,15 +1590,6 @@ function pressInLog(state, chosen, action) {
       return { state: settled, effects: [{ kind: action.kind }] };
     case "copy":
       return { state, effects: blockOf(state) === "log" ? [{ kind: "copy" }] : [] };
-    case "back":
-      if (state.focus !== "log") {
-        return { state, effects: [] };
-      }
-      return state.aim !== null
-        ? openTab(state, state.tab === "tests" ? "tests" : "targets")
-        : listedRuns(state.rows).some(({ id }) => id === chosen.id)
-          ? { state: { ...state, focus: "list" }, effects: [] }
-          : openTab(state, chosen.ended_at === null ? state.tab : "history");
   }
 }
 
@@ -1427,6 +1683,8 @@ function pressButton(state, does) {
       return openReported(state);
     case "rerun-failure":
       return rerun(state);
+    case "rescan":
+      return rescan({ ...state, focus: "log" });
   }
 }
 
@@ -1544,7 +1802,12 @@ export function reduce(state, message) {
       if (reads.targets !== state.reads.targets && reads.targets.kind === "ready" && reads.targets.value.length === 0) {
         effects.push({ kind: "find-tuist" });
       }
-      return then({ state: withTree({ ...withRows(state, state.processes, repos, reads), reads }), effects }, track);
+      const next = withTree({ ...withRows(state, state.processes, repos, reads), reads });
+      const read = valueOf(reads.problems) === valueOf(state.reads.problems) ? next : withProblems(next);
+      if (state.problemsFrom !== null && read.problems.at !== state.problems.at) {
+        effects.push({ kind: "keep-problem", at: read.problems.at });
+      }
+      return then({ state: read, effects }, track);
     }
     case "tests":
       return { state: withResults(state, message.results), effects: [] };
@@ -1563,7 +1826,26 @@ export function reduce(state, message) {
       return again ? openReported(next) : { state: next, effects: [] };
     }
     case "content-pressed":
-      return prefer({ ...state, focus: "log", settled: true }, message.content);
+      return message.content === "problems"
+        ? openProblems(state)
+        : prefer({ ...state, focus: "log", problemsFrom: null, settled: true }, message.content);
+    case "problem-pressed": {
+      const { rows, picked } = state.problems;
+      const pressed = rows.findIndex(({ key }) => key === message.key);
+      if (pressed === -1) {
+        return { state, effects: [] };
+      }
+      if (blockOf(state) === "problems" && message.key === picked) {
+        return enterProblem(state);
+      }
+      return then(pickProblem(state, pressed), (next) =>
+        rows[pressed]?.kind === "file" ? enterProblem(next) : { state: next, effects: [] },
+      );
+    }
+    case "only-new-pressed":
+      return filterProblems(state, { onlyNew: message.on });
+    case "problem-kind-pressed":
+      return filterProblems(state, { kind: message.of === state.problems.view.kind ? null : message.of });
     case "button-pressed":
       return pressButton(state, message.does);
     case "tuist":
@@ -1615,7 +1897,7 @@ export function reduce(state, message) {
     case "close":
       return close(state);
     case "field-focused":
-      return { state: { ...leaveReport(state), open: { kind: message.field } }, effects: [] };
+      return { state: { ...showLog(state), open: { kind: message.field } }, effects: [] };
     case "field-left":
       return { state: state.open?.kind === message.field ? { ...state, open: null } : state, effects: [] };
     case "typed":

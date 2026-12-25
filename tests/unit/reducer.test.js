@@ -3,7 +3,7 @@ import { FOLLOWING } from "../../mods/collie/core/log-rows.js";
 import { NOTHING_READ } from "../../mods/collie/flows/reads.js";
 import { testsKey } from "../../mods/collie/flows/test-reads.js";
 import { contentOf, initialState, reduce, testRow, testsShown } from "../../mods/collie/state/reducer.js";
-import { choice, process, result, SIMULATORS, target } from "../support/samples.js";
+import { choice, problem, problems, process, result, SIMULATORS, target } from "../support/samples.js";
 
 /** @typedef {import("../../mods/collie/state/reducer.js").PanelState} PanelState */
 /** @typedef {import("../../mods/collie/state/reducer.js").Message} Message */
@@ -312,6 +312,7 @@ test("enter and cmd-c are the log's; escape goes back to the runs", () => {
 
 /** @type {import("../../mods/collie/flows/reads.js").FolderReads} */
 const READ = {
+  ...NOTHING_READ,
   targets: { kind: "ready", value: [target("web"), target("ios", { kind: "app", sim: choice() })] },
   history: { kind: "ready", value: [process("web-0", { state: "exited", code: 0, since: 0, ended_at: 1 })] },
   sims: { kind: "ready", value: SIMULATORS },
@@ -628,4 +629,188 @@ test("without a run, the log's keys do nothing", () => {
   const pressed = then(empty, ...keys("f", "/", "v", "e", "m", "c", "n", "]", "g"));
   expect(pressed.state).toEqual(empty);
   expect(pressed.effects).toEqual([]);
+});
+
+const ERROR = problem("a.rs", 5, { new: true });
+/** @type {Extract<Message, { kind: "reads" }>} */
+const PROBLEMS = {
+  kind: "reads",
+  reads: {
+    ...NOTHING_READ,
+    problems: { kind: "ready", value: problems([ERROR, problem("b.rs", 2, { kind: "lint" }), problem("", null)]) },
+  },
+};
+
+test("p shows the problems with the keys in them, and goes back to the run and to where the keys were", () => {
+  const before = after(TWO, PROBLEMS, { kind: "key", keystroke: "j" });
+  const open = reduce(before, { kind: "key", keystroke: "p" }).state;
+  expect(contentOf(open)?.kind).toBe("problems");
+  const { state, effects } = reduce(open, { kind: "key", keystroke: "p" });
+  expect(contentOf(state)).toEqual(contentOf(before));
+  expect([state.focus, state.chosen?.id]).toEqual([before.focus, "b-2"]);
+  expect(effects.filter(({ kind }) => kind === "follow")).toEqual([]);
+});
+
+test("escape gives the keys to the sidebar, and the problems stay", () => {
+  const { state, effects } = then(after(TWO, PROBLEMS), ...keys("p", "escape"));
+  expect(contentOf(state)?.kind).toBe("problems");
+  expect(state.focus).toBe("list");
+  expect(effects.filter(({ kind }) => kind !== "reveal-problem")).toEqual([]);
+  expect(then(state, ...keys("j")).state).toMatchObject({ focus: "list", chosen: { id: "b-2" } });
+});
+
+test("without a run to go back to, the keys go to the list", () => {
+  const { state } = then(
+    after({ kind: "reads", reads: READ }, news(process("web-1"))),
+    { kind: "log-pressed", log: HELD },
+    ...keys("p"),
+    { kind: "target-pressed", target: { name: "ios", dir: "/code/app" } },
+    { kind: "content-pressed", content: "problems" },
+    ...keys("p"),
+  );
+  expect([state.chosen, state.focus]).toEqual([null, "list"]);
+});
+
+const BUILT = process("app-1", { state: "crashed", code: 1, ended_at: 60_000 });
+/** The problems on show, with a run that builds nothing behind them. */
+const LISTED = after(news(process("web-2"), BUILT), PROBLEMS, ...keys("p"));
+
+test("moving to a problem puts the run that found it on show at the problem's record, and p shows it there", () => {
+  const { state, effects } = then(LISTED, ...keys("j"));
+  expect(state.chosen?.id).toBe("app-1");
+  expect(effects).toEqual([
+    { kind: "reveal-problem", at: 1 },
+    { kind: "read-record", cursor: "at-1" },
+  ]);
+  expect(contentOf(state)?.kind).toBe("problems");
+  expect(state.log).toEqual({ kind: "held", cursor: 0, top: { record: 0, part: 0 } });
+  const back = then(state, ...keys("p")).state;
+  expect(contentOf(back)?.kind).toBe("logs");
+  expect([back.chosen?.id, back.focus]).toEqual(["app-1", "log"]);
+  expect(startsOf(then(state, ...keys("r"))).map(([name]) => name)).toEqual(["app"]);
+});
+
+/** @type {[string, Message[]][]} */
+const STAYS = [
+  ["a file's row", [{ kind: "problem-pressed", key: "file\ta.rs" }]],
+  ["a problem without a build", [{ kind: "problem-kind-pressed", of: "todo" }, ...keys("right", "j")]],
+  ["the new ones only", keys("b")],
+  ["one kind", keys("w")],
+  ["a scan", keys("u")],
+  [
+    "a new answer",
+    [{ kind: "reads", reads: { ...PROBLEMS.reads, problems: { kind: "ready", value: problems([problem("0.rs", 1), ERROR]) } } }],
+  ],
+];
+
+test.each(STAYS)("%s leaves the run on show", (_what, messages) => {
+  const todo = problem("d.rs", 1, { kind: "todo", tag: "TODO", new: null });
+  const read = { ...NOTHING_READ, problems: /** @type {const} */ ({ kind: "ready", value: problems([ERROR, todo]) }) };
+  const { state, effects } = then(reduce(LISTED, { kind: "reads", reads: read }).state, ...messages);
+  expect(state.chosen?.id).toBe("web-2");
+  expect(effects.filter(({ kind }) => kind === "read-record" || kind === "follow")).toEqual([]);
+});
+
+test("a problem whose run is gone says so once the history was read, and one whose run is only in the history shows it", () => {
+  const saysGone = /** @type {const} */ ({ kind: "say", text: "log no longer kept" });
+  /** @param {import("../../mods/collie/flows/reads.js").FolderReads["history"]} history */
+  const picked = (history) => then(after(TWO, { kind: "reads", reads: { ...PROBLEMS.reads, history } }), ...keys("p", "j"));
+  const gone = picked({ kind: "ready", value: [] });
+  expect(gone.effects).toContainEqual(saysGone);
+  expect(gone.state.chosen?.id).toBe("a-1");
+  expect(picked({ kind: "failed", last: null, error: "no" }).effects).toContainEqual(saysGone);
+  expect(picked({ kind: "loading", last: null }).effects).not.toContainEqual(saysGone);
+  expect(picked({ kind: "ready", value: [BUILT] }).state.chosen?.id).toBe("app-1");
+});
+
+test("a problem without a place shows its run's log at the end, and leaves the log of the same run as it is", () => {
+  const sources = [{ target: "app", process: "app-1", cursor: null, ended_at: 60_000 }];
+  const value = problems([problem("a.rs", 1, { sources }), problem("a.rs", 2, { sources })]);
+  const reads = { ...NOTHING_READ, problems: /** @type {const} */ ({ kind: "ready", value }) };
+  const first = then(reduce(LISTED, { kind: "reads", reads }).state, ...keys("j"));
+  expect(first.effects).toContainEqual({ kind: "read-record", cursor: null });
+  expect(first.state).toMatchObject({ chosen: { id: "app-1" }, log: FOLLOWING });
+  expect(then(first.state, ...keys("j")).effects).toEqual([{ kind: "reveal-problem", at: 2 }]);
+});
+
+/** @type {[string, Message[]][]} */
+const CHOICES = [
+  ["the history", [{ kind: "past-pressed", run: "unit-1" }]],
+  ["the history with the keys", [{ kind: "tab-pressed", tab: "history" }, ...keys("j")]],
+  ["the targets", [{ kind: "target-pressed", target: UNIT }]],
+];
+/** @type {import("../../mods/collie/flows/reads.js").FolderReads} */
+const WITH_FAILURES = {
+  ...WITH_TESTS,
+  history: { kind: "ready", value: [ENDED, process("web-0", { state: "exited", since: 0, ended_at: 1 })] },
+  problems: PROBLEMS.reads.problems,
+};
+
+test.each(CHOICES)("a run with failed tests that the person chooses in %s shows its report, not the problems", (_what, messages) => {
+  const open = after({ kind: "reads", reads: WITH_FAILURES }, news(process("web-2", { since: 2 }), ENDED), ...keys("p"));
+  const { state } = then(open, ...messages);
+  expect(state.chosen?.id).toBe("unit-1");
+  expect(contentOf(state)?.kind).toBe("report");
+  expect(contentOf(then(open, { kind: "past-pressed", run: "web-0" }).state)?.kind).toBe("problems");
+});
+
+test("tests that fail while the problems are on show leave them there", () => {
+  const live = news({ ...ENDED, state: "running", ended_at: null, tests: null });
+  const open = after({ kind: "reads", reads: WITH_FAILURES }, live, { kind: "target-pressed", target: UNIT }, ...keys("p"));
+  const { state } = then(open, news(ENDED));
+  expect(state.chosen?.tests?.failed).toBe(2);
+  expect(contentOf(state)?.kind).toBe("problems");
+});
+
+test("the keys stay where the person put them since the problems were opened", () => {
+  const moved = after(TWO, PROBLEMS, { kind: "key", keystroke: "p" }, { kind: "tab-pressed", tab: "dibs" });
+  const { focus } = moved;
+  expect(focus).not.toBe("log");
+  expect(reduce(moved, { kind: "key", keystroke: "p" }).state.focus).toBe(focus);
+});
+
+test("w goes through every kind and back to all", () => {
+  let state = after(TWO, PROBLEMS, { kind: "key", keystroke: "p" });
+  const kinds = [0, 1, 2, 3, 4].map(() => {
+    state = reduce(state, { kind: "key", keystroke: "w" }).state;
+    return state.problems.view.kind;
+  });
+  expect(kinds).toEqual(["error", "warning", "lint", "todo", null]);
+});
+
+test("the keys of the problems do nothing elsewhere", () => {
+  const state = after(TWO, PROBLEMS);
+  for (const keystroke of ["b", "w", "u"]) {
+    expect(reduce(state, { kind: "key", keystroke })).toEqual({ state, effects: [] });
+  }
+});
+
+test("enter asks for the file at its line, in the worktree that collie read; one without a line at its first", () => {
+  const open = after(TWO, PROBLEMS, { kind: "key", keystroke: "p" }, { kind: "problem-pressed", key: "file\ta.rs" });
+  const folded = open.problems.rows.map(({ kind }) => kind);
+  expect(folded).toEqual(["file", "file", "problem", "file"]);
+  const { key } = after(TWO, PROBLEMS).problems.rows.find((row) => row.kind === "problem" && row.problem === ERROR) ?? { key: "" };
+  const picked = after(TWO, PROBLEMS, { kind: "key", keystroke: "p" }, { kind: "problem-pressed", key });
+  expect(reduce(picked, { kind: "key", keystroke: "enter" }).effects).toEqual([{ kind: "edit", root: "/code/app", path: "a.rs", line: 5 }]);
+});
+
+test("the chosen row outlives an answer that puts others before it, and one without it leaves the nearest", () => {
+  const { key } = after(PROBLEMS).problems.rows.find((row) => row.kind === "problem" && row.problem === ERROR) ?? { key: "" };
+  const picked = after(TWO, PROBLEMS, { kind: "key", keystroke: "p" }, { kind: "problem-pressed", key });
+  /** @param {import("../../mods/collie/core/protocol.js").Problem[]} items */
+  const answered = (...items) =>
+    reduce(picked, { kind: "reads", reads: { ...NOTHING_READ, problems: { kind: "ready", value: problems(items) } } }).state.problems;
+  const more = answered(problem("0.rs", 1, { new: true }), ERROR);
+  expect(more.rows[more.at]?.key).toBe(key);
+  const { rows, at } = answered(problem("0.rs", 1));
+  expect(rows[at]).toBeDefined();
+});
+
+test("a problem that goes and comes back is chosen by the next click, not opened", () => {
+  const { key } = after(PROBLEMS).problems.rows.find((row) => row.kind === "problem" && row.problem === ERROR) ?? { key: "" };
+  const pressed = /** @type {const} */ ({ kind: "problem-pressed", key });
+  const empty = { ...PROBLEMS.reads, problems: /** @type {const} */ ({ kind: "ready", value: problems([]) }) };
+  const back = after(TWO, PROBLEMS, ...keys("p"), pressed, { kind: "reads", reads: empty }, PROBLEMS);
+  const opens = (/** @type {Message[]} */ ...messages) => then(back, ...messages).effects.some(({ kind }) => kind === "edit");
+  expect([opens(pressed), opens(pressed, pressed)]).toEqual([false, true]);
 });

@@ -60,6 +60,56 @@ export function result(id, status = "passed", different = {}) {
 }
 
 /**
+ * An error that the build `app-1` gave.
+ *
+ * @param {string} path
+ * @param {number | null} line
+ * @param {Partial<import("../../mods/collie/core/protocol.js").Problem>} different
+ * @returns {import("../../mods/collie/core/protocol.js").Problem}
+ */
+export function problem(path, line, different = {}) {
+  return {
+    kind: "error",
+    rule: null,
+    path,
+    line,
+    col: null,
+    message: "cannot find 'total' in scope",
+    resolved: true,
+    new: false,
+    sources: different.kind === "todo" ? "scan" : [{ target: "app", process: "app-1", cursor: "at-1", ended_at: 60_000 }],
+    ...different,
+  };
+}
+
+/**
+ * What collie knows of `/code/app`, on a branch from `origin/main` that has a build to compare with.
+ *
+ * @param {import("../../mods/collie/core/protocol.js").Problem[]} items
+ * @param {Partial<import("../../mods/collie/core/protocol.js").Problems>} different
+ * @returns {import("../../mods/collie/core/protocol.js").Problems}
+ */
+export function problems(items, different = {}) {
+  /** @param {typeof items} some */
+  const count = (some) => {
+    const counts = { error: 0, warning: 0, lint: 0, todo: 0 };
+    for (const { kind } of some) {
+      counts[kind] += 1;
+    }
+    return counts;
+  };
+  return {
+    root: "/code/app",
+    items,
+    totals: count(items),
+    new_totals: count(items.filter((item) => item.new === true)),
+    base: { ref: "origin/main", builds: { app: { ended_at: 60_000, added: { error: 1 }, fixed: { warning: 2 } } } },
+    scan: { scanned_at: 60_000, error: null },
+    ...different,
+  };
+}
+
+/**
  * @param {Partial<import("../../mods/collie/core/protocol.js").SimChoice>} different
  * @returns {import("../../mods/collie/core/protocol.js").SimChoice}
  */

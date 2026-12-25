@@ -7,7 +7,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { startDaemon } from "../../mods/collie/flows/link.js";
 import { testedCollie } from "../support/collie.js";
-import { process as sampleRun } from "../support/samples.js";
+import { problem as sampleProblem, problems as sampleProblems, process as sampleRun } from "../support/samples.js";
 import { MIXED_TESTS, fakeCargo, manyFailures } from "../support/cargo.js";
 import { fakeXcode } from "../support/xcode.js";
 
@@ -57,7 +57,10 @@ const SHOT_ATTEMPTS = 5;
 /** How long a key gets to start or stop something, and to say so. */
 const KEY_MS = 2000;
 /** What macOS calls the keys that `strike` can press. */
-const KEY_CODES = { r: 15, u: 32, ".": 47, y: 16, n: 45, j: 38, enter: 36, escape: 53 };
+const KEY_CODES = {
+  ...{ r: 15, u: 32, ".": 47, y: 16, n: 45, j: 38, enter: 36, escape: 53 },
+  ...{ up: 126, down: 125, pageup: 116, pagedown: 121 },
+};
 /** The mod takes the same key within this time for one that is still held. */
 const LET_GO_MS = 3000;
 /** Longer than it takes to reload the mod or to hide the window. */
@@ -81,6 +84,7 @@ const APP = {
   HERDR_APP_NO_UPDATE: "1",
   HERDR_APP_NO_SOUND: "1",
   HERDR_TELEMETRY: "0",
+  EDITOR: "edit -n",
 };
 const CORE_SOCKET = join(APP.XDG_STATE_HOME, "herdr-core", APP.HC_SESSION, `${APP.HC_SESSION}.sock`);
 /** Each terminal has one like this beside the core's own, with another number in it. */
@@ -606,6 +610,158 @@ async function tested() {
   await bothThemes("04-tests-no-results", "no test results", { without: ["build failed"] });
 }
 
+/**
+ * Has collie's scan for todos do something else first. Git's other calls stay as they are.
+ *
+ * @param {string} first  For the shell.
+ */
+async function beforeScans(first) {
+  const git = `#!/bin/sh\ncase "$*" in *'TODO|FIXME'*) ${first} ;; esac\nexec /usr/bin/git "$@"\n`;
+  await writeFile(join(BIN, "git"), git, { mode: 0o755 });
+}
+
+/**
+ * Runs `check`, which prints these lines as its build's and fails if one is an error.
+ *
+ * @param {string} folder
+ * @param {string[]} said
+ */
+async function build(folder, said) {
+  await writeFile(join(folder, "said"), said.map((line) => `${line}\n`).join(""));
+  const from = ["env", "-C", folder, "COLLIE_HOLDER=herdr-collie", "collie", "--json"];
+  await succeed([...from, "run", "check"]);
+  await succeed([...from, "wait", "--until", "exited", "check"]);
+}
+
+const CHECK = '[tasks.check]\ncmd = "cat said; ! grep -q error said"\n';
+
+/** 45 files with an error each, more than a window has room for. @param {string} word  In each message. */
+function manyErrors(word) {
+  return Array.from(
+    { length: 45 },
+    (_, at) => `many-${String(at + 21)}.rs:${String(at + 21)}:1: error: ${word} ${String(at + 21)} is wrong`,
+  );
+}
+
+/** The problems of a branch in a worktree of its own, from no build at all to more of them than fit, and the editor beside them. */
+async function branched() {
+  const branch = `${FOLDER}.fix`;
+  const git = ["-c", "user.name=test", "-c", "user.email=test@localhost"];
+  await succeed(["git", "-C", FOLDER, "branch", "-M", "main"]);
+  await writeFile(join(FOLDER, "cart.rs"), "one\n// two\nthree\n");
+  await writeFile(join(FOLDER, "money.rs"), "one\n");
+  await succeed(["git", "-C", FOLDER, "add", "cart.rs", "money.rs"]);
+  await succeed(["git", "-C", FOLDER, ...git, "commit", "-q", "-m", "second"]);
+  await succeed(["git", "-C", branch, "merge", "-q", "main"]);
+  await app("do", "space.new", "--folder", branch);
+  await app("do", "tab.new", "--mod", "collie", "--name", "Fix");
+  await pause(DRAWN_MS);
+  await press("problems");
+  await bothThemes("04-problems-no-builds", "no builds in this worktree yet", { also: ["Problems"] });
+
+  await writeFile(join(branch, "collie.toml"), CHECK);
+  await build(branch, []);
+  await bothThemes("04-problems-none", "no problems", { without: ["no builds"] });
+  await press("only-new");
+  await bothThemes("04-problems-nothing-new", "nothing new on this branch", { also: ["no main build of check"] });
+  await press("only-new");
+
+  await appendFile(join(FOLDER, "collie.toml"), `\n${CHECK}`);
+  await build(FOLDER, ["money.rs:1:1: warning: unused variable", "money.rs:1:5: warning: shadowed name"]);
+  // cspell:ignore Příliš žluťoučký
+  const long = "expected a price in the shop's currency, found a price in the currency of the card ".repeat(4);
+  await writeFile(join(branch, "cart.rs"), "one\n// TODO read the tax rate\nthree\nfour\nfive\nsix\n");
+  const said = [
+    `cart.rs:4:1: error: ${long}`,
+    "cart.rs:5:3: warning: Empty String Violation: Prefer isEmpty (empty_string)",
+    "cart.rs:6:3: warning: P\u0159\u00edli\u0161 \u017elu\u0165ou\u010dk\u00fd k\u016f\u0148 \u72ac\u304c\u8d70\u308b",
+    "cart.rs:1:1: warning: never mutated",
+    "money.rs:1:1: warning: unused variable",
+    `${"deep/".repeat(40)}gone.rs:7:1: error: cannot find total`,
+  ];
+  await build(branch, said);
+  await bothThemes("04-problems", "expected a price", { also: ["never mutated", "read the tax rate", "money.rs", "cannot find total"] });
+  await press("only-new");
+  await bothThemes("04-problems-only-new", "expected a price", { also: ["vs main", "main built"], without: ["never mutated"] });
+  await press("only-new", "next-kind", "next-kind");
+  await bothThemes("04-problems-one-kind", "never mutated", { also: ["money.rs"], without: ["read the tax rate", "cannot find total"] });
+  await press("next-kind", "next-kind", "next-kind");
+  await press("home", "left");
+  await bothThemes("04-problems-folded", "cannot find total", { without: ["never mutated"] });
+  await press("right", "down", "down", "down");
+  await bothThemes("04-problems-chosen", "in the currency of the card", { also: ["check build", "new on this branch"] });
+
+  const held = join(ROOT, "scan-held");
+  await writeFile(held, "");
+  await beforeScans(`while [ -e ${held} ]; do sleep 0.1; done`);
+  await press("rescan");
+  await bothThemes("04-problems-scanning", "never mutated", { also: ["read the tax rate"], without: ["Todo 1"] });
+  await rm(held);
+  await pause(DRAWN_MS);
+  await beforeScans("echo 'fatal: cannot read the files' >&2; exit 128");
+  await press("rescan");
+  await bothThemes("04-problems-scan-off", "TODO scan off", { without: ["read the tax rate"] });
+  await rm(join(BIN, "git"));
+  await press("rescan");
+  await pause(DRAWN_MS);
+
+  // Collie drops a file's problems once the file is gone.
+  await rm(join(branch, "cart.rs"));
+  await rm(join(branch, "money.rs"));
+  await edited(branch);
+
+  await rm(join(branch, "a file; echo no.rs"));
+  const many = manyErrors("first").map((line) => join(branch, line.split(":")[0] ?? ""));
+  await Promise.all(many.map((file) => writeFile(file, "")));
+  await build(branch, manyErrors("first"));
+  await pause(DRAWN_MS);
+  await press("focus", "home");
+  await bothThemes("04-problems-long", "first 21 is wrong", { without: ["first 65 is wrong"] });
+  await strike("down", { command: false, times: 110, every: 0.03 });
+  await bothThemes("04-problems-long-end", "first 65 is wrong", { without: ["first 21 is wrong"] });
+  await strike("up", { command: false, times: 110, every: 0.03 });
+  await bothThemes("04-problems-long-top", "first 21 is wrong", { without: ["first 65 is wrong"] });
+  await strike("pagedown", { command: false, times: 4, every: 0.3 });
+  await bothThemes("04-problems-long-paged", "first 39 is wrong", { without: ["first 21 is wrong", "first 65 is wrong"] });
+  await strike("pageup", { command: false, times: 5, every: 0.3 });
+  await bothThemes("04-problems-long-paged-back", "first 21 is wrong", { without: ["first 65 is wrong"] });
+  await strike("down", { command: false, times: 110, every: 0.03 });
+  await build(branch, manyErrors("second"));
+  await bothThemes("04-problems-long-next", "second 65 is wrong", { without: ["first"] });
+  await Promise.all(many.map((file) => rm(file)));
+  await writeFile(join(branch, "cart.rs"), "one\n");
+  await build(branch, ["cart.rs:1:1: error: the only one"]);
+  await bothThemes("04-problems-shorter", "the only one", { without: ["second"] });
+  await app("do", "space.close", "--confirmed", "true");
+  await pause(DRAWN_MS);
+}
+
+/** The chosen problem in the editor: one beside the panel that gets each argument whole, then none. @param {string} folder */
+async function edited(folder) {
+  const editor = join(BIN, "edit");
+  const noted = join(ROOT, "edited");
+  await writeFile(editor, `#!/bin/sh\npwd > '${noted}'\nprintf '%s\\n' "$@" >> '${noted}'\necho "editing $3"\nexec sleep 9999\n`, {
+    mode: 0o755,
+  });
+  await writeFile(join(folder, "a file; echo no.rs"), "one\ntwo\n");
+  await succeed(["git", "-C", folder, "add", "a file; echo no.rs"]);
+  await build(folder, ["a file; echo no.rs:2:1: error: cannot open this"]);
+  await pause(DRAWN_MS);
+  await press("home", "down", "enter");
+  await until("the editor to start", () => existsSync(noted));
+  await bothThemes("04-problems-editor", "editing a file; echo no.rs", { also: ["cannot open this"] });
+  assert.equal(
+    await readFile(noted, "utf8"),
+    `${folder}\n-n\n+2\na file; echo no.rs\n`,
+    "The editor got other arguments, or another folder.",
+  );
+  await app("do", "pane.close");
+  await pause(DRAWN_MS);
+  await rm(editor);
+  await messages("04-problems-no-editor", "no such program", () => press("enter"));
+  await setAppearance("dark");
+}
+
 /** @param {string} name */
 async function runsOf(name) {
   /** @type {unknown} */
@@ -846,6 +1002,7 @@ async function linked() {
   await typing(port, { filter: ["K\u016e\u0147 \u72ac", "nowhere", ""], search: ["cart"] }, narrowed);
   await typing(port, { device: ["", "nothing"] }, tabbed);
   await tested();
+  await branched();
   await fromAnywhere();
   // The stand-in was the other folder's until now.
   await fakeCargo(BIN, FOLDER);
@@ -868,9 +1025,13 @@ async function linked() {
   await reloadMod();
   await onlyConnection(port, "the reloaded mod to have the only connection", before);
 
+  await press("problems", "home", "right");
+  await pause(DRAWN_MS);
   await succeed(["collie", "daemon", "stop"]);
   await pause(8000);
-  await bothThemes("05-gone-with-data", "daemon is gone. Reconnecting");
+  await bothThemes("05-gone-with-problems", "daemon is gone. Reconnecting", { also: ["unused variable"] });
+  await press("escape");
+  await bothThemes("05-gone-with-data", "daemon is gone. Reconnecting", { without: ["unused variable"] });
   await press("2");
   await bothThemes("05-gone-with-tests", "converts", { also: ["daemon is gone"] });
   assert.ok(!existsSync(COLLIE_SOCKET), "The panel started a daemon again.");
@@ -884,10 +1045,27 @@ async function troubles() {
   /** @type {import("node:net").Socket[]} */
   const open = [];
   let answer = "";
+  /** @type {{ result: object } | { error: { code: string, message: string } }} */
+  let problemsAnswer = { result: sampleProblems([sampleProblem("cart.rs", 41, { message: "read before it failed" })]) };
   const server = createServer((socket) => {
     open.push(socket);
     socket.on("error", () => undefined);
-    socket.once("data", () => socket.write(answer));
+    socket.once("data", () => {
+      socket.write(answer);
+      let text = "";
+      socket.on("data", (data) => {
+        const lines = `${text}${data.toString()}`.split("\n");
+        text = lines.pop() ?? "";
+        for (const line of lines) {
+          /** @type {unknown} */
+          const asked = JSON.parse(line);
+          const { id, method } = /** @type {{ id: number, method?: string }} */ (asked);
+          if (method === "problems") {
+            socket.write(`${JSON.stringify({ id, ...problemsAnswer })}\n`);
+          }
+        }
+      });
+    });
   });
   await new Promise((resolve) => {
     server.listen(0, "127.0.0.1", () => {
@@ -944,6 +1122,15 @@ async function troubles() {
       }
       await bothThemes(name, words, { also });
     }
+    await rm(PORT_FILE, { force: true });
+    await says({ cursor: "c", reset: true, more: false, processes: [sampleRun("bookshop-1")] });
+    await reloadMod();
+    await pause(DRAWN_MS);
+    await press("problems");
+    await pause(KEY_MS);
+    problemsAnswer = { error: { code: "error", message: "cannot open the history" } };
+    await press("rescan");
+    await bothThemes("14-problems-failed", "cannot open the history", { also: ["read before it failed"] });
   } finally {
     for (const socket of open) {
       socket.destroy();

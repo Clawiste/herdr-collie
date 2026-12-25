@@ -2,7 +2,9 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
+import { valueOf } from "../../mods/collie/core/loaded.js";
 import { LogRows } from "../../mods/collie/core/log-rows.js";
+import { comparison } from "../../mods/collie/core/problems.js";
 import { SharedLink, startDaemon } from "../../mods/collie/flows/link.js";
 import { runTarget } from "../../mods/collie/flows/run.js";
 import { openTcpLink } from "../../mods/collie/flows/tcp-link.js";
@@ -340,6 +342,7 @@ async function project(collie, toml) {
     folder,
     link,
     reads,
+    subscription,
     showTests: subscription.showTests,
     live: () => [...(link.known?.snapshot.processes.values() ?? [])].filter(({ ended_at }) => ended_at === null),
     /** @param {import("../../mods/collie/flows/reads.js").Read} name */
@@ -507,6 +510,89 @@ test(
       ok: true,
       value: { sim: { device_name: "iPhone 17e", head: true } },
     });
+  }),
+  SLOW_MS,
+);
+
+/** A target whose build says what the file `said` of its folder holds, and fails when that has an error in it. */
+const LINT = `[tasks.lint]
+cmd = "cat said; ! grep -q error said"
+`;
+
+test(
+  "a branch's build says what is new since main, and an exec adds nothing",
+  onCollie("problems", { port: true }, async (collie) => {
+    const { folder, link, subscription } = await project(collie, LINT);
+    const branch = join(collie.state, "../app.fix");
+    /** @param {string[]} args */
+    const git = async (...args) => {
+      const names = ["-c", "user.name=test", "-c", "user.email=test@localhost"];
+      const done = await collie.host.exec("git", [...names, ...args], { on: null, cwd: folder });
+      expect(done).toMatchObject({ kind: "exited", code: 0 });
+    };
+    /** @param {string} at */
+    const build = async (at) => {
+      await runTarget(collie.host, null, { name: "lint", dir: at, only: [] }, false);
+      await collie.host.exec("collie", ["wait", "--until", "exited", "lint"], { on: null, cwd: at });
+    };
+    const known = () => valueOf(link.reads(branch).problems);
+    const seen = () => known()?.items.map(({ kind, path, line, rule, new: fresh }) => [kind, path, line, rule, fresh]) ?? [];
+
+    await writeFile(join(folder, "cart.rs"), "one\n// TODO read the tax rate\nthree\n");
+    await writeFile(join(folder, "said"), "cart.rs:1:1: warning: unused variable\n");
+    await git("init", "-q", "-b", "main");
+    await git("add", ".");
+    await git("commit", "-q", "-m", "first");
+    await git("worktree", "add", "-q", "-b", "fix", branch);
+    await build(folder);
+
+    subscription.want(branch, ["problems"], Date.now());
+    await until("the todo of a branch without builds", () => seen().length === 1);
+    expect(seen()).toEqual([["todo", "cart.rs", 2, null, false]]);
+
+    await writeFile(join(branch, "cart.rs"), "one\n// TODO read the tax rate\nthree\nfour\nfive\n// FIXME k\u016f\u0148 \u72ac\n");
+    const said = [
+      "cart.rs:1:1: warning: unused variable",
+      "cart.rs:4:1: error: cannot find total",
+      "cart.rs:5:3: warning: Empty String Violation: Prefer isEmpty (empty_string)",
+      "gone.rs:7:1: warning: never read",
+    ];
+    await writeFile(join(branch, "said"), `${said.join("\n")}\n`);
+    await collie.host.exec("collie", ["exec", "--name", "other", "--", "echo", "cart.rs:3:1: error: of an exec"], {
+      on: null,
+      cwd: branch,
+    });
+    await build(branch);
+    await until("the build's problems, without being asked for", () => seen().length === 6);
+    expect(new Set(seen())).toEqual(
+      new Set([
+        ["warning", "cart.rs", 1, null, false],
+        ["error", "cart.rs", 4, null, true],
+        ["lint", "cart.rs", 5, "empty_string", true],
+        ["warning", "gone.rs", 7, null, false],
+        ["todo", "cart.rs", 2, null, false],
+        ["todo", "cart.rs", 6, null, true],
+      ]),
+    );
+    expect(known()?.items.find(({ path }) => path === "gone.rs")?.resolved).toBe(false);
+    const answer = known();
+    expect(answer?.new_totals).toEqual({ error: 1, warning: 0, lint: 1, todo: 1 });
+    expect(answer === null ? null : comparison(answer)).toMatchObject({
+      base: "main",
+      parts: [
+        { sign: "+", kind: "error", count: 1 },
+        { sign: "+", kind: "warning", count: 1 },
+        { sign: "+", kind: "lint", count: 1 },
+      ],
+      missing: [],
+    });
+
+    await writeFile(join(branch, "cart.rs"), "one\n");
+    subscription.want(branch, ["problems"], Date.now());
+    await until("an answer that keeps the last scan", () => link.reads(branch).problems.kind === "ready" && known() !== answer);
+    expect(seen().filter(([kind]) => kind === "todo")).toHaveLength(2);
+    subscription.rescan(branch, Date.now());
+    await until("the new scan", () => seen().every(([kind]) => kind !== "todo"));
   }),
   SLOW_MS,
 );

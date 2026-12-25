@@ -525,6 +525,10 @@ exports[`connecting for longer than 300 ms, over the last known data 1`] = `
             h_flex flex_grow(1) justify_end gap(10)
               h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
                 "▶ Run"
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
+          div flex_1
     h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
@@ -649,6 +653,10 @@ exports[`silent, over the last known data 1`] = `
             h_flex flex_grow(1) justify_end gap(10)
               h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
                 "▶ Run"
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
+          div flex_1
     h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
@@ -773,6 +781,10 @@ exports[`the daemon is gone, over the last known data 1`] = `
             h_flex flex_grow(1) justify_end gap(10)
               h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
                 "▶ Run"
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
+          div flex_1
     h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
@@ -897,6 +909,10 @@ exports[`collie does not answer, over the last known data 1`] = `
             h_flex flex_grow(1) justify_end gap(10)
               h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
                 "▶ Run"
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
+          div flex_1
     h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
@@ -1023,6 +1039,10 @@ exports[`not installed, over the last known data 1`] = `
             h_flex flex_grow(1) justify_end gap(10)
               h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
                 "▶ Run"
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
+          div flex_1
     h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
@@ -1147,6 +1167,10 @@ exports[`did not start, over the last known data 1`] = `
             h_flex flex_grow(1) justify_end gap(10)
               h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
                 "▶ Run"
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
+          div flex_1
     h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
@@ -1273,6 +1297,10 @@ exports[`port off, over the last known data 1`] = `
             h_flex flex_grow(1) justify_end gap(10)
               h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
                 "▶ Run"
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
+          div flex_1
     h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
@@ -1397,6 +1425,10 @@ exports[`an older collie, over the last known data 1`] = `
             h_flex flex_grow(1) justify_end gap(10)
               h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
                 "▶ Run"
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
+          div flex_1
     h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
@@ -1523,6 +1555,10 @@ exports[`a newer collie, over the last known data 1`] = `
             h_flex flex_grow(1) justify_end gap(10)
               h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
                 "▶ Run"
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
+          div flex_1
     h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
@@ -1647,6 +1683,10 @@ exports[`token refused, over the last known data 1`] = `
             h_flex flex_grow(1) justify_end gap(10)
               h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
                 "▶ Run"
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
+          div flex_1
     h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
@@ -1771,6 +1811,10 @@ exports[`another machine, over the last known data 1`] = `
             h_flex flex_grow(1) justify_end gap(10)
               h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
                 "▶ Run"
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
+          div flex_1
     h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
@@ -1888,6 +1932,10 @@ exports[`live, the panel shows the data and nothing else 1`] = `
             h_flex flex_grow(1) justify_end gap(10)
               h_flex id("collie-run-target") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas")
                 "▶ Run"
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px") gap(18)
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
+          div flex_1
     h_flex id("collie-bottom-line") on_size_change(fn) flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")

@@ -141,6 +141,16 @@ export function focusTerminal(terminal) {
 }
 
 /**
+ * Runs a program in a split to the right.
+ *
+ * @param {string[]} argv
+ * @param {string} folder
+ */
+export function openTerminal(argv, folder) {
+  run("terminal.open", { argv, folder, place: "right" });
+}
+
+/**
  * The one adapter over the app, so everything else can be tested without it.
  */
 export class Host {

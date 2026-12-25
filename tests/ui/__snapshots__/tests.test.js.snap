@@ -128,6 +128,8 @@ exports[`the tree, open where a test failed, with the target that never ran 1`] 
             "Report"
             div text_color("#blocked")
               "✗2"
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
           div flex_1
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(10) text_size(13) line_height("18px")
@@ -367,6 +369,8 @@ exports[`the tree with a folded group 1`] = `
             "Report"
             div text_color("#blocked")
               "✗2"
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
           div flex_1
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(10) text_size(13) line_height("18px")
@@ -642,6 +646,8 @@ exports[`marked tests change the buttons 1`] = `
             "Report"
             div text_color("#blocked")
               "✗2"
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
           div flex_1
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(10) text_size(13) line_height("18px")
@@ -924,6 +930,8 @@ exports[`while tests run, the old results are dim and the report counts 1`] = `
             "Report"
             div text_color("#blocked")
               "✗1"
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
           div flex_1
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(10) text_size(13) line_height("18px")
@@ -1089,6 +1097,8 @@ exports[`results from before a run that did not build are stale, and its report 
             "Logs"
           h_flex id("collie-content-report") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Report"
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
           div flex_1
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(10) text_size(13) line_height("18px")
@@ -1263,6 +1273,8 @@ exports[`a failed read keeps the tree and the report, and says why in both 1`] =
             "Report"
             div text_color("#blocked")
               "✗2"
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
           div flex_1
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(10) text_size(13) line_height("18px")
@@ -1474,6 +1486,8 @@ exports[`a run that left no results says so 1`] = `
             "Logs"
           h_flex id("collie-content-report") flex_none py(7) px(2) gap(5) border_b(2) border_color("#accent") text_color("#foreground") font_weight(600) cursor_pointer on_click(fn)
             "Report"
+          h_flex id("collie-content-problems") flex_none py(7) px(2) gap(5) border_b(2) border_color("#background") text_color("#muted") font_weight(400) cursor_pointer on_click(fn)
+            "Problems"
           div flex_1
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(10) text_size(13) line_height("18px")

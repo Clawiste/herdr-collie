@@ -1,0 +1,74 @@
+import { placeOf } from "../core/problems.js";
+
+/** How long the person's shell may take to start: it reads all their startup files, and somebody waits for the file. */
+const SHELL_MS = 3000;
+/** Around the answer, since startup and logout files may print too. */
+const MARK = "collie-editor";
+const ASK = `printf '\\n<${MARK}>%s</${MARK}>\\n' "$EDITOR"`;
+const ANSWER = new RegExp(`<${MARK}>([^<]*)</${MARK}>`, "g");
+
+/** @type {ReadonlyMap<string, readonly string[]>}  The editors that take the line as `path:12`, with the option that needs. */
+const TAKES_PLACE = new Map([
+  ["code", ["--goto"]],
+  ["cursor", ["--goto"]],
+  ["codium", ["--goto"]],
+  ["zed", []],
+  ["subl", []],
+  ["hx", []],
+]);
+
+/**
+ * Opens a file at a line in the person's `$EDITOR`, in a terminal split beside the panel. Without one, macOS opens it.
+ *
+ * @param {import("./host.js").FlowHost} host
+ * @param {{ root: string, path: string, line: number }} at  `path` in the folder `root`.
+ * @param {(argv: string[], folder: string) => void} openTerminal
+ * @returns {Promise<string | null>}  What to tell the person, if anything.
+ */
+export async function openInEditor(host, { root, path, line }, openTerminal) {
+  const [editor, ...options] = (await editorOf(host)).split(/\s+/).filter((word) => word !== "");
+  if (editor === undefined) {
+    const file = `${root}/${path}`;
+    const executable = await host.exec("test", ["-x", file], { on: null });
+    // Plain `open` runs a script instead of showing it.
+    const isText = executable.kind === "exited" && executable.code !== 0;
+    const failure = whyFailed(await host.exec("open", isText ? [file] : ["-t", file], { on: null }));
+    return failure === null ? placeOf(path, line) : `couldn't open ${path}: ${failure}`;
+  }
+  const found = await host.exec("which", [editor], { on: null, cwd: root });
+  if (found.kind === "not-run" || found.code !== 0) {
+    return `${editor}: ${found.kind === "not-run" ? found.text : "no such program"}`;
+  }
+  const name = /^[-+]/.test(path) ? `./${path}` : path;
+  const taken = TAKES_PLACE.get(editor.split("/").at(-1) ?? "");
+  openTerminal([editor, ...options, ...(taken === undefined ? [`+${String(line)}`, name] : [...taken, placeOf(name, line)])], root);
+  return null;
+}
+
+/**
+ * @param {import("./host.js").ExecOutcome} outcome
+ * @returns {string | null}  Why the program did not do its work; null when it did.
+ */
+export function whyFailed(outcome) {
+  return outcome.kind === "not-run" ? outcome.text : outcome.code === 0 ? null : outcome.stderr.trim();
+}
+
+/**
+ * The app does not have what a shell's startup files export when it was started from the Dock, so the person's shell is asked too.
+ *
+ * @param {import("./host.js").FlowHost} host
+ */
+async function editorOf(host) {
+  const known = await host.exec("printenv", ["EDITOR"], { on: null });
+  if (known.kind === "exited" && known.stdout.trim() !== "") {
+    return known.stdout;
+  }
+  const asked = await host.exec("printenv", ["SHELL"], { on: null });
+  const shell = asked.kind === "exited" ? asked.stdout.trim() : "";
+  if (shell === "") {
+    return "";
+  }
+  // zsh reads .zshrc only when interactive, and bash reads .bash_profile only for a login.
+  const said = await host.exec(shell, ["-l", "-i", "-c", ASK], { on: null, timeout: SHELL_MS });
+  return said.kind === "exited" ? ([...said.stdout.matchAll(ANSWER)].at(-1)?.[1] ?? "") : "";
+}

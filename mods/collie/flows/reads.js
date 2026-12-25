@@ -2,16 +2,17 @@ import { valueOf } from "../core/loaded.js";
 
 /** @typedef {import("../core/protocol.js").Process} Process */
 /** @typedef {import("../core/protocol.js").Target} Target */
-/** @typedef {{ targets: Target[], history: Process[], sims: import("../core/protocol.js").Simulators }} Answers */
+/** @typedef {{ targets: Target[], history: Process[], sims: import("../core/protocol.js").Simulators, problems: import("../core/protocol.js").Problems }} Answers */
 /** @typedef {keyof Answers} Read */
+/** @typedef {{ cwd: string, rescan?: true }} ReadParams  `rescan`: read the files again too, for the todos. */
 /** @typedef {{ [Name in Read]: import("../core/loaded.js").Loaded<Answers[Name]> }} FolderReads */
 /** @typedef {(answer: import("../core/result.js").Result<unknown, import("../core/protocol.js").CollieError>) => void} Settle */
 
 /** @type {readonly Read[]} */
-const NAMES = ["targets", "history", "sims"];
+const NAMES = ["targets", "history", "sims", "problems"];
 
 /** @type {FolderReads} */
-export const NOTHING_READ = { targets: { kind: "idle" }, history: { kind: "idle" }, sims: { kind: "idle" } };
+export const NOTHING_READ = { targets: { kind: "idle" }, history: { kind: "idle" }, sims: { kind: "idle" }, problems: { kind: "idle" } };
 
 /**
  * What an answer holds. `history` answers `{ runs }`, `targets` `{ targets }`.
@@ -22,6 +23,7 @@ const VALUES = {
   targets: (result) => /** @type {{ targets: Target[] }} */ (result).targets,
   history: (result) => /** @type {{ runs: Process[] }} */ (result).runs,
   sims: (result) => /** @type {Answers["sims"]} */ (result),
+  problems: (result) => /** @type {Answers["problems"]} */ (result),
 };
 
 /**
@@ -29,7 +31,7 @@ const VALUES = {
  * of them, it is read once for what happened until then.
  */
 export class Reads {
-  /** @type {Map<string, { reads: FolderReads, wantedAt: Record<Read, number>, askedAt: Record<Read, number> }>}  By folder. */
+  /** @type {Map<string, { reads: FolderReads, wantedAt: Record<Read, number>, askedAt: Record<Read, number>, rescan: boolean }>}  By folder. */
   #folders = new Map();
 
   /** @param {string} folder */
@@ -45,11 +47,23 @@ export class Reads {
   want(folder, name, at) {
     const entry = this.#folders.get(folder) ?? {
       reads: NOTHING_READ,
-      wantedAt: { targets: 0, history: 0, sims: 0 },
-      askedAt: { targets: 0, history: 0, sims: 0 },
+      wantedAt: { targets: 0, history: 0, sims: 0, problems: 0 },
+      askedAt: { targets: 0, history: 0, sims: 0, problems: 0 },
+      rescan: false,
     };
     this.#folders.set(folder, entry);
     entry.wantedAt[name] = Math.max(entry.wantedAt[name], at);
+    return entry;
+  }
+
+  /**
+   * Wants the problems, with the files read again for todos.
+   *
+   * @param {string} folder
+   * @param {number} at  Unix milliseconds.
+   */
+  rescan(folder, at) {
+    this.want(folder, "problems", at).rescan = true;
   }
 
   /** @param {number} at  Everything that was read may have changed by then. */
@@ -73,9 +87,12 @@ export class Reads {
       return last === undefined || (last.ended_at === null) !== (run.ended_at === null);
     });
     for (const [folder, { wantedAt }] of this.#folders) {
-      const here = turned.some(({ worktree }) => folder === worktree || folder.startsWith(`${worktree}/`));
-      if (here && wantedAt.targets > 0) {
+      const here = turned.filter(({ worktree }) => folder === worktree || folder.startsWith(`${worktree}/`));
+      if (here.length > 0 && wantedAt.targets > 0) {
         this.want(folder, "targets", at);
+      }
+      if (wantedAt.problems > 0 && here.some((run) => run.ended_at !== null && run.kind !== "exec")) {
+        this.rescan(folder, at);
       }
       if (gone.length > 0 && wantedAt.history > 0) {
         this.want(folder, "history", at);
@@ -93,14 +110,15 @@ export class Reads {
   /**
    * Asks for what is wanted and not on its way.
    *
-   * @param {(method: Read, params: { cwd: string }, settle: Settle) => void} ask
+   * @param {(method: Read, params: ReadParams, settle: Settle) => void} ask
    * @param {() => void} changed
    * @param {number} at  Unix milliseconds.
    */
   send(ask, changed, at) {
     for (const [folder, entry] of this.#folders) {
       for (const name of NAMES) {
-        if (entry.reads[name].kind !== "loading" && entry.wantedAt[name] > entry.askedAt[name]) {
+        const isWanted = entry.wantedAt[name] > entry.askedAt[name] || (name === "problems" && entry.rescan);
+        if (entry.reads[name].kind !== "loading" && isWanted) {
           entry.askedAt[name] = Math.max(at, entry.wantedAt[name]);
           this.#start(entry, folder, name, ask, changed);
         }
@@ -110,10 +128,10 @@ export class Reads {
 
   /**
    * @template {Read} Name
-   * @param {{ reads: FolderReads, askedAt: Record<Read, number> }} entry
+   * @param {{ reads: FolderReads, askedAt: Record<Read, number>, rescan: boolean }} entry
    * @param {string} folder
    * @param {Name} name
-   * @param {(method: Read, params: { cwd: string }, settle: Settle) => void} ask
+   * @param {(method: Read, params: ReadParams, settle: Settle) => void} ask
    * @param {() => void} changed
    */
   #start(entry, folder, name, ask, changed) {
@@ -125,12 +143,17 @@ export class Reads {
       changed();
     };
     set({ kind: "loading", last });
-    ask(name, { cwd: folder }, (answer) => {
+    const rescan = name === "problems" && entry.rescan;
+    if (rescan) {
+      entry.rescan = false;
+    }
+    ask(name, rescan ? { cwd: folder, rescan } : { cwd: folder }, (answer) => {
       const kept = valueOf(entry.reads[name]);
       const newer = kept !== null && kept !== last;
       if (!answer.ok && answer.error.code === "closed") {
         // The connection ended first: the next one asks again.
         entry.askedAt[name] = 0;
+        entry.rescan ||= rescan;
         set(newer ? { kind: "ready", value: kept } : before);
       } else if (!answer.ok) {
         set({ kind: "failed", last: kept, error: answer.error.message });

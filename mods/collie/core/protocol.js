@@ -62,6 +62,38 @@ export const PROTOCOL = 1;
  * @typedef {{ sep: string, tests: TestResult[] }} TestResults  `sep` stands between the parts of a test's path.
  */
 
+/** @typedef {"error" | "warning" | "lint" | "todo"} ProblemKind */
+
+/**
+ * @typedef {object} Problem
+ * @property {ProblemKind} kind
+ * @property {string | null} rule  Such as "E0308".
+ * @property {string} path  From the worktree's top folder. Empty for a build that failed without naming a file.
+ * @property {number | null} line
+ * @property {number | null} col
+ * @property {string} message
+ * @property {boolean} resolved  The worktree has the file.
+ * @property {boolean | null} new  Whether this branch added it; null where that cannot be told.
+ * @property {string} [tag]  Of a todo: "TODO", "FIXME" or "HACK".
+ * @property {{ target: string, process: string, cursor: string | null, ended_at: number }[] | "scan"} sources
+ *   The runs that gave it, with its place in their logs. "scan": it was read from the files.
+ */
+
+/**
+ * The problems of a worktree, by path and line.
+ *
+ * @typedef {object} Problems
+ * @property {string} root  The worktree's top folder.
+ * @property {Problem[]} items
+ * @property {Record<ProblemKind, number>} totals
+ * @property {Record<ProblemKind, number> | null} new_totals  Null where new ones cannot be told, as on the default branch.
+ * @property {{ ref: string | null, builds: Record<string, BaseBuild | null> }} base
+ *   The branch that this one started from, and its newest build of each target that was built here.
+ * @property {{ scanned_at: number | null, error: string | null }} scan  Of the files, for todos.
+ */
+
+/** @typedef {{ ended_at: number, added: Partial<Record<ProblemKind, number>>, fixed: Partial<Record<ProblemKind, number>> }} BaseBuild */
+
 /**
  * A simulator that collie made for a run.
  *

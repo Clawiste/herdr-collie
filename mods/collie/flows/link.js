@@ -52,6 +52,7 @@ const START_LIMIT_MS = 30_000;
  * @property {(logs: string[]) => void} follow  Replaces the runs whose logs this panel shows.
  * @property {(folder: string, names: readonly import("./reads.js").Read[], at: number) => void} want
  *   Has collie asked about this panel's folder, unless it was asked since `at`. The answers are in `SharedLink.reads`.
+ * @property {(folder: string, at: number) => void} rescan  Like `want` for the problems, and collie reads the files again for todos.
  * @property {(tests: import("./test-reads.js").TestsOf[], at: number) => void} showTests
  *   Replaces the runs and targets whose tests this panel shows. The answers are in `SharedLink.tests`.
  * @property {(method: string, params: Record<string, unknown>, settle: Settle) => void} ask
@@ -234,6 +235,13 @@ export class SharedLink {
         if (names.includes("targets")) {
           this.#tests.wantAll(at);
         }
+        if (this.#runner === subscriber) {
+          this.#sendReads(at);
+        }
+      },
+      rescan: (folder, at) => {
+        subscriber.folder = folder;
+        this.#reads.rescan(folder, at);
         if (this.#runner === subscriber) {
           this.#sendReads(at);
         }

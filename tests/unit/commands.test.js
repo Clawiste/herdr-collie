@@ -28,6 +28,10 @@ const KEYS = [
   ["shift-f", { kind: "failed" }],
   ["space", { kind: "check" }],
   ["t", { kind: "content" }],
+  ["p", { kind: "problems" }],
+  ["b", { kind: "only-new" }],
+  ["w", { kind: "next-kind" }],
+  ["u", { kind: "rescan" }],
   ["s", { kind: "stop" }],
   ["o", { kind: "browse" }],
   ["a", { kind: "jump" }],
@@ -40,8 +44,8 @@ test.each(KEYS)("the key %s keeps its meaning", (key, does) => {
   expect(commandOf(key)).toEqual(/** @type {any} */ (does));
 });
 
-test.each(["p", "?"])("the key %s waits for its ticket", (key) => {
-  expect(commandOf(key)).toBeNull();
+test("the key ? waits for its ticket", () => {
+  expect(commandOf("?")).toBeNull();
 });
 
 test("the repo's keys.json binds every key that works everywhere, and nothing else but the panel's own", async () => {

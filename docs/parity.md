@@ -131,20 +131,20 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 
 ## Problems
 
-| Id  | In the TUI                                                                                      | In the panel           | Test |
-| --- | ----------------------------------------------------------------------------------------------- | ---------------------- | ---- |
-| B1  | Errors, warnings, lint and TODOs by file; files sorted by errors, new, count, path              | Same                   |      |
-| B2  | Chips all, new, ✗, ⚠, lint, todo with totals; "todo …" while scanning                           | Same                   |      |
-| B3  | `+` for a problem this branch added; "vs main: +1✗ −2⚠ · main built 3h ago"                     | Same                   |      |
-| B4  | "no main build of X: their warnings aren't compared", "TODO scan off: …"                        | Same                   |      |
-| B5  | Files with errors or new problems start unfolded                                                | Same                   |      |
-| B6  | Dim while its target rebuilds                                                                   | Same                   |      |
-| B7  | The chosen one shows its whole message, its path, how old it is, and its log record             | Same                   |      |
-| B8  | "(not found in this worktree)"                                                                  | Same                   |      |
-| B9  | `enter` opens `$EDITOR` at the line in a split, else `open`                                     | Same, in a Herdr split |      |
-| B10 | Read again after each run here ends                                                             | Same                   |      |
-| B11 | "no builds in this worktree yet · u to scan TODOs", "nothing new on this branch", "no problems" | Same                   |      |
-| B12 | The tab shows `✗n ⚠n (+new)`, coloured by the worst new one                                     | Same                   |      |
+| Id  | In the TUI                                                                                      | In the panel           | Test                                                           |
+| --- | ----------------------------------------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------- |
+| B1  | Errors, warnings, lint and TODOs by file; files sorted by errors, new, count, path              | Same                   | `unit/problems`, `ui/problems`; `integration/link`; e2e 04     |
+| B2  | Chips all, new, ✗, ⚠, lint, todo with totals; "todo …" while scanning                           | Same                   | `unit/problems`, `ui/problems`, `interaction/problems`; e2e 04 |
+| B3  | `+` for a problem this branch added; "vs main: +1✗ −2⚠ · main built 3h ago"                     | Same                   | `unit/problems`, `ui/problems`; `integration/link`; e2e 04     |
+| B4  | "no main build of X: their warnings aren't compared", "TODO scan off: …"                        | Same                   | `unit/problems`, `ui/problems`; e2e 04                         |
+| B5  | Files with errors or new problems start unfolded                                                | Same                   | `unit/problems`, `ui/problems`; e2e 04                         |
+| B6  | Dim while its target rebuilds                                                                   | Same                   | `ui/problems`, `interaction/problems`                          |
+| B7  | The chosen one shows its whole message, its path, how old it is, and its log record             | Same                   | `unit/problems`, `ui/problems`, `interaction/problems`; e2e 04 |
+| B8  | "(not found in this worktree)"                                                                  | Same                   | `unit/problems`                                                |
+| B9  | `enter` opens `$EDITOR` at the line in a split, else `open`                                     | Same, in a Herdr split | `editor`, `interaction/problems`; e2e 04 (`$EDITOR`)           |
+| B10 | Read again after each run here ends                                                             | Same                   | `reads`, `interaction/problems`; e2e 04                        |
+| B11 | "no builds in this worktree yet · u to scan TODOs", "nothing new on this branch", "no problems" | Same                   | `unit/problems`, `ui/problems`; e2e 04                         |
+| B12 | The tab shows `✗n ⚠n (+new)`, coloured by the worst new one                                     | Same                   | `unit/problems`, `ui/problems`, `interaction/problems`; e2e 04 |
 
 ## Keys
 
@@ -164,7 +164,7 @@ also with the panel closed, once they are in Herdr's `keys.json`. The [README](.
 | K9  | anywhere            | `s`             | stop                            | Same                        | `unit/actions`, `interaction/actions`; `integration/link`                |
 | K10 | anywhere            | `o`             | open its port or simulator      | Same (**D8** on a remote)   | `unit/actions`, `interaction/actions`                                    |
 | K11 | anywhere            | `t`             | report / logs                   | Same                        | `reducer`, `interaction/tests`; e2e 04                                   |
-| K12 | anywhere            | `p`             | problems / back                 | Same                        |                                                                          |
+| K12 | anywhere            | `p`             | problems / back                 | Same                        | `reducer`, `interaction/problems`; e2e 04                                |
 | K13 | anywhere            | `f`             | filter the logs                 | Same                        | `reducer`, `panel`; e2e 04                                               |
 | K14 | anywhere            | `/`             | search the logs                 | Same                        | `reducer`, `panel`, `interaction/tests`; e2e 04                          |
 | K15 | anywhere            | `v`             | metadata columns                | Same                        | `reducer`, `panel`; e2e 04                                               |
@@ -187,11 +187,11 @@ also with the panel closed, once they are in Herdr's `keys.json`. The [README](.
 | K32 | tests tab           | `space`         | mark a test or group            | Same                        | `test-tree`, `interaction/tests`; e2e 04                                 |
 | K33 | tests tab           | `r`             | run it, or the marked           | Same                        | `reducer`, `interaction/tests`; e2e 04                                   |
 | K34 | tests tab           | `esc`           | unmark all                      | Same                        | `interaction/tests`; e2e 04                                              |
-| K35 | problems            | `enter`         | edit at the line / fold         | Same                        |                                                                          |
-| K36 | problems            | `←`/`→`         | fold / unfold                   | Same                        |                                                                          |
-| K37 | problems            | `b`             | new only / all                  | Same                        |                                                                          |
-| K38 | problems            | `w`             | next kind                       | Same                        |                                                                          |
-| K39 | problems            | `u`             | rescan                          | Same                        |                                                                          |
+| K35 | problems            | `enter`         | edit at the line / fold         | Same                        | `reducer`, `editor`, `interaction/problems`; e2e 04                      |
+| K36 | problems            | `←`/`→`         | fold / unfold                   | Same                        | `reducer`, `interaction/problems`; e2e 04                                |
+| K37 | problems            | `b`             | new only / all                  | Same                        | `reducer`, `interaction/problems`; e2e 04                                |
+| K38 | problems            | `w`             | next kind                       | Same                        | `reducer`, `interaction/problems`; e2e 04                                |
+| K39 | problems            | `u`             | rescan                          | Same                        | `reducer`, `interaction/problems`; `integration/link`; e2e 04            |
 | K40 | dibs tab            | `enter`         | release (`x`) / renew (`n`)     | Same                        | `interaction/actions`; `integration/link`; e2e 04                        |
 | K41 | simulator           | `d`             | pick a device                   | Same                        | `interaction/actions`; e2e 04                                            |
 | K42 | simulator           | `i`             | pick a runtime or device        | Same                        | `interaction/actions`; e2e 04                                            |

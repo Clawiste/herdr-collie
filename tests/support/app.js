@@ -57,6 +57,8 @@ export const app = {
   opened: /** @type {string[]} */ ([]),
   /** @type {string[]}  Its own commands that the mod ran. */
   commands: /** @type {string[]} */ ([]),
+  /** Why the app refuses its own commands, if it does. */
+  refusal: "",
   /** @type {string[]}  The terminals it has. */
   terminals: /** @type {string[]} */ ([]),
   /** @type {Map<string, string>}  Where a link leads, by its own path. */
@@ -298,6 +300,9 @@ await mock.module("herdr", () => ({
   },
   /** @param {string} name @param {object} args */
   run: (name, args) => {
+    if (app.refusal !== "") {
+      throw new Error(app.refusal);
+    }
     app.commands.push(`${name} ${JSON.stringify(args)}`);
   },
   spaces: () => [
@@ -516,10 +521,10 @@ function openCopy(view, given) {
     get revealedInReport() {
       return /** @type {import("./kit.js").Scroll | undefined} */ (/** @type {unknown} */ (view.scrolls?.report))?.wanted;
     },
-    /** The scroll handle of the report's list or of the tree's. @param {"tests" | "report"} which */
+    /** The scroll handle of the report's list, of the problems' or of the tree's. @param {"tests" | "report" | "problems"} which */
     scrollOf: (which) =>
       /** @type {import("./kit.js").Scroll} */ (
-        /** @type {unknown} */ (which === "report" ? view.scrolls?.report : view.scrolls?.tabs[which])
+        /** @type {unknown} */ (which === "tests" ? view.scrolls?.tabs[which] : view.scrolls?.[which])
       ),
     /** @param {number} y  Where the wheel moves the report's list to. */
     wheelReport: (y) => {

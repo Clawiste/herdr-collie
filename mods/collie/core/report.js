@@ -1,4 +1,5 @@
 import { valueOf } from "./loaded.js";
+import { placeOf } from "./problems.js";
 import { oneLine } from "./test-tree.js";
 
 /** @typedef {import("./protocol.js").Process} Process */
@@ -89,7 +90,7 @@ export function reportOf(run, read) {
 export function failureOf({ failure }) {
   const file = failure?.file?.split("/").at(-1);
   return {
-    place: file === undefined ? null : typeof failure?.line === "number" ? `${file}:${String(failure.line)}` : file,
+    place: file === undefined ? null : placeOf(file, failure?.line ?? null),
     message: oneLine(failure?.message ?? "").trim(),
   };
 }

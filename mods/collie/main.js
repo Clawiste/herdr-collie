@@ -4,19 +4,23 @@ import { checking, nextCommand, settings, theme } from "herdr";
 import { FOLLOWING, LogRows } from "./core/log-rows.js";
 import { actsOutside } from "./core/commands.js";
 import { belongs } from "./core/errand.js";
+import { valueOf } from "./core/loaded.js";
 import { columnsFrom } from "./core/log-view.js";
+import { comparison } from "./core/problems.js";
 import { KEPT_RECORDS, RunLog } from "./core/records.js";
 import { ErrandCopy } from "./errand.js";
+import { openInEditor, whyFailed } from "./flows/editor.js";
 import { claim, release, startClaim } from "./flows/errand.js";
 import { sharedLink } from "./flows/link.js";
 import { findPlace, readRepo } from "./flows/place.js";
 import { runTarget } from "./flows/run.js";
 import { testsKey } from "./flows/test-reads.js";
 import { isAlone, lastUsed, leave, remember, saveChoices, use } from "./flows/used.js";
-import { choiceStore, focusTerminal, Host, load, ownErrand, save, terminalNames } from "./host.js";
+import { choiceStore, focusTerminal, Host, load, openTerminal, ownErrand, save, terminalNames } from "./host.js";
 import { contentOf, initialState, reduce, simRows, subject, testsShown } from "./state/reducer.js";
 import { columnsIn, LINE_HEIGHT, SAMPLE_LENGTH } from "./ui/log.js";
 import { paletteOf } from "./ui/palette.js";
+import { showsChosen } from "./ui/problems.js";
 import { QUIET_CONNECTING_MS, screen } from "./ui/screen.js";
 import { simChild } from "./ui/sheets.js";
 
@@ -34,6 +38,8 @@ const SCROLLED_MS = 60;
 const TYPED_MS = 100;
 const MINUTE_MS = 60_000;
 const MESSAGE_MS = 4000;
+/** How long a problem must stay the chosen one before its record is read: a held key takes less to repeat. */
+const MOVED_MS = 200;
 /** How often a panel that was never drawn looks whether it is now. */
 const UNSEEN_MS = 100;
 /** The metadata columns' name in Herdr's storage. */
@@ -104,10 +110,18 @@ export default class Collie extends View {
   /** The log's area and the width of one character, in points; 0 until they are laid out. */
   area = { width: 0, height: 0 };
   character = 0;
+  /** Of the problems' list, in points; 0 until it is laid out. */
+  listWidth = 0;
   /** The panel's, in points; 0 until it is laid out. */
   width = 0;
   /** True from a scroll that the panel asked for until it is laid out: the position read before is an old one. */
   scrolling = false;
+  /** The last redraw had the log in it: else its scroll position is an old one. */
+  showsLog = false;
+  /** @type {import("./state/reducer.js").PanelState["problems"] | null}  As last drawn; null from a scroll that the panel asked for until it is drawn. */
+  problemsDrawn = null;
+  /** Counts the choices of what the log shows, so that only the last problem's record is read. */
+  records = 0;
   /** A look at where the wheel went is on its way. */
   looking = false;
   /** The filter or the search was typed into and the rows are still those of the text before. */
@@ -119,6 +133,10 @@ export default class Collie extends View {
   unread = [];
   /** @type {Set<import("./flows/reads.js").Read>}  What collie is still to be asked for. */
   unasked = new Set();
+  /** The files are still to be read again for todos. */
+  rescans = false;
+  /** A file is on its way into the editor. */
+  editing = false;
   /** The folder has no target: whether Tuist could make some is still to be found out. */
   seeksTuist = false;
   /** Whose tests the link was last told to read, by `testsKey`. */
@@ -127,7 +145,8 @@ export default class Collie extends View {
    * What collie answered since the last look.
    *
    * @type {(Extract<import("./state/reducer.js").Message, { kind: "answered" }>
-   *   | { kind: "excerpt", log: RunLog, result: Parameters<import("./flows/reads.js").Settle>[0] })[]}
+   *   | { kind: "excerpt", log: RunLog, result: Parameters<import("./flows/reads.js").Settle>[0], failed: string | null })[]}
+   *   `failed`: what to say instead of collie's own reason.
    */
   answers = [];
   /** When time alone makes what is on screen wrong. */
@@ -235,6 +254,12 @@ export default class Collie extends View {
         this.redraw(cx);
       },
     },
+    problems: {
+      resized: ({ width }, cx) => {
+        this.listWidth = width / Number(settings()["zoom"] ?? 1);
+        this.redraw(cx);
+      },
+    },
     columns: {
       flip: (column, cx) => {
         this.act({ kind: "column-pressed", column }, cx);
@@ -266,6 +291,7 @@ export default class Collie extends View {
       list: ScrollHandle.new(),
       log: VirtualListScrollHandle.new(),
       report: VirtualListScrollHandle.new(),
+      problems: VirtualListScrollHandle.new(),
       tabs: {
         targets: VirtualListScrollHandle.new(),
         tests: VirtualListScrollHandle.new(),
@@ -347,7 +373,7 @@ export default class Collie extends View {
           if (answer.kind === "answered") {
             this.dispatch(answer, own);
           } else if (this.excerpt === answer.log) {
-            this.fillExcerpt(answer.log, answer.result, own);
+            this.fillExcerpt(answer, own);
           }
         }
         if (!this.hidden) {
@@ -407,8 +433,13 @@ export default class Collie extends View {
       }
       wasHidden = this.hidden;
       const folder = this.state?.place.folder;
+      const askedAt = Date.now();
+      if (this.rescans && folder !== undefined) {
+        this.rescans = false;
+        subscription.rescan(folder, askedAt);
+      }
       if (this.unasked.size > 0 && folder !== undefined) {
-        subscription.want(folder, [...this.unasked], Date.now());
+        subscription.want(folder, [...this.unasked], askedAt);
         this.unasked.clear();
       }
       const tests = this.state === null ? [] : testsShown(this.state);
@@ -470,10 +501,15 @@ export default class Collie extends View {
     if (this.state === null) {
       return MINUTE_MS;
     }
-    const { rows, past, leases, tab } = this.state;
+    const { rows, past, leases, tab, problems } = this.state;
     const content = contentOf(this.state);
+    const read = content?.kind === "problems" ? valueOf(content.read) : null;
+    const problem = problems.rows[problems.at];
+    const builtAt = problem?.kind === "problem" && problem.problem.sources !== "scan" ? problem.problem.sources[0]?.ended_at : null;
+    const baseAt = read !== null && problems.view.onlyNew ? comparison(read)?.builtAt : null;
     const young =
       (content?.kind === "report" && now - (content.run.ended_at ?? 0) < MINUTE_MS) ||
+      (read !== null && [read.scan.scanned_at, builtAt, baseAt].some((at) => now - (at ?? 0) < MINUTE_MS)) ||
       rows.some((row) => row.kind === "run" && now - row.run.since < MINUTE_MS) ||
       (tab === "dibs" && leases.some((lease) => now - lease.acquired_at < MINUTE_MS)) ||
       (tab === "history" && past.some((row) => row.kind === "run" && now - (row.run.ended_at ?? 0) < MINUTE_MS));
@@ -482,7 +518,7 @@ export default class Collie extends View {
 
   /** Has collie say anew what it does not tell by itself. */
   look() {
-    this.unasked.add("targets").add("history");
+    this.unasked.add("targets").add("history").add("problems");
   }
 
   /** @param {import("gpui-kit").Context} cx */
@@ -532,7 +568,7 @@ export default class Collie extends View {
    * @param {import("./core/log-rows.js").LogPlace} place
    */
   placeOnScreen(rows, place) {
-    if (rows.count === 0 || rows.hidesAll) {
+    if (!this.showsLog || rows.count === 0 || rows.hidesAll) {
       return place;
     }
     const offset = this.scrolls?.log.offset().y ?? 0;
@@ -585,11 +621,10 @@ export default class Collie extends View {
   }
 
   /**
-   * @param {RunLog} log
-   * @param {Parameters<import("./flows/reads.js").Settle>[0]} result
+   * @param {Extract<Collie["answers"][number], { kind: "excerpt" }>} answer
    * @param {import("gpui-kit").Context} cx
    */
-  fillExcerpt(log, result, cx) {
+  fillExcerpt({ log, result, failed }, cx) {
     if (result.ok) {
       const { records } = /** @type {{ records: import("./core/protocol.js").LogRecord[] }} */ (result.value);
       for (const record of records.slice(0, KEPT_RECORDS)) {
@@ -600,7 +635,7 @@ export default class Collie extends View {
       this.excerpt = null;
       this.rows = null;
       this.dispatch({ kind: "log-moved", log: FOLLOWING }, cx);
-      this.say(result.error.message, cx);
+      this.say(failed ?? result.error.message, cx);
     }
   }
 
@@ -639,7 +674,7 @@ export default class Collie extends View {
     if (state.open !== open && (state.open?.kind === "runtimes" || state.open?.kind === "devices")) {
       this.scrolls?.sims.scroll_to_item(simChild(simRows(state, subject(state), state.open), state.open.at));
     }
-    const isReplaced = effects.some(({ kind }) => kind === "follow" || kind === "read-from");
+    const isReplaced = effects.some(({ kind }) => kind === "follow" || kind === "read-from" || kind === "read-record");
     if (state.view !== view && this.rows !== null && !this.hidden && !isReplaced) {
       if (message.kind === "typed") {
         this.readTypedSoon(cx);
@@ -697,6 +732,7 @@ export default class Collie extends View {
         this.unread.push(effect.worktree);
         break;
       case "follow":
+        this.records += 1;
         this.excerpt = null;
         this.rows = null;
         this.scrolls?.report.scroll_to_item(0);
@@ -722,16 +758,44 @@ export default class Collie extends View {
         this.scrolls?.report.scroll_to_item(effect.at);
         break;
       case "read-from": {
+        this.records += 1;
         this.excerpt = effect.cursor === null ? null : new RunLog();
         this.rows = null;
         const log = this.excerpt;
         if (log !== null) {
           this.subscription?.ask("logs", { since: effect.cursor }, (result) => {
-            this.answers.push({ kind: "excerpt", log, result });
+            this.answers.push({ kind: "excerpt", log, result, failed: null });
             this.wake();
           });
         }
         this.readLog(cx);
+        break;
+      }
+      case "read-record": {
+        const log = effect.cursor === null ? null : new RunLog();
+        this.excerpt = log;
+        this.rows = null;
+        this.scrolls?.report.scroll_to_item(0);
+        this.records += 1;
+        const { records } = this;
+        cx.spawn(async (own) => {
+          await own.sleep(MOVED_MS);
+          const run = this.state?.chosen ?? null;
+          if (this.records !== records || run === null) {
+            return;
+          }
+          if (!this.hidden) {
+            this.subscription?.follow([run.id]);
+          }
+          if (log !== null && this.excerpt === log) {
+            this.subscription?.ask("logs", { since: effect.cursor }, (result) => {
+              this.answers.push({ kind: "excerpt", log, result, failed: "log no longer kept" });
+              this.wake();
+            });
+          }
+          this.readLog(own);
+          this.redraw(own);
+        });
         break;
       }
       case "want":
@@ -775,6 +839,43 @@ export default class Collie extends View {
         });
         break;
       }
+      case "keep-problem":
+      case "reveal-problem":
+        if (
+          this.scrolls !== null &&
+          (effect.kind === "reveal-problem" || this.problemsDrawn === null || showsChosen(this.problemsDrawn, this.scrolls.problems))
+        ) {
+          this.problemsDrawn = null;
+          this.scrolls.problems.scroll_to_item(effect.at);
+        }
+        break;
+      case "rescan":
+        // As for "want".
+        this.rescans = true;
+        break;
+      case "edit": {
+        if (this.editing) {
+          break;
+        }
+        this.editing = true;
+        this.say("opening\u2026", cx);
+        cx.spawn(async (own) => {
+          try {
+            const said = await openInEditor(new Host(own), effect, openTerminal);
+            if (said === null) {
+              this.dispatch({ kind: "said", text: "", until: 0 }, own);
+            } else {
+              this.say(said, own);
+            }
+          } catch (error) {
+            this.say(`couldn't open ${effect.path}: ${error instanceof Error ? error.message : String(error)}`, own);
+          } finally {
+            this.editing = false;
+          }
+          this.redraw(own);
+        });
+        break;
+      }
       case "store-sim":
         if (this.state !== null) {
           this.link?.choose(this.state.place.folder, effect.target, effect.sim, Date.now());
@@ -788,8 +889,7 @@ export default class Collie extends View {
           break;
         }
         cx.spawn(async (own) => {
-          const opened = await new Host(own).exec("open", [opening.url], { on: null });
-          const failure = opened.kind === "not-run" ? opened.text : opened.code === 0 ? null : opened.stderr.trim();
+          const failure = whyFailed(await new Host(own).exec("open", [opening.url], { on: null }));
           this.say(failure === null ? `opened DeviceHub on ${opening.name}` : `couldn't open ${opening.name}: ${failure}`, own);
           this.redraw(own);
         });
@@ -929,7 +1029,13 @@ export default class Collie extends View {
     }
     this.drawn = true;
     this.undrawnSince = null;
+    const showedLog = this.showsLog;
+    this.showsLog = (this.link?.known ?? null) !== null && this.state !== null && contentOf(this.state)?.kind === "logs";
+    if (this.showsLog && !showedLog) {
+      this.scrollLog();
+    }
     this.scrolling = false;
+    this.problemsDrawn = this.state?.problems ?? null;
     if (this.hidden) {
       this.hidden = false;
       this.subscription?.follow(this.state?.chosen ? [this.state.chosen.id] : []);
@@ -952,6 +1058,7 @@ export default class Collie extends View {
         page: this.page(),
         below: rows === null || state === null ? 0 : rows.below(state.log, this.page()),
         width: this.width,
+        cells: { width: this.listWidth, character: this.character },
         now: Date.now(),
       },
       this.actions,

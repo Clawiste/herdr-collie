@@ -2,6 +2,7 @@ import { div } from "gpui-kit";
 import { v_flex } from "gpui-base";
 import { leaseRow } from "../core/dibs.js";
 import { valueOf } from "../core/loaded.js";
+import { problemCounts } from "../core/problems.js";
 import { simBar } from "../core/sims.js";
 import { noTargets } from "../core/targets.js";
 import { isTestRun } from "../core/report.js";
@@ -9,6 +10,7 @@ import { blockOf, contentOf, simRows, subject } from "../state/reducer.js";
 import { frame } from "./frame.js";
 import { header } from "./header.js";
 import { contentTitle, logTools, logView } from "./log.js";
+import { problemsView } from "./problems.js";
 import { reportView } from "./report.js";
 import { columnsSheet, questionSheet, simSheet } from "./sheets.js";
 import { sidebar } from "./sidebar.js";
@@ -33,11 +35,13 @@ export const QUIET_CONNECTING_MS = 300;
  * @property {number} page  How many whole lines of the log fit in view.
  * @property {number} below  How many lines of the log are below the view.
  * @property {number} width  Of the panel, in points; 0 until it is laid out.
+ * @property {{ width: number, character: number }} cells  Of the problems' list and of one character in it, in points; 0 until laid out.
  * @property {number} now
  */
 
 /**
  * @typedef {import("./states.js").StateActions & Parameters<typeof sidebar>[1] & Parameters<typeof tabs>[2] & {
+ *   problems: Parameters<typeof problemsView>[1]["problems"],
  *   log: Parameters<typeof logView>[1] & Parameters<typeof logTools>[2] & { toEnd: import("./buttons.js").Press },
  *   header: import("./header.js").HeaderActions,
  *   columns: Parameters<typeof columnsSheet>[1],
@@ -51,6 +55,7 @@ export const QUIET_CONNECTING_MS = 300;
  * @property {import("gpui-base").ScrollHandle} list
  * @property {import("gpui-base").VirtualListScrollHandle} log
  * @property {import("gpui-base").VirtualListScrollHandle} report
+ * @property {import("gpui-base").VirtualListScrollHandle} problems
  * @property {Record<import("../core/commands.js").Tab, import("gpui-base").VirtualListScrollHandle>} tabs
  * @property {import("gpui-base").ScrollHandle} sims
  */
@@ -62,8 +67,8 @@ export const QUIET_CONNECTING_MS = 300;
  *
  * @param {PanelState} state
  */
-function nothing({ rows, past, leases, chosen, place, tuist, reads: { targets, history } }) {
-  if (chosen !== null || rows.length > 0 || past.length > 0 || leases.length > 0) {
+function nothing({ rows, past, leases, chosen, place, tuist, problemsFrom, reads: { targets, history } }) {
+  if (chosen !== null || problemsFrom !== null || rows.length > 0 || past.length > 0 || leases.length > 0) {
     return null;
   }
   if (history.kind !== "ready" && history.kind !== "failed") {
@@ -160,7 +165,7 @@ function sheet(state, { snapshot, chosen, bar }, actions, scrolls, inputs, palet
  * @param {string} mono  The font for code.
  */
 export function screen(
-  { connection, outdated, known, state, log, listView, page, below, width, now },
+  { connection, outdated, known, state, log, listView, page, below, width, cells, now },
   actions,
   scrolls,
   inputs,
@@ -188,24 +193,28 @@ export function screen(
   const bar = sim === undefined ? null : simBar(sim, state.reads.sims, chosen?.live ?? null);
   const shown = contentOf(state);
   const focused = state.focus === "log";
+  const problems = valueOf(state.reads.problems);
   const content = [
     chosen === null
       ? div().flex_none().px(14).py(12).text_size(13).line_height("18px").text_color(palette.muted).child("not running")
       : header(chosen, { state, snapshot, bar, now }, actions.header, palette),
-    ...(run === null || shown === null
-      ? []
-      : [
-          contentTitle(
-            { open: shown.kind, failed: isTestRun(run) ? (run.tests?.failed ?? 0) : null, below, focused },
-            {
-              open: (to, cx) => {
-                actions.tell({ kind: "content-pressed", content: to }, cx);
-              },
-              toEnd: actions.log.toEnd,
-            },
-            palette,
-          ),
-        ]),
+    contentTitle(
+      {
+        open: shown?.kind ?? null,
+        run: run === null ? null : { failed: isTestRun(run) ? (run.tests?.failed ?? 0) : null },
+        problems: problems === null ? null : problemCounts(problems),
+        below,
+        focused,
+      },
+      {
+        open: (to, cx) => {
+          actions.tell({ kind: "content-pressed", content: to }, cx);
+        },
+        toEnd: actions.log.toEnd,
+      },
+      palette,
+    ),
+    ...(shown?.kind === "problems" ? [problemsView({ ...shown, focused, now, ...cells }, actions, scrolls.problems, palette, mono)] : []),
     ...(shown?.kind === "report" ? [reportView({ ...shown, focused, now }, actions, scrolls.report, palette, mono)] : []),
     ...(run === null || shown?.kind !== "logs"
       ? []

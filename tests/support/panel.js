@@ -28,6 +28,7 @@ const ACTIONS = {
     clear: nothing,
     toEnd: nothing,
   },
+  problems: { resized: nothing },
   columns: { flip: nothing, close: nothing },
   tell: nothing,
   lookAgain: nothing,
@@ -41,7 +42,7 @@ const ACTIONS = {
  *
  * @param {import("../../mods/collie/core/protocol.js").Process[]} runs
  * @param {Partial<import("../../mods/collie/core/snapshot.js").Snapshot>} others
- * @param {Partial<{ targets: import("../../mods/collie/core/protocol.js").Target[], history: import("../../mods/collie/core/protocol.js").Process[], sims: import("../../mods/collie/core/protocol.js").Simulators }>} read
+ * @param {Partial<{ targets: import("../../mods/collie/core/protocol.js").Target[], history: import("../../mods/collie/core/protocol.js").Process[], sims: import("../../mods/collie/core/protocol.js").Simulators, problems: import("../../mods/collie/flows/reads.js").FolderReads["problems"] }>} read
  */
 export function knowing(runs, others = {}, read = {}) {
   const snapshot = { processes: new Map(runs.map((run) => [run.id, run])), leases: [], queue: [], builds: null, ...others };
@@ -53,6 +54,7 @@ export function knowing(runs, others = {}, read = {}) {
     targets: { kind: "ready", value: read.targets ?? [] },
     history: { kind: "ready", value: read.history ?? [] },
     sims: { kind: "ready", value: read.sims ?? { runtimes: [], physical: [] } },
+    problems: read.problems ?? { kind: "idle" },
   };
   return { known: { snapshot, cursor: "c1", at: AT }, state: reduce(said, { kind: "reads", reads }).state };
 }
@@ -73,6 +75,7 @@ export function drawPanel(shown) {
         page: 10,
         below: 0,
         width: 0,
+        cells: { width: 0, character: 0 },
         now: AT,
         ...shown,
       },
@@ -81,6 +84,7 @@ export function drawPanel(shown) {
         list: box(),
         log: list(),
         report: list(),
+        problems: list(),
         tabs: { targets: list(), tests: list(), history: list(), dibs: list() },
         sims: box(),
       },

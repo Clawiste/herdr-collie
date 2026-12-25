@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { valueOf } from "../../mods/collie/core/loaded.js";
 import { Reads } from "../../mods/collie/flows/reads.js";
-import { choice, process, target } from "../support/samples.js";
+import { choice, problems, process, target } from "../support/samples.js";
 
 const WEB = target("web");
 const QUIET = { cursor: "c1", more: false, reset: false };
@@ -11,12 +11,12 @@ const QUIET = { cursor: "c1", more: false, reset: false };
 /** Reads whose questions wait for the test's answers. */
 function asking() {
   const reads = new Reads();
-  /** @type {{ method: string, cwd: string, settle: Settle }[]} */
+  /** @type {{ method: string, cwd: string, rescan?: true, settle: Settle }[]} */
   const asked = [];
   const send = (at = 0) => {
     reads.send(
-      (method, { cwd }, settle) => {
-        asked.push({ method, cwd, settle });
+      (method, params, settle) => {
+        asked.push({ method, ...params, settle });
       },
       () => undefined,
       at,
@@ -152,3 +152,86 @@ test.each(LATE_ANSWERS)(
     expect(asked.length).toBe(3);
   },
 );
+
+/** A folder whose problems were read at 1. */
+function readOnce() {
+  const { asked, send, reads } = asking();
+  reads.want("/code/app", "problems", 1);
+  send(1);
+  answer(asked, { ok: true, value: problems([]) });
+  asked.length = 0;
+  return { asked, send, reads };
+}
+
+test("runs here that end together read the problems once, todos included", () => {
+  const { reads, asked, send } = readOnce();
+  const runs = [process("web-1"), process("api-2")];
+  const known = new Map(runs.map((run) => [run.id, run]));
+  const ended = runs.map((run) => ({ ...run, state: /** @type {const} */ ("exited"), ended_at: 5 }));
+  reads.heed(known, { ...QUIET, processes: ended }, 2);
+  reads.heed(known, { ...QUIET, processes: ended }, 3);
+  send(3);
+  expect(asked).toMatchObject([{ method: "problems", cwd: "/code/app", rescan: true }]);
+});
+
+test("a run that starts, one elsewhere and one that is no target leave the problems as they are", () => {
+  const { reads, asked, send } = readOnce();
+  const done = { state: /** @type {const} */ ("exited"), ended_at: 5 };
+  const processes = [process("web-1"), process("x-2", { ...done, worktree: "/code/fix" }), process("x-3", { ...done, kind: "exec" })];
+  reads.heed(new Map(), { ...QUIET, processes }, 2);
+  send(2);
+  expect(asked).toEqual([]);
+});
+
+test("the end of a run does not read problems that nobody asked for", () => {
+  const { reads, asked, send } = asking();
+  reads.want("/code/app", "targets", 1);
+  send(1);
+  reads.heed(new Map(), { ...QUIET, processes: [process("web-1", { state: "exited", ended_at: 5 })] }, 2);
+  send(2);
+  expect(asked.map(({ method }) => method)).toEqual(["targets"]);
+});
+
+/** @type {["want" | "rescan", "want" | "rescan"][]} */
+const ORDERS = [
+  ["want", "rescan"],
+  ["rescan", "want"],
+];
+
+test.each(ORDERS)("a %s and a %s at one moment are one scan", (...order) => {
+  const { reads, asked, send } = readOnce();
+  for (const each of order) {
+    if (each === "rescan") {
+      reads.rescan("/code/app", 2);
+    } else {
+      reads.want("/code/app", "problems", 2);
+    }
+  }
+  send(2);
+  answer(asked, { ok: true, value: problems([]) });
+  send(3);
+  expect(asked.map(({ rescan }) => rescan)).toEqual([true]);
+});
+
+test("a scan that is wanted at the moment of a read is not lost", () => {
+  const { reads, asked, send } = readOnce();
+  reads.want("/code/app", "problems", 2);
+  send(2);
+  reads.rescan("/code/app", 2);
+  answer(asked, { ok: true, value: problems([]) });
+  send(2);
+  expect(asked.map(({ rescan }) => rescan)).toEqual([undefined, true]);
+});
+
+test("a scan that the connection cut off is asked again as a scan, and the read after it is a plain one", () => {
+  const { reads, asked, send } = readOnce();
+  reads.rescan("/code/app", 2);
+  send(2);
+  answer(asked, { ok: false, error: { code: "closed", message: "" } });
+  expect(reads.of("/code/app").problems.kind).toBe("ready");
+  send(3);
+  answer(asked, { ok: true, value: problems([]) });
+  reads.want("/code/app", "problems", 4);
+  send(4);
+  expect(asked.map(({ rescan }) => rescan)).toEqual([true, true, undefined]);
+});

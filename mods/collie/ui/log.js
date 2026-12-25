@@ -8,6 +8,8 @@ import { choiceButton, secondaryButton } from "./buttons.js";
 /** @typedef {import("gpui-kit").Context} Context */
 /** @typedef {import("../core/log-view.js").LogView} LogView */
 /** @typedef {import("../state/reducer.js").LogField} Field */
+/** @typedef {import("../state/reducer.js").Content} Content */
+/** @typedef {ReturnType<typeof import("../core/problems.js").problemCounts>} ProblemCounts */
 
 const LIST = "collie-log";
 const LEFT = 28;
@@ -44,16 +46,32 @@ export function columnsIn(width, character) {
 }
 
 /**
- * The content's title line: "Logs" and, for a test run, "Report", and how far the log's end is.
+ * The content's title line: "Logs" and, for a test run, "Report"; the problems; and how far the log's end is.
  *
- * @param {{ open: "logs" | "report", failed: number | null, below: number, focused: boolean }} shown
- *   `failed` is null for what is no test run. `below` is how many lines are below the view.
- * @param {{ open: (content: "logs" | "report", cx: Context) => void, toEnd: import("./buttons.js").Press }} actions
+ * @param {{
+ *   open: Content["kind"] | null,
+ *   run: { failed: number | null } | null,
+ *   problems: ProblemCounts | null,
+ *   below: number,
+ *   focused: boolean,
+ * }} shown
+ *   `run` is null when there is none to show. `failed` is null for what is no test run. `below` is how many lines are below the view.
+ * @param {{ open: (content: Content["kind"], cx: Context) => void, toEnd: import("./buttons.js").Press }} actions
  * @param {Palette} palette
  */
-export function contentTitle({ open, failed, below, focused }, actions, palette) {
+export function contentTitle({ open, run, problems, below, focused }, actions, palette) {
+  const failed = run?.failed ?? null;
+  const counts =
+    problems === null
+      ? []
+      : [
+          ...(problems.errors > 0 ? [`\u2717${String(problems.errors)}`] : []),
+          ...(problems.warnings > 0 ? [`\u26a0${String(problems.warnings)}`] : []),
+          ...(problems.fresh > 0 ? [`(+${String(problems.fresh)})`] : []),
+        ];
+  const worst = problems?.worst ?? null;
   /**
-   * @param {"logs" | "report"} content
+   * @param {Content["kind"]} content
    * @param {string} label
    */
   const tab = (content, label) =>
@@ -82,7 +100,7 @@ export function contentTitle({ open, failed, below, focused }, actions, palette)
     .text_size(13)
     .line_height("18px")
     .gap(18)
-    .child(tab("logs", "Logs"))
+    .children(run === null ? [] : [tab("logs", "Logs")])
     .children(
       failed === null
         ? []
@@ -97,6 +115,17 @@ export function contentTitle({ open, failed, below, focused }, actions, palette)
                 : [],
             ),
           ],
+    )
+    .child(
+      tab("problems", "Problems").children(
+        counts.length === 0
+          ? []
+          : [
+              div()
+                .text_color(worst === null ? palette.muted : worst === "error" ? palette.blocked : palette.working)
+                .child(counts.join(" ")),
+            ],
+      ),
     )
     .child(div().flex_1())
     .children(
