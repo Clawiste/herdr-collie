@@ -1,4 +1,17 @@
-import { choosing, heldBy, isOf, jumping, newestRun, opening, starting, stopping, subjectOf, takeOver } from "../core/actions.js";
+import {
+  choosing,
+  heldBy,
+  isOf,
+  jumping,
+  newestRun,
+  opening,
+  starting,
+  startKey,
+  stopping,
+  subjectOf,
+  takeOver,
+  unanswered,
+} from "../core/actions.js";
 import { commandOf } from "../core/commands.js";
 import { historyRows } from "../core/history.js";
 import { valueOf } from "../core/loaded.js";
@@ -294,11 +307,6 @@ function flip(state, flipped) {
   return { state: viewing(state, { columns: next }), effects: [{ kind: "save-columns", columns: next }] };
 }
 
-/** @param {{ name: string, dir: string }} target */
-function startKey({ name, dir }) {
-  return `run ${dir} ${name}`;
-}
-
 /** @param {Request} request */
 function requestKey(request) {
   switch (request.kind) {
@@ -398,12 +406,12 @@ function pick(state, opened, at) {
 /**
  * Where a key leads in an open list; null when it moves nothing.
  *
- * @param {Extract<Open, { at: number }>} opened
+ * @param {Pick<Extract<Open, { at: number }>, "kind" | "at">} opened
  * @param {string} word
  * @param {number} count  How many rows there are.
  * @returns {number | null}
  */
-function moved({ kind, at }, word, count) {
+export function moved({ kind, at }, word, count) {
   const last = Math.max(0, count - 1);
   switch (word) {
     case "down":
@@ -990,8 +998,7 @@ function started(state, { start, turn, ran, now }) {
       if (late) {
         return { state: after, effects: [] };
       }
-      const run = newestRun(state.processes.values(), start);
-      return say(after, run?.ended_at === null ? `still starting ${start.name}` : `collie did not start ${start.name} in time`);
+      return say(after, unanswered(start.name, newestRun(state.processes.values(), start)));
     }
     case "failed":
       return say(after, ran.text);

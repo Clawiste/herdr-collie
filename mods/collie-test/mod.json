@@ -1,0 +1,5 @@
+{
+  "place": "none",
+  "title": "Collie: test",
+  "overlay": { "kind": "window", "width": 1, "height": 1, "frame": "none", "at": { "x": 0, "y": 0 } }
+}

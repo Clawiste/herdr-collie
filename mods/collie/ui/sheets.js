@@ -103,40 +103,49 @@ export function columnsSheet({ at, columns }, actions, palette) {
 /**
  * A question with what "yes" does. Closing it in any other way does nothing.
  *
- * @param {{ title: string, text: string, answers: readonly { label: string, key: string, main: boolean }[] }} question
+ * @typedef {{ title: string, text: string, answers: readonly { label: string, key: string, main: boolean }[] }} Question
+ */
+
+/**
+ * @param {Question} question
+ * @param {(keystroke: string, cx: Context) => void} onKey
+ * @param {Palette} palette
+ */
+export function questionBox({ title, text, answers }, onKey, palette) {
+  return box("collie-question", 440, palette)
+    .px(20)
+    .py(18)
+    .gap(8)
+    .child(div().text_size(15).line_height("20px").font_weight(650).child(title))
+    .child(div().text_size(13).line_height("18px").text_color(palette.muted).child(text))
+    .child(
+      h_flex()
+        .mt(8)
+        .gap(8)
+        .justify_end()
+        .children(
+          answers.map(({ label, key, main }) =>
+            (main ? primaryButton : secondaryButton)(
+              `collie-answer-${key}`,
+              `${label}  ${key === "escape" ? "esc" : key}`,
+              palette,
+              (cx) => {
+                onKey(key, cx);
+                cx.stop_propagation();
+              },
+            ),
+          ),
+        ),
+    );
+}
+
+/**
+ * @param {Question} question
  * @param {{ key: (keystroke: string, cx: Context) => void, close: (cx: Context) => void }} actions
  * @param {Palette} palette
  */
-export function questionSheet({ title, text, answers }, actions, palette) {
-  return backdrop(actions.close, palette).child(
-    centred().child(
-      box("collie-question", 440, palette)
-        .px(20)
-        .py(18)
-        .gap(8)
-        .child(div().text_size(15).line_height("20px").font_weight(650).child(title))
-        .child(div().text_size(13).line_height("18px").text_color(palette.muted).child(text))
-        .child(
-          h_flex()
-            .mt(8)
-            .gap(8)
-            .justify_end()
-            .children(
-              answers.map(({ label, key, main }) =>
-                (main ? primaryButton : secondaryButton)(
-                  `collie-answer-${key}`,
-                  `${label}  ${key === "escape" ? "esc" : key}`,
-                  palette,
-                  (cx) => {
-                    actions.key(key, cx);
-                    cx.stop_propagation();
-                  },
-                ),
-              ),
-            ),
-        ),
-    ),
-  );
+export function questionSheet(question, actions, palette) {
+  return backdrop(actions.close, palette).child(centred().child(questionBox(question, actions.key, palette)));
 }
 
 /**
@@ -155,7 +164,7 @@ export function simChild({ split }, at) {
  * @param {{
  *   title: string,
  *   at: number,
- *   list: ReturnType<typeof import("../state/reducer.js").simRows>,
+ *   list: PickList,
  *   input: import("gpui-base").InputState | null,
  *   empty: string,
  * }} shown  `input` narrows the list down.
@@ -163,7 +172,32 @@ export function simChild({ split }, at) {
  * @param {import("gpui-base").ScrollHandle} scroll
  * @param {Palette} palette
  */
-export function simSheet({ title, at, list, input, empty }, actions, scroll, palette) {
+export function simSheet(shown, actions, scroll, palette) {
+  return backdrop(actions.close, palette).child(
+    h_flex()
+      .absolute()
+      .inset_0()
+      .items_start()
+      .pt(92)
+      .pb(24)
+      .child(div().w(SIDEBAR.width).max_w(SIDEBAR.most).flex_none())
+      .child(div().w(190).min_w(0).flex_shrink(1))
+      .child(pickBox(shown, actions.pick, scroll, palette)),
+  );
+}
+
+/** @typedef {Pick<ReturnType<typeof import("../state/reducer.js").simRows>, "split" | "total"> & {
+ *   rows: { id: string, name: string, facts: string, current: boolean, pick: { ok: boolean } }[] }} PickList */
+
+/**
+ * A list to pick one row from: those from `split` on are under their own title.
+ *
+ * @param {Parameters<typeof simSheet>[0]} shown
+ * @param {(at: number, cx: Context) => void} onPick
+ * @param {import("gpui-base").ScrollHandle} scroll
+ * @param {Palette} palette
+ */
+export function pickBox({ title, at, list, input, empty }, onPick, scroll, palette) {
   const { rows, split, total } = list;
   const drawn = rows.map(({ id, name, facts, current, pick }, index) => {
     const row = h_flex()
@@ -177,7 +211,7 @@ export function simSheet({ title, at, list, input, empty }, actions, scroll, pal
       .text_size(13)
       .cursor_pointer()
       .on_click((_event, cx) => {
-        actions.pick(index, cx);
+        onPick(index, cx);
         cx.stop_propagation();
       })
       .child(div().flex_none().text_color(palette.foreground).child(name))
@@ -197,70 +231,58 @@ export function simSheet({ title, at, list, input, empty }, actions, scroll, pal
     .text_color(palette.muted)
     .child("PHYSICAL DEVICES");
   const shown = split === 0 ? [div().px(12).py(8).text_size(13).text_color(palette.muted).child(empty)] : [];
-  return backdrop(actions.close, palette).child(
-    h_flex()
-      .absolute()
-      .inset_0()
-      .items_start()
-      .pt(92)
-      .pb(24)
-      .child(div().w(SIDEBAR.width).max_w(SIDEBAR.most).flex_none())
-      .child(div().w(190).min_w(0).flex_shrink(1))
-      .child(
-        box("collie-sim-list", 400, palette)
-          .flex_none()
-          .max_h("100%")
-          .overflow_hidden()
-          .child(
-            h_flex()
-              .flex_none()
-              .px(12)
-              .py(10)
-              .gap(8)
-              .items_center()
-              .border_b(1)
-              .border_color(palette.border)
-              .text_size(13)
-              .child(div().flex_none().font_weight(600).child(title))
-              .child(
-                input === null
-                  ? div().flex_1()
-                  : h_flex()
-                      .id("collie-device-input")
-                      .flex_1()
-                      .h(26)
-                      .px(7)
-                      .rounded(6)
-                      .border(1)
-                      .border_color(palette.accent)
-                      .bg(palette.background)
-                      .child(Input.new(input).flex_1().h_full().text_color(palette.foreground)),
-              )
-              .child(
-                div()
-                  .flex_none()
-                  .text_size(12)
-                  .text_color(palette.muted)
-                  .child(input === null ? String(total) : `${String(split)} of ${String(total)}`),
-              ),
-          )
-          .child(
-            v_flex()
-              .relative()
-              .flex_shrink(1)
-              .min_h(0)
-              .child(
-                v_flex()
-                  .id(SIM_LIST)
-                  .w_full()
-                  .min_h(0)
-                  .py(4)
-                  .overflow_y_scroll()
-                  .track_scroll(scroll)
-                  .children([...drawn.slice(0, split), ...shown, ...(rows.length > split ? [physical, ...drawn.slice(split)] : [])]),
-              )
-              .child(Scrollbar.vertical(SIM_LIST).absolute().inset_0()),
-          ),
-      ),
-  );
+  return box("collie-sim-list", 400, palette)
+    .flex_none()
+    .max_h("100%")
+    .overflow_hidden()
+    .child(
+      h_flex()
+        .flex_none()
+        .px(12)
+        .py(10)
+        .gap(8)
+        .items_center()
+        .border_b(1)
+        .border_color(palette.border)
+        .text_size(13)
+        .child(div().flex_none().font_weight(600).child(title))
+        .child(
+          input === null
+            ? div().flex_1()
+            : h_flex()
+                .id("collie-device-input")
+                .flex_1()
+                .h(26)
+                .px(7)
+                .rounded(6)
+                .border(1)
+                .border_color(palette.accent)
+                .bg(palette.background)
+                .child(Input.new(input).flex_1().h_full().text_color(palette.foreground)),
+        )
+        .child(
+          div()
+            .flex_none()
+            .text_size(12)
+            .text_color(palette.muted)
+            .child(input === null ? String(total) : `${String(split)} of ${String(total)}`),
+        ),
+    )
+    .child(
+      v_flex()
+        .relative()
+        .flex_shrink(1)
+        .min_h(0)
+        .child(
+          v_flex()
+            .id(SIM_LIST)
+            .w_full()
+            .min_h(0)
+            .py(4)
+            .overflow_y_scroll()
+            .track_scroll(scroll)
+            .children([...drawn.slice(0, split), ...shown, ...(rows.length > split ? [physical, ...drawn.slice(split)] : [])]),
+        )
+        .child(Scrollbar.vertical(SIM_LIST).absolute().inset_0()),
+    );
 }

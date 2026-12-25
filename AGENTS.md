@@ -19,7 +19,8 @@ Rules for writing any Herdr mod are in Herdr's own guide, `~/.config/herdr-app/A
 
 ## Layers
 
-All of the mod is in `mods/collie/`. Herdr loads these files as they are, so there is no build step.
+All of the mod is in `mods/collie/`. Herdr loads these files as they are, so there is no build step. `mods/collie-run/`, `-test/` and
+`-stop/` hold no logic: `mod.open` in `keys.json` gives a mod no props, so each only opens a copy of `collie` that says which key it was.
 
 | Part               | Owns                                                                | May import                                           |
 | ------------------ | ------------------------------------------------------------------- | ---------------------------------------------------- |
@@ -28,6 +29,7 @@ All of the mod is in `mods/collie/`. Herdr loads these files as they are, so the
 | `state/reducer.js` | one panel's state: a message in, the next state and its effects out | `core/`, `flows/`                                    |
 | `ui/`              | drawing the state                                                   | `core/`, `state/`, `ui/`, `gpui-kit`, `gpui-base`    |
 | `host.js`          | the one adapter over the app; implements `FlowHost`                 | `core/`, `herdr`, `net`                              |
+| `errand.js`        | the view of a copy that a global key opened                         | everything but `main.js`                             |
 | `main.js`          | the view: wires the rest together and runs the effects              | everything                                           |
 
 The table is about code that runs; a JSDoc type may come from any layer. ESLint checks the first four rows.
@@ -70,8 +72,13 @@ Both transports give the `Link` of `flows/tcp-link.js`:
 COLLIE_HOLDER=herdr-collie collie …`, so its CLI calls and its requests have one holder. Exit 127 from `env` means collie is
   missing.
 - Panel props are `{ cwd: string, machine: string | null }`. Opened from the palette it gets none, and takes the focused space's.
-  Commands are `collie.<name>`, one for each of K1 to K51; `core/commands.js` lists them. A command reaches every
-  panel on screen, not only the focused one.
+  Commands are `collie.<name>`, one for each of K1 to K51; `core/commands.js` lists them. Herdr hands a
+  command to every panel on screen, not only the focused one. One that acts outside the panel (`actsOutside`) runs only in the panel
+  that `lastUsed` names: all are asked to draw, and of those that did, the one the person used last. Others move every panel, and the
+  one that `lastUsed` names remembers its new choice.
+- `lastUsed` gives up after 15 looks, 20 ms apart. Looks are counted, not time, since a busy machine is late with both the looks and the
+  drawing. All panels that got one command share one answer. This wait is short because a person waits for it. `UNDRAWN_MS` in
+  `main.js`, 5 s, is another question: whether a panel may stop its work.
 
 ## State
 
@@ -91,6 +98,28 @@ live one at collie's first whole answer (`completeAt`), unless the person chose 
 
 A run is chosen by itself only while the keys are in the running list and no target is chosen: otherwise `s` could stop a run that
 the person never chose. For the same reason, a number key or a click on a tab leaves the run on show.
+
+## Keys from anywhere
+
+A global key opens a copy of the mod that is no panel (`errand.js`): a window of 1 by 1 px, which leaves the keyboard in the terminal.
+It asks through collie's program, opens no connection to collie's port, and never counts as the panel used last. Of `SharedLink` it uses
+only `heedWarning`, for the banner about an older daemon. It closes with its answer: at once for a stop, after up to 600 s for a start
+that collie queues. A hidden window changes nothing in that. A question or the list is one more copy, with a size and the keyboard.
+
+Herdr does not say that a key is held: each repeat opens a new copy. So the same key within 2.5 s of its last press or repeat does
+nothing, not even a message. macOS waits up to 1.8 s before the first repeat. The price: a second press on purpose must wait 2.5 s too.
+Otherwise a held `cmd-.` would stop one run after another. An answered question or list ends the wait. A window that hangs for longer
+than 2.5 s still looks like a key let go.
+
+After a reload Herdr opens the same copies again. So what each has begun is kept on `globalThis`, by its overlay's id (`keys` in
+`host.js`): the new copy does nothing again, and only says what was under way. How it ended is lost with the old copy.
+
+When collie says that a target does not exist, or its folder is gone, the keys pass over it until it has run again (`gone` in
+`flows/errand.js`).
+
+The choice of the target and the refusals are in `core/errand.js`, on top of `core/actions.js`. `flows/used.js` holds the panels in the
+order of use and the last chosen target per folder. That goes to `setShared`, since each copy has its own localStorage, but only 1 s
+after the last change, and only if it differs. A target that the panel shows by itself is not saved until the person uses the panel.
 
 ## The link
 
@@ -178,6 +207,8 @@ Herdr:
   follows the run chosen by then. This also covers a background tab.
 - A window that other windows cover counts as hidden too.
 - `setShared` saves to disk and redraws every mod. Never use it for live data.
+- A copy that `openOverlay` opens starts while the opener's code runs, so what its `init` starts belongs to the opener and hangs when
+  that one closes. Wait for the copy's own timer first, as `errand.js` does.
 - `v_virtual_list` needs a definite height, stated row heights and unique keys. No handlers inside rows; use `on_item_click`.
 - `InputState.set_value` changes the text without a `change` event; `replace` sends one.
 - Make inputs and scroll handles in `init`, never in `render`. Never keep a `cx`.

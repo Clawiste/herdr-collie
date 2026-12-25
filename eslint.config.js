@@ -23,7 +23,7 @@ const WIRING = ["herdr", "**/host.js", "**/main.js"];
 const KIT = ["gpui-kit", "gpui-base"];
 
 export default defineConfig(
-  globalIgnores(["node_modules/", ".tmp/", "types/app/", "mods/collie/**/gpui-kit.d.ts"]),
+  globalIgnores(["node_modules/", ".tmp/", "types/app/", "mods/**/gpui-kit.d.ts"]),
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,

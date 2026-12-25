@@ -1,7 +1,29 @@
-import { exec, focused, panes, props, readTextFile, run, spaces, terminals, watchFolder, window } from "herdr";
+import {
+  closeOverlay,
+  exec,
+  focused,
+  notify,
+  openOverlay,
+  panes,
+  props,
+  readTextFile,
+  run,
+  setShared,
+  shared,
+  spaces,
+  terminals,
+  watchFolder,
+  window,
+} from "herdr";
 import { connect } from "net";
+import { errandIn } from "./core/errand.js";
 import { fail, ok } from "./core/result.js";
 
+/** Under this name every mod sees the targets last chosen. */
+const CHOICES_KEY = "collie.targets";
+/** Those of the question and the list themselves: a dialog that is wider would show them off its middle. */
+const ASK_WIDTH = 440;
+const PICK_WIDTH = 400;
 const EXEC_TIMEOUT_MS = 30_000;
 const CHARACTERS_AT_ONCE = 8192;
 
@@ -9,7 +31,17 @@ const CHARACTERS_AT_ONCE = 8192;
 const sockets = new Set();
 
 // Only what is on globalThis outlives a reload of the mod.
-const kept = /** @type {{ collieSockets?: Set<import("net").Socket> }} */ (globalThis);
+const kept = /** @type {{ collieSockets?: Set<import("net").Socket>, collieKeys?: Keys }} */ (globalThis);
+
+/**
+ * What a reload must not forget of the keys that work anywhere. Herdr opens each copy again with what it was opened for, and a run that
+ * was started must not be started a second time.
+ *
+ * @typedef {{ begun: Map<string, string | null>, pressed: Map<string, number> }} Keys
+ *   `begun`: each unseen copy by its overlay, with the start or stop that collie was already asked for. `pressed`: when each key was
+ *   last pressed.
+ */
+export const keys = (kept.collieKeys ??= { begun: new Map(), pressed: new Map() });
 
 /**
  * Herdr 0.1.21 lets the tasks of the build that it loaded first run on after a reload. Two builds would close each other's
@@ -58,6 +90,51 @@ export function terminalNames(last) {
   return names.length === last.size && names.every((name) => last.has(name)) ? last : new Set(names);
 }
 
+/**
+ * The targets last chosen, by folder. Not in `localStorage`: each copy of a mod has its own there, and a copy that a global key opens
+ * must see what a panel chose.
+ *
+ * @type {import("./flows/used.js").ChoiceStore}
+ */
+export const choiceStore = {
+  read: () => shared(CHOICES_KEY),
+  write: (choices) => {
+    setShared(CHOICES_KEY, choices);
+  },
+};
+
+/** What opens a copy that nobody sees: as a window it leaves the keyboard where it is. */
+const UNSEEN = /** @type {const} */ ({ kind: "window", width: 1, height: 1, at: { x: 0, y: 0 } });
+
+/** @param {import("./core/errand.js").Errand} errand */
+export function openErrand(errand) {
+  const width = errand.does === "ask" ? ASK_WIDTH : errand.does === "pick" ? PICK_WIDTH : null;
+  openOverlay({ mod: "collie", props: errand, frame: "none", ...(width === null ? UNSEEN : { kind: "dialog", width }) });
+}
+
+/** @param {{ title: string, body?: string, level: "info" | "success" | "warning" | "error" }} message */
+export function tell(message) {
+  notify(message);
+}
+
+/** @returns {{ id: string, close: () => void }}  The overlay this copy is in. `close` also works from code that runs later. */
+export function ownOverlay() {
+  /** @type {unknown} */
+  const given = props();
+  const { overlay } = /** @type {{ overlay: string }} */ (given);
+  return {
+    id: overlay,
+    close: () => {
+      closeOverlay(overlay);
+    },
+  };
+}
+
+/** @returns {import("./core/errand.js").Errand | null}  What this copy was opened for; null for a panel. */
+export function ownErrand() {
+  return errandIn(props());
+}
+
 /** @param {string} terminal */
 export function focusTerminal(terminal) {
   run("pane.focus", { terminal });
@@ -88,6 +165,7 @@ export class Host {
 
   /** @type {import("./flows/host.js").FlowHost["exec"]} */
   exec = async (program, args, { on, cwd, timeout = EXEC_TIMEOUT_MS }) => {
+    await haltIfReplaced();
     const started = Date.now();
     try {
       const { code, stdout, stderr } = await exec(program, args, { on, timeout, ...(cwd === undefined ? {} : { cwd }) });

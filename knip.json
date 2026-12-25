@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6.56.2/schema.json",
-  "entry": ["mods/collie/main.js", "scripts/*.js"],
+  "entry": ["mods/*/main.js", "scripts/*.js"],
   "project": ["mods/**/*.js", "scripts/**/*.js", "tests/**/*.js"],
   "ignoreDependencies": ["herdr", "gpui-kit", "gpui-base"],
   "ignoreBinaries": ["actionlint"]

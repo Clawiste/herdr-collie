@@ -371,6 +371,8 @@ test(
     expect(await ask("stop", { target: idOf(again), cwd: folder })).toMatchObject({ ok: true });
     await until("the end of the run", () => live().length === 0);
     expect(await ask("stop", { target: "no-such-run", cwd: folder })).toMatchObject({ ok: false });
+    const none = await runTarget(collie.host, null, { name: "gone", dir: folder }, false);
+    expect(none.ran.kind === "failed" && none.ran.text).toStartWith("no target gone in ");
 
     await runTarget(collie.host, null, { name: "once", dir: folder }, false);
     await collie.host.exec("collie", ["wait", "--until", "exited", "once"], { on: null, cwd: folder });

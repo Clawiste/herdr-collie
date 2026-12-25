@@ -148,7 +148,8 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 
 ## Keys
 
-Every key is also a command, `collie.<name>`, for `keys.json`. Keys work while the panel has the keyboard.
+Every key is also a command, `collie.<name>`, for `keys.json`. Keys work while the panel has the keyboard; K52 to K54 work in all of Herdr,
+also with the panel closed, once they are in Herdr's `keys.json`. The [README](../README.md#keys-that-work-everywhere) says which target they take.
 
 | Id  | Where               | Key             | Does                            | In the panel                | Test                                                                     |
 | --- | ------------------- | --------------- | ------------------------------- | --------------------------- | ------------------------------------------------------------------------ |
@@ -203,6 +204,9 @@ Every key is also a command, `collie.<name>`, for `keys.json`. Keys work while t
 | K49 | lists, prompts      | `n`             | don't take it over              | Same                        | `interaction/actions`; e2e 04                                            |
 | K50 | anywhere            | `a`             | –                               | **new**: go to its terminal | `unit/actions`, `interaction/actions`                                    |
 | K51 | logs                | `cmd-c`         | –                               | **new**: copy the record    | `reducer`, `panel`                                                       |
+| K52 | all of Herdr        | `cmd-r`         | –                               | **new**: run or restart     | `unit/errand`, `interaction/errand`; e2e 04                              |
+| K53 | all of Herdr        | `cmd-u`         | –                               | **new**: run tests          | `unit/errand`, `interaction/errand`; e2e 04                              |
+| K54 | all of Herdr        | `cmd-.`         | –                               | **new**: stop               | `unit/errand`, `interaction/errand`; install, e2e 04                     |
 
 ## Mouse
 

@@ -1,1 +1,8 @@
-{ "global": { "cmd-j": "mod.open:collie" } }
+{
+  "global": {
+    "cmd-j": "mod.open:collie",
+    "cmd-r": "mod.open:collie-run",
+    "cmd-u": "mod.open:collie-test",
+    "cmd-.": "mod.open:collie-stop"
+  }
+}

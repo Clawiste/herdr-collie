@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { COMMANDS, commandOf } from "../../mods/collie/core/commands.js";
+import { actsOutside, COMMANDS, commandOf, EVERYWHERE } from "../../mods/collie/core/commands.js";
 
 test("no name and no key means two things, and each command says what it is for", () => {
   const words = COMMANDS.flatMap(({ name, keys }) => [...new Set([name, ...keys])]);
@@ -38,4 +38,26 @@ test.each(KEYS)("the key %s keeps its meaning", (key, does) => {
 
 test.each(["2", "t", "p", "?"])("the key %s waits for its ticket", (key) => {
   expect(commandOf(key)).toBeNull();
+});
+
+test("the repo's keys.json binds every key that works everywhere, and nothing else but the panel's own", async () => {
+  /** @type {unknown} */
+  const bound = await Bun.file(new URL("../../keys.json", import.meta.url)).json();
+  expect(bound).toEqual({
+    global: { "cmd-j": "mod.open:collie", ...Object.fromEntries(EVERYWHERE.map(({ key, mod }) => [key, `mod.open:${mod}`])) },
+  });
+});
+
+test("only a command that can start, stop or open something outside the panel is one panel's alone", () => {
+  expect(COMMANDS.map(({ name }) => name).filter(actsOutside)).toEqual([
+    "run",
+    "stop",
+    "open",
+    "terminal",
+    "device",
+    "runtime",
+    "head",
+    "enter",
+    "copy",
+  ]);
 });

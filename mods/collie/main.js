@@ -2,11 +2,16 @@ import { View } from "gpui-kit";
 import { InputState, ScrollHandle, VirtualListScrollHandle } from "gpui-base";
 import { checking, nextCommand, settings, theme } from "herdr";
 import { LogRows } from "./core/log-rows.js";
+import { actsOutside } from "./core/commands.js";
+import { belongs } from "./core/errand.js";
 import { columnsFrom } from "./core/log-view.js";
+import { ErrandCopy } from "./errand.js";
+import { claim, release, startClaim } from "./flows/errand.js";
 import { sharedLink } from "./flows/link.js";
 import { findPlace, readRepo } from "./flows/place.js";
 import { runTarget } from "./flows/run.js";
-import { focusTerminal, Host, load, save, terminalNames } from "./host.js";
+import { isAlone, lastUsed, leave, remember, saveChoices, use } from "./flows/used.js";
+import { choiceStore, focusTerminal, Host, load, ownErrand, save, terminalNames } from "./host.js";
 import { initialState, reduce, simRows, subject } from "./state/reducer.js";
 import { columnsIn, LINE_HEIGHT, SAMPLE_LENGTH } from "./ui/log.js";
 import { paletteOf } from "./ui/palette.js";
@@ -14,7 +19,10 @@ import { QUIET_CONNECTING_MS, screen } from "./ui/screen.js";
 import { simChild } from "./ui/sheets.js";
 import { topFor } from "./ui/tabs.js";
 
-/** How long a redraw may stay undrawn before the panel counts as hidden. A busy machine draws late too. */
+/**
+ * How long a redraw may stay undrawn before the panel counts as hidden. A busy machine draws late too. Longer than `lastUsed` waits: there
+ * a person waits for their key, here nobody does, and a panel taken for hidden loses its log.
+ */
 const UNDRAWN_MS = 5000;
 const TICK_MS = 500;
 /** The part of a line that may be cut off while the line still counts as in view. */
@@ -66,7 +74,12 @@ function wakeUp() {
   };
 }
 
+/** @type {ReadonlySet<import("./state/reducer.js").Message["kind"]>}  What happens to a panel while the person may be using another one. */
+const BY_ITSELF = new Set(/** @type {const} */ (["started", "repo", "tuist", "field-left"]));
+
 export default class Collie extends View {
+  /** @type {ErrandCopy | null}  Null in a panel. */
+  errand = null;
   /** @type {import("./flows/link.js").SharedLink | null} */
   link = null;
   /** @type {string | null}  Where the panel's folder is; null for this computer. */
@@ -169,6 +182,7 @@ export default class Collie extends View {
           const page = this.page();
           const top = rows.top(this.placeOnScreen(rows, state.log), page);
           const record = Number.parseFloat(key);
+          use(this);
           this.dispatch({ kind: "log-pressed", log: rows.pressed(key, top, page) }, cx);
           if (rows.folds(record)) {
             this.dispatch({ kind: "fold-pressed", record }, cx);
@@ -250,15 +264,36 @@ export default class Collie extends View {
     if (checking()) {
       return;
     }
+    const errand = ownErrand();
+    if (errand !== null) {
+      this.errand = new ErrandCopy(errand, focus);
+      this.errand.begin(cx);
+      return;
+    }
+    use(this);
     cx.spawn(async (own) => {
+      const host = new Host(own);
       for (;;) {
         const command = await nextCommand();
         if (command === "focus") {
+          use(this);
           focus.focus();
           this.look();
-        } else {
-          this.act({ kind: "key", keystroke: command }, own);
+          continue;
         }
+        if (isAlone() || actsOutside(command) || this.state?.open) {
+          if (isAlone() || (await lastUsed(host)) === this) {
+            this.act({ kind: "key", keystroke: command }, own);
+          }
+          continue;
+        }
+        this.dispatch({ kind: "key", keystroke: command }, own);
+        this.redraw(own);
+        own.spawn(async (asking) => {
+          if ((await lastUsed(new Host(asking))) === this) {
+            this.used();
+          }
+        });
       }
     });
     const openedAt = Date.now();
@@ -377,6 +412,7 @@ export default class Collie extends View {
         });
       }
       const now = Date.now();
+      saveChoices(choiceStore, now);
       if (!this.hidden && this.undrawnSince !== null && now - this.undrawnSince >= UNDRAWN_MS) {
         this.hidden = true;
         subscription.follow([]);
@@ -565,6 +601,19 @@ export default class Collie extends View {
   act(message, cx) {
     this.dispatch(message, cx);
     this.redraw(cx);
+    if (!BY_ITSELF.has(message.kind)) {
+      this.used();
+    }
+  }
+
+  /** The person works in this panel: the keys that work anywhere go by it, and by what is chosen in it. */
+  used() {
+    use(this);
+    const { machine, state } = this;
+    const chosen = state === null ? null : subject(state);
+    if (state !== null && chosen !== null && belongs(chosen.dir, state.place)) {
+      remember({ machine, folder: state.place.folder, target: { name: chosen.name, dir: chosen.dir } }, Date.now());
+    }
   }
 
   /**
@@ -630,8 +679,15 @@ export default class Collie extends View {
       case "start": {
         const { start, take, turn } = effect;
         const { link, machine } = this;
+        const claimed = startClaim(machine, start);
         cx.spawn(async (own) => {
+          if (!claim(claimed, this)) {
+            const text = `${start.name} is already starting`;
+            this.act({ kind: "started", start, turn, ran: { kind: "failed", text }, now: Date.now() }, own);
+            return;
+          }
           const { ran, outdated } = await runTarget(new Host(own), machine, start, take);
+          release(this, claimed);
           link?.heedWarning(outdated);
           this.wake();
           this.act({ kind: "started", start, turn, ran, now: Date.now() }, own);
@@ -784,11 +840,21 @@ export default class Collie extends View {
 
   /** @override */
   close() {
+    if (this.errand !== null) {
+      this.errand.close();
+      return;
+    }
     this.subscription?.end();
+    leave(this);
+    release(this);
+    saveChoices(choiceStore, Infinity);
   }
 
   /** @override */
   render() {
+    if (this.errand !== null) {
+      return this.errand.render();
+    }
     this.drawn = true;
     this.undrawnSince = null;
     this.scrolling = false;

@@ -73,8 +73,10 @@ jobs:
       - name: Mod check
         run: |
           mkdir -p "${HERDR_APP_HOME}/mods"
-          cp -R mods/collie "${HERDR_APP_HOME}/mods/collie"
-          herdr-app check "${HERDR_APP_HOME}/mods/collie"
+          for mod in collie collie-run collie-test collie-stop; do
+            cp -R "mods/${mod}" "${HERDR_APP_HOME}/mods/${mod}"
+            herdr-app check "${HERDR_APP_HOME}/mods/${mod}"
+          done
         env:
           HERDR_APP_HOME: ${{ runner.temp }}/check/home
           XDG_STATE_HOME: ${{ runner.temp }}/check/state

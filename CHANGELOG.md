@@ -20,6 +20,11 @@ Every release of herdr-collie, newest first, by [semantic versioning](https://se
   Without targets the panel says why, such as a mistake in `collie.toml`.
 - `r` runs, builds or restarts the chosen target, `s` stops it, `o` opens its port or simulator, and `a` goes to the terminal that
   started it; the header has a button for each. A target that somebody else holds is taken over only after `y`.
+- `cmd-r` runs, `cmd-u` tests and `cmd-.` stops from anywhere in Herdr, also while you type in a terminal and while the panel is closed.
+  They take the target selected in Collie, else the folder's last one, else a short list asks. A message says what happened. A held
+  key counts once: the same key works again after 2.5 seconds, or at once when you answered a question or the list. They need three
+  more mod folders and three lines in `keys.json`; the README says how.
+- With several panels on screen, a command that starts, stops, opens, copies, releases or renews acts once, in the panel used last.
 - The simulator bar of an iOS target: `i` picks its runtime or a physical device, `d` a device, narrowed by what you type, and `h`
   switches its window on and off. The choice applies on the next run.
 - The bottom line shows the keys of the focused part, and for 4 seconds what an action did or why it could not.

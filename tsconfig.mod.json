@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "types": [] },
-  "include": ["mods/collie/**/*.js", "types/app/gpui-kit.d.ts"]
+  "include": ["mods/**/*.js", "types/app/gpui-kit.d.ts"]
 }

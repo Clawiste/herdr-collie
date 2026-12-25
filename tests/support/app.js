@@ -17,15 +17,29 @@ import { THEME } from "./samples.js";
  *   `tell`: sends what the followed runs printed since their places. No line before a place is sent again.
  */
 
+/** @typedef {ReturnType<typeof openCopy> & { id: string, mod: string, kind: string }} Overlay */
+
 const START = 1_800_000_000_000;
 
 export const app = {
   now: START,
   /** @type {{ line: string, on: string | null }[]}  Every program the mod started, in order. */
   started: /** @type {{ line: string, on: string | null }[]} */ ([]),
-  /** @type {unknown}  What the app gives the panel. */
+  /** @type {unknown}  What the app gives a panel. */
   given: /** @type {unknown} */ (null),
+  /** Where the person is. */
+  focused: /** @type {{ space: string, cwd?: string }} */ ({ space: "s-far" }),
+  /** @type {{ title: string, body?: string, level?: string }[]}  Its small messages, in order. */
+  messages: /** @type {{ title: string, body?: string, level?: string }[]} */ ([]),
+  /** @type {Map<string, unknown>}  What all mods see. */
+  shared: /** @type {Map<string, unknown>} */ (new Map()),
+  /** How often a mod wrote that: each time costs a redraw of every mod. */
+  sharedWrites: 0,
+  /** @type {Overlay[]}  The mods open above everything, the newest last. */
+  overlays: /** @type {Overlay[]} */ ([]),
   checked: false,
+  /** Whether the window gets to its next frame: a busy one runs timers in between. */
+  draws: true,
   /** @type {Map<string, string>}  By path. */
   files: /** @type {Map<string, string>} */ (new Map()),
   listening: false,
@@ -73,8 +87,9 @@ export const app = {
 let timers = [];
 /** @type {Set<object>} */
 const closed = new Set();
-/** The panel whose code runs. */
+/** @type {{ given?: unknown, opener?: object, copy?: object }}  The panel whose code runs. */
 let running = {};
+let overlaysOpened = 0;
 /** @type {Set<() => void>}  How to draw the panels that asked for it. */
 const undrawn = new Set();
 /** @type {{ owner: object, settle: (name: string) => void }[]}  The panels that wait for a command. */
@@ -90,13 +105,19 @@ function linesOf(run) {
   return app.printed.get(run) ?? [];
 }
 
+/** @param {typeof running} owner */
+function isGone(owner) {
+  return closed.has(owner) || (owner.opener !== undefined && closed.has(owner.opener));
+}
+
 /** @param {number} ms */
 function sleep(ms) {
   return new Promise((resolve) => {
-    if (!closed.has(running)) {
+    const owner = running.copy ?? running;
+    if (!closed.has(owner)) {
       timers.push({
         at: app.now + ms,
-        owner: running,
+        owner,
         wake: () => {
           resolve(undefined);
         },
@@ -111,7 +132,7 @@ function sleep(ms) {
  * @returns {Promise<T>}
  */
 function owned(work) {
-  return closed.has(running) ? new Promise(() => undefined) : Promise.resolve(work());
+  return isGone(running) ? new Promise(() => undefined) : Promise.resolve(work());
 }
 
 async function connect() {
@@ -208,8 +229,37 @@ async function connect() {
   });
 }
 
+/** @param {{ mod: string, props?: object, kind?: string }} spec */
+function openOverlay({ mod, props = {}, kind = "dialog" }) {
+  const made = mods.get(mod)?.();
+  if (made === undefined) {
+    throw new Error(`There is no mod ${mod}.`);
+  }
+  const { overlay } = /** @type {{ overlay?: string }} */ (props);
+  overlaysOpened += 1;
+  const id = overlay ?? `o${String(overlaysOpened)}`;
+  const copy = openCopy(made, { ...props, overlay: id });
+  app.overlays.push(Object.assign(copy, { id, mod, kind }));
+  undrawn.add(copy.draw);
+  // As in Herdr, a copy's programs belong to its opener until the copy's own first timer; the timer is the copy's.
+  const opener = running;
+  copy.start({ given: copy.given, opener, copy });
+  running = opener;
+  return id;
+}
+
 await mock.module("herdr", () => ({
   checking: () => app.checked,
+  /** @param {string} id */
+  closeOverlay: (id) => {
+    const [overlay] = app.overlays.splice(
+      app.overlays.findIndex((each) => each.id === id),
+      app.overlays.some((each) => each.id === id) ? 1 : 0,
+    );
+    const caller = running;
+    overlay?.close();
+    running = caller;
+  },
   /** @param {string} program @param {string[]} args @param {{ on: string | null, cwd?: string }} options */
   exec: (program, args, { on, cwd = "" }) =>
     owned(async () => {
@@ -219,16 +269,26 @@ await mock.module("herdr", () => ({
       }
       app.started.push({ line, on });
       const [, printout] = [...app.programs].find(([part]) => line.includes(part)) ?? [];
+      const owner = running;
       const printed = printout === undefined ? { code: 0, stdout: '{"running":true,"socket":"/state/collie.sock"}' } : await printout();
+      running = owner;
+      if (isGone(owner)) {
+        await new Promise(() => undefined);
+      }
       return { stdout: "", stderr: "", ...printed };
     }),
-  focused: () => ({ space: "s-far" }),
+  focused: () => app.focused,
   nextCommand: () =>
     new Promise((settle) => {
       commanded.push({ owner: running, settle });
     }),
+  /** @param {{ title: string }} message */
+  notify: (message) => {
+    app.messages.push(message);
+  },
+  openOverlay,
   panes: () => [],
-  props: () => app.given,
+  props: () => running.given ?? app.given,
   /** @param {string} path */
   readTextFile: async (path) => {
     if (app.readTakes > 0) {
@@ -244,6 +304,13 @@ await mock.module("herdr", () => ({
     { id: "s-here", machine: null },
     { id: "s-far", machine: "mini" },
   ],
+  /** @param {string} key @param {unknown} value */
+  setShared: (key, value) => {
+    app.sharedWrites += 1;
+    app.shared.set(key, structuredClone(value));
+  },
+  /** @param {string} key */
+  shared: (key) => app.shared.get(key) ?? null,
   settings: () => ({ font_family: "JetBrains Mono" }),
   terminals: () => app.terminals.map((address) => ({ address })),
   theme: () => THEME,
@@ -267,6 +334,20 @@ Object.assign(globalThis, {
 });
 
 const { default: Collie } = await import("../../mods/collie/main.js");
+const { default: Run } = await import("../../mods/collie-run/main.js");
+const { default: Test } = await import("../../mods/collie-test/main.js");
+const { default: Stop } = await import("../../mods/collie-stop/main.js");
+
+/** @typedef {Partial<InstanceType<typeof Collie>> & Pick<InstanceType<typeof Collie>, "init" | "render">} Copy */
+
+const mods = new Map(
+  /** @type {[string, () => Copy][]} */ ([
+    ["collie", () => new Collie()],
+    ["collie-run", () => new Run()],
+    ["collie-test", () => new Test()],
+    ["collie-stop", () => new Stop()],
+  ]),
+);
 
 /** Lets every promise that can settle without the outside world settle. */
 async function settled() {
@@ -276,6 +357,9 @@ async function settled() {
 }
 
 function draw() {
+  if (!app.draws) {
+    return;
+  }
   for (const each of undrawn) {
     each();
   }
@@ -320,9 +404,34 @@ export function print(records) {
   }
 }
 
-/** @param {string} name  A command of the app, which reaches every open panel. */
-export async function command(name) {
+/**
+ * A reload of the mod, for the copies above everything: each is opened anew with what it was opened for. The old one is not told, and its
+ * tasks end.
+ *
+ * @returns {Promise<Overlay[]>}  The old ones. The mod's modules are not loaded anew here, so a test closes these at its end.
+ */
+export async function reloadOverlays() {
+  const old = app.overlays.splice(0);
+  for (const { mod, kind, given, drop } of old) {
+    drop();
+    running = {};
+    openOverlay({ mod, kind, props: /** @type {object} */ (given) });
+  }
+  await pass(0);
+  return old;
+}
+
+/**
+ * A command of the app, which reaches every open panel.
+ *
+ * @param {string} name
+ * @param {boolean} [newestFirst]  Panels wait in the order in which they were opened, unless a test wants the other one.
+ */
+export async function command(name, newestFirst = false) {
   const waiting = commanded.filter(({ owner }) => !closed.has(owner));
+  if (newestFirst) {
+    waiting.reverse();
+  }
   commanded = [];
   for (const { owner, settle } of waiting) {
     running = owner;
@@ -332,12 +441,41 @@ export async function command(name) {
   await pass(0);
 }
 
+/** @param {string} mod  Opened by a key, wherever the person is. */
+export async function globalKey(mod) {
+  running = {};
+  openOverlay({ mod, kind: "window" });
+  await pass(0);
+}
+
 /** Opens a panel. It is not drawn yet, so it has started nothing. */
 export async function openPanel() {
-  const view = new Collie();
+  const panel = openCopy(new Collie(), app.given);
+  panel.start();
+  await settled();
+  return panel;
+}
+
+/**
+ * @param {Copy} view
+ * @param {unknown} given
+ */
+function openCopy(view, given) {
   /** @type {unknown} */
   let tree = null;
   const panel = {
+    given,
+    /** @param {typeof running} [as] */
+    start: (as) => {
+      setSystemTime(app.now);
+      running = as ?? panel;
+      view.init({}, cx);
+      if (view.inputs) {
+        panel.input("filter").cx = cx;
+        panel.input("search").cx = cx;
+        panel.input("device").cx = cx;
+      }
+    },
     /** Whether the app draws it: not in a tab behind another one. */
     shown: true,
     /** How often it was drawn. */
@@ -354,6 +492,10 @@ export async function openPanel() {
     /** The row of the running list that the mod last asked to bring into view. */
     get revealed() {
       return /** @type {import("./kit.js").Scroll | undefined} */ (/** @type {unknown} */ (view.scrolls?.list))?.wanted;
+    },
+    /** The same, of the list that a global key opened. */
+    get revealedInPick() {
+      return /** @type {import("./kit.js").Scroll | undefined} */ (/** @type {unknown} */ (view.errand?.scroll))?.wanted;
     },
     /** @param {string | null} id @param {string} name @param {unknown[]} args  Without the context, which the app adds. */
     does: async (id, name, ...args) => {
@@ -384,7 +526,7 @@ export async function openPanel() {
     },
     /** Gives the log its place on screen, with characters 7 points wide. @param {number} width @param {number} height */
     layOut: async (width, height) => {
-      if (view.scrolls !== null) {
+      if (view.scrolls) {
         view.scrolls.log = Object.assign(view.scrolls.log, { height });
       }
       await panel.does("collie-log-sample", "on_size_change", { width: 700, height: 18 });
@@ -392,7 +534,7 @@ export async function openPanel() {
     },
     /** @param {number} y  Where the wheel moves the log to. */
     wheelTo: async (y) => {
-      if (view.scrolls !== null) {
+      if (view.scrolls) {
         Object.assign(view.scrolls.log, { y });
       }
       await panel.does("collie-log-area", "on_scroll_wheel", {});
@@ -406,12 +548,16 @@ export async function openPanel() {
         tree = view.render();
       }
     },
-    close: () => {
+    /** Ends its tasks, without a word to the mod. */
+    drop: () => {
       closed.add(panel);
       timers = timers.filter(({ owner }) => owner !== panel);
       undrawn.delete(panel.draw);
+    },
+    close: () => {
+      panel.drop();
       running = panel;
-      view.close();
+      view.close?.();
     },
   };
   const cx = /** @type {import("gpui-kit").AsyncContext} */ (
@@ -443,12 +589,5 @@ export async function openPanel() {
       },
     })
   );
-  setSystemTime(app.now);
-  running = panel;
-  view.init({}, cx);
-  panel.input("filter").cx = cx;
-  panel.input("search").cx = cx;
-  panel.input("device").cx = cx;
-  await settled();
   return panel;
 }

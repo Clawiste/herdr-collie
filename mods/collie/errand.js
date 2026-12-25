@@ -1,0 +1,200 @@
+import { div } from "gpui-kit";
+import { ScrollHandle } from "gpui-base";
+import { theme } from "herdr";
+import { carryOut, claimChoosing, press, release } from "./flows/errand.js";
+import { lastUsed, rememberedChoices } from "./flows/used.js";
+import { choiceStore, Host, keys, openErrand, ownOverlay, tell } from "./host.js";
+import { moved, subject } from "./state/reducer.js";
+import { paletteOf } from "./ui/palette.js";
+import { pickBox, questionBox } from "./ui/sheets.js";
+
+/** @typedef {import("./core/errand.js").Errand} Errand */
+/** @typedef {import("gpui-kit").Context} Context */
+
+/**
+ * A press of the same key within this time is the key still being held: Herdr does not say so, and a held `cmd-.` would stop one run
+ * after another. macOS waits at most 1.8 s before a held key repeats, and a busy machine passes a press on late.
+ */
+const HELD_MS = 2500;
+/** A dialog grows with what is in it, past the window. So a list that is higher than this gets a height, and scrolls. */
+const LONG_HEIGHT = 400;
+const MOST_ROWS = 12;
+
+/**
+ * A copy of the mod that is no panel: it does what a global key asked for, unseen, or shows the question or the list that it led to.
+ */
+export class ErrandCopy {
+  /** The chosen row of a list. */
+  at = 0;
+  scroll = ScrollHandle.new();
+
+  /**
+   * @param {Errand} errand
+   * @param {import("gpui-kit").FocusHandle} focus
+   */
+  constructor(errand, focus) {
+    this.errand = errand;
+    this.focus = focus;
+    this.overlay = ownOverlay();
+  }
+
+  /** @param {import("gpui-kit").AsyncContext} cx */
+  begin(cx) {
+    const { errand } = this;
+    if (errand.does === "ask" || errand.does === "pick") {
+      claimChoosing(this);
+      this.focus.focus();
+      return;
+    }
+    const opened = new Host(cx);
+    opened.takeOver();
+    const at = { machine: opened.machine(), folder: opened.folder() };
+    const { id, close } = this.overlay;
+    const before = keys.begun.get(id);
+    keys.begun.set(id, before ?? null);
+    let held = false;
+    if (before === undefined && errand.does !== "start" && errand.does !== "end") {
+      const now = opened.now();
+      held = Math.abs(now - (keys.pressed.get(errand.does) ?? -Infinity)) < HELD_MS;
+      keys.pressed.set(errand.does, now);
+    }
+    cx.spawn(async (own) => {
+      const began = (/** @type {string} */ what) => {
+        keys.begun.set(id, what);
+      };
+      const host = Object.assign(new Host(own), { notify: tell, open: openErrand, began });
+      try {
+        // Until this copy's own timer, Herdr counts its programs as those of the copy that opened it, and ends them with that one.
+        await host.sleep(1);
+        if (before === null) {
+          tell({ title: "Collie was reloaded, so nothing was done", body: "Press the key again.", level: "warning" });
+        } else if (before !== undefined) {
+          tell({
+            title: `Collie was reloaded while ${before}`,
+            body: "That goes on, but how it ends is not said here. Look in Collie.",
+            level: "warning",
+          });
+        } else if (errand.does === "start" || errand.does === "end") {
+          await carryOut(host, errand, this);
+        } else if (!held) {
+          const panel = await lastUsed(host);
+          const selected = panel?.state ? subject(panel.state) : null;
+          await press(
+            host,
+            errand.does,
+            {
+              ...at,
+              panel: panel === null || selected === null ? null : { machine: panel.machine, selected },
+              choices: rememberedChoices(choiceStore),
+            },
+            this,
+          );
+        }
+      } finally {
+        close();
+      }
+    });
+  }
+
+  /** @param {Errand} next */
+  goOn(next) {
+    openErrand(next);
+    this.overlay.close();
+  }
+
+  /** @param {number} at */
+  pick(at) {
+    const { errand } = this;
+    const row = errand.does === "pick" ? errand.rows[at] : undefined;
+    if (errand.does === "pick" && row !== undefined) {
+      const { machine, place } = errand;
+      this.goOn({ does: "start", machine, place, start: { name: row.name, dir: row.dir }, take: false });
+    }
+  }
+
+  /**
+   * @param {string} keystroke
+   * @param {Context} cx
+   */
+  key(keystroke, cx) {
+    const { errand } = this;
+    if (keystroke === "escape" || (keystroke === "n" && errand.does === "ask")) {
+      this.overlay.close();
+    } else if (errand.does === "ask" && keystroke === "y") {
+      this.goOn(errand.then);
+    } else if (errand.does === "pick" && keystroke === "enter") {
+      this.pick(this.at);
+    } else if (errand.does === "pick") {
+      this.at = moved({ kind: "runtimes", at: this.at }, keystroke, errand.rows.length) ?? this.at;
+      this.scroll.scroll_to_item(this.at);
+      cx.notify();
+    }
+  }
+
+  close() {
+    keys.begun.delete(this.overlay.id);
+    if (this.errand.does === "ask" || this.errand.does === "pick") {
+      // Whoever answered has let go of the key that led here.
+      keys.pressed.clear();
+    }
+    release(this);
+  }
+
+  render() {
+    const { errand } = this;
+    if (errand.does !== "ask" && errand.does !== "pick") {
+      return div();
+    }
+    const palette = paletteOf(theme());
+    const shown =
+      errand.does === "ask"
+        ? questionBox(
+            {
+              title: errand.title,
+              text: errand.text,
+              answers: [
+                { label: "Cancel", key: "n", main: false },
+                { label: errand.yes, key: "y", main: true },
+              ],
+            },
+            (keystroke, cx) => {
+              this.key(keystroke, cx);
+            },
+            palette,
+          )
+        : pickBox(
+            {
+              title: errand.title,
+              at: this.at,
+              list: {
+                rows: errand.rows.map(({ name, dir, facts }) => ({
+                  id: `${dir}/${name}`,
+                  name,
+                  facts,
+                  current: false,
+                  pick: { ok: true },
+                })),
+                split: errand.rows.length,
+                total: errand.rows.length,
+              },
+              input: null,
+              empty: "",
+            },
+            (at) => {
+              this.pick(at);
+            },
+            this.scroll,
+            palette,
+          );
+    const frame = div()
+      .id("collie-errand")
+      .text_color(palette.foreground)
+      .track_focus(this.focus)
+      .on_key_down(({ keystroke }, cx) => {
+        this.key(keystroke, cx);
+        cx.stop_propagation();
+      })
+      .child(shown);
+    return errand.does === "pick" && errand.rows.length > MOST_ROWS ? frame.h(LONG_HEIGHT) : frame;
+  }
+}

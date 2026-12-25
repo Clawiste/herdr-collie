@@ -70,6 +70,15 @@ export function subjectOf(run, target, targets, processes) {
 }
 
 /**
+ * What stands for the start of a target while it is under way: it is not started again.
+ *
+ * @param {{ name: string, dir: string }} target
+ */
+export function startKey({ name, dir }) {
+  return `run ${dir} ${name}`;
+}
+
+/**
  * @param {Subject} subject
  * @returns {Allowed<Start>}
  */
@@ -168,8 +177,27 @@ export function takeOver(start, refusal, processes, { root, now }) {
   if (held === undefined) {
     return { start, title, text: `${heldBy(refusal)}. Taking over stops what runs there.` };
   }
-  const where = inside(root, held.dir) ? "" : ` in ${held.worktree.split("/").at(-1) ?? held.dir}`;
-  const minutes = Math.floor((now - held.since) / 60_000);
+  return { start, title, text: `${holding(held, root, now)}. Taking over stops their process.` };
+}
+
+/**
+ * @param {Process} run
+ * @param {string} root  The worktree the person is in: another one is named.
+ * @param {number} now
+ */
+export function holding(run, root, now) {
+  const where = inside(root, run.dir) ? "" : ` in ${run.worktree.split("/").at(-1) ?? run.dir}`;
+  const minutes = Math.floor((now - run.since) / 60_000);
   const since = minutes < 1 ? "less than a minute" : minutes === 1 ? "a minute" : `${String(minutes)} minutes`;
-  return { start, title, text: `${who(held)}${where} has been running it for ${since}. Taking over stops their process.` };
+  return `${who(run)}${where} has been running it for ${since}`;
+}
+
+/**
+ * What to say when collie's program was still waiting for the start after the longest time it may take.
+ *
+ * @param {string} name
+ * @param {Process | null} run  The target's newest one.
+ */
+export function unanswered(name, run) {
+  return run?.ended_at === null ? `still starting ${name}` : `collie did not start ${name} in time`;
 }

@@ -70,6 +70,32 @@ export function commandOf(word) {
   return BY_WORD.get(word) ?? null;
 }
 
+/** @type {ReadonlySet<CommandAction["kind"]>} */
+const OUTSIDE = new Set(/** @type {const} */ (["run", "stop", "browse", "jump", "head", "enter", "copy"]));
+
+/**
+ * Whether a command can change something outside the panel, at once or by the question it opens. Bound to a global key it reaches every
+ * panel on screen, and only one of them may do that.
+ *
+ * @param {string} word
+ */
+export function actsOutside(word) {
+  const action = commandOf(word);
+  return action !== null && (OUTSIDE.has(action.kind) || (action.kind === "open" && ["devices", "runtimes"].includes(action.what)));
+}
+
+/**
+ * The keys that work anywhere in the app, also while the panel is closed. Each opens a small mod, since the app hands a mod's commands
+ * only to its copies on screen. The repo's `keys.json` binds them.
+ *
+ * @type {readonly { key: string, mod: string, does: import("./errand.js").Deed, help: string }[]}
+ */
+export const EVERYWHERE = [
+  { key: "cmd-r", mod: "collie-run", does: "run", help: "run, build or restart" },
+  { key: "cmd-u", mod: "collie-test", does: "test", help: "run the tests" },
+  { key: "cmd-.", mod: "collie-stop", does: "stop", help: "stop" },
+];
+
 /** @typedef {"runs" | "targets" | "history" | "dibs" | "log" | "input" | "columns" | "devices" | "runtimes" | "take" | "lease"} Block  Where the keys go. */
 
 const LOG = /** @type {const} */ ([

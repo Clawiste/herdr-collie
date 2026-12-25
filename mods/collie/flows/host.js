@@ -27,4 +27,16 @@
  * @property {() => boolean} visible  Whether any of the window is on screen.
  */
 
+/**
+ * What the copy that a global key opens needs on top.
+ *
+ * @typedef {FlowHost & {
+ *   notify: (message: { title: string, body?: string, level: "info" | "success" | "warning" | "error" }) => void,
+ *   open: (errand: import("../core/errand.js").Errand) => void,
+ *   began: (what: string) => void,
+ * }} ErrandHost
+ *   `open` shows a question or a list; anything else goes to a copy that is not seen. `began` keeps what collie is asked for, "starting
+ *   web", so that a reload of the mod does not ask for it again.
+ */
+
 export {};

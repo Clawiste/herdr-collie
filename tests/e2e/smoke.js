@@ -8,6 +8,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { startDaemon } from "../../mods/collie/flows/link.js";
 import { testedCollie } from "../support/collie.js";
 import { process as sampleRun } from "../support/samples.js";
+import { fakeCargo } from "../support/cargo.js";
 import { fakeXcode } from "../support/xcode.js";
 
 /*
@@ -29,6 +30,8 @@ const USER_HOME = join(ROOT, "user");
 const BIN = join(ROOT, "bin");
 const STATE = join(ROOT, "s");
 const FOLDER = join(USER_HOME, "app");
+const SHOP = join(USER_HOME, "bookshop");
+const TYPED = join(ROOT, "typed");
 const SHOTS = join(ROOT, "shots");
 const KEPT_SHOTS = join(REPO, ".tmp/e2e-shots");
 const SOCKET = join(HOME, "herdr-app.sock");
@@ -51,6 +54,16 @@ const PORT_OFF_MS = 8000;
 /** How long the panel gets to draw a new state. */
 const DRAWN_MS = 5000;
 const SHOT_ATTEMPTS = 5;
+/** How long a key gets to start or stop something, and to say so. */
+const KEY_MS = 2000;
+/** What macOS calls the keys that `strike` can press. */
+const KEY_CODES = { r: 15, u: 32, ".": 47, y: 16, n: 45, j: 38, enter: 36, escape: 53 };
+/** The mod takes the same key within this time for one that is still held. */
+const LET_GO_MS = 3000;
+/** Longer than it takes to reload the mod or to hide the window. */
+const SLOW_START_S = 15;
+/** Each start of `server` that `slowly` saw. */
+const STARTS = join(ROOT, "starts");
 const UNDRAWN =
   "The test window may count as hidden: other windows cover it whole, another app is full screen on the active desktop, or the display sleeps. ";
 // macOS refuses a Unix socket path of 104 bytes or more.
@@ -70,6 +83,8 @@ const APP = {
   HERDR_TELEMETRY: "0",
 };
 const CORE_SOCKET = join(APP.XDG_STATE_HOME, "herdr-core", APP.HC_SESSION, `${APP.HC_SESSION}.sock`);
+/** Each terminal has one like this beside the core's own, with another number in it. */
+const HOLDER_SOCKET = join(dirname(CORE_SOCKET), `${APP.HC_SESSION}.holder.00000000.sock`);
 
 /** @param {string[]} command */
 async function run(command) {
@@ -262,6 +277,11 @@ async function installed() {
   await shot("install-01-overlay.png", PORT_OFF, "either");
   await app("do", "mod.open", "--name", "collie");
   await until("the panel to close", async () => !(await status()).overlays.includes("collie"));
+  await setHidden("unhide");
+  await pause(DRAWN_MS);
+  await strike(".");
+  await pause(KEY_MS);
+  await shot("install-02-key.png", "nothing is running in app", "either");
 }
 
 /** @param {"light" | "dark"} appearance */
@@ -521,12 +541,230 @@ async function tabbed() {
   await until("the panel to take the target over", async () => (await holders("server")).join(" ") === "herdr-collie");
 }
 
-/** Who holds the live runs of a target. @param {string} name */
-async function holders(name) {
+/** @param {string} name */
+async function runsOf(name) {
   /** @type {unknown} */
   const known = JSON.parse(await succeed(["collie", "--json", "status"]));
-  const { processes } = /** @type {{ processes: { target: string, state: string, holder: string }[] }} */ (known);
-  return processes.filter(({ target, state }) => target === name && state === "running").map(({ holder }) => holder);
+  const { processes } = /** @type {{ processes: { id: string, dir: string, target: string, state: string, holder: string }[] }} */ (known);
+  return processes.filter(({ target }) => target === name);
+}
+
+/** Who holds the live runs of a target. @param {string} name @param {string} folder */
+async function holders(name, folder = FOLDER) {
+  return (await runsOf(name)).filter(({ dir, state }) => dir === folder && state === "running").map(({ holder }) => holder);
+}
+
+/**
+ * Presses real keys, unlike `press`: whatever has the keyboard in the test window gets them, and no other app does.
+ *
+ * @param {keyof typeof KEY_CODES} key
+ * @param {{ command?: boolean, times?: number, every?: number }} how  `every`: the seconds between two times, as when it is held.
+ */
+async function strike(key, { command = true, times = 1, every = 0 } = {}) {
+  const script = `ObjC.import("CoreGraphics");
+    for (let time = 0; time < ${String(times)}; time += 1) {
+      if (time > 0) delay(${String(every)});
+      for (const down of [true, false]) {
+        const event = $.CGEventCreateKeyboardEvent(null, ${String(KEY_CODES[key])}, down);
+        $.CGEventSetFlags(event, ${command ? "$.kCGEventFlagMaskCommand" : "0"});
+        $.CGEventPostToPid(${String(launched.pid)}, event);
+      }
+    }`;
+  await succeed(["osascript", "-l", "JavaScript", "-e", script]);
+}
+
+/**
+ * A message is gone after some seconds, so each theme gets its own.
+ *
+ * @param {string} name
+ * @param {string} words
+ * @param {() => Promise<void>} act  What Herdr shows the message for.
+ */
+async function messages(name, words, act) {
+  for (const appearance of /** @type {const} */ (["light", "dark"])) {
+    await setAppearance(appearance);
+    await act();
+    await pause(KEY_MS);
+    await shot(`${name}-${appearance}.png`, words, appearance);
+  }
+}
+
+/**
+ * @param {string} name  Of a target.
+ * @param {() => Promise<void>} act
+ */
+async function startsOne(name, act) {
+  const known = new Set((await runsOf(name)).map(({ id }) => id));
+  const fresh = async () => (await runsOf(name)).filter(({ id }) => !known.has(id));
+  await act();
+  await until(`a run of ${name}`, async () => (await fresh()).length > 0);
+  await pause(DRAWN_MS);
+  assert.deepEqual(
+    (await fresh()).map(({ holder }) => holder),
+    ["herdr-collie"],
+    `Not one start of ${name}.`,
+  );
+}
+
+/**
+ * The very first press of cmd-r, in a folder with more targets than the window has room for. It once led to no list, so a failure here
+ * brings what there was to see and what collie knew.
+ */
+async function longList() {
+  const tasks = Array.from({ length: 60 }, (_, at) => `[tasks.shelf-${String(at + 1).padStart(2, "0")}]\ncmd = "exit 0"\n`);
+  await writeFile(join(SHOP, "collie.toml"), tasks.join("\n"));
+  await strike("r");
+  await pause(KEY_MS);
+  await app("shot", join(SHOTS, "04-key-first-press.png"));
+  const after = await status();
+  try {
+    await shot("04-key-long-list.png", "Run a target", "either", { also: ["shelf-01"], without: ["shelf-60"] });
+    await strike("j", { command: false, times: 70, every: 0.02 });
+    await bothThemes("04-key-long-list-end", "shelf-60", { without: ["shelf-01"] });
+  } catch (error) {
+    const seen = await look(join(SHOTS, "04-key-first-press.png"), "");
+    const answers = [];
+    for (const asked of ["targets", "history", "status"]) {
+      answers.push({ asked, ...(await run(["env", "-C", SHOP, "collie", "--json", asked])) });
+    }
+    throw new Error(`After the first press: ${JSON.stringify({ after, text: seen.text, now: await status(), answers }, null, 2)}`, {
+      cause: error,
+    });
+  }
+  await strike("escape", { command: false });
+  await pause(LET_GO_MS);
+}
+
+/**
+ * Has collie take its time before each start of `server`, and note the start.
+ *
+ * @param {() => Promise<void>} steps
+ */
+async function slowly(steps) {
+  const program = join(BIN, "collie");
+  const original = join(BIN, "collie-original");
+  await writeFile(STARTS, "");
+  await rename(program, original);
+  try {
+    const slow = `#!/bin/sh\ncase "$*" in *"run server"*) echo start >> "${STARTS}"; /bin/sleep ${String(SLOW_START_S)} ;; esac\nexec "${original}" "$@"\n`;
+    await writeFile(program, slow, { mode: 0o755 });
+    await steps();
+  } finally {
+    await rename(original, program);
+  }
+}
+
+/** A start that collie takes long over: the mod is reloaded meanwhile, then the window is hidden meanwhile. */
+async function slowStarts() {
+  const running = async () => (await holders("server", SHOP)).length === 1;
+  const stopped = async () => {
+    await pause(LET_GO_MS);
+    await strike(".");
+    await until("the stop of the slow server", async () => (await holders("server", SHOP)).length === 0);
+    await pause(LET_GO_MS);
+  };
+  await slowly(async () => {
+    await strike("r");
+    await pause(KEY_MS);
+    await reloadMod();
+    await pause(KEY_MS);
+    await shot("04-key-reloaded.png", "reloaded while starting server", "either");
+    await until("the start that was under way at the reload", running);
+    await pause(DRAWN_MS);
+    assert.equal(await readFile(STARTS, "utf8"), "start\n", "The reload started the target again.");
+    await stopped();
+
+    await strike("r");
+    await pause(KEY_MS);
+    assert.notDeepEqual((await status()).overlays, [], "The slow start is over before the window is hidden.");
+    await setHidden("hide");
+    await until("a start in the hidden window", running, "");
+    await until("the unseen copy to close in the hidden window", async () => (await status()).overlays.length === 0, "");
+    assert.equal(await readFile(STARTS, "utf8"), "start\nstart\n", "The key in the window that was then hidden did not start once.");
+    await setHidden("unhide");
+    await pause(DRAWN_MS);
+    await stopped();
+  });
+}
+
+/** The keys that work everywhere, pressed while a program in a terminal has the keyboard: without a panel, then beside one and two. */
+async function fromAnywhere() {
+  await mkdir(SHOP);
+  await writeFile(join(SHOP, "package.json"), "{}");
+  await app("do", "space.new", "--folder", SHOP, "--argv", JSON.stringify(["/bin/sh", "-c", `cat > ${TYPED}`]));
+  await pause(DRAWN_MS);
+  await longList();
+  await writeFile(join(SHOP, "collie.toml"), '[tasks.server]\ncmd = "echo serving; sleep 9999"\n');
+  await fakeCargo(BIN, SHOP);
+
+  await strike("r");
+  await bothThemes("04-key-list", "Run a target", { also: ["server", "cargo test"] });
+  await strike("escape", { command: false });
+  await pause(KEY_MS);
+  await messages("04-key-nothing-runs", "nothing is running in bookshop", () => strike("."));
+  await strike("u");
+  await bothThemes("04-key-test-list", "Run a test", { also: ["cargo test"], without: ["server"] });
+  await startsOne("cargo test", () => strike("enter", { command: false }));
+
+  await succeed(["env", "-C", SHOP, "COLLIE_HOLDER=claude:e2e", "collie", "--json", "run", "server"]);
+  await strike("r");
+  await bothThemes("04-key-take-over", "Take over server?", { also: ["claude:e2e"] });
+  await strike("n", { command: false });
+  await pause(KEY_MS);
+  assert.deepEqual(await holders("server", SHOP), ["claude:e2e"], "The key took a held target without a yes.");
+  await strike(".");
+  await bothThemes("04-key-stop", "Stop server?", { also: ["claude:e2e"] });
+  assert.deepEqual(await holders("server", SHOP), ["claude:e2e"], "The key stopped another's run without a yes.");
+  await strike("y", { command: false });
+  await until("the stop of server", async () => (await holders("server", SHOP)).length === 0);
+  await messages("04-key-started", "started server", () => strike("r"));
+  await pause(LET_GO_MS);
+  await startsOne("server", () => strike("r", { times: 8, every: 0.3 }));
+  await strike(".");
+  await until("the stop of its own server, without a question", async () => (await holders("server", SHOP)).length === 0);
+  await pause(LET_GO_MS);
+  await slowStarts();
+
+  const till = join(SHOP, "till");
+  await mkdir(till);
+  await writeFile(join(till, "collie.toml"), '[tasks.till]\ncmd = "exit 0"\n');
+  await succeed(["env", "-C", till, "COLLIE_HOLDER=herdr-collie", "collie", "--json", "run", "till"]);
+  await rm(till, { recursive: true });
+  await strike("r");
+  await pause(KEY_MS);
+  await shot("04-key-folder-gone.png", "its folder is gone", "either", { also: ["start till in till"] });
+  await pause(LET_GO_MS);
+  await startsOne("server", () => strike("r"));
+  await strike(".");
+  await until("the stop of the server started instead", async () => (await holders("server", SHOP)).length === 0);
+  await pause(LET_GO_MS);
+
+  for (let panels = 1; panels <= 2; panels += 1) {
+    await app("do", "pane.split", "--direction", "right", "--mod", "collie");
+    await pause(DRAWN_MS);
+  }
+  await app("do", "pane.go", "--direction", "left");
+  await app("do", "pane.go", "--direction", "left");
+  // The first target of the list; the last run is the server's.
+  await press("1", "1", "up", "up", "up");
+  await startsOne("cargo test", () => strike("r"));
+  await startsOne("cargo test", () => press("r"));
+  await messages("04-key-beside-panels", "started cargo test", () => strike("u"));
+  await app("do", "pane.go", "--direction", "right");
+  await app("do", "pane.close");
+  await app("do", "pane.go", "--direction", "right");
+  await app("do", "pane.close");
+  await pause(DRAWN_MS);
+  await succeed(["env", "-C", SHOP, "COLLIE_HOLDER=herdr-collie", "collie", "--json", "run", "server"]);
+  await startsOne("cargo test", () => strike("r"));
+
+  await strike("y", { command: false });
+  await strike("enter", { command: false });
+  await until("the terminal to get the typed line", async () => (await readFile(TYPED, "utf8")).endsWith("\n"));
+  assert.equal(await readFile(TYPED, "utf8"), "y\n", "The program in the terminal got other keys than the ones typed into it.");
+  await succeed(["collie", "stop", (await runsOf("server")).find(({ dir, state }) => dir === SHOP && state === "running")?.id ?? ""]);
+  await app("do", "space.close", "--confirmed", "true");
+  await pause(DRAWN_MS);
 }
 
 /** The real collie: its port off and on, runs, two panels, a hidden window, a reloaded mod, and a stopped daemon. */
@@ -542,6 +780,7 @@ async function linked() {
   await followed();
   await typing(port, { filter: ["K\u016e\u0147 \u72ac", "nowhere", ""], search: ["cart"] }, narrowed);
   await typing(port, { device: ["", "nothing"] }, tabbed);
+  await fromAnywhere();
   await app("do", "pane.split", "--direction", "right", "--mod", "collie");
   await pause(DRAWN_MS);
   const [shared, ...others] = await connections(port);
@@ -645,10 +884,11 @@ async function troubles() {
 }
 
 assert.match(ROOT, /^[\w./-]+$/, `The test folder ${ROOT} must be a plain path.`);
-for (const socket of [CORE_SOCKET, COLLIE_SOCKET, SOCKET]) {
+for (const socket of [HOLDER_SOCKET, COLLIE_SOCKET, SOCKET]) {
+  const over = Buffer.byteLength(socket) - SOCKET_PATH_LIMIT;
   assert.ok(
-    Buffer.byteLength(socket) <= SOCKET_PATH_LIMIT,
-    `${socket} is too long for a socket (${String(SOCKET_PATH_LIMIT)} bytes at most). Set COLLIE_E2E_ROOT to a shorter folder.`,
+    over <= 0,
+    `${socket} is too long for a socket (${String(SOCKET_PATH_LIMIT)} bytes at most). Set COLLIE_E2E_ROOT to a folder that does not exist yet, with a path of at most ${String(ROOT.length - over)} characters.`,
   );
 }
 assert.ok(
@@ -682,10 +922,15 @@ for (const { name, path } of programs) {
   assert.ok(path !== null, `${name} must be on PATH.`);
   await symlink(path, join(BIN, name));
 }
-const listed = Bun.spawnSync(["git", "-C", REPO, "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", "mods/collie"]);
+const listed = Bun.spawnSync(["git", "-C", REPO, "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", "mods"]);
 // The files a clone has: `herdr-app check` writes its own files into the folder it checks, and they are not installed.
 const shipped = listed.stdout.toString().split("\0").slice(0, -1);
-assert.ok(shipped.includes("mods/collie/main.js"), "git lists no files of the mod.");
+const folders = [...new Set(shipped.map((file) => dirname(file)))].filter((folder) => shipped.includes(`${folder}/mod.json`));
+assert.deepEqual(
+  folders.sort(),
+  ["mods/collie", "mods/collie-run", "mods/collie-stop", "mods/collie-test"],
+  "The README installs other folders.",
+);
 for (const file of shipped) {
   await mkdir(dirname(join(HOME, file)), { recursive: true });
   await cp(join(REPO, file), join(HOME, file));
@@ -694,7 +939,7 @@ const held = await readdir(HOME, { recursive: true, withFileTypes: true });
 assert.deepEqual(
   held.flatMap((entry) => (entry.isFile() ? [relative(HOME, join(entry.parentPath, entry.name))] : [])).sort(),
   [...shipped].sort(),
-  "The app home holds something other than the mod's own files.",
+  "The app home holds something other than the mods' own files.",
 );
 
 const before = await run(["herdr-app", "status"]);
@@ -702,7 +947,9 @@ assert.ok(
   before.code !== 0 && `${before.stdout}${before.stderr}`.includes(SOCKET),
   `Expected no window at ${SOCKET} yet, got:\n${before.stdout}${before.stderr}`,
 );
-await app("check", join(HOME, "mods/collie"));
+for (const folder of folders) {
+  await app("check", join(HOME, folder));
+}
 assert.ok(!existsSync(COLLIE_SOCKET), "The mod started collie while Herdr only checked it.");
 
 if (!INSTALL_ONLY) {
