@@ -8,18 +8,18 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 
 ## Layout
 
-| Id  | In the TUI                                                                         | In the panel                                                    | Test           |
-| --- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------- |
-| L1  | From 100 columns: a left column with the tabs above and the running block below    | Same, from 860 px                                               |                |
-| L2  | Under 100 columns: tabs and running side by side in a band on top                  | Same, from 520 to 860 px                                        |                |
-| L3  | Under 70 columns: chips on their own line, buttons lose their words                | Same, under 520 px; tabs and running stack                      |                |
-| L4  | The running block takes at most 2/5 of the height                                  | Same                                                            | `live`; e2e 04 |
-| L5  | Sidebar hidden: a `☰` button and "⟳ N running" or "nothing running" in the header | Same                                                            |                |
-| L6  | The sidebar choice and the metadata columns are remembered                         | Same, in Herdr's storage for the mod (not the TUI's `tui.json`) |                |
-| L7  | The focused block has a brighter border                                            | Same, with the theme's accent                                   | `live`; e2e 04 |
-| L8  | The terminal's colours                                                             | The Herdr theme's colours, light and dark                       |                |
-| L9  | Bottom line: keys for the focused block, "? keys", messages for 4 s                | Same                                                            |                |
-| L10 | A pane in a terminal, opened with `collie tui`                                     | A Herdr pane, tab or overlay (**D1**)                           |                |
+| Id  | In the TUI                                                                         | In the panel                                                    | Test                                  |
+| --- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------- |
+| L1  | From 100 columns: a left column with the tabs above and the running block below    | Same, from 860 px                                               |                                       |
+| L2  | Under 100 columns: tabs and running side by side in a band on top                  | Same, from 520 to 860 px                                        |                                       |
+| L3  | Under 70 columns: chips on their own line, buttons lose their words                | Same, under 520 px; tabs and running stack                      |                                       |
+| L4  | The running block takes at most 2/5 of the height                                  | Same                                                            | `live`; e2e 04                        |
+| L5  | Sidebar hidden: a `☰` button and "⟳ N running" or "nothing running" in the header | Same                                                            |                                       |
+| L6  | The sidebar choice and the metadata columns are remembered                         | Same, in Herdr's storage for the mod (not the TUI's `tui.json`) | `log-view`, `panel`; e2e 04 (columns) |
+| L7  | The focused block has a brighter border                                            | Same, with the theme's accent                                   | `live`; e2e 04                        |
+| L8  | The terminal's colours                                                             | The Herdr theme's colours, light and dark                       |                                       |
+| L9  | Bottom line: keys for the focused block, "? keys", messages for 4 s                | Same                                                            |                                       |
+| L10 | A pane in a terminal, opened with `collie tui`                                     | A Herdr pane, tab or overlay (**D1**)                           |                                       |
 
 ## Running block
 
@@ -103,19 +103,19 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 | Id  | In the TUI                                                                                            | In the panel                                                | Test                                                  |
 | --- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
 | G1  | The last 5,000 records of the chosen run, live; no line lost                                          | Same, drawn twice a second                                  | `log-rows`, `shared-link`; `integration/link`; e2e 04 |
-| G2  | Filter text, with `level=` and `source=` words                                                        | Same                                                        |                                                       |
-| G3  | Level chips all, err, warn, info with counts; a chip shows that level and worse                       | Same                                                        |                                                       |
-| G4  | Source chips all, build, out, err                                                                     | Same                                                        |                                                       |
-| G5  | Search: matches highlighted, next and previous                                                        | Same                                                        |                                                       |
-| G6  | A record of many lines folds: `▸ +12 lines`                                                           | Same                                                        |                                                       |
-| G7  | A line of metadata (time, level, source, pid) under records that share it; `meta ▾` picks the columns | Same                                                        |                                                       |
-| G8  | Marks are rules across the log                                                                        | Same                                                        |                                                       |
+| G2  | Filter text, with `level=` and `source=` words                                                        | Same                                                        | `log-view`, `log-rows`, `panel`; e2e 04               |
+| G3  | Level chips all, err, warn, info with counts; a chip shows that level and worse                       | Same                                                        | `log-view`, `log-rows`, `panel`; e2e 04               |
+| G4  | Source chips all, build, out, err                                                                     | Same                                                        | `log-view`, `log-rows`, `panel`                       |
+| G5  | Search: matches highlighted, next and previous                                                        | Same                                                        | `log-rows`, `panel`, `live`; e2e 04                   |
+| G6  | A record of many lines folds: `▸ +12 lines`                                                           | Same                                                        | `log-rows`, `panel`; e2e 04                           |
+| G7  | A line of metadata (time, level, source, pid) under records that share it; `meta ▾` picks the columns | Same                                                        | `log-rows`, `panel`, `live`; e2e 04                   |
+| G8  | Marks are rules across the log                                                                        | Same                                                        | `log-rows`, `panel`; e2e 04                           |
 | G9  | Follows the end; scrolled up it stays put and shows `↑N (G to follow)`                                | Same                                                        | `log-rows`, `panel`; e2e 04                           |
-| G10 | Clear hides what is there now, in this view only                                                      | Same                                                        |                                                       |
+| G10 | Clear hides what is there now, in this view only                                                      | Same                                                        | `log-rows`, `panel`; e2e 04                           |
 | G11 | When the daemon says it fell behind, the tail is read again and the place kept                        | Same, by the cursor                                         | `log-rows`, `shared-link`; `integration/link`         |
 | G12 | Long lines wrap                                                                                       | Same                                                        | `log-rows`; e2e 04                                    |
-| G13 | Empty: no output yet, nothing matches the filter                                                      | Same                                                        |                                                       |
-| G14 | Copy with the terminal's own selection                                                                | **new** `cmd-c` copies the record under the cursor (**D7**) |                                                       |
+| G13 | Empty: no output yet, nothing matches the filter                                                      | Same                                                        | `panel`, `live`; e2e 04                               |
+| G14 | Copy with the terminal's own selection                                                                | **new** `cmd-c` copies the record under the cursor (**D7**) | `panel`                                               |
 
 ## Report
 
@@ -164,18 +164,18 @@ Every key is also a command, `collie.<name>`, for `keys.json`. Keys work while t
 | K10 | anywhere            | `o`             | open its port or simulator      | Same (**D8** on a remote)   |                                |
 | K11 | anywhere            | `t`             | report / logs                   | Same                        |                                |
 | K12 | anywhere            | `p`             | problems / back                 | Same                        |                                |
-| K13 | anywhere            | `f`             | filter the logs                 | Same                        |                                |
-| K14 | anywhere            | `/`             | search the logs                 | Same                        |                                |
-| K15 | anywhere            | `v`             | metadata columns                | Same                        |                                |
+| K13 | anywhere            | `f`             | filter the logs                 | Same                        | `reducer`, `panel`; e2e 04     |
+| K14 | anywhere            | `/`             | search the logs                 | Same                        | `reducer`, `panel`; e2e 04     |
+| K15 | anywhere            | `v`             | metadata columns                | Same                        | `reducer`, `panel`; e2e 04     |
 | K16 | running, history    | `←`/`→`         | previous / next section         | Same                        |                                |
 | K17 | logs                | `j`/`k` `↑`/`↓` | move the cursor a record        | Same                        | `reducer`, `log-rows`, `panel` |
-| K18 | logs                | `enter`         | expand / fold the record        | Same                        |                                |
-| K19 | logs                | `esc`           | back to the sidebar             | Same                        |                                |
-| K20 | logs, from anywhere | `m`             | add a mark                      | Same                        |                                |
-| K21 | logs, from anywhere | `[` `]`         | older / newer mark              | Same                        |                                |
-| K22 | logs, from anywhere | `n` `N`         | older / newer match             | Same                        |                                |
-| K23 | logs, from anywhere | `e`             | expand all / none               | Same                        |                                |
-| K24 | logs, from anywhere | `c`             | clear                           | Same                        |                                |
+| K18 | logs                | `enter`         | expand / fold the record        | Same                        | `reducer`, `panel`             |
+| K19 | logs                | `esc`           | back to the sidebar             | Same                        | `reducer`                      |
+| K20 | logs, from anywhere | `m`             | add a mark                      | Same                        | `reducer`, `panel`; e2e 04     |
+| K21 | logs, from anywhere | `[` `]`         | older / newer mark              | Same                        | `log-rows`, `panel`            |
+| K22 | logs, from anywhere | `n` `N`         | older / newer match             | Same                        | `log-rows`, `panel`            |
+| K23 | logs, from anywhere | `e`             | expand all / none               | Same                        | `reducer`, `panel`; e2e 04     |
+| K24 | logs, from anywhere | `c`             | clear                           | Same                        | `reducer`, `panel`; e2e 04     |
 | K25 | logs, from anywhere | `g` `G`         | top / end (`home` `end`)        | Same                        | `reducer`, `log-rows`, `panel` |
 | K26 | logs, from anywhere | `pgup` `pgdn`   | a page up / down                | Same                        | `reducer`, `log-rows`, `panel` |
 | K27 | report              | `j`/`k` `↑`/`↓` | select a failure                | Same                        |                                |
@@ -198,11 +198,11 @@ Every key is also a command, `collie.<name>`, for `keys.json`. Keys work while t
 | K44 | lists, prompts      | `enter`         | pick                            | Same                        |                                |
 | K45 | lists, prompts      | `esc`           | close / cancel                  | Same                        |                                |
 | K46 | lists, prompts      | type            | filter the devices              | Same                        |                                |
-| K47 | lists, prompts      | `space`         | flip a metadata column          | Same                        |                                |
+| K47 | lists, prompts      | `space`         | flip a metadata column          | Same                        | `reducer`, `panel`; e2e 04     |
 | K48 | lists, prompts      | `y`             | take over a held target         | Same                        |                                |
 | K49 | lists, prompts      | `n`             | don't take it over              | Same                        |                                |
 | K50 | anywhere            | `a`             | –                               | **new**: go to its terminal |                                |
-| K51 | logs                | `cmd-c`         | –                               | **new**: copy the record    |                                |
+| K51 | logs                | `cmd-c`         | –                               | **new**: copy the record    | `reducer`, `panel`             |
 
 ## Mouse
 
@@ -210,7 +210,7 @@ Every key is also a command, `collie.<name>`, for `keys.json`. Keys work while t
 | --- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
 | M1  | Click a row, button or chip                  | Same, with a hover colour                                                                                                                            |                     |
 | M2  | Click a log line: the cursor                 | Same                                                                                                                                                 | `log-rows`, `panel` |
-| M3  | Click a long record: expand                  | Same                                                                                                                                                 |                     |
+| M3  | Click a long record: expand                  | Same                                                                                                                                                 | `panel`             |
 | M4  | Click outside a popup: close                 | Same                                                                                                                                                 |                     |
 | M5  | Wheel: move a list; scroll the help and logs | Scrolls every list; the choice stays where it is                                                                                                     |                     |
 | M6  | –                                            | **new**: what only a key does in the TUI is also clickable: fold, mark a test, filter, search, clear, go to end, help, close, dibs release and renew |                     |

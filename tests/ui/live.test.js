@@ -22,14 +22,17 @@ const RUNS = [
   }),
 ];
 
-/** @param {{ line: string, level?: "error" | "warn" | "info" | "debug" }[]} lines @param {boolean} caughtUp */
-function logOf(lines, caughtUp = true) {
+/** @type {import("../../mods/collie/core/log-view.js").LogView} */
+const VIEW = knowing([WEB]).state.view;
+
+/** @param {Partial<import("../../mods/collie/core/protocol.js").LogRecord>[]} lines @param {boolean} caughtUp @param {Partial<typeof VIEW>} view */
+function logOf(lines, caughtUp = true, view = { columns: [] }) {
   const log = new RunLog();
   lines.forEach((line, ts) => {
-    log.append({ process: "web-1", ts, ...line });
+    log.append({ process: "web-1", ts, line: "", ...line });
   });
   log.caughtUp = caughtUp;
-  return new LogRows(log, 20);
+  return new LogRows(log, 20, { ...VIEW, ...view }, 48213);
 }
 
 const LOG = logOf([
@@ -107,4 +110,56 @@ test("the title counts the runs, and those out of view once half of one is", () 
   expect(panel).toContain('"RUNNING · 6"');
   expect(panel).toContain('"↑ 1  ↓ 3 more"');
   expect(outOfView(state.rows, { offset: 0, height: 0 })).toEqual({ above: 0, below: 0 });
+});
+
+/** @type {[string, Partial<typeof VIEW>][]} */
+const VIEWS = [
+  ["a search", { columns: [], search: "k\u016f\u0148" }],
+  ["a filter, chips and metadata", { filter: "k\u016f\u0148", level: "warn", source: "stderr", columns: ["level", "source", "pid"] }],
+  [
+    "a mark, one record unfolded and one folded",
+    { columns: [], marks: [{ place: 0.5, ts: AT }], expanded: { kind: "some", records: new Set([2]) } },
+  ],
+];
+
+const WAREHOUSE = [
+  { line: "\u017elu\u0165ou\u010dk\u00fd k\u016f\u0148", level: /** @type {const} */ ("error"), source: /** @type {const} */ ("stderr") },
+  { line: "stack trace\nat cart.js:41\nat shop.js:7" },
+  { line: "GET /cart\nHost: shop" },
+];
+
+test.each(VIEWS)("the log with %s", (_name, view) => {
+  const { known, state } = knowing([WEB]);
+  const log = logOf(WAREHOUSE, true, view);
+  expect(drawPanel({ known, state: { ...state, view: { ...VIEW, ...view } }, log })).toMatchSnapshot();
+});
+
+test("a filter that nothing matches says so, as does a log that was cleared", () => {
+  const { known, state } = knowing([WEB]);
+  /** @param {Partial<typeof VIEW>} view */
+  const panel = (view) => drawPanel({ known, state: { ...state, view: { ...VIEW, ...view } }, log: logOf(WAREHOUSE, true, view) });
+  expect(panel({ filter: "nowhere" })).toContain('"nothing matches the filter"');
+  expect(panel({ level: "error" })).not.toContain("nothing matches the filter");
+  expect(panel({ cleared: 3 })).toContain('"no output since you cleared"');
+  expect(panel({ cleared: 3, filter: "nowhere" })).not.toContain("nothing matches the filter");
+});
+
+test("the metadata list lies over the panel, and the bottom line names its keys", () => {
+  const { known, state } = knowing([WEB]);
+  expect(drawPanel({ known, state: { ...state, open: { kind: "columns", at: 1 } }, log: LOG })).toMatchSnapshot();
+});
+
+test("the bottom line follows the focus, and gives way to what the panel has to say", () => {
+  const { known, state } = knowing([WEB]);
+  /** @param {Partial<typeof state>} different */
+  const panel = (different) => drawPanel({ known, state: { ...state, ...different }, log: LOG });
+  expect(panel({})).not.toContain('"copy"');
+  expect(panel({ focus: "log" })).toContain('"copy"');
+  const typing = panel({ open: { kind: "search" } });
+  expect(typing).toContain('"done"');
+  expect(typing).not.toContain('"to a mark"');
+  const said = panel({ message: { text: "no further match", until: AT + 1 } });
+  expect(said).toContain('"no further match"');
+  expect(said).not.toContain('"to a mark"');
+  expect(panel({ message: { text: "no further match", until: AT } })).toContain('"to a mark"');
 });

@@ -6,7 +6,7 @@ async function open() {
   const panel = await openPanel();
   const before = [...app.started];
   panel.draw();
-  await pass(0);
+  await pass(100);
   return before;
 }
 
@@ -34,6 +34,18 @@ test("two panels on one machine start its daemon once", async () => {
   await open();
   await open();
   expect(app.started).toEqual([{ line: DAEMON, on: "studio" }]);
+});
+
+test.each([0, 1])("of two panels drawn at once, closing number %i leaves the other one working", async (closing) => {
+  app.given = { cwd: "/code/app", machine: `drawn-${String(closing)}` };
+  app.started.length = 0;
+  const panels = [await openPanel(), await openPanel()];
+  for (const panel of panels) {
+    panel.draw();
+  }
+  panels[closing]?.close();
+  await pass(1000);
+  expect(app.started).toEqual([{ line: DAEMON, on: `drawn-${String(closing)}` }]);
 });
 
 test("while Herdr only checks the mod, nothing runs", async () => {

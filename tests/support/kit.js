@@ -123,6 +123,59 @@ export function handler(tree, id, name) {
   return found;
 }
 
+/** The input that has the focus: one at a time, as in the app. @type {InputStand | null} */
+let typing = null;
+
+/** An input of the kit. As in the app, only a change that the person made, or its focus, reaches its handlers. */
+export class InputStand {
+  /** @type {Map<string, (event: object, cx: unknown) => void>} */
+  handlers = new Map();
+  text = "";
+
+  /** @param {object} options */
+  constructor(options) {
+    Object.assign(this, options);
+  }
+  /** @param {string} event @param {(event: object, cx: unknown) => void} handler */
+  on(event, handler) {
+    this.handlers.set(event, handler);
+  }
+  value() {
+    return this.text;
+  }
+  get focused() {
+    return typing === this;
+  }
+  focus() {
+    if (!this.focused) {
+      InputStand.leave();
+      InputStand.enter(this);
+    }
+  }
+  /** @param {InputStand} input */
+  static enter(input) {
+    typing = input;
+    input.tell("focus");
+  }
+  /** What the focus of anything else does. */
+  static leave() {
+    const left = typing;
+    typing = null;
+    left?.tell("blur");
+  }
+  /** The context of the panel it is in; its test sets it. @type {unknown} */
+  cx = null;
+  /** @param {string} event */
+  tell(event) {
+    this.handlers.get(event)?.({}, this.cx);
+  }
+  /** @param {string} text  What the person leaves in it. */
+  type(text) {
+    this.text = text;
+    this.tell("change");
+  }
+}
+
 /** A scroll handle: as in the app, a scroll that was asked for happens when the list is laid out next. */
 export class Scroll {
   y = 0;
@@ -176,7 +229,7 @@ await mock.module("gpui-base", () => ({
   Checkbox: { new: (id) => element(`Checkbox(${id})`) },
   /** @type {{ new: (options: object) => object }} */
   InputState: {
-    new: (options) => ({ ...options, on: () => undefined, focus: () => undefined, value: () => "", set_value: () => undefined }),
+    new: (options) => new InputStand(options),
   },
   ScrollHandle: { new: () => new Scroll() },
   VirtualListScrollHandle: { new: () => new Scroll() },

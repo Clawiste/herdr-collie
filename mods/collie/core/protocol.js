@@ -24,6 +24,7 @@ export const PROTOCOL = 1;
  * @property {"queued" | "building" | "running" | "exited" | "crashed" | "timed-out" | "stopped"} state
  * @property {number | null} code
  * @property {number | null} signal
+ * @property {number | null} [pid]
  * @property {string} holder
  * @property {string | null} agent
  * @property {number | null} port
@@ -61,6 +62,7 @@ export const PROTOCOL = 1;
  * @property {string} process  The id of the run it comes from.
  * @property {number} ts  Unix milliseconds.
  * @property {"error" | "warn" | "info" | "debug"} [level]
+ * @property {"build" | "stdout" | "stderr"} [source]
  * @property {string} line
  */
 

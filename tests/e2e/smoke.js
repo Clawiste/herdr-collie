@@ -202,10 +202,15 @@ async function look(picture, words) {
  * @param {string} name
  * @param {string} words  What only this state shows. No quotes: macOS reads those wrong at times.
  * @param {"light" | "dark" | "either"} appearance
+ * @param {{ also?: string[], without?: string[] }} rest  Other words that the picture must show, and must not.
  */
-async function shot(name, words, appearance) {
+async function shot(name, words, appearance, { also = [], without = [] } = {}) {
   const picture = join(SHOTS, name);
-  const wanted = appearance === "either" ? `"${words}"` : `"${words}" in ${appearance} colours`;
+  const wanted = [
+    appearance === "either" ? `"${words}"` : `"${words}" in ${appearance} colours`,
+    ...also.map((other) => `"${other}"`),
+    ...without.map((other) => `no "${other}"`),
+  ].join(", ");
   let drawn = false;
   let text = "";
   for (let attempt = 1; attempt <= SHOT_ATTEMPTS && !drawn; attempt += 1) {
@@ -217,7 +222,10 @@ async function shot(name, words, appearance) {
     await app("shot", picture);
     const seen = await look(picture, words);
     text = seen.text;
-    drawn = appearance === "either" ? seen.ground !== null : seen.ground === appearance;
+    drawn =
+      (appearance === "either" ? seen.ground !== null : seen.ground === appearance) &&
+      also.every((other) => text.includes(other)) &&
+      !without.some((other) => text.includes(other));
   }
   assert.ok(drawn, `${name} does not show ${wanted} after ${String(SHOT_ATTEMPTS)} attempts. ${UNDRAWN}It reads: ${text}`);
   assert.deepEqual((await status()).errors, [], "Herdr reports an error.");
@@ -266,13 +274,14 @@ async function setAppearance(appearance) {
 
 /**
  * @param {string} name
- * @param {string} words  As for `shot`.
+ * @param {string} words  As for `shot`, and so is `rest`.
+ * @param {{ also?: string[], without?: string[] }} rest
  */
-async function bothThemes(name, words) {
+async function bothThemes(name, words, rest = {}) {
   await pause(DRAWN_MS);
-  await shot(`${name}-dark.png`, words, "dark");
+  await shot(`${name}-dark.png`, words, "dark", rest);
   await setAppearance("light");
-  await shot(`${name}-light.png`, words, "light");
+  await shot(`${name}-light.png`, words, "light", rest);
   await setAppearance("dark");
 }
 
@@ -382,6 +391,73 @@ async function followed() {
   await app("do", "collie.end");
 }
 
+/** @param {string[]} names  Of keys. */
+async function press(...names) {
+  for (const name of names) {
+    await app("do", `collie.${name}`);
+  }
+}
+
+/**
+ * The full log view. Nothing outside the window can type into its inputs, so in the test's copy of the mod an input that gets the
+ * focus gets the next of these texts too.
+ *
+ * @param {number} port
+ */
+async function narrowed(port) {
+  const path = join(HOME, "mods/collie/main.js");
+  const original = await readFile(path, "utf8");
+  const focuses = "this.inputs?.[effect.field].focus();";
+  assert.equal(original.split(focuses).length, 2, "The mod focuses its inputs in another way than this test expects.");
+  const typed = { filter: ["K\u016e\u0147 \u72ac", "nowhere", ""], search: ["cart"] };
+  await writeFile(
+    path,
+    `${original.replace(focuses, `${focuses} type(this.inputs[effect.field], TYPED[effect.field].shift() ?? "");`)}
+const TYPED = ${JSON.stringify(typed)};
+function type(input, text) {
+  input.set_selected_range({ start: 0, end: input.value().length });
+  input.replace(text);
+}
+`,
+  );
+  const lines = [
+    "echo 'GET /cart 200'",
+    "echo 'found k\u016f\u0148 \u72ac in stock'",
+    "echo 'warning: slow query'",
+    "printf '%s\\n' 'error: cannot read the cart' '> 1 | SELECT price' '    |        ^^^^^'",
+    "echo 'POST /cart 500' >&2",
+    "echo 'GET /stock 200'",
+  ];
+  await start("cart", `${lines.join("; sleep 0.3; ")}; sleep 9999`);
+  await pause(DRAWN_MS);
+  await press("down", "down", "down");
+  await bothThemes("04-log-folded", "+2 lines", { also: ["Err 1", "Warn 2"], without: ["SELECT price"] });
+  await press("e");
+  await bothThemes("04-log-expanded", "SELECT price", { without: ["+2 lines"] });
+  await press("e", "v");
+  await bothThemes("04-log-picker", "Metadata", { also: ["PID"] });
+  await press("space", "down", "space", "down", "space", "down", "space", "escape");
+  // The new code has no state of the old one, so the choice comes from Herdr's storage.
+  await reloadMod();
+  await pause(DRAWN_MS);
+  await press("down", "down", "down");
+  await bothThemes("04-log-metadata", "pid ", { also: ["GET /stock 200"], without: ["Metadata"] });
+  await press("v", "down", "down", "down", "space", "escape", "m");
+  const marked = new Date().toTimeString().slice(0, 5);
+  await bothThemes("04-log-marks", marked, { without: ["pid "] });
+  await press("f");
+  await bothThemes("04-log-filter", "in stock", { also: ["done"], without: ["GET /stock 200"] });
+  await press("enter", "f");
+  await bothThemes("04-log-filter-none", "nothing matches the filter");
+  await press("enter", "f", "enter", "/");
+  await bothThemes("04-log-search", "cannot read the cart", { also: ["slow query", "done"] });
+  await press("enter", "c");
+  await bothThemes("04-log-cleared", "no output since you cleared", { without: ["GET /cart 200"] });
+  const [patched] = await connections(port);
+  await writeFile(path, original);
+  await onlyConnection(port, "the restored mod to have the only connection", patched);
+}
+
 /** The real collie: its port off and on, runs, two panels, a hidden window, a reloaded mod, and a stopped daemon. */
 async function linked() {
   await bothThemes("03-port-off", PORT_OFF);
@@ -393,6 +469,7 @@ async function linked() {
   await until("the panels to connect", async () => (await connections(port)).length > 0);
   await bothThemes("04-live-empty", "nothing running");
   await followed();
+  await narrowed(port);
   await app("do", "pane.split", "--direction", "right", "--mod", "collie");
   await pause(DRAWN_MS);
   const [shared, ...others] = await connections(port);
@@ -447,7 +524,7 @@ async function troubles() {
     await standIn(found);
     await writeFile(PORT_FILE, JSON.stringify({ protocol: 1, port: address.port, token: "0".repeat(64) }));
   };
-  /** @type {[string, string, () => Promise<unknown>, number][]} */
+  /** @type {[string, string, () => Promise<unknown>, number, string[]?][]} */
   const cases = [
     ["06-not-installed", "it needs collie on this", () => Promise.resolve(), 0],
     ["07-connecting", "Connecting to collie", () => standIn("exec /bin/sleep 29"), 0],
@@ -466,11 +543,17 @@ async function troubles() {
     ["10-older-collie", "This panel speaks protocol 1", () => says({ id: null, error: { code: "protocol", message: "" }, protocol: 0 }), 0],
     ["11-newer-collie", "Collie speaks protocol 2", () => says({ id: null, error: { code: "protocol", message: "" }, protocol: 2 }), 0],
     ["12-token-refused", "took neither token", () => says({ id: null, error: { code: "bad_token", message: "" }, protocol: 1 }), 0],
-    ["13-silent", "No word from collie", () => says({ cursor: "c", reset: true, more: false, processes: [sampleRun("a-1")] }), 22_000],
+    [
+      "13-silent",
+      "No word from collie",
+      () => says({ cursor: "c", reset: true, more: false, processes: [sampleRun("bookshop-1")] }),
+      22_000,
+      ["RUNNING", "bookshop"],
+    ],
   ];
   await rename(join(BIN, "collie"), REAL_COLLIE);
   try {
-    for (const [name, words, prepare, wait] of cases) {
+    for (const [name, words, prepare, wait, also = []] of cases) {
       await rm(PORT_FILE, { force: true });
       await prepare();
       await reloadMod();
@@ -478,7 +561,7 @@ async function troubles() {
       if (name === "13-silent") {
         answer = "";
       }
-      await bothThemes(name, words);
+      await bothThemes(name, words, { also });
     }
   } finally {
     for (const socket of open) {

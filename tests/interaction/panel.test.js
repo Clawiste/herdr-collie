@@ -18,6 +18,9 @@ beforeEach(() => {
   app.connectTakes = 0;
   app.readTakes = 0;
   app.printed.clear();
+  app.saved.clear();
+  app.saved.set("columns", "[]");
+  app.unsaved = "";
   app.peers.length = 0;
   app.files.clear();
   app.files.set("/state/desktop.json", '{"protocol":1,"port":4000,"token":"t1"}');
@@ -137,7 +140,7 @@ test("the keys move the log: to the top, by a page, and back to the end", async 
 test("a click on a line puts the cursor there, and from then on the keys move it", async () => {
   const panel = await live([process("web-1")], lines(30));
   await panel.wheelTo(5 * LINE);
-  const marked = () => / bg\("#selected"\)\n *"(line \d+)"/.exec(drawn(panel.tree))?.[1];
+  const marked = () => cursorOf(panel);
   expect(marked()).toBeUndefined();
   await panel.does("collie-log", "on_item_click", "8:0");
   expect(marked()).toBe("line 8");
@@ -377,4 +380,378 @@ test("live updates start no program", async () => {
     await pass(500);
   }
   expect(app.started.length).toBe(before);
+});
+
+const STACK = "crash\nat cart.js:41\nat shop.js:7";
+
+/** @param {Panel} panel @returns {string[]}  The texts of every row of the log. */
+function rowsIn(panel) {
+  const list = drawn(panel.tree).split("v_virtual_list")[1]?.split("Scrollbar(")[0] ?? "";
+  return [...list.matchAll(/^ *"(.*)"$/gm)].map(([, text = ""]) => text);
+}
+
+/** @param {Panel} panel */
+function cursorOf(panel) {
+  return / bg\("#selected"\).*\n *"(line \d+)"/.exec(drawn(panel.tree).split("v_virtual_list")[1] ?? "")?.[1];
+}
+
+test("f opens the filter and what is typed narrows the log at once; enter leaves the input and keeps the text", async () => {
+  const panel = await live([process("web-1")], lines(60));
+  expect(drawn(panel.tree)).not.toContain("collie-filter");
+  await panel.press("f");
+  expect(panel.input("filter").focused).toBe(true);
+  expect(panel.passed).toBe(false);
+  await panel.type("line 5");
+  expect(inView(panel)).toEqual(ten(50));
+  expect(rowsIn(panel).slice(0, 2)).toEqual(["line 5", "line 50"]);
+  await panel.press("enter");
+  expect(panel.input("filter").focused).toBe(false);
+  expect(rowsIn(panel).length).toBe(11);
+  expect(drawn(panel.tree)).toContain("collie-filter");
+  app.peer.say({ ...QUIET, cursor: "c3", records: [...lines(1, 60), { process: "web-1", ts: 61, line: "line 5x" }] });
+  await pass(1000);
+  expect(rowsIn(panel).at(-1)).toBe("line 5x");
+  expect(rowsIn(panel).length).toBe(12);
+});
+
+test("keys typed into an input run no command, and go on to the input", async () => {
+  const panel = await live([process("web-1", { since: 1 }), process("api-2", { since: 2 })], lines(60));
+  await panel.press("/");
+  const before = drawn(panel.tree);
+  for (const key of ["j", "g", "c", "m", "e", "v", "f", "space", "shift-n", "[", "cmd-c", "pageup"]) {
+    await panel.press(key);
+    expect([key, panel.passed]).toEqual([key, true]);
+  }
+  expect(drawn(panel.tree)).toBe(before);
+  expect(panel.input("search").focused).toBe(true);
+  expect(followed()).toEqual(["web-1"]);
+});
+
+test("while the person types, the rows are made once, for the newest text", async () => {
+  const panel = await live([process("web-1")], lines(60));
+  await panel.press("f");
+  const { drawings } = panel;
+  await panel.type("line 5", 60);
+  expect(panel.drawings).toBeGreaterThan(drawings);
+  expect(rowsIn(panel).length).toBe(60);
+  await panel.type("line 50", 39);
+  expect(rowsIn(panel).length).toBe(60);
+  await pass(1);
+  expect(rowsIn(panel)).toEqual(["line 50"]);
+});
+
+test("enter and n right after typing act on the rows of the newest text", async () => {
+  const panel = await live([process("web-1")], lines(60));
+  await panel.press("f");
+  await panel.type("line", 0);
+  await panel.type("line 5", 0);
+  await panel.press("enter");
+  expect(rowsIn(panel).length).toBe(11);
+  await panel.press("f");
+  await panel.type("", 0);
+  await panel.press("escape");
+  expect(rowsIn(panel).length).toBe(60);
+  await panel.press("/");
+  await panel.type("line 4", 0);
+  await panel.type("line 3", 0);
+  await panel.press("enter");
+  await panel.press("n");
+  expect(panel.logOffset).toBe(39 * LINE);
+  await panel.press("shift-n");
+  expect(drawn(panel.tree)).toContain('"no further match"');
+});
+
+test("a panel that closes right after typing does nothing more, and the other one goes on", async () => {
+  const panel = await live([process("web-1")], lines(60));
+  const other = await open();
+  await layOut(other);
+  await panel.press("f");
+  await panel.type("line 5", 0);
+  const { asked } = panel;
+  panel.close();
+  await pass(2000);
+  expect(panel.asked).toBe(asked);
+  app.peer.say({ ...QUIET, cursor: "c3", records: lines(1, 60) });
+  await pass(1000);
+  expect(rowsIn(other).length).toBe(61);
+});
+
+test("a filter that nothing matches says so, and without it the log is back where it was", async () => {
+  const panel = await live([process("web-1")], lines(60));
+  await panel.wheelTo(20 * LINE);
+  await panel.does("collie-open-filter", "on_click", {});
+  await panel.type("k\u016f\u0148 \u72ac");
+  expect(drawn(panel.tree)).toContain("nothing matches the filter");
+  await panel.type("");
+  expect(inView(panel)).toEqual(ten(20));
+  await panel.press("escape");
+  expect(drawn(panel.tree)).toContain("collie-open-filter");
+});
+
+test("a filter that leaves nothing but a mark says so too, and a mark alone after a clear is shown", async () => {
+  const panel = await live([process("web-1")], lines(60));
+  await panel.press("m");
+  await panel.wheelTo(20 * LINE);
+  await panel.press("f");
+  await panel.type("nowhere");
+  expect(drawn(panel.tree)).toContain("nothing matches the filter");
+  await panel.type("");
+  expect(inView(panel)).toEqual(ten(20));
+  await panel.press("enter");
+  await panel.press("c");
+  await panel.press("m");
+  expect(drawn(panel.tree)).not.toContain("no output since you cleared");
+  expect(rowsIn(panel).join()).toMatch(/\d\d:\d\d/);
+});
+
+test("/ searches as the person types; n and N go to the hits and say when there is no further one", async () => {
+  const panel = await live(
+    [process("web-1")],
+    [...lines(30), { process: "web-1", ts: 30, line: "\u017dlu\u0165ou\u010dk\u00fd k\u016f\u0148" }, ...lines(60, 31)],
+  );
+  await panel.press("/");
+  await panel.type("K\u016e\u0147");
+  expect(drawn(panel.tree).match(/opacity\(0\.3\)/g)?.length).toBe(1);
+  await panel.press("escape");
+  await panel.press("n");
+  expect(panel.logOffset).toBe(30 * LINE);
+  await panel.press("n");
+  expect(drawn(panel.tree)).toContain('"no further match"');
+  expect(panel.logOffset).toBe(30 * LINE);
+  await pass(5000);
+  expect(drawn(panel.tree)).not.toContain('"no further match"');
+  await panel.press("g");
+  await panel.press("shift-n");
+  expect(panel.logOffset).toBe(30 * LINE);
+});
+
+test("the chips narrow by level and source, and count what the log has", async () => {
+  const levels = /** @type {const} */ (["error", "warn", "info", "debug"]);
+  const records = lines(8).map((line, index) => ({
+    ...line,
+    level: levels[index % 4] ?? "info",
+    source: index < 4 ? /** @type {const} */ ("build") : /** @type {const} */ ("stderr"),
+  }));
+  const panel = await live([process("web-1")], records);
+  expect(drawn(panel.tree)).toContain('"Err 2"');
+  expect(drawn(panel.tree)).toContain('"Warn 2"');
+  await panel.does("collie-level-warn", "on_click", {});
+  expect(rowsIn(panel)).toEqual(["line 0", "line 1", "line 4", "line 5"]);
+  await panel.does("collie-source-stderr", "on_click", {});
+  expect(rowsIn(panel)).toEqual(["line 4", "line 5"]);
+  expect(drawn(panel.tree)).toContain('"Err 2"');
+  await panel.does("collie-level-all", "on_click", {});
+  await panel.does("collie-source-all", "on_click", {});
+  expect(rowsIn(panel).length).toBe(8);
+});
+
+test("a click unfolds a record and folds it again; enter does it at the cursor, e for all", async () => {
+  const panel = await live([process("web-1")], [...lines(3), { process: "web-1", ts: 3, line: STACK }, ...lines(2, 4)]);
+  const folded = ["line 0", "line 1", "line 2", "\u25b8", "crash", " +2 lines", "line 4", "line 5"];
+  const open = ["line 0", "line 1", "line 2", "\u25be", "crash", "at cart.js:41", "at shop.js:7", "line 4", "line 5"];
+  expect(rowsIn(panel)).toEqual(folded);
+  await panel.does("collie-log", "on_item_click", "3:0");
+  expect(rowsIn(panel)).toEqual(open);
+  await panel.press("enter");
+  expect(rowsIn(panel)).toEqual(folded);
+  await panel.press("j");
+  await panel.press("enter");
+  expect(rowsIn(panel)).toEqual(folded);
+  await panel.press("escape");
+  await panel.press("e");
+  expect(rowsIn(panel)).toEqual(open);
+  await panel.press("e");
+  expect(rowsIn(panel)).toEqual(folded);
+});
+
+test("a view that was scrolled up stays when a record above it is unfolded, while more drop out", async () => {
+  const panel = await live([process("web-1")], [{ process: "web-1", ts: 0, line: STACK }, ...lines(4999, 1)]);
+  await panel.wheelTo(3000 * LINE);
+  await panel.press("e");
+  expect(panel.logOffset).toBe(3002 * LINE);
+  app.peer.say({ ...QUIET, cursor: "c3", records: lines(500, 5000) });
+  await pass(1000);
+  expect(inView(panel)).toEqual(ten(3000));
+});
+
+test("a mark stands after the newest line, and [ and ] go to it", async () => {
+  const panel = await live([process("web-1")], lines(30));
+  await panel.press("m");
+  await panel.does("collie-mark", "on_click", {});
+  expect(rowsIn(panel).filter((text) => text.startsWith("\u2691")).length).toBe(2);
+  app.peer.say({ ...QUIET, cursor: "c3", records: lines(30, 30) });
+  await pass(1000);
+  expect(rowsIn(panel).findIndex((text) => text.startsWith("\u2691"))).toBe(30);
+  await panel.press("[");
+  expect(panel.logOffset).toBe(31 * LINE);
+  await panel.press("[");
+  expect(panel.logOffset).toBe(30 * LINE);
+  await panel.press("]");
+  expect(panel.logOffset).toBe(31 * LINE);
+  await panel.press("]");
+  expect(drawn(panel.tree)).toContain('"no further match"');
+});
+
+test("clear hides the lines in this panel only; new ones show, with the filter still on", async () => {
+  const panel = await live([process("web-1")], lines(30));
+  const other = await open();
+  await layOut(other);
+  await panel.press("f");
+  await panel.type("line 3");
+  await panel.press("enter");
+  await panel.press("m");
+  await panel.press("c");
+  expect(rowsIn(panel)).toEqual([]);
+  expect(drawn(panel.tree)).toContain("no output since you cleared");
+  expect(rowsIn(other).length).toBe(30);
+  app.peer.say({ ...QUIET, cursor: "c3", records: lines(20, 25) });
+  await pass(1000);
+  expect(rowsIn(panel)).toEqual(ten(30));
+  expect(rowsIn(other).length).toBe(50);
+  await panel.does("collie-clear", "on_click", {});
+  expect(rowsIn(panel)).toEqual([]);
+});
+
+test("v opens the metadata list; a choice shows at once and holds for the next panel", async () => {
+  const panel = await live([process("web-1", { pid: 48213 })], lines(2));
+  await panel.press("v");
+  await panel.press("k");
+  await panel.press("space");
+  expect(rowsIn(panel)).toEqual(["line 0", "line 1", "pid 48213"]);
+  await panel.does("collie-column-level", "on_click", {});
+  await panel.press("escape");
+  expect(drawn(panel.tree)).not.toContain("collie-sheet");
+  expect(rowsIn(panel)).toEqual(["line 0", "line 1", "I \u00b7 pid 48213"]);
+  const next = await open();
+  await layOut(next);
+  expect(rowsIn(next)).toEqual(["line 0", "line 1", "I \u00b7 pid 48213"]);
+  await panel.does("collie-metadata", "on_click", {});
+  panel.passed = true;
+  await panel.does("collie-sheet", "on_click", {});
+  expect(drawn(panel.tree)).not.toContain("collie-sheet");
+  expect(panel.passed).toBe(false);
+});
+
+test("a choice of metadata that cannot be saved still holds, and the panel says why", async () => {
+  const panel = await live([process("web-1", { pid: 7 })], lines(1));
+  app.unsaved = "disk full";
+  await panel.press("v");
+  await panel.does("collie-column-pid", "on_click", {});
+  expect(rowsIn(panel)).toEqual(["line 0", "pid 7"]);
+  expect(drawn(panel.tree)).toContain("couldn't save the metadata choice: disk full");
+});
+
+test("cmd-c copies the whole record under the cursor", async () => {
+  const panel = await live([process("web-1")], [...lines(3), { process: "web-1", ts: 3, line: STACK }]);
+  await panel.does("collie-log", "on_item_click", "1:0");
+  await panel.press("cmd-c");
+  expect(app.copied).toBe("line 1");
+  await panel.press("j");
+  await panel.press("j");
+  await panel.press("cmd-c");
+  expect(app.copied).toBe(STACK);
+  expect(drawn(panel.tree)).toContain('"copied the record"');
+});
+
+test("a click on the count of lines below goes to the end", async () => {
+  const panel = await live([process("web-1")], lines(30));
+  await panel.wheelTo(5 * LINE);
+  await panel.does("collie-log-end", "on_click", {});
+  expect(inView(panel)).toEqual(ten(20));
+  expect(drawn(panel.tree)).not.toContain("G to follow");
+});
+
+test("a scrolled-up place holds through a filter, a fold and records that drop out", async () => {
+  const panel = await live([process("web-1")], lines(5000));
+  await panel.does("collie-log", "on_item_click", "4995:0");
+  await panel.wheelTo(3000 * LINE);
+  await panel.press("f");
+  await panel.type("line 30");
+  expect(inView(panel)[0]).toBe("line 3000");
+  app.peer.say({ ...QUIET, cursor: "c3", records: lines(1000, 5000) });
+  await pass(1000);
+  expect(inView(panel)[0]).toBe("line 3000");
+  await panel.type("");
+  expect(inView(panel)).toEqual(ten(3000));
+  expect(cursorOf(panel)).toBe("line 3009");
+});
+
+/**
+ * Hides the panel until it follows no log and shows it again: collie sends the log anew, with the line printed meanwhile.
+ *
+ * @param {Panel} panel
+ * @param {number} next  The number of that line.
+ * @param {"at-once" | "by-the-test"} sent  Whether the log comes by itself, or the test says it piece by piece.
+ */
+async function hideAndShow(panel, next, sent = "at-once") {
+  panel.shown = false;
+  print(lines(1, next));
+  if (sent === "by-the-test") {
+    app.printed.clear();
+  }
+  await pass(6000);
+  expect(followed()).toEqual([]);
+  panel.shown = true;
+  panel.draw();
+  await pass(1000);
+  expect(followed()).toEqual(["web-1"]);
+}
+
+/** @param {Panel} panel @returns {number[]}  How many lines are above the first mark, between two, and below the last one. */
+function betweenMarks(panel) {
+  return rowsIn(panel)
+    .join("\n")
+    .split("\u2691")
+    .map((part) => part.match(/^line \d+$/gm)?.length ?? 0);
+}
+
+test("collie sends the log anew: a mark stays after its line when everything is unfolded and nothing cleared", async () => {
+  const panel = await live([process("web-1")], lines(6000));
+  await panel.press("e");
+  await panel.press("m");
+  print(lines(10, 6000));
+  await pass(1000);
+  expect(betweenMarks(panel)).toEqual([4990, 10]);
+  await hideAndShow(panel, 6010);
+  expect(betweenMarks(panel)).toEqual([4989, 11]);
+});
+
+test("c and m count from the log on screen while one that collie sends anew still catches up", async () => {
+  const panel = await live([process("web-1")], lines(30));
+  await panel.press("m");
+  await hideAndShow(panel, 30, "by-the-test");
+  app.peer.say({ protocol: 1, more: true, cursor: "c5", records: lines(10) });
+  await pass(1000);
+  expect(betweenMarks(panel)).toEqual([30, 1]);
+  await panel.press("m");
+  expect(betweenMarks(panel)).toEqual([30, 1, 0]);
+  app.peer.say({ ...QUIET, cursor: "c6", records: lines(23, 10) });
+  await pass(1000);
+  expect(betweenMarks(panel)).toEqual([30, 1, 2]);
+  await hideAndShow(panel, 33, "by-the-test");
+  app.peer.say({ protocol: 1, more: true, cursor: "c7", records: lines(10) });
+  await pass(1000);
+  await panel.press("c");
+  expect(rowsIn(panel)).toEqual([]);
+  app.peer.say({ ...QUIET, cursor: "c8", records: lines(26, 10) });
+  await pass(1000);
+  expect(rowsIn(panel)).toEqual(["line 34", "line 35"]);
+});
+
+test("collie sends the log anew: the clear, the mark and the fold are still there", async () => {
+  const panel = await live([process("web-1")], [...lines(10), { process: "web-1", ts: 10, line: STACK }, ...lines(3, 11)]);
+  await panel.press("c");
+  print([{ process: "web-1", ts: 14, line: STACK }, ...lines(2, 15)]);
+  await pass(1000);
+  await panel.press("m");
+  await panel.does("collie-log", "on_item_click", "14:0");
+  print(lines(1, 17));
+  await pass(1000);
+  const before = rowsIn(panel);
+  expect(before.length).toBe(8);
+  await panel.press("escape");
+  await command("j");
+  expect(rowsIn(panel)).toEqual(before);
+  await hideAndShow(panel, 18);
+  expect(rowsIn(panel)).toEqual([...before, "line 18"]);
 });

@@ -43,3 +43,17 @@ export function primaryButton(id, label, palette, onPress) {
 export function secondaryButton(id, label, palette, onPress) {
   return button(id, label, onPress).border_color(palette.input).text_color(palette.foreground);
 }
+
+/**
+ * A button that shows whether its choice is the one that holds.
+ *
+ * @param {string} id
+ * @param {string} label
+ * @param {{ on: boolean, color: import("gpui-kit").Color }} look
+ * @param {import("./palette.js").Palette} palette
+ * @param {Press} onPress
+ */
+export function choiceButton(id, label, { on, color }, palette, onPress) {
+  const chip = secondaryButton(id, label, palette, onPress).text_color(color);
+  return on ? chip.border_color(palette.accent).bg(palette.selected) : chip;
+}

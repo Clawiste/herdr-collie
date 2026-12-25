@@ -1,5 +1,6 @@
 import { exec, focused, panes, props, readTextFile, run, spaces, watchFolder, window } from "herdr";
 import { connect } from "net";
+import { fail, ok } from "./core/result.js";
 
 const EXEC_TIMEOUT_MS = 30_000;
 const CHARACTERS_AT_ONCE = 8192;
@@ -19,6 +20,32 @@ const kept = /** @type {{ collieSockets?: Set<import("net").Socket> }} */ (globa
 async function haltIfReplaced() {
   if (kept.collieSockets !== sockets) {
     await new Promise(() => undefined);
+  }
+}
+
+/**
+ * @param {string} key
+ * @returns {string | null}  What `save` kept under that name, also before a restart.
+ */
+export function load(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {string} key
+ * @param {string} value
+ * @returns {import("./core/result.js").Result<null, string>}
+ */
+export function save(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return ok(null);
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
   }
 }
 

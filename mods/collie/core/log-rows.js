@@ -1,13 +1,21 @@
+import { filterOf, levelOf, metadata, sameMetadata } from "./log-view.js";
+import { KEPT_RECORDS } from "./records.js";
+
+/** @typedef {import("./log-view.js").LogView} LogView */
+/** @typedef {import("./protocol.js").LogRecord} LogRecord */
+
 /**
- * One line on screen: a record, or a part of one that is too long for a line.
+ * One line on screen: a record or a part of one, the metadata under a group of records, or a mark.
  *
- * @typedef {object} LogRow
- * @property {string} key
- * @property {number} record  The record's number in its `RunLog`.
- * @property {number} part  0 for the record's first line.
- * @property {string} text
- * @property {"error" | "warn" | "info" | "debug"} level
+ * @typedef {{ record: number, part: number }
+ *   & ({ kind: "text", text: string, level: import("./log-view.js").Level, hit: boolean, fold: Fold | null }
+ *     | { kind: "metadata", of: LogRecord }
+ *     | { kind: "mark", ts: number })} LogRow
+ *   `record` is the record's number in its `RunLog`, for metadata that of the record above it, and for a mark its place between two.
+ *   `part` is 0 for the first line.
  */
+
+/** @typedef {{ open: boolean, hidden: number }} Fold  Of a record with many lines; `hidden` lines are to be counted after this row. */
 
 /**
  * Where the person is in a log. `following` keeps the end in view, with the cursor on the newest record. `held` stays where it is
@@ -16,7 +24,12 @@
  * @typedef {{ kind: "following" } | { kind: "held", cursor: number, top: { record: number, part: number } }} LogPlace
  */
 
-/** @typedef {"up" | "down" | "page-up" | "page-down" | "start" | "end"} LogMove */
+/**
+ * `match` and `mark` go to the nearest one above or below the first line in view.
+ *
+ * @typedef {"up" | "down" | "page-up" | "page-down" | "start" | "end"
+ *   | "older-match" | "newer-match" | "older-mark" | "newer-mark"} LogMove
+ */
 
 /** @type {LogPlace} */
 export const FOLLOWING = { kind: "following" };
@@ -93,12 +106,13 @@ function cells(character) {
 /**
  * @param {string} text
  * @param {number} columns
+ * @param {boolean} plain  Whether `PLAIN` is known to match the text.
  * @returns {string[]}  At least one line; none wider than `columns`.
  */
-export function wrap(text, columns) {
+export function wrap(text, columns, plain) {
   /** @type {string[]} */
   const lines = [];
-  if (PLAIN.test(text)) {
+  if (plain) {
     for (let start = 0; start === 0 || start < text.length; start += columns) {
       lines.push(text.slice(start, start + columns));
     }
@@ -128,69 +142,153 @@ export function wrap(text, columns) {
  * @param {string} line
  */
 function printable(line) {
-  return PLAIN.test(line)
-    ? line
-    : line
-        .replaceAll("\t", "    ")
-        // eslint-disable-next-line no-control-regex -- control characters are what it takes out
-        .replaceAll(/\x1b\[[0-?]*[ -/]*[@-~]|\ufe0f|[\x00-\x09\x0b-\x1f\x7f]/g, "");
+  return (
+    line
+      .replaceAll("\t", "    ")
+      // eslint-disable-next-line no-control-regex -- control characters are what it takes out
+      .replaceAll(/\x1b\[[0-?]*[ -/]*[@-~]|\ufe0f|[\x00-\x09\x0b-\x1f\x7f]/g, "")
+  );
+}
+
+/** @param {number} count  How many lines a folded record hides. */
+export function hiddenLines(count) {
+  return ` +${String(count)} lines`;
+}
+
+/**
+ * @param {string} text
+ * @param {boolean} plain
+ */
+function width(text, plain) {
+  if (plain) {
+    return text.length;
+  }
+  let taken = 0;
+  for (const character of text) {
+    taken += cells(character);
+  }
+  return taken;
 }
 
 /** A run's log as lines on screen, all of one height. */
 export class LogRows {
   #log;
   #columns;
+  #view;
+  #pid;
+  #filter;
+  #searched;
   /** @type {LogRow[]}  Those before `#first` are dropped already. */
   #rows = [];
   #first = 0;
   /** The number of the next record to read. */
   #next = 0;
+  /** How many of the view's marks are rows. */
+  #marked = 0;
+  /** @type {{ number: number, record: LogRecord } | null}  The record shown last, when no mark is below it. */
+  #newest = null;
+  /** @type {import("./log-view.js").Level[]}  Of the records the log keeps, each at its number in a ring. */
+  #levels = [];
+  #counts = { error: 0, warn: 0, info: 0, debug: 0 };
 
   /**
    * @param {import("./records.js").RunLog} log
    * @param {number} columns  How many characters fit on a line.
+   * @param {LogView} view
+   * @param {number | null} pid  The run's process, for the metadata.
    */
-  constructor(log, columns) {
+  constructor(log, columns, view, pid) {
     this.#log = log;
     this.#columns = columns;
-    this.update();
+    this.#view = view;
+    this.#pid = pid;
+    this.#filter = filterOf(view);
+    this.#searched = view.search.toLowerCase();
+    this.#next = view.cleared;
+    this.update(view);
   }
 
   get log() {
     return this.#log;
   }
 
-  get columns() {
-    return this.#columns;
+  /** How many records there are of each level, whatever the filter hides. */
+  get counts() {
+    return this.#counts;
+  }
+
+  /**
+   * @param {import("./records.js").RunLog} log
+   * @param {number} columns
+   * @param {LogView} view
+   * @param {number | null} pid
+   * @returns {boolean}  Whether `update` is enough to show that, so nothing has to be made anew.
+   */
+  shows(log, columns, view, pid) {
+    const mine = this.#view;
+    return (
+      log === this.#log &&
+      columns === this.#columns &&
+      (pid === this.#pid || !view.columns.includes("pid")) &&
+      view.filter === mine.filter &&
+      view.search === mine.search &&
+      view.level === mine.level &&
+      view.source === mine.source &&
+      view.expanded === mine.expanded &&
+      view.cleared === mine.cleared &&
+      view.columns === mine.columns &&
+      view.marks.length >= this.#marked &&
+      view.marks.every(({ place }, index) => (index < this.#marked ? mine.marks[index]?.place === place : place > this.#next - 1))
+    );
   }
 
   get count() {
     return this.#rows.length - this.#first;
   }
 
+  /** Whether the filter hides every record there is, so that at most marks are left. */
+  get hidesAll() {
+    let first = 0;
+    while (this.at(first)?.kind === "mark") {
+      first += 1;
+    }
+    const { error, warn, info, debug } = this.#counts;
+    return first === this.count && error + warn + info + debug > 0;
+  }
+
+  /** @param {LogRecord} record  Of a metadata row. */
+  metadata(record) {
+    return metadata(record, this.#view.columns, this.#pid);
+  }
+
   /** @param {number} index */
   at(index) {
-    return this.#rows[this.#first + index];
+    return index < 0 ? undefined : this.#rows[this.#first + index];
   }
 
   /**
-   * Adds the rows of the records that came since, and drops those of records the log no longer keeps.
+   * Adds the rows of the records and marks that came since, and drops those of records the log no longer keeps.
    *
+   * @param {LogView} view  One that `shows` agrees to: it may have more marks than before.
    * @returns {{ added: number, dropped: number }}
    */
-  update() {
+  update(view) {
+    this.#view = view;
     const { added: end, oldest } = this.#log;
     const before = this.#rows.length;
     for (let number = Math.max(this.#next, oldest); number < end; number += 1) {
       const record = this.#log.at(number);
       if (record !== undefined) {
+        this.#addMarks(number, oldest);
         this.#add(number, record);
       }
     }
-    this.#next = end;
+    this.#addMarks(end, oldest);
+    this.#describe();
+    this.#next = Math.max(this.#next, end);
     const added = this.#rows.length - before;
     const first = this.#first;
-    while ((this.#rows[this.#first]?.record ?? oldest) < oldest) {
+    while (Math.ceil(this.#rows[this.#first]?.record ?? oldest) < oldest) {
       this.#first += 1;
     }
     const dropped = this.#first - first;
@@ -202,17 +300,89 @@ export class LogRows {
   }
 
   /**
-   * @param {number} number
-   * @param {import("./protocol.js").LogRecord} record
+   * @param {number} end  The number of the record that comes after them.
+   * @param {number} oldest
    */
-  #add(number, { line, level = "info" }) {
-    let part = 0;
-    for (const text of printable(line).split("\n")) {
-      for (const piece of wrap(text, this.#columns)) {
-        this.#rows.push({ key: `${String(number)}:${String(part)}`, record: number, part, text: piece, level });
-        part += 1;
+  #addMarks(end, oldest) {
+    for (;;) {
+      const mark = this.#view.marks[this.#marked];
+      if (mark === undefined || mark.place > end) {
+        return;
+      }
+      this.#marked += 1;
+      if (Math.ceil(mark.place) >= oldest) {
+        this.#describe();
+        this.#newest = null;
+        this.#rows.push({ kind: "mark", record: mark.place, part: 0, ts: mark.ts });
       }
     }
+  }
+
+  /**
+   * @param {number} number
+   * @param {LogRecord} record
+   */
+  #add(number, record) {
+    const level = levelOf(record);
+    const slot = number % KEPT_RECORDS;
+    const replaced = this.#levels[slot];
+    if (replaced !== undefined) {
+      this.#counts[replaced] -= 1;
+    }
+    this.#levels[slot] = level;
+    this.#counts[level] += 1;
+    if (!this.#filter.takes(record)) {
+      return;
+    }
+    const plain = PLAIN.test(record.line);
+    const printed = plain ? record.line : printable(record.line);
+    if (!this.#filter.matches(printed)) {
+      return;
+    }
+    if (this.#newest !== null && !sameMetadata(this.#newest.record, record, this.#view.columns)) {
+      this.#describe();
+    } else if (this.count > 0 && this.#rows.at(-1)?.kind === "metadata") {
+      this.#rows.pop();
+    }
+    const [first = "", ...rest] = (printed.endsWith("\n") ? printed.slice(0, -1) : printed).split("\n");
+    const { expanded } = this.#view;
+    const open = expanded.kind === "all" || expanded.records.has(number);
+    let part = 0;
+    /**
+     * @param {string} text
+     * @param {boolean} hit
+     * @param {number} hidden
+     */
+    const push = (text, hit, hidden) => {
+      const fold = rest.length === 0 ? null : { open, hidden };
+      this.#rows.push({ kind: "text", record: number, part, text, level, hit, fold });
+      part += 1;
+    };
+    for (const text of open ? [first, ...rest] : [first]) {
+      const hit = this.#searched !== "" && text.toLowerCase().includes(this.#searched);
+      const simple = plain || PLAIN.test(text);
+      const pieces = wrap(text, this.#columns, simple);
+      const last = pieces.length - 1;
+      const hidden = open ? 0 : rest.length;
+      const counted = hidden > 0 && width(pieces[last] ?? "", simple) + hiddenLines(hidden).length > this.#columns;
+      pieces.forEach((piece, index) => {
+        push(piece, hit, index === last && !counted ? hidden : 0);
+      });
+      if (counted) {
+        push("", hit, hidden);
+      }
+    }
+    this.#newest = { number, record };
+  }
+
+  /** Puts the metadata under the record shown last, unless it is there. */
+  #describe() {
+    const last = this.#rows.at(-1);
+    if (this.#newest === null || last?.kind !== "text" || this.#view.columns.length === 0) {
+      return;
+    }
+    const { number, record } = this.#newest;
+    this.#rows.push({ kind: "metadata", record: number, part: last.part + 1, of: record });
   }
 
   /**
@@ -269,7 +439,7 @@ export class LogRows {
    * @param {LogPlace} place
    * @param {LogMove} move
    * @param {number} page
-   * @returns {LogPlace}
+   * @returns {LogPlace | null}  Null when there is no further match or mark.
    */
   moved(place, move, page) {
     const top = this.top(place, page);
@@ -284,15 +454,70 @@ export class LogRows {
         return this.scrolledTo(place, top + page, page);
       case "up":
       case "down": {
-        const newest = this.at(this.count - 1)?.record ?? 0;
-        const oldest = this.at(0)?.record ?? 0;
-        const from = place.kind === "following" ? newest : place.cursor;
-        const cursor = Math.max(oldest, Math.min(newest, from + (move === "up" ? -1 : 1)));
-        const first = this.indexOf({ record: cursor, part: 0 });
-        const end = this.indexOf({ record: cursor + 1, part: 0 });
-        return this.#held(Math.min(first, Math.max(top, end - page)), cursor, page);
+        const from = this.cursor(place) ?? 0;
+        const next = move === "up" ? this.indexOf({ record: from, part: 0 }) - 1 : this.#after(from);
+        return this.#revealed(this.at(next)?.record ?? from, top, page);
+      }
+      case "older-match":
+      case "older-mark":
+      case "newer-match":
+      case "newer-mark": {
+        const by = move.startsWith("older") ? -1 : 1;
+        for (let index = top + by; index >= 0 && index < this.count; index += by) {
+          const row = this.at(index);
+          if (move.endsWith("mark") ? row?.kind === "mark" : row?.kind === "text" && row.hit) {
+            return this.scrolledTo(place, index, page);
+          }
+        }
+        return null;
       }
     }
+  }
+
+  /**
+   * @param {LogPlace} place
+   * @returns {number | null}  The record or mark the cursor is on: the nearest shown one when its own is hidden. Null for an empty log.
+   */
+  cursor(place) {
+    const index = place.kind === "following" ? this.count : this.indexOf({ record: place.cursor, part: 0 });
+    return this.at(Math.min(index, this.count - 1))?.record ?? null;
+  }
+
+  /** @param {number} record */
+  #after(record) {
+    return this.indexOf({ record, part: Infinity });
+  }
+
+  /**
+   * @param {number} number
+   * @returns {boolean}  Whether that record has lines that can be folded away.
+   */
+  folds(number) {
+    const row = this.at(this.indexOf({ record: number, part: 0 }));
+    return row?.record === number && row.kind === "text" && row.fold !== null;
+  }
+
+  /**
+   * The place after the record under the cursor got more or fewer lines: the view moves no further than it takes to show it.
+   *
+   * @param {LogPlace} place
+   * @param {number} page
+   * @returns {LogPlace}
+   */
+  revealed(place, page) {
+    return this.#revealed(this.cursor(place) ?? 0, this.top(place, page), page);
+  }
+
+  /**
+   * @param {number} cursor
+   * @param {number} top
+   * @param {number} page
+   */
+  #revealed(cursor, top, page) {
+    const first = this.indexOf({ record: cursor, part: 0 });
+    const lowest = this.#after(cursor) - page;
+    const stays = lowest > first && first >= top && first < top + page;
+    return this.#held(stays ? top : Math.min(first, Math.max(top, lowest)), cursor, page);
   }
 
   /**
@@ -304,7 +529,7 @@ export class LogRows {
    * @returns {LogPlace}
    */
   pressed(key, top, page) {
-    return this.#held(top, Number.parseInt(key, 10), page);
+    return this.#held(top, Number.parseFloat(key), page);
   }
 
   /**
@@ -330,17 +555,58 @@ export class LogRows {
     if (place.kind === "following" || older === this.#log) {
       return place;
     }
-    const wanted = older.at(place.top.record);
+    const wanted = older.at(Math.floor(place.top.record));
     const newest = this.#log.at(this.#log.added - 1);
     if (wanted !== undefined && !this.#log.caughtUp && (newest === undefined || newest.ts <= wanted.ts)) {
       return null;
     }
-    const same = this.#same(wanted);
+    const same = this.#now(place.top.record, older);
     const top = same === null ? { record: this.#log.oldest, part: 0 } : { record: same, part: place.top.part };
-    return { kind: "held", cursor: this.#same(older.at(place.cursor)) ?? top.record, top };
+    return { kind: "held", cursor: this.#now(place.cursor, older) ?? top.record, top };
   }
 
-  /** @param {import("./protocol.js").LogRecord | undefined} wanted */
+  /**
+   * What a view of an older log of the same run shows, in this one's numbers.
+   *
+   * @param {LogView} view
+   * @param {import("./records.js").RunLog} older
+   * @returns {LogView}
+   */
+  viewOf(view, older) {
+    const { expanded } = view;
+    const before = this.#now(view.cleared - 1, older);
+    return {
+      ...view,
+      expanded:
+        expanded.kind === "all"
+          ? expanded
+          : { kind: "some", records: new Set([...expanded.records].flatMap((number) => this.#now(number, older) ?? [])) },
+      marks: view.marks.flatMap((mark) => {
+        const place = this.#now(mark.place, older);
+        return place === null ? [] : [{ ...mark, place }];
+      }),
+      cleared: before === null ? 0 : before + 1,
+    };
+  }
+
+  /**
+   * @param {number} number  Of a record in the older log, or a mark's place.
+   * @param {import("./records.js").RunLog} older
+   */
+  #now(number, older) {
+    if (older.added === 0) {
+      return number;
+    }
+    for (const beside of new Set([Math.floor(number), Math.ceil(number)])) {
+      const same = this.#same(older.at(beside));
+      if (same !== null) {
+        return same + number - beside;
+      }
+    }
+    return null;
+  }
+
+  /** @param {LogRecord | undefined} wanted */
   #same(wanted) {
     if (wanted === undefined) {
       return null;

@@ -1,10 +1,11 @@
 import { View } from "gpui-kit";
-import { ScrollHandle, VirtualListScrollHandle } from "gpui-base";
+import { InputState, ScrollHandle, VirtualListScrollHandle } from "gpui-base";
 import { checking, nextCommand, settings, theme } from "herdr";
 import { LogRows } from "./core/log-rows.js";
+import { columnsFrom } from "./core/log-view.js";
 import { sharedLink } from "./flows/link.js";
 import { findPlace, readRepo } from "./flows/place.js";
-import { Host } from "./host.js";
+import { Host, load, save } from "./host.js";
 import { initialState, reduce } from "./state/reducer.js";
 import { columnsIn, LINE_HEIGHT, SAMPLE_LENGTH } from "./ui/log.js";
 import { paletteOf } from "./ui/palette.js";
@@ -17,7 +18,14 @@ const TICK_MS = 500;
 const SLIVER = 0.05;
 /** A wheel's turn has moved the view by then. */
 const SCROLLED_MS = 60;
+/** How long typed text waits for its rows: making them takes 40 to 60 ms in a full log, longer than a held key takes to repeat. */
+const TYPED_MS = 100;
 const MINUTE_MS = 60_000;
+const MESSAGE_MS = 4000;
+/** How often a panel that was never drawn looks whether it is now. */
+const UNSEEN_MS = 100;
+/** The metadata columns' name in Herdr's storage. */
+const COLUMNS_KEY = "columns";
 
 // Herdr 0.1.21 can abort when a function kept elsewhere captures a waiting task's own variable that leads to what wakes the task.
 function wakeUp() {
@@ -44,6 +52,8 @@ export default class Collie extends View {
   focus = null;
   /** @type {import("./ui/screen.js").Scrolls | null} */
   scrolls = null;
+  /** @type {import("./ui/screen.js").Inputs | null} */
+  inputs = null;
   /** @type {import("./state/reducer.js").PanelState | null} */
   state = null;
   /** @type {LogRows | null}  The chosen run's log, as lines. */
@@ -55,6 +65,8 @@ export default class Collie extends View {
   scrolling = false;
   /** A look at where the wheel went is on its way. */
   looking = false;
+  /** The filter or the search was typed into and the rows are still those of the text before. */
+  outdated = false;
   /** @type {number | null}  When the oldest redraw was asked for that has not been drawn. */
   undrawnSince = null;
   hidden = false;
@@ -64,14 +76,95 @@ export default class Collie extends View {
   redrawAt = Infinity;
   /** @type {() => void} */
   wake = () => undefined;
-  /** @type {() => void} */
-  drawn = () => undefined;
-  /** Settles once the first frame is built: no program runs before the person sees the panel. */
-  firstFrame = new Promise((/** @type {(value: undefined) => void} */ resolve) => {
-    this.drawn = () => {
-      resolve(undefined);
-    };
-  });
+  /** No program runs before the person sees the panel. */
+  drawn = false;
+  /** @type {import("./ui/screen.js").Actions} */
+  actions = {
+    tryNow: () => {
+      this.link?.tryNow();
+    },
+    open: (url, cx) => {
+      cx.open_url(url);
+    },
+    copy: (text, cx) => {
+      cx.write_to_clipboard(text);
+    },
+    choose: (run, cx) => {
+      this.act({ kind: "run-pressed", run }, cx);
+    },
+    scrolled: (cx) => {
+      this.lookSoon(cx);
+    },
+    log: {
+      press: (key, cx) => {
+        if (this.outdated) {
+          this.readLog(cx);
+        }
+        const { rows, state } = this;
+        if (rows !== null && state !== null) {
+          const page = this.page();
+          const top = rows.top(this.placeOnScreen(rows, state.log), page);
+          const record = Number.parseFloat(key);
+          this.dispatch({ kind: "log-pressed", log: rows.pressed(key, top, page) }, cx);
+          if (rows.folds(record)) {
+            this.dispatch({ kind: "fold-pressed", record }, cx);
+          }
+          this.redraw(cx);
+        }
+      },
+      level: (level, cx) => {
+        this.act({ kind: "level", level }, cx);
+      },
+      source: (source, cx) => {
+        this.act({ kind: "source", source }, cx);
+      },
+      open: (what, cx) => {
+        this.act({ kind: "open", what }, cx);
+      },
+      clear: (cx) => {
+        this.act({ kind: "key", keystroke: "c" }, cx);
+      },
+      mark: (cx) => {
+        this.act({ kind: "key", keystroke: "m" }, cx);
+      },
+      toEnd: (cx) => {
+        this.act({ kind: "key", keystroke: "end" }, cx);
+      },
+      scrolled: (cx) => {
+        this.lookSoon(cx);
+      },
+      resized: ({ width, height }, cx) => {
+        const zoom = Number(settings()["zoom"] ?? 1);
+        this.area = { width: width / zoom, height: height / zoom };
+        this.scrolling = true;
+        this.readLog(cx);
+        this.scrollLog();
+        this.redraw(cx);
+      },
+      measured: (width, cx) => {
+        this.character = width / Number(settings()["zoom"] ?? 1) / SAMPLE_LENGTH;
+        this.readLog(cx);
+        this.redraw(cx);
+      },
+    },
+    columns: {
+      flip: (column, cx) => {
+        this.act({ kind: "column-pressed", column }, cx);
+      },
+      close: (cx) => {
+        this.act({ kind: "close" }, cx);
+      },
+    },
+  };
+  /** @type {(event: { keystroke: string }, cx: import("gpui-kit").Context) => void} */
+  keyPressed = ({ keystroke }, cx) => {
+    const opened = this.state?.open;
+    this.act({ kind: "key", keystroke }, cx);
+    if (this.state?.open !== opened) {
+      // Herdr types a key that nobody took into the focused input, and that may be the one the key just opened.
+      cx.stop_propagation();
+    }
+  };
 
   /**
    * @override
@@ -82,6 +175,10 @@ export default class Collie extends View {
     const focus = cx.focus_handle();
     this.focus = focus;
     this.scrolls = { list: ScrollHandle.new(), log: VirtualListScrollHandle.new() };
+    this.inputs = {
+      filter: this.input("filter", "level=warn text"),
+      search: this.input("search", ""),
+    };
     // `herdr-app check` runs init for real; it must not start programs.
     if (checking()) {
       return;
@@ -92,8 +189,7 @@ export default class Collie extends View {
         if (command === "focus") {
           focus.focus();
         } else {
-          this.dispatch({ kind: "key", keystroke: command }, own);
-          this.redraw(own);
+          this.act({ kind: "key", keystroke: command }, own);
         }
       }
     });
@@ -105,7 +201,11 @@ export default class Collie extends View {
     const link = sharedLink(machine);
     this.link = link;
     cx.spawn(async (own) => {
-      await this.firstFrame;
+      const host = new Host(own);
+      // Not a promise that `render` settles: panels drawn together would go on as one panel's code, and end with that panel.
+      while (!this.drawn) {
+        await host.sleep(UNSEEN_MS);
+      }
       opened.namePanes();
       const { wake, next } = wakeUp();
       let changed = next();
@@ -113,8 +213,8 @@ export default class Collie extends View {
       const subscription = link.subscribe({ logs: [], wake });
       this.subscription = subscription;
       own.spawn((ticking) => this.tick(ticking, subscription));
-      const place = machine === null ? await findPlace(new Host(own), folder, machine) : { root: folder, repo: folder };
-      this.state = initialState(place, openedAt);
+      const place = machine === null ? await findPlace(host, folder, machine) : { root: folder, repo: folder };
+      this.state = initialState(place, openedAt, columnsFrom(load(COLUMNS_KEY)));
       // Starts no timer: another panel's code may have woken it, and Herdr would end the timer with that panel.
       for (;;) {
         if (!this.hidden) {
@@ -127,6 +227,24 @@ export default class Collie extends View {
         changed = next();
       }
     });
+  }
+
+  /**
+   * @param {import("./state/reducer.js").Field} field
+   * @param {string} placeholder
+   */
+  input(field, placeholder) {
+    const input = InputState.new({ placeholder });
+    input.on("change", (_event, cx) => {
+      this.act({ kind: "typed", field, text: input.value() }, cx);
+    });
+    input.on("focus", (_event, cx) => {
+      this.act({ kind: "field-focused", field }, cx);
+    });
+    input.on("blur", (_event, cx) => {
+      this.act({ kind: "field-left", field }, cx);
+    });
+    return input;
   }
 
   /**
@@ -146,8 +264,7 @@ export default class Collie extends View {
       for (const worktree of this.unread.splice(0)) {
         cx.spawn(async (own) => {
           const repo = await readRepo(new Host(own), worktree, null);
-          this.dispatch({ kind: "repo", worktree, repo }, own);
-          this.redraw(own);
+          this.act({ kind: "repo", worktree, repo }, own);
         });
       }
       const now = Date.now();
@@ -168,6 +285,10 @@ export default class Collie extends View {
    * @param {number} now
    */
   steady(now) {
+    const message = this.state?.message;
+    if (message && message.until > now) {
+      return message.until - now;
+    }
     const connection = this.link?.connection;
     if (connection?.kind === "connecting" && now - connection.since < QUIET_CONNECTING_MS) {
       return connection.since + QUIET_CONNECTING_MS - now;
@@ -213,6 +334,9 @@ export default class Collie extends View {
    * @param {import("./core/log-rows.js").LogPlace} place
    */
   placeOnScreen(rows, place) {
+    if (rows.count === 0 || rows.hidesAll) {
+      return place;
+    }
     const offset = this.scrolls?.log.offset().y ?? 0;
     const height = this.scrolls?.log.viewport_size().height ?? 0;
     const resizing = Math.abs(height - this.area.height) > 1;
@@ -227,27 +351,36 @@ export default class Collie extends View {
     if (!state || !log || area.width === 0 || character === 0) {
       return;
     }
+    this.outdated = false;
     const columns = columnsIn(area.width, character);
-    const seen = this.rows === null ? state.log : this.placeOnScreen(this.rows, state.log);
-    this.dispatch({ kind: "log-scrolled", log: seen }, cx);
-    let place = seen;
-    let moved = true;
-    if (this.rows?.log === log && this.rows.columns === columns) {
-      const { added, dropped } = this.rows.update();
-      moved = place.kind === "following" ? added > 0 : dropped > 0;
-    } else {
-      const rows = new LogRows(log, columns);
-      const found = this.rows === null ? place : rows.found(place, this.rows.log);
-      if (found === null || (rows.count === 0 && !log.caughtUp && this.rows !== null)) {
+    const pid = state.chosen?.pid ?? null;
+    const shown = this.rows;
+    const place = shown === null ? state.log : this.placeOnScreen(shown, state.log);
+    this.dispatch({ kind: "log-scrolled", log: place }, cx);
+    if (shown !== null && shown.log !== log) {
+      const { cleared, expanded, marks } = state.view;
+      const numbered = cleared > 0 || marks.length > 0 || (expanded.kind === "some" && expanded.records.size > 0);
+      const rows = numbered && !log.caughtUp ? null : new LogRows(log, columns, state.view, pid);
+      const found = rows?.found(place, shown.log) ?? null;
+      if (rows !== null && found !== null && (rows.count > 0 || log.caughtUp)) {
+        this.rows = rows;
+        this.dispatch({ kind: "log-moved", log: found }, cx);
+        if (numbered) {
+          this.scrolling = true;
+          this.dispatch({ kind: "view-moved", view: rows.viewOf(state.view, shown.log) }, cx);
+        }
+        this.scrollLog();
         return;
       }
-      place = found;
-      this.rows = rows;
     }
-    if (place !== seen) {
-      this.dispatch({ kind: "log-moved", log: place }, cx);
+    const kept = shown?.log ?? log;
+    if (shown?.shows(kept, columns, state.view, pid) !== true) {
+      this.rows = new LogRows(kept, columns, state.view, pid);
+      this.scrollLog();
+      return;
     }
-    if (moved) {
+    const { added, dropped } = shown.update(state.view);
+    if (place.kind === "following" ? added > 0 : dropped > 0) {
       this.scrollLog();
     }
   }
@@ -255,7 +388,7 @@ export default class Collie extends View {
   /** Brings the log to where the state says it is. */
   scrollLog() {
     const { rows, state, scrolls } = this;
-    if (rows === null || state === null || scrolls === null || rows.count === 0) {
+    if (rows === null || state === null || scrolls === null || rows.count === 0 || rows.hidesAll) {
       return;
     }
     this.scrolling = true;
@@ -271,14 +404,46 @@ export default class Collie extends View {
    * @param {import("gpui-kit").Context} cx
    */
   dispatch(message, cx) {
+    if (this.outdated && message.kind !== "typed") {
+      this.readLog(cx);
+    }
     if (this.state === null) {
       return;
     }
+    const { view } = this.state;
     const { state, effects } = reduce(this.state, message);
     this.state = state;
+    if (state.view !== view && this.rows !== null && !this.hidden && !effects.some(({ kind }) => kind === "follow")) {
+      if (message.kind === "typed") {
+        this.readTypedSoon(cx);
+      } else {
+        this.readLog(cx);
+      }
+    }
     for (const effect of effects) {
       this.perform(effect, cx);
     }
+  }
+
+  /**
+   * What the person did, or a program answered: takes it over and draws it.
+   *
+   * @param {import("./state/reducer.js").Message} message
+   * @param {import("gpui-kit").Context} cx
+   */
+  act(message, cx) {
+    this.dispatch(message, cx);
+    this.redraw(cx);
+  }
+
+  /**
+   * @param {string} text
+   * @param {import("gpui-kit").Context} cx
+   */
+  say(text, cx) {
+    const until = Date.now() + MESSAGE_MS;
+    this.dispatch({ kind: "said", text, until }, cx);
+    this.redrawAt = Math.min(this.redrawAt, until);
   }
 
   /**
@@ -310,8 +475,63 @@ export default class Collie extends View {
         const { rows, state } = this;
         if (rows !== null && state !== null) {
           const log = rows.moved(this.placeOnScreen(rows, state.log), effect.move, this.page());
-          this.dispatch({ kind: "log-moved", log }, cx);
+          if (log === null) {
+            this.say("no further match", cx);
+          } else {
+            this.dispatch({ kind: "log-moved", log }, cx);
+            this.scrollLog();
+          }
+        }
+        break;
+      }
+      case "fold": {
+        const { rows, state } = this;
+        const record = rows === null || state === null ? null : rows.cursor(this.placeOnScreen(rows, state.log));
+        if (record !== null && rows?.folds(record) === true) {
+          this.dispatch({ kind: "fold-pressed", record }, cx);
+        }
+        break;
+      }
+      case "show-cursor": {
+        const { rows, state } = this;
+        if (rows !== null && state !== null) {
+          this.dispatch({ kind: "log-moved", log: rows.revealed(state.log, this.page()) }, cx);
           this.scrollLog();
+        }
+        break;
+      }
+      case "mark":
+      case "clear": {
+        const log = this.rows?.log ?? (this.state?.chosen ? this.link?.log(this.state.chosen.id) : null);
+        const added = log?.added;
+        if (added !== undefined && effect.kind === "mark") {
+          this.dispatch({ kind: "marked", after: added, ts: Date.now() }, cx);
+        } else if (added !== undefined) {
+          this.scrolling = true;
+          this.dispatch({ kind: "cleared", from: added }, cx);
+        }
+        break;
+      }
+      case "copy": {
+        const { rows, state } = this;
+        const record = rows === null || state === null ? null : rows.cursor(this.placeOnScreen(rows, state.log));
+        const line = record === null ? undefined : rows?.log.at(record)?.line;
+        if (line !== undefined) {
+          cx.write_to_clipboard(line);
+          this.say("copied the record", cx);
+        }
+        break;
+      }
+      case "type":
+        this.inputs?.[effect.field].focus();
+        break;
+      case "stop-typing":
+        this.focus?.focus();
+        break;
+      case "save-columns": {
+        const saved = save(COLUMNS_KEY, JSON.stringify(effect.columns));
+        if (!saved.ok) {
+          this.say(`couldn't save the metadata choice: ${saved.error}`, cx);
         }
         break;
       }
@@ -338,6 +558,25 @@ export default class Collie extends View {
     });
   }
 
+  /**
+   * After typing: makes the rows once, for the text that is there by then.
+   *
+   * @param {import("gpui-kit").Context} cx
+   */
+  readTypedSoon(cx) {
+    if (this.outdated) {
+      return;
+    }
+    this.outdated = true;
+    cx.spawn(async (own) => {
+      await own.sleep(TYPED_MS);
+      if (this.outdated) {
+        this.readLog(own);
+        this.redraw(own);
+      }
+    });
+  }
+
   /** @override */
   close() {
     this.subscription?.end();
@@ -345,7 +584,7 @@ export default class Collie extends View {
 
   /** @override */
   render() {
-    this.drawn();
+    this.drawn = true;
     this.undrawnSince = null;
     this.scrolling = false;
     if (this.hidden) {
@@ -355,7 +594,6 @@ export default class Collie extends View {
     }
     const { connection, known } = this.link ?? { connection: /** @type {const} */ ({ kind: "paused" }), known: null };
     const { rows, state, scrolls } = this;
-    const zoom = Number(settings()["zoom"] ?? 1);
     const panel = screen(
       {
         connection,
@@ -366,58 +604,12 @@ export default class Collie extends View {
         below: rows === null || state === null ? 0 : rows.below(state.log, this.page()),
         now: Date.now(),
       },
-      {
-        tryNow: () => {
-          this.link?.tryNow();
-        },
-        open: (url, cx) => {
-          cx.open_url(url);
-        },
-        copy: (text, cx) => {
-          cx.write_to_clipboard(text);
-        },
-        choose: (run, cx) => {
-          this.dispatch({ kind: "run-pressed", run }, cx);
-          this.redraw(cx);
-        },
-        scrolled: (cx) => {
-          this.lookSoon(cx);
-        },
-        log: {
-          press: (key, cx) => {
-            if (rows !== null && state !== null) {
-              const page = this.page();
-              const top = rows.top(this.placeOnScreen(rows, state.log), page);
-              this.dispatch({ kind: "log-pressed", log: rows.pressed(key, top, page) }, cx);
-              this.redraw(cx);
-            }
-          },
-          scrolled: (cx) => {
-            this.lookSoon(cx);
-          },
-          resized: ({ width, height }, cx) => {
-            this.area = { width: width / zoom, height: height / zoom };
-            this.scrolling = true;
-            this.readLog(cx);
-            this.scrollLog();
-            this.redraw(cx);
-          },
-          measured: (width, cx) => {
-            this.character = width / zoom / SAMPLE_LENGTH;
-            this.readLog(cx);
-            this.redraw(cx);
-          },
-        },
-      },
+      this.actions,
       scrolls,
+      this.inputs,
       paletteOf(theme()),
       String(settings()["font_family"]),
     );
-    return this.focus === null
-      ? panel
-      : panel.track_focus(this.focus).on_key_down(({ keystroke }, cx) => {
-          this.dispatch({ kind: "key", keystroke }, cx);
-          this.redraw(cx);
-        });
+    return this.focus === null ? panel : panel.track_focus(this.focus).on_key_down(this.keyPressed);
   }
 }

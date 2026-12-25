@@ -502,6 +502,38 @@ exports[`connecting for longer than 300 ms, over the last known data 1`] = `
         "move"
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "/"
+        "search"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "f"
+        "filter"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "m"
+        "mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "n N"
+        "match"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "[ ]"
+        "to a mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "v"
+        "metadata"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "e"
+        "fold all"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "c"
+        "clear"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "g G"
         "top, end"
       h_flex flex_none gap(6) items_center
@@ -538,6 +570,38 @@ exports[`silent, over the last known data 1`] = `
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "j k"
         "move"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "/"
+        "search"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "f"
+        "filter"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "m"
+        "mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "n N"
+        "match"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "[ ]"
+        "to a mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "v"
+        "metadata"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "e"
+        "fold all"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "c"
+        "clear"
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "g G"
@@ -578,6 +642,38 @@ exports[`the daemon is gone, over the last known data 1`] = `
         "move"
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "/"
+        "search"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "f"
+        "filter"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "m"
+        "mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "n N"
+        "match"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "[ ]"
+        "to a mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "v"
+        "metadata"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "e"
+        "fold all"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "c"
+        "clear"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "g G"
         "top, end"
       h_flex flex_none gap(6) items_center
@@ -614,6 +710,38 @@ exports[`collie does not answer, over the last known data 1`] = `
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "j k"
         "move"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "/"
+        "search"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "f"
+        "filter"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "m"
+        "mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "n N"
+        "match"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "[ ]"
+        "to a mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "v"
+        "metadata"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "e"
+        "fold all"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "c"
+        "clear"
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "g G"
@@ -656,6 +784,38 @@ exports[`not installed, over the last known data 1`] = `
         "move"
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "/"
+        "search"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "f"
+        "filter"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "m"
+        "mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "n N"
+        "match"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "[ ]"
+        "to a mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "v"
+        "metadata"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "e"
+        "fold all"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "c"
+        "clear"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "g G"
         "top, end"
       h_flex flex_none gap(6) items_center
@@ -692,6 +852,38 @@ exports[`did not start, over the last known data 1`] = `
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "j k"
         "move"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "/"
+        "search"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "f"
+        "filter"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "m"
+        "mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "n N"
+        "match"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "[ ]"
+        "to a mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "v"
+        "metadata"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "e"
+        "fold all"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "c"
+        "clear"
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "g G"
@@ -734,6 +926,38 @@ exports[`port off, over the last known data 1`] = `
         "move"
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "/"
+        "search"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "f"
+        "filter"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "m"
+        "mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "n N"
+        "match"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "[ ]"
+        "to a mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "v"
+        "metadata"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "e"
+        "fold all"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "c"
+        "clear"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "g G"
         "top, end"
       h_flex flex_none gap(6) items_center
@@ -770,6 +994,38 @@ exports[`an older collie, over the last known data 1`] = `
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "j k"
         "move"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "/"
+        "search"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "f"
+        "filter"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "m"
+        "mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "n N"
+        "match"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "[ ]"
+        "to a mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "v"
+        "metadata"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "e"
+        "fold all"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "c"
+        "clear"
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "g G"
@@ -812,6 +1068,38 @@ exports[`a newer collie, over the last known data 1`] = `
         "move"
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "/"
+        "search"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "f"
+        "filter"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "m"
+        "mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "n N"
+        "match"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "[ ]"
+        "to a mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "v"
+        "metadata"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "e"
+        "fold all"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "c"
+        "clear"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "g G"
         "top, end"
       h_flex flex_none gap(6) items_center
@@ -848,6 +1136,38 @@ exports[`token refused, over the last known data 1`] = `
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "j k"
         "move"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "/"
+        "search"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "f"
+        "filter"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "m"
+        "mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "n N"
+        "match"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "[ ]"
+        "to a mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "v"
+        "metadata"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "e"
+        "fold all"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "c"
+        "clear"
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "g G"
@@ -888,6 +1208,38 @@ exports[`another machine, over the last known data 1`] = `
         "move"
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "/"
+        "search"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "f"
+        "filter"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "m"
+        "mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "n N"
+        "match"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "[ ]"
+        "to a mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "v"
+        "metadata"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "e"
+        "fold all"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "c"
+        "clear"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "g G"
         "top, end"
       h_flex flex_none gap(6) items_center
@@ -917,6 +1269,38 @@ exports[`live, the panel shows the data and nothing else 1`] = `
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "j k"
         "move"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "/"
+        "search"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "f"
+        "filter"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "m"
+        "mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "n N"
+        "match"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "[ ]"
+        "to a mark"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "v"
+        "metadata"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "e"
+        "fold all"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "c"
+        "clear"
       h_flex flex_none gap(6) items_center
         div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "g G"

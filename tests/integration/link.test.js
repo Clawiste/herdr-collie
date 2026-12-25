@@ -95,6 +95,11 @@ function onCollie(name, options, work) {
   };
 }
 
+/** @param {LogRows | null} rows */
+function textsOf(rows) {
+  return Array.from({ length: rows?.count ?? 0 }, (_, index) => rows?.at(index)).flatMap((row) => (row?.kind === "text" ? [row] : []));
+}
+
 test(
   "the panel leaves a running daemon alone, and learns its state folder",
   onCollie("link", {}, async (collie) => {
@@ -198,19 +203,26 @@ test(
     expect(started).toBeObject();
     await until("the run", () => link.known?.snapshot.processes.size === 1);
     const [run = ""] = link.known?.snapshot.processes.keys() ?? [];
+    const state = knowing([]).state;
+    const all = { ...state.view, columns: [] };
+    const some = { ...state.view, filter: "7 \u017dLU\u0164OU\u010cK\u00dd \u72ac", search: "77" };
     /** @type {LogRows | null} */
-    let rows = null;
+    let whole = null;
+    /** @type {LogRows | null} */
+    let narrowed = null;
     let drawings = 0;
     draw = () => {
       const log = link.log(run);
       if (log === null) {
         return;
       }
-      if (rows?.log !== log) {
-        rows = new LogRows(log, 120);
+      if (whole?.log !== log || narrowed === null) {
+        whole = new LogRows(log, 120, all, null);
+        narrowed = new LogRows(log, 120, some, null);
       }
-      rows.update();
-      drawPanel({ ...knowing([...(link.known?.snapshot.processes.values() ?? [])]), log: rows });
+      whole.update(all);
+      narrowed.update(some);
+      drawPanel({ ...knowing([...(link.known?.snapshot.processes.values() ?? [])]), log: narrowed });
       drawings += 1;
     };
     follow([run]);
@@ -228,7 +240,13 @@ test(
     expect(connections()).toBe(1);
     expect(drawings).toBeGreaterThan(2);
     draw();
-    expect(Array.from({ length: 5000 }, (_, index) => rows?.at(index)?.text)).toEqual(records);
+    expect(textsOf(whole).map(({ text }) => text)).toEqual(records);
+    const kept = textsOf(narrowed);
+    expect(kept.length).toBe(500);
+    expect(kept.map(({ text }) => text)).toEqual(records.filter((line) => line.includes("7 \u017e")));
+    expect(kept.filter(({ hit }) => hit).map(({ text }) => text)).toEqual(
+      records.filter((line) => line.includes("7 \u017e") && line.includes("77")),
+    );
   }),
   SLOW_MS,
 );

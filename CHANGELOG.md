@@ -10,6 +10,11 @@ Every release of herdr-collie, newest first, by [semantic versioning](https://se
   port, build progress, holder and age.
 - The chosen run's header and its live log: the last 5,000 lines, long ones wrapped. It follows the end; scrolled up it stays where it
   is and counts the new lines, as in `↑12 (G to follow)`.
+- The log can be narrowed: `f` filters by text, also with `level=warn` and `source=stderr`, and chips do the same with a click and count
+  what they hold. `/` searches, and `n` `N` go to the next older or newer match. `c` clears the view; collie keeps the lines.
+- A record of many lines shows its first one and `+12 lines`; `enter` or a click unfolds it, `e` all of them. `m` puts a mark with the
+  time into the log, and `[` `]` go to the marks. `cmd-c` copies the record under the cursor.
+- `v` picks which of time, level, source and pid are shown under the records that share them. The choice is remembered.
 - Keys: `j` `k` and the arrows move in the focused list or log, `g` `G` go to the log's ends, `pgup` `pgdn` move it by a page. A click
   chooses a run or a line, and the wheel scrolls.
 - All panels of a window share one connection to collie. It closes while the window is hidden, and catches up when it is back.

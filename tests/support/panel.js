@@ -1,6 +1,7 @@
 import { initialState, reduce } from "../../mods/collie/state/reducer.js";
 import { paletteOf } from "../../mods/collie/ui/palette.js";
 import { screen } from "../../mods/collie/ui/screen.js";
+import { InputState } from "gpui-base";
 import { drawn, Scroll } from "./kit.js";
 import { THEME } from "./samples.js";
 
@@ -16,7 +17,19 @@ const ACTIONS = {
   copy: nothing,
   choose: nothing,
   scrolled: nothing,
-  log: { press: nothing, scrolled: nothing, resized: nothing, measured: nothing },
+  log: {
+    press: nothing,
+    scrolled: nothing,
+    resized: nothing,
+    measured: nothing,
+    level: nothing,
+    source: nothing,
+    open: nothing,
+    clear: nothing,
+    mark: nothing,
+    toEnd: nothing,
+  },
+  columns: { flip: nothing, close: nothing },
 };
 
 /**
@@ -29,7 +42,11 @@ export function knowing(runs, others = {}) {
   const processes = new Map(runs.map((run) => [run.id, run]));
   return {
     known: { snapshot: { processes, leases: [], queue: [], builds: null, ...others }, cursor: "c1", at: AT },
-    state: reduce(initialState({ root: "/code/app", repo: "/code/app/.git" }, 0), { kind: "processes", processes, completeAt: AT }).state,
+    state: reduce(initialState({ root: "/code/app", repo: "/code/app/.git" }, 0, ["time", "level", "source"]), {
+      kind: "processes",
+      processes,
+      completeAt: AT,
+    }).state,
   };
 }
 
@@ -51,6 +68,7 @@ export function drawPanel(shown) {
       },
       ACTIONS,
       { list, log },
+      { filter: InputState.new({ placeholder: "level=warn text" }), search: InputState.new({ placeholder: "" }) },
       paletteOf(THEME),
       "JetBrains Mono",
     ),

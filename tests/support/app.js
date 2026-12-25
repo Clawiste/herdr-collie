@@ -1,5 +1,5 @@
 import { mock, setSystemTime } from "bun:test";
-import { handler } from "./kit.js";
+import { handler, InputStand } from "./kit.js";
 import { THEME } from "./samples.js";
 
 /**
@@ -9,7 +9,7 @@ import { THEME } from "./samples.js";
  * has closed.
  */
 
-/** @typedef {{ process: string, ts: number, line: string }} Printed */
+/** @typedef {import("../../mods/collie/core/protocol.js").LogRecord} Printed */
 /**
  * @typedef {{ sent: Record<string, unknown>[], closed: boolean, say: (...frames: object[]) => void, tell: () => void, drop: () => void }} Peer
  *   `tell`: sends what the followed runs printed since their places. No line before a place is sent again.
@@ -32,6 +32,11 @@ export const app = {
   readTakes: 0,
   /** @type {Map<string, Printed[]>}  By run. */
   printed: /** @type {Map<string, Printed[]>} */ (new Map()),
+  /** @type {Map<string, string>}  What the mod saved, by name. */
+  saved: /** @type {Map<string, string>} */ (new Map()),
+  /** Why the app cannot save, if it cannot. */
+  unsaved: "",
+  copied: "",
   peers: /** @type {Peer[]} */ ([]),
   get peer() {
     const peer = app.peers.at(-1);
@@ -52,6 +57,11 @@ let running = {};
 const undrawn = new Set();
 /** @type {{ owner: object, settle: (name: string) => void }[]}  The panels that wait for a command. */
 let commanded = [];
+
+/** @param {object} frame  Printed as collie prints it: with a code for every sign that is not ASCII. */
+function ascii(frame) {
+  return JSON.stringify(frame).replace(/[^ -~]/g, (sign) => `\\u${sign.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
 
 /** @param {string} run */
 function linesOf(run) {
@@ -107,7 +117,7 @@ async function connect() {
       closed: false,
       say: (...frames) => {
         running = owner;
-        push(frames.map((frame) => `${JSON.stringify(frame)}\n`).join(""));
+        push(frames.map((frame) => `${ascii(frame)}\n`).join(""));
       },
       tell: () => {
         const records = [...places].flatMap(([run, place]) => linesOf(run).slice(place));
@@ -204,6 +214,20 @@ await mock.module("herdr", () => ({
 }));
 await mock.module("net", () => ({ connect }));
 
+Object.assign(globalThis, {
+  localStorage: {
+    /** @param {string} key */
+    getItem: (key) => app.saved.get(key) ?? null,
+    /** @param {string} key @param {string} value */
+    setItem: (key, value) => {
+      if (app.unsaved !== "") {
+        throw new Error(app.unsaved);
+      }
+      app.saved.set(key, value);
+    },
+  },
+});
+
 const { default: Collie } = await import("../../mods/collie/main.js");
 
 /** Lets every promise that can settle without the outside world settle. */
@@ -299,8 +323,25 @@ export async function openPanel() {
       handler(tree, id, name)(...args, cx);
       await pass(0);
     },
+    /** Whether the last key press went on to the app after the panel. */
+    passed: true,
     /** @param {string} keystroke */
-    press: (keystroke) => panel.does(null, "on_key_down", { keystroke }),
+    press: (keystroke) => {
+      panel.passed = true;
+      return panel.does(null, "on_key_down", { keystroke });
+    },
+    /** @param {"filter" | "search"} field */
+    input: (field) => /** @type {InputStand} */ (/** @type {unknown} */ (view.inputs?.[field])),
+    /** What the person types into the input that has the focus. @param {string} text @param {number} ms  How long nothing else happens. */
+    type: async (text, ms = 100) => {
+      const input = [panel.input("filter"), panel.input("search")].find((each) => each.focused);
+      if (input === undefined) {
+        throw new Error("No input has the focus.");
+      }
+      running = panel;
+      input.type(text);
+      await pass(ms);
+    },
     /** Gives the log its place on screen, with characters 7 points wide. @param {number} width @param {number} height */
     layOut: async (width, height) => {
       if (view.scrolls !== null) {
@@ -335,7 +376,18 @@ export async function openPanel() {
   };
   const cx = /** @type {import("gpui-kit").AsyncContext} */ (
     /** @type {unknown} */ ({
-      focus_handle: () => ({ focus: () => undefined }),
+      focus_handle: () => ({
+        focus: () => {
+          InputStand.leave();
+        },
+      }),
+      stop_propagation: () => {
+        panel.passed = false;
+      },
+      /** @param {string} text */
+      write_to_clipboard: (text) => {
+        app.copied = text;
+      },
       notify: () => {
         panel.asked += 1;
         undrawn.add(panel.draw);
@@ -350,6 +402,8 @@ export async function openPanel() {
   setSystemTime(app.now);
   running = panel;
   view.init({}, cx);
+  panel.input("filter").cx = cx;
+  panel.input("search").cx = cx;
   await settled();
   return panel;
 }

@@ -41,11 +41,10 @@ The table is about code that runs; a JSDoc type may come from any layer. ESLint 
 
 What exists is in the folders. The rest is the plan. The names are a guide: merge small files, and add no layers.
 
-- `core/`: filter, search, fold and marks go into `log-rows`; which run a target shows and dibs wording into `sections`; new are
-  `report`, `test-tree`, `problems`; `actions` (what an action may do now, and its refusal text); `commands` (the one list of
-  commands, keys and help text).
+- `core/`: which run a target shows and dibs wording go into `sections`; new are `report`, `test-tree`, `problems`; `actions` (what an
+  action may do now, and its refusal text); `commands` (the one list of commands, keys and help text; it takes over `keys`).
 - `flows/`: `exec-link` (the transport for other machines); `requests`; `run` and `open` (`collie run`; open a port, simulator or file).
-- `ui/`: `report`, `problems`, `sheets`.
+- `ui/`: `report`, `problems`; every sheet goes into `sheets`.
 
 Components: extend spacr's buttons, frame and sheets (one sheet at a time, `esc` works). One tab strip for sidebar and content,
 one sidebar row for runs, targets, history and dibs, one banner and one full-pane state driven by `Connection`. The log view is
@@ -63,8 +62,8 @@ command(name, args); // Result: pane.focus, pane.split, …
 openUrl(url); // http and https only
 ```
 
-Ticket 8 adds the reasons "unreachable" and "needs-login" to `ExecOutcome`. `host.js` also gets `load(key)`, `save(key, value)`,
-`bindings()` and `panelShown()`, for `main.js` only.
+Ticket 8 adds the reasons "unreachable" and "needs-login" to `ExecOutcome`. `host.js` also gets `bindings()` and `panelShown()`, for
+`main.js` only, beside its `load` and `save`.
 
 Both transports give the `Link` of `flows/tcp-link.js`:
 
@@ -88,12 +87,11 @@ Three separate stores, so a log line never passes through the reducer.
 1. The link's, one per machine and shared by all panels: `connection` and `known` of `SharedLink` in `flows/link.js`. "Stale" is
    derived, never stored: `known` is there and the connection is not `live`.
 2. Records: one bounded store per followed run, shared: `SharedLink.log(run)`.
-3. The panel's, one per copy, in the reducer: folder, rows, the chosen run, the focused block, and where the log is (`LogPlace`: at the
-   end, or held at a record). A reopened panel first chooses from what the link still knows. If that run had ended before the panel was
-   opened, it chooses the first live one at collie's first whole answer (`completeAt`), unless the person chose a run or moved in the
-   log before that. Still to come: the tab as a union
-   (`logs`, `report`, `problems`) with its own data; requests as `idle`, `loading`, `failed`, `ready`; at most one `sheet`; filter,
-   search, expanded records and marks.
+3. The panel's, one per copy: `PanelState` in the reducer. Still to come: the tab as a union (`logs`, `report`, `problems`) with its own
+   data; requests as `idle`, `loading`, `failed`, `ready`.
+
+A reopened panel first chooses from what the link still knows. If that run had ended before the panel was opened, it chooses the first
+live one at collie's first whole answer (`completeAt`), unless the person chose a run or moved in the log before that.
 
 ## The link
 
@@ -134,7 +132,11 @@ gives `<common>`, any other `gitdir:` is itself the repo, and no readable file g
   panel shows it and it is not the last one shown.
 - Compute display rows step by step: append the new, drop the evicted. Rebuild only when width, filter, search, fold or metadata
   changes. `render()` also runs on unrelated Herdr changes, so it only reads prepared rows.
+- Typed text rebuilds the rows once, up to 0.1 s later, in the panel's own task. Any other message rebuilds them before it is handled.
 - One list item per wrapped display row, all the same height. Anchor a scrolled-up view to a record's key, not an index.
+- Clear, marks and unfolded records are the panel's: they name records by key and are gone with the next chosen run. Filter, search,
+  chips and metadata columns stay. The held place is kept while its record is filtered out, so it is back once the filter goes.
+- A key that an input takes must not run a command too: while an input is open, the reducer knows only `enter` and `escape`.
 
 ## Gotchas
 
@@ -161,7 +163,8 @@ Herdr:
 - Writes that are under way together can arrive in another order. Start one only when the one before has ended.
 - Every task ends when its panel closes; `{ owner: null }` changes nothing in Herdr 0.1.21. A timer, task or program belongs to the
   panel whose code runs at that moment, not to the `cx` it is called on: code that goes on because panel A settled a promise runs as
-  A's, and what it starts ends with A. So start such things only after the panel's own timer, as `tick` in `main.js` does.
+  A's, and what it starts ends with A. So start such things only after the panel's own timer, as `tick` in `main.js` does. That counts
+  for a promise that `render` settles too: panels drawn together would go on as one panel's code.
 - A reload of the mod calls no `close()` and leaves old sockets open. The tasks of the build that Herdr loaded first even run on. Only
   `globalThis` outlives the reload, so `host.js` keeps its sockets there, the new build closes the old ones, and a replaced build
   stops at its next step.
@@ -177,6 +180,7 @@ Herdr:
 - A window that other windows cover counts as hidden too.
 - `setShared` saves to disk and redraws every mod. Never use it for live data.
 - `v_virtual_list` needs a definite height, stated row heights and unique keys. No handlers inside rows; use `on_item_click`.
+- `InputState.set_value` changes the text without a `change` event; `replace` sends one.
 - Make inputs and scroll handles in `init`, never in `render`. Never keep a `cx`.
 - `herdr-app check` runs `init` for real and refuses 127.0.0.1: return early on `checking()`.
 - `open_url` takes only http and https. Simulators and files need a short `open …` through exec.
