@@ -2,9 +2,11 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { join } from "node:path";
+import { LogRows } from "../../mods/collie/core/log-rows.js";
 import { SharedLink, startDaemon } from "../../mods/collie/flows/link.js";
 import { openTcpLink } from "../../mods/collie/flows/tcp-link.js";
 import { scratchCollie } from "../support/collie.js";
+import { drawPanel, knowing } from "../support/panel.js";
 
 const SLOW_MS = 120_000;
 const DEADLINE_MS = 60_000;
@@ -41,13 +43,14 @@ afterEach(() => {
  *
  * @param {Scratch} collie
  * @param {string[]} logs
+ * @param {() => void} wake
  */
-function panel(collie, logs = []) {
+function panel(collie, logs = [], wake = () => undefined) {
   let connections = 0;
   /** @type {string[]} */
   const ran = [];
   const link = new SharedLink(null);
-  const subscription = link.subscribe({ logs, wake: () => undefined });
+  const subscription = link.subscribe({ logs, wake });
   /** @type {import("../../mods/collie/flows/host.js").FlowHost} */
   const host = {
     ...collie.host,
@@ -60,7 +63,7 @@ function panel(collie, logs = []) {
       return collie.host.exec(program, args, options);
     },
   };
-  void subscription.run?.(host);
+  void subscription.takeRun()?.(host);
   endings.push(() => {
     subscription.end();
   });
@@ -182,17 +185,34 @@ test(
 );
 
 test(
-  "every line of a flood arrives, in order, with its accents",
+  "every line of a flood arrives, in order, with its accents, while the panel draws it",
   onCollie("flood", { port: true }, async (collie) => {
     const lines = 20_000;
     const script = `i=0; while [ $i -lt ${String(lines)} ]; do j=0; while [ $j -lt 500 ]; do echo "$i \u017elu\u0165ou\u010dk\u00fd \u72ac \u{1f415}"; i=$((i+1)); j=$((j+1)); done; sleep 0.1; done; sleep 60`;
-    const { link, follow, becomes, connections } = panel(collie);
+    /** @type {(() => void) | null} */
+    let draw = null;
+    const { link, follow, becomes, connections } = panel(collie, [], () => draw?.());
     await becomes("live");
     /** @type {unknown} */
     const started = JSON.parse(await collie.collie("--json", "exec", "--name", "flood", "--", "/bin/sh", "-c", script));
     expect(started).toBeObject();
     await until("the run", () => link.known?.snapshot.processes.size === 1);
     const [run = ""] = link.known?.snapshot.processes.keys() ?? [];
+    /** @type {LogRows | null} */
+    let rows = null;
+    let drawings = 0;
+    draw = () => {
+      const log = link.log(run);
+      if (log === null) {
+        return;
+      }
+      if (rows?.log !== log) {
+        rows = new LogRows(log, 120);
+      }
+      rows.update();
+      drawPanel({ ...knowing([...(link.known?.snapshot.processes.values() ?? [])]), log: rows });
+      drawings += 1;
+    };
     follow([run]);
     await until(`${String(lines)} lines, there are ${String(link.log(run)?.added)}`, () => {
       const newest = link.log(run)?.records().at(-1)?.line ?? "";
@@ -206,6 +226,36 @@ test(
     );
     expect(log?.added).toBe(lines);
     expect(connections()).toBe(1);
+    expect(drawings).toBeGreaterThan(2);
+    draw();
+    expect(Array.from({ length: 5000 }, (_, index) => rows?.at(index)?.text)).toEqual(records);
+  }),
+  SLOW_MS,
+);
+
+test(
+  "a followed run keeps its lines when collie's daemon starts anew, and none comes twice",
+  onCollie("again", { port: true }, async (collie) => {
+    const script = `i=0; while [ $i -lt 30 ]; do echo "line $i"; i=$((i+1)); done; sleep 60`;
+    await collie.collie("--json", "exec", "--name", "lines", "--", "/bin/sh", "-c", script);
+    const { link, follow, becomes } = panel(collie);
+    await becomes("live");
+    await until("the run", () => link.known?.snapshot.processes.size === 1);
+    const [run = ""] = link.known?.snapshot.processes.keys() ?? [];
+    follow([run]);
+    const lines = () => (link.log(run)?.records() ?? []).map(({ line }) => line).filter((line) => line.startsWith("line "));
+    const all = Array.from({ length: 30 }, (_, index) => `line ${String(index)}`);
+    await until("the run's lines", () => lines().length === all.length);
+    expect(lines()).toEqual(all);
+
+    await collie.collie("daemon", "stop");
+    await becomes("gone");
+    const stopped = Date.now();
+    await collie.collie("daemon");
+    await becomes("live");
+    await until("a whole answer of the new daemon", () => link.completeAt >= stopped);
+    await Bun.sleep(2000);
+    expect(lines()).toEqual(all);
   }),
   SLOW_MS,
 );

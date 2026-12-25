@@ -1,4 +1,4 @@
-import { exec, focused, props, readTextFile, spaces, watchFolder, window } from "herdr";
+import { exec, focused, panes, props, readTextFile, run, spaces, watchFolder, window } from "herdr";
 import { connect } from "net";
 
 const EXEC_TIMEOUT_MS = 30_000;
@@ -7,6 +7,21 @@ const CHARACTERS_AT_ONCE = 8192;
 /** @type {Set<import("net").Socket>} */
 const sockets = new Set();
 
+// Only what is on globalThis outlives a reload of the mod.
+const kept = /** @type {{ collieSockets?: Set<import("net").Socket> }} */ (globalThis);
+
+/**
+ * Herdr 0.1.21 lets the tasks of the build that it loaded first run on after a reload. Two builds would close each other's
+ * connections for ever, so the older one waits here for good.
+ *
+ * @returns {Promise<void>}
+ */
+async function haltIfReplaced() {
+  if (kept.collieSockets !== sockets) {
+    await new Promise(() => undefined);
+  }
+}
+
 /**
  * The one adapter over the app, so everything else can be tested without it.
  */
@@ -14,7 +29,20 @@ export class Host {
   /** @param {import("gpui-kit").AsyncContext} cx  Of the task that uses this host: it does not outlive it. */
   constructor(cx) {
     /** @type {import("./flows/host.js").FlowHost["sleep"]} */
-    this.sleep = (ms) => cx.sleep(ms);
+    this.sleep = async (ms) => {
+      await cx.sleep(ms);
+      await haltIfReplaced();
+    };
+  }
+
+  /** Takes over from the build before a reload, whose sockets Herdr leaves open. */
+  takeOver() {
+    if (kept.collieSockets !== sockets) {
+      kept.collieSockets?.forEach((socket) => {
+        socket.close();
+      });
+      kept.collieSockets = sockets;
+    }
   }
 
   /** @type {import("./flows/host.js").FlowHost["exec"]} */
@@ -35,16 +63,13 @@ export class Host {
 
   /** @type {import("./flows/host.js").FlowHost["connect"]} */
   connect = async (port) => {
-    // Herdr leaves the sockets of a build open when it reloads the mod, and only what is on globalThis outlives the build.
-    const kept = /** @type {{ collieSockets?: Set<import("net").Socket> }} */ (globalThis);
-    if (kept.collieSockets !== sockets) {
-      kept.collieSockets?.forEach((socket) => {
-        socket.close();
-      });
-      kept.collieSockets = sockets;
-    }
+    await haltIfReplaced();
     const socket = await connect("127.0.0.1", port);
     sockets.add(socket);
+    if (kept.collieSockets !== sockets) {
+      socket.close();
+    }
+    await haltIfReplaced();
     return {
       write: (text) => socket.write(text),
       read: async () => {
@@ -90,5 +115,27 @@ export class Host {
     }
     const space = focused()?.space;
     return spaces().find(({ id }) => id === space)?.machine ?? null;
+  }
+
+  /** Heads the panel's pane with "Collie". A copy cannot tell which pane is its own, so every one without a name gets it. */
+  namePanes() {
+    for (const { mod, name, pane } of panes()) {
+      if (mod === "collie" && name === null) {
+        run("pane.rename", { pane, name: "Collie" });
+      }
+    }
+  }
+
+  /** @returns {string}  The folder the panel was opened for, else the focused one. */
+  folder() {
+    /** @type {unknown} */
+    const given = props();
+    if (typeof given === "object" && given !== null && "cwd" in given && typeof given.cwd === "string") {
+      return given.cwd;
+    }
+    const at = focused();
+    const space = spaces().find(({ id }) => id === at?.space);
+    const beside = panes().find(({ tab, cwd }) => tab === at?.tab && cwd !== null);
+    return at?.cwd ?? beside?.cwd ?? space?.folder ?? "";
   }
 }

@@ -9,6 +9,8 @@ import { mock } from "bun:test";
  * @property {string} kind
  * @property {string[]} calls
  * @property {unknown[]} children
+ * @property {string | null} id
+ * @property {Map<string, (...args: unknown[]) => void>} handlers  By the name of the call that was given them.
  */
 
 /** @type {WeakMap<object, Recorded>} */
@@ -21,7 +23,7 @@ function show(value) {
 
 /**
  * @param {unknown} value
- * @returns {value is (element: object) => void}
+ * @returns {value is (...args: unknown[]) => void}
  */
 function isBuilder(value) {
   return typeof value === "function";
@@ -30,7 +32,7 @@ function isBuilder(value) {
 /** @param {string} kind */
 function element(kind) {
   /** @type {Recorded} */
-  const record = { kind, calls: [], children: [] };
+  const record = { kind, calls: [], children: [], id: null, handlers: new Map() };
   /** @type {object} */
   const proxy = new Proxy(
     {},
@@ -55,6 +57,17 @@ function element(kind) {
             first(style);
             record.calls.push(`hover(${recorded.get(style)?.calls.join(" ") ?? ""})`);
           } else {
+            if (name === "id") {
+              record.id = String(first);
+            }
+            if (isBuilder(first)) {
+              record.handlers.set(String(name), first);
+            }
+            if (name === "track_scroll" && first instanceof Scroll) {
+              first.laidOut(record.kind);
+              record.calls.push("track_scroll(handle)");
+              return proxy;
+            }
             record.calls.push(args.length === 0 ? String(name) : `${String(name)}(${args.map(show).join(", ")})`);
           }
           return proxy;
@@ -80,6 +93,73 @@ export function drawn(tree, indent = "") {
   );
 }
 
+/**
+ * What a person or the app does to an element: the function a `ui/` function gave it.
+ *
+ * @param {unknown} tree
+ * @param {string | null} id  Of the element; null for the outermost one.
+ * @param {string} name  Such as "on_click".
+ * @returns {(...args: unknown[]) => void}
+ */
+export function handler(tree, id, name) {
+  /** @param {unknown} node @returns {Recorded | undefined} */
+  const find = (node) => {
+    const record = typeof node === "object" && node !== null ? recorded.get(node) : undefined;
+    if (record === undefined || id === null || record.id === id) {
+      return record;
+    }
+    for (const child of record.children) {
+      const found = find(child);
+      if (found !== undefined) {
+        return found;
+      }
+    }
+    return undefined;
+  };
+  const found = find(tree)?.handlers.get(name);
+  if (found === undefined) {
+    throw new Error(`${id ?? "The outermost element"} has no ${name}.`);
+  }
+  return found;
+}
+
+/** A scroll handle: as in the app, a scroll that was asked for happens when the list is laid out next. */
+export class Scroll {
+  y = 0;
+  height = 0;
+  content = 0;
+  /** @type {number | "bottom" | null} */
+  wanted = null;
+  offset() {
+    return { x: 0, y: this.y };
+  }
+  viewport_size() {
+    return { width: 0, height: this.height };
+  }
+  content_size() {
+    return { width: 0, height: this.content };
+  }
+  /** @param {number} index */
+  scroll_to_item(index) {
+    this.wanted = index;
+  }
+  scroll_to_bottom() {
+    this.wanted = "bottom";
+  }
+  /** @param {string} kind  Of the element that has this handle. */
+  laidOut(kind) {
+    const [, count, height] = /^v_virtual_list\((\d+) x (\d+)\)$/.exec(kind) ?? [];
+    if (count === undefined || height === undefined) {
+      return;
+    }
+    this.content = Number(count) * Number(height);
+    const end = Math.max(0, this.content - this.height);
+    const wanted = this.wanted === "bottom" ? end : this.wanted === null ? this.y : this.wanted * Number(height);
+    this.y = Math.min(end, wanted);
+    this.wanted = null;
+  }
+}
+
 await mock.module("gpui-kit", () => ({
   View: Object,
   div: () => element("div"),
@@ -98,7 +178,27 @@ await mock.module("gpui-base", () => ({
   InputState: {
     new: (options) => ({ ...options, on: () => undefined, focus: () => undefined, value: () => "", set_value: () => undefined }),
   },
-  ScrollHandle: { new: () => ({ scroll_to_item: () => undefined }) },
+  ScrollHandle: { new: () => new Scroll() },
+  VirtualListScrollHandle: { new: () => new Scroll() },
+  /**
+   * Every row is built, whatever is in view.
+   *
+   * @param {string} id
+   * @param {number} count
+   * @param {number} height
+   * @param {(index: number) => string} key
+   * @param {(range: { start: number, end: number }) => unknown[]} rows
+   */
+  v_virtual_list: (id, count, height, key, rows) => {
+    const keys = new Set(Array.from({ length: count }, (_, index) => key(index)));
+    if (keys.size !== count) {
+      throw new Error("Two rows of a v_virtual_list have one key.");
+    }
+    const list = /** @type {{ id: (id: string) => { children: (rows: unknown[]) => object } }} */ (
+      element(`v_virtual_list(${String(count)} x ${String(height)})`)
+    );
+    return list.id(id).children(rows({ start: 0, end: count }));
+  },
   /** @type {{ vertical: (id: string) => object }} */
   Scrollbar: { vertical: (id) => element(`Scrollbar(${id})`) },
   /** @type {{ markdown: (id: string, markdown: string) => object }} */

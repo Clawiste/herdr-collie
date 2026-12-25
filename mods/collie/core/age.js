@@ -1,3 +1,25 @@
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
+
+/**
+ * How long ago something was, rounded down: "40s", "12m", "3h5m", "9d20h". Under a minute it moves in steps of ten seconds (D5).
+ *
+ * @param {number} ms
+ */
+export function ago(ms) {
+  const past = Math.max(0, ms);
+  if (past < MINUTE) {
+    return `${String(Math.floor(past / 10_000) * 10)}s`;
+  }
+  if (past < HOUR) {
+    return `${String(Math.floor(past / MINUTE))}m`;
+  }
+  return past < DAY
+    ? `${String(Math.floor(past / HOUR))}h${String(Math.floor((past % HOUR) / MINUTE))}m`
+    : `${String(Math.floor(past / DAY))}d${String(Math.floor((past % DAY) / HOUR))}h`;
+}
+
 /**
  * @param {number} ms  Unix milliseconds.
  * @returns {string}  The local time, as "14:02:11".

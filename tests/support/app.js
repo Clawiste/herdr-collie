@@ -1,0 +1,355 @@
+import { mock, setSystemTime } from "bun:test";
+import { handler } from "./kit.js";
+import { THEME } from "./samples.js";
+
+/**
+ * The app as `main.js` and `host.js` see it, with a clock that moves only when
+ * a test says so, and with the port of a collie. As in Herdr, what code starts
+ * belongs to the panel whose code runs then, and never settles once that panel
+ * has closed.
+ */
+
+/** @typedef {{ process: string, ts: number, line: string }} Printed */
+/**
+ * @typedef {{ sent: Record<string, unknown>[], closed: boolean, say: (...frames: object[]) => void, tell: () => void, drop: () => void }} Peer
+ *   `tell`: sends what the followed runs printed since their places. No line before a place is sent again.
+ */
+
+const START = 1_800_000_000_000;
+
+export const app = {
+  now: START,
+  /** @type {{ line: string, on: string | null }[]}  Every program the mod started, in order. */
+  started: /** @type {{ line: string, on: string | null }[]} */ ([]),
+  /** @type {unknown}  What the app gives the panel. */
+  given: /** @type {unknown} */ (null),
+  checked: false,
+  /** @type {Map<string, string>}  By path. */
+  files: /** @type {Map<string, string>} */ (new Map()),
+  listening: false,
+  /** How long the app takes to connect and to read a file. */
+  connectTakes: 0,
+  readTakes: 0,
+  /** @type {Map<string, Printed[]>}  By run. */
+  printed: /** @type {Map<string, Printed[]>} */ (new Map()),
+  peers: /** @type {Peer[]} */ ([]),
+  get peer() {
+    const peer = app.peers.at(-1);
+    if (peer === undefined) {
+      throw new Error("The mod never connected.");
+    }
+    return peer;
+  },
+};
+
+/** @type {{ at: number, owner: object, wake: () => void }[]} */
+let timers = [];
+/** @type {Set<object>} */
+const closed = new Set();
+/** The panel whose code runs. */
+let running = {};
+/** @type {Set<() => void>}  How to draw the panels that asked for it. */
+const undrawn = new Set();
+/** @type {{ owner: object, settle: (name: string) => void }[]}  The panels that wait for a command. */
+let commanded = [];
+
+/** @param {string} run */
+function linesOf(run) {
+  return app.printed.get(run) ?? [];
+}
+
+/** @param {number} ms */
+function sleep(ms) {
+  return new Promise((resolve) => {
+    if (!closed.has(running)) {
+      timers.push({
+        at: app.now + ms,
+        owner: running,
+        wake: () => {
+          resolve(undefined);
+        },
+      });
+    }
+  });
+}
+
+/**
+ * @template T
+ * @param {() => T | Promise<T>} work
+ * @returns {Promise<T>}
+ */
+function owned(work) {
+  return closed.has(running) ? new Promise(() => undefined) : Promise.resolve(work());
+}
+
+async function connect() {
+  if (app.connectTakes > 0) {
+    await sleep(app.connectTakes);
+  }
+  return owned(() => {
+    if (!app.listening) {
+      throw new Error("Connection refused");
+    }
+    const owner = running;
+    /** @type {(Uint8Array | null)[]} */
+    const inbox = [];
+    let heard = () => undefined;
+    /** @param {string | null} text */
+    const push = (text) => {
+      inbox.push(text === null ? null : new TextEncoder().encode(text));
+      heard();
+    };
+    /** How many lines of each followed run were sent. */
+    const places = /** @type {Map<string, number>} */ (new Map());
+    /** @type {Peer} */
+    const peer = {
+      sent: [],
+      closed: false,
+      say: (...frames) => {
+        running = owner;
+        push(frames.map((frame) => `${JSON.stringify(frame)}\n`).join(""));
+      },
+      tell: () => {
+        const records = [...places].flatMap(([run, place]) => linesOf(run).slice(place));
+        for (const run of places.keys()) {
+          places.set(run, linesOf(run).length);
+        }
+        if (records.length > 0) {
+          const cursor = [...places].map(([run, place]) => `${run}@${String(place)}`).join("/");
+          peer.say({ more: false, protocol: 1, cursor, records });
+        }
+      },
+      drop: () => {
+        running = owner;
+        push(null);
+      },
+    };
+    app.peers.push(peer);
+    return {
+      /** @param {string} text */
+      write: (text) =>
+        owned(() => {
+          /** @type {unknown} */
+          const line = JSON.parse(text);
+          const request = /** @type {Record<string, unknown>} */ (line);
+          const hello = peer.sent.length === 0;
+          peer.sent.push(request);
+          if (hello) {
+            const { since, logs, tail } = /** @type {{ since?: string, logs: string[], tail: number }} */ (line);
+            for (const run of logs) {
+              const place = since?.split("/").find((part) => part.startsWith(`${run}@`));
+              places.set(run, place === undefined ? Math.max(0, linesOf(run).length - tail) : Number(place.slice(run.length + 1)));
+            }
+          } else if (request["method"] === "follow") {
+            const { logs } = /** @type {{ params: { logs: string[] } }} */ (line).params;
+            for (const run of [...places.keys()].filter((each) => !logs.includes(each))) {
+              places.delete(run);
+            }
+            for (const run of logs.filter((each) => !places.has(each))) {
+              places.set(run, Math.max(0, linesOf(run).length - Number(peer.sent[0]?.["tail"])));
+            }
+            push(`${JSON.stringify({ id: request["id"], result: {} })}\n`);
+          }
+          peer.tell();
+        }),
+      read: async () => {
+        while (inbox.length === 0) {
+          await new Promise((resolve) => {
+            heard = () => {
+              resolve(undefined);
+            };
+          });
+        }
+        return inbox.shift() ?? null;
+      },
+      close: () => {
+        peer.closed = true;
+        push(null);
+      },
+    };
+  });
+}
+
+await mock.module("herdr", () => ({
+  checking: () => app.checked,
+  /** @param {string} program @param {string[]} args @param {{ on: string | null }} options */
+  exec: (program, args, { on }) =>
+    owned(() => {
+      app.started.push({ line: [program, ...args].join(" "), on });
+      return { code: 0, stdout: '{"running":true,"socket":"/state/collie.sock"}', stderr: "" };
+    }),
+  focused: () => ({ space: "s-far" }),
+  nextCommand: () =>
+    new Promise((settle) => {
+      commanded.push({ owner: running, settle });
+    }),
+  panes: () => [],
+  props: () => app.given,
+  /** @param {string} path */
+  readTextFile: async (path) => {
+    if (app.readTakes > 0) {
+      await sleep(app.readTakes);
+    }
+    return owned(() => app.files.get(path) ?? Promise.reject(new Error("No such file")));
+  },
+  run: () => undefined,
+  spaces: () => [
+    { id: "s-here", machine: null },
+    { id: "s-far", machine: "mini" },
+  ],
+  settings: () => ({ font_family: "JetBrains Mono" }),
+  theme: () => THEME,
+  watchFolder: () => Object.assign(new Promise(() => undefined), { cancel: () => undefined }),
+  window: () => ({ visible: true }),
+}));
+await mock.module("net", () => ({ connect }));
+
+const { default: Collie } = await import("../../mods/collie/main.js");
+
+/** Lets every promise that can settle without the outside world settle. */
+async function settled() {
+  for (let turn = 0; turn < 300; turn += 1) {
+    await Promise.resolve();
+  }
+}
+
+function draw() {
+  for (const each of undrawn) {
+    each();
+  }
+}
+
+/** @param {number} ms */
+export async function pass(ms) {
+  const end = app.now + ms;
+  await settled();
+  draw();
+  await settled();
+  for (;;) {
+    const [next] = timers.filter(({ at }) => at <= end).sort((a, b) => a.at - b.at);
+    if (next === undefined) {
+      break;
+    }
+    timers = timers.filter((timer) => timer !== next);
+    app.now = Math.max(app.now, next.at);
+    setSystemTime(app.now);
+    running = next.owner;
+    next.wake();
+    await settled();
+    draw();
+    await settled();
+  }
+  app.now = end;
+  setSystemTime(end);
+}
+
+/** @param {Printed[]} records  What runs print now. It reaches the panels that follow them. */
+export function print(records) {
+  for (const record of records) {
+    const earlier = app.printed.get(record.process);
+    if (earlier === undefined) {
+      app.printed.set(record.process, [record]);
+    } else {
+      earlier.push(record);
+    }
+  }
+  for (const peer of app.peers.filter((each) => !each.closed)) {
+    peer.tell();
+  }
+}
+
+/** @param {string} name  A command of the app, which reaches every open panel. */
+export async function command(name) {
+  const waiting = commanded.filter(({ owner }) => !closed.has(owner));
+  commanded = [];
+  for (const { owner, settle } of waiting) {
+    running = owner;
+    settle(name);
+    await settled();
+  }
+  await pass(0);
+}
+
+/** Opens a panel. It is not drawn yet, so it has started nothing. */
+export async function openPanel() {
+  const view = new Collie();
+  /** @type {unknown} */
+  let tree = null;
+  const panel = {
+    /** Whether the app draws it: not in a tab behind another one. */
+    shown: true,
+    /** How often it was drawn. */
+    drawings: 0,
+    /** How often it asked to be drawn. */
+    asked: 0,
+    get tree() {
+      return tree;
+    },
+    /** How far down the log is scrolled, in points. */
+    get logOffset() {
+      return view.scrolls?.log.offset().y ?? 0;
+    },
+    /** The row of the running list that the mod last asked to bring into view. */
+    get revealed() {
+      return /** @type {import("./kit.js").Scroll | undefined} */ (/** @type {unknown} */ (view.scrolls?.list))?.wanted;
+    },
+    /** @param {string | null} id @param {string} name @param {unknown[]} args  Without the context, which the app adds. */
+    does: async (id, name, ...args) => {
+      running = panel;
+      handler(tree, id, name)(...args, cx);
+      await pass(0);
+    },
+    /** @param {string} keystroke */
+    press: (keystroke) => panel.does(null, "on_key_down", { keystroke }),
+    /** Gives the log its place on screen, with characters 7 points wide. @param {number} width @param {number} height */
+    layOut: async (width, height) => {
+      if (view.scrolls !== null) {
+        view.scrolls.log = Object.assign(view.scrolls.log, { height });
+      }
+      await panel.does("collie-log-sample", "on_size_change", { width: 700, height: 18 });
+      await panel.does("collie-log-area", "on_size_change", { width, height });
+    },
+    /** @param {number} y  Where the wheel moves the log to. */
+    wheelTo: async (y) => {
+      if (view.scrolls !== null) {
+        Object.assign(view.scrolls.log, { y });
+      }
+      await panel.does("collie-log-area", "on_scroll_wheel", {});
+      await pass(100);
+    },
+    draw: () => {
+      if (panel.shown && !closed.has(panel)) {
+        undrawn.delete(panel.draw);
+        panel.drawings += 1;
+        running = panel;
+        tree = view.render();
+      }
+    },
+    close: () => {
+      closed.add(panel);
+      timers = timers.filter(({ owner }) => owner !== panel);
+      undrawn.delete(panel.draw);
+      running = panel;
+      view.close();
+    },
+  };
+  const cx = /** @type {import("gpui-kit").AsyncContext} */ (
+    /** @type {unknown} */ ({
+      focus_handle: () => ({ focus: () => undefined }),
+      notify: () => {
+        panel.asked += 1;
+        undrawn.add(panel.draw);
+      },
+      sleep,
+      /** @param {(cx: unknown) => Promise<void>} work */
+      spawn: (work) => {
+        void work(cx);
+      },
+    })
+  );
+  setSystemTime(app.now);
+  running = panel;
+  view.init({}, cx);
+  await settled();
+  return panel;
+}

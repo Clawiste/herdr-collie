@@ -1,0 +1,192 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`the runs in their sections, the chosen one with its header and its log 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  v_flex flex_1 w_full min_h(0)
+    h_flex flex_1 w_full min_h(0) items_stretch
+      v_flex w(290) max_w("40%") h_full flex_none justify_end bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
+        v_flex id("collie-running-block") w_full max_h("40%") min_h(0) pb(6) border_t(1) border_color("#accent")
+          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
+            div flex_1 font_weight(600)
+              "RUNNING · 3"
+            div flex_none
+              ""
+          v_flex relative flex_shrink(1) min_h(0)
+            v_flex id("collie-running") w_full min_h(0) overflow_y_scroll track_scroll(handle) on_scroll_wheel(fn) on_size_change(fn)
+              h_flex flex_none h(22) px(14) items_center text_size(11) text_color("#muted")
+                "yours"
+              v_flex id("collie-run-web-1") flex_none h(46) mx(4) px(9) py(4) rounded(6) border(1) border_color("#accent") cursor_pointer on_click(fn) bg("#selected")
+                h_flex h(18) gap(7) items_center
+                  div flex_none size(7) rounded_full bg("#ansi2")
+                  div flex_1 min_w(0) truncate
+                    "web"
+                  div flex_none text_size(12) text_color("#muted")
+                    "12m"
+                h_flex h(18) pl(14) gap(6) items_center text_size(12) text_color("#muted")
+                  div flex_1 min_w(0) truncate
+                    "running :8080"
+              h_flex flex_none h(22) px(14) items_center text_size(11) text_color("#muted")
+                "agents"
+              v_flex id("collie-run-cargo test-2") flex_none h(46) mx(4) px(9) py(4) rounded(6) border(1) border_color("#canvas") cursor_pointer on_click(fn) hover(bg("#hover"))
+                h_flex h(18) gap(7) items_center
+                  div flex_none size(7) rounded_full bg("#ansi2")
+                  div flex_1 min_w(0) truncate
+                    "cargo test"
+                  div flex_none text_size(12) text_color("#working")
+                    "quiet 6m"
+                h_flex h(18) pl(14) gap(6) items_center text_size(12) text_color("#muted")
+                  div flex_1 min_w(0) truncate
+                    "running · exec · claude:12 (reviewer)"
+              h_flex flex_none h(22) px(14) items_center text_size(11) text_color("#muted")
+                "other projects"
+              v_flex id("collie-run-api-3") flex_none h(46) mx(4) px(9) py(4) rounded(6) border(1) border_color("#canvas") cursor_pointer on_click(fn) hover(bg("#hover"))
+                h_flex h(18) gap(7) items_center
+                  div flex_none size(7) rounded_full bg("#working")
+                  div flex_1 min_w(0) truncate
+                    "api"
+                  div flex_none text_size(12) text_color("#muted")
+                    "40s"
+                h_flex h(18) pl(14) gap(6) items_center text_size(12) text_color("#muted")
+                  div flex_none w(72) h(5) rounded(3) bg("#raised")
+                    div h(5) w(18) rounded(3) bg("#working")
+                  div flex_1 min_w(0) truncate
+                    "31/124 crates · build only · fix"
+            Scrollbar(collie-running) absolute inset_0
+      v_flex flex_1 h_full min_w(0)
+        h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
+          div text_size(16) font_weight(650) text_color("#foreground")
+            "web"
+          div text_color("#ansi2")
+            "running :8080"
+          "you · up 12m"
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#border") text_size(13) line_height("18px")
+          div py(7) px(2) border_b(2) border_color("#accent") font_weight(600)
+            "Logs"
+          div flex_1
+        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn)
+          h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          v_virtual_list(5 x 20) id("collie-log") size_full track_scroll(handle) on_item_click(fn)
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#foreground")
+              "listening on 8080"
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#dim")
+              "GET /a/very/long/pat"
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#dim")
+              "h 200"
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#working")
+              "slow query"
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#blocked")
+              "žluťoučký 犬 🐕"
+          Scrollbar(collie-log) absolute inset_0
+    h_flex flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "j k"
+        "move"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "g G"
+        "top, end"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "pgup pgdn"
+        "page""
+`;
+
+exports[`scrolled up, with the log focused: the cursor's record is marked, and how far the end is 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  v_flex flex_1 w_full min_h(0)
+    h_flex flex_1 w_full min_h(0) items_stretch
+      v_flex w(290) max_w("40%") h_full flex_none justify_end bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
+        v_flex id("collie-running-block") w_full max_h("40%") min_h(0) pb(6) border_t(1) border_color("#border")
+          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
+            div flex_1 font_weight(600)
+              "RUNNING · 1"
+            div flex_none
+              ""
+          v_flex relative flex_shrink(1) min_h(0)
+            v_flex id("collie-running") w_full min_h(0) overflow_y_scroll track_scroll(handle) on_scroll_wheel(fn) on_size_change(fn)
+              v_flex id("collie-run-web-1") flex_none h(46) mx(4) px(9) py(4) rounded(6) border(1) border_color("#selected") cursor_pointer on_click(fn) bg("#selected")
+                h_flex h(18) gap(7) items_center
+                  div flex_none size(7) rounded_full bg("#ansi2")
+                  div flex_1 min_w(0) truncate
+                    "web"
+                  div flex_none text_size(12) text_color("#muted")
+                    "12m"
+                h_flex h(18) pl(14) gap(6) items_center text_size(12) text_color("#muted")
+                  div flex_1 min_w(0) truncate
+                    "running :8080"
+            Scrollbar(collie-running) absolute inset_0
+      v_flex flex_1 h_full min_w(0)
+        h_flex flex_none w_full flex_wrap items_center gap(10) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
+          div text_size(16) font_weight(650) text_color("#foreground")
+            "web"
+          div text_color("#ansi2")
+            "running :8080"
+          "you · up 12m"
+        h_flex flex_none w_full px(14) items_center border_b(1) border_color("#accent") text_size(13) line_height("18px")
+          div py(7) px(2) border_b(2) border_color("#accent") font_weight(600)
+            "Logs"
+          div flex_1
+          div flex_none text_size(12) text_color("#working")
+            "↑3 (G to follow)"
+        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn)
+          h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          v_virtual_list(5 x 20) id("collie-log") size_full track_scroll(handle) on_item_click(fn)
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#foreground")
+              "listening on 8080"
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#dim") bg("#selected")
+              "GET /a/very/long/pat"
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#dim") bg("#selected")
+              "h 200"
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#working")
+              "slow query"
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#blocked")
+              "žluťoučký 犬 🐕"
+          Scrollbar(collie-log) absolute inset_0
+    h_flex flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "j k"
+        "move"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "g G"
+        "top, end"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "pgup pgdn"
+        "page""
+`;
+
+exports[`no run at all 1`] = `
+"v_flex size_full bg("#background") text_color("#foreground")
+  v_flex flex_1 w_full min_h(0)
+    h_flex flex_1 w_full min_h(0) items_stretch
+      v_flex w(290) max_w("40%") h_full flex_none justify_end bg("#canvas") border_r(1) border_color("#border") text_size(13) line_height("18px")
+        v_flex id("collie-running-block") w_full max_h("40%") min_h(0) pb(6) border_t(1) border_color("#accent")
+          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
+            div flex_1 font_weight(600)
+              "RUNNING"
+            div flex_none
+              ""
+          div px(14) pb(6) text_color("#dim")
+            "nothing running"
+      v_flex flex_1 h_full min_w(0)
+        div flex_none px(14) py(12) text_size(13) line_height("18px") text_color("#muted")
+          "not running"
+    h_flex flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "j k"
+        "move"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "g G"
+        "top, end"
+      h_flex flex_none gap(6) items_center
+        div px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+          "pgup pgdn"
+        "page""
+`;

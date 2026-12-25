@@ -2,16 +2,65 @@
 export const PROTOCOL = 1;
 
 /**
- * A process as `collie status --json` gives it.
+ * How far a build is. `total` can be behind `done` while collie only estimates it.
+ *
+ * @typedef {object} Progress
+ * @property {number} done
+ * @property {number | null} [total]
+ * @property {string} [unit]
+ * @property {boolean} [estimated]
+ * @property {{ started: number, total: number }} [targets]
+ */
+
+/**
+ * A process as `collie status --json` gives it. Times are Unix milliseconds.
  *
  * @typedef {object} Process
  * @property {string} id
+ * @property {string} target
+ * @property {string} kind  "server", "app", "build", "test", "task" or "exec".
+ * @property {string} dir
+ * @property {string} worktree  The top folder of the git worktree that `dir` is in, else `dir`.
+ * @property {"queued" | "building" | "running" | "exited" | "crashed" | "timed-out" | "stopped"} state
+ * @property {number | null} code
+ * @property {number | null} signal
+ * @property {string} holder
+ * @property {string | null} agent
+ * @property {number | null} port
+ * @property {{ name: string } | null} simulator
+ * @property {{ name: string, udid: string } | null} device
+ * @property {number} since
+ * @property {number | null} ended_at
+ * @property {number | null} output_at  When it last printed.
+ * @property {string} scope  "build-only" for a run that only builds.
+ * @property {boolean} blocked  It waits for another program's lock.
+ * @property {boolean} awaits_slot
+ * @property {{ name: string, id: string | null } | null} remote  The machine that runs it; no id while it is being sent there.
+ * @property {Progress | null} [progress]
+ */
+
+/**
+ * @typedef {object} Lease
+ * @property {string} holder
+ * @property {string | null} agent
+ * @property {{ name: string, udid: string } | null} [device]
+ */
+
+/**
+ * The build slots, here and on the machine that collie forwards builds to.
+ *
+ * @typedef {object} Builds
+ * @property {number} cap
+ * @property {string[]} running
+ * @property {string | null} short_of  "CPU", "memory" or "CPU and memory".
+ * @property {{ host: string, error?: string | null, cap?: number, running?: number, queued?: number } | null} [remote]
  */
 
 /**
  * @typedef {object} LogRecord
  * @property {string} process  The id of the run it comes from.
  * @property {number} ts  Unix milliseconds.
+ * @property {"error" | "warn" | "info" | "debug"} [level]
  * @property {string} line
  */
 
@@ -24,9 +73,9 @@ export const PROTOCOL = 1;
  * @property {boolean} more
  * @property {Process[]} [processes]
  * @property {string[]} [gone]
- * @property {unknown[]} [leases]
+ * @property {Lease[]} [leases]
  * @property {unknown[]} [queue]
- * @property {unknown} [builds]
+ * @property {Builds} [builds]
  * @property {LogRecord[]} [records]
  */
 

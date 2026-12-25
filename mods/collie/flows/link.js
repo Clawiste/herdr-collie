@@ -49,8 +49,9 @@ const START_LIMIT_MS = 30_000;
 
 /**
  * @typedef {object} Subscription
- * @property {((host: import("./host.js").FlowHost) => Promise<void>) | null} run
- *   Keeps the link up until the last subscriber ends. Only the first subscriber gets it, and must run it in a task that outlives its panel.
+ * @property {() => ((host: import("./host.js").FlowHost) => Promise<void>) | null} takeRun
+ *   What keeps the link up until this subscriber ends, when no other one runs it. Ask again and again, from a timer of the panel's own:
+ *   Herdr ends what a panel starts after another one woke it together with that other one.
  * @property {(logs: string[]) => void} follow  Replaces the runs whose logs this panel shows.
  * @property {() => void} end
  */
@@ -119,6 +120,9 @@ export class SharedLink {
   connection = { kind: "paused" };
   /** @type {Known | null}  Outlives the connection. */
   known = null;
+  /** When collie last had nothing more to say than what is in `known`; 0 before. */
+  completeAt = 0;
+  #complete = false;
 
   #machine;
   /** @type {Start}  Outlives the panels, so that a reopened one does not ask collie again once it answered. */
@@ -133,11 +137,11 @@ export class SharedLink {
   #lastShown = null;
   /** @type {ReadonlyMap<string, RunLog>}  The runs `known.cursor` holds a place in, and the log that ends at that place. */
   #placed = new Map();
-  /** Tells a run loop that another one has taken over. */
-  #turn = 0;
-  /** @type {() => void} */
-  #skipWait = () => undefined;
+  /** @type {{ logs: string[], wake: () => void } | null}  Whose panel runs the loop. Herdr ends the loop with that panel. */
+  #runner = null;
   #asked = false;
+  /** Collie sends the logs of other runs than the panels show. */
+  #followsOthers = false;
   /** @type {ReturnType<import("./host.js").FlowHost["watchFolder"]> | null}  On collie's state folder, while its daemon is said not to answer. */
   #watch = null;
   #wokenAt = 0;
@@ -146,6 +150,11 @@ export class SharedLink {
   /** @param {string | null} machine */
   constructor(machine) {
     this.#machine = machine;
+  }
+
+  /** Whether `known` is what collie knows at this moment. */
+  get current() {
+    return this.connection.kind === "live" && this.#complete;
   }
 
   /**
@@ -162,29 +171,46 @@ export class SharedLink {
    */
   subscribe(panel) {
     const subscriber = { ...panel };
-    const first = this.#subscribers.size === 0;
+    // Only the panel that runs the loop says it to collie: a write ends with the panel that starts it, and later ones wait for it.
+    const showOthers = () => {
+      this.#keepShown();
+      this.#followsOthers = true;
+    };
     this.#subscribers.add(subscriber);
-    if (first) {
-      this.#turn += 1;
-    }
-    const turn = this.#turn;
-    this.#follow();
+    showOthers();
     return {
-      run: first ? (host) => this.#run(host, () => turn === this.#turn) : null,
+      takeRun: () => {
+        if (this.#runner !== null) {
+          return null;
+        }
+        this.#runner = subscriber;
+        return (host) => this.#run(host, () => this.#runner === subscriber);
+      },
       follow: (logs) => {
         subscriber.logs = logs;
-        this.#follow();
+        if (this.#runner === subscriber) {
+          this.#follow();
+        } else {
+          showOthers();
+        }
       },
       end: () => {
         this.#subscribers.delete(subscriber);
         if (this.#subscribers.size === 0) {
-          this.#turn += 1;
+          this.#asked = false;
+        }
+        if (this.#runner === subscriber) {
+          this.#runner = null;
           this.#link?.close();
           this.#link = null;
           this.#endWatch();
-          this.connection = { kind: "paused" };
+          const { kind } = this.connection;
+          if (this.#subscribers.size === 0 || kind === "live" || kind === "connecting") {
+            this.connection = { kind: "paused" };
+          }
+          this.#wake();
         }
-        this.#follow();
+        showOthers();
       },
     };
   }
@@ -192,7 +218,6 @@ export class SharedLink {
   /** The person asks not to wait for the next try. */
   tryNow() {
     this.#asked = true;
-    this.#skipWait();
   }
 
   #shown() {
@@ -200,6 +225,12 @@ export class SharedLink {
   }
 
   #follow() {
+    this.#followsOthers = false;
+    this.#keepShown();
+    this.#link?.follow(this.#shown());
+  }
+
+  #keepShown() {
     const shown = this.#shown();
     const missing = shown.filter((run) => !this.#runLogs.has(run));
     const dropped = [...this.#runLogs.keys()].filter((run) => !shown.includes(run));
@@ -212,7 +243,6 @@ export class SharedLink {
     for (const run of missing) {
       this.#runLogs.set(run, new RunLog());
     }
-    this.#link?.follow(shown);
   }
 
   /** @param {Connection} connection */
@@ -242,22 +272,21 @@ export class SharedLink {
    * @param {number} ms
    */
   async #wait(host, ms) {
-    await Promise.race([
-      host.sleep(ms),
-      new Promise((resolve) => {
-        this.#skipWait = () => {
-          resolve(undefined);
-        };
-      }),
-    ]);
+    const end = host.now() + ms;
+    // Looks by itself: Herdr counts what a task starts as the panel's that woke it, and ends it with that panel.
+    while (!this.#wasAsked() && host.now() < end) {
+      await host.sleep(Math.min(LOOK_MS, end - host.now()));
+    }
   }
 
   /**
    * @param {import("./host.js").FlowHost} host
-   * @param {() => boolean} mine  False once the last panel has closed.
+   * @param {() => boolean} mine  False once the panel that runs this loop has closed.
    */
   async #run(host, mine) {
-    this.#set({ kind: "connecting", since: host.now() });
+    if (this.connection.kind === "paused") {
+      this.#set({ kind: "connecting", since: host.now() });
+    }
     while (this.#start.kind !== "running") {
       if (this.#start.kind === "failed") {
         this.#set(this.#start.shown);
@@ -428,7 +457,6 @@ export class SharedLink {
    * @param {() => boolean} mine
    */
   async #untilAsked(host, mine) {
-    this.#asked = false;
     while (mine() && !this.#wasAsked()) {
       await this.#wait(host, RETRY_MS);
     }
@@ -449,7 +477,7 @@ export class SharedLink {
     const before = this.connection;
     this.#set({ kind: "paused" });
     while (mine() && !host.visible()) {
-      await this.#wait(host, LOOK_MS);
+      await host.sleep(LOOK_MS);
     }
     if (mine()) {
       this.#set(before.kind === "live" || before.kind === "connecting" ? { kind: "connecting", since: host.now() } : before);
@@ -522,20 +550,22 @@ export class SharedLink {
       return { kind: "lost" };
     }
     this.#link = link;
-    link.follow(this.#shown());
+    this.#complete = false;
+    this.#follow();
     const openedAt = host.now();
     /** @type {number | null} */
     let heardAt = null;
-    let look = this.#wait(host, LOOK_MS);
+    let look = host.sleep(LOOK_MS).then(() => null);
     let next = link.next();
     for (;;) {
-      const event = await Promise.race([next, look.then(() => null)]);
+      // The look comes first: in a flood there is always a next message.
+      const event = await Promise.race([look, next]);
       if (!mine()) {
         link.close();
         return { kind: "lost" };
       }
       if (event === null) {
-        look = this.#wait(host, LOOK_MS);
+        look = host.sleep(LOOK_MS).then(() => null);
         const silent = host.now() - (heardAt ?? openedAt) >= SILENCE_MS;
         const asked = heardAt === null && this.#wasAsked();
         if (silent || asked || !host.visible()) {
@@ -551,6 +581,9 @@ export class SharedLink {
             this.#set({ kind: "silent", lastMessageAt: heardAt ?? this.known?.at ?? openedAt });
           }
           return { kind: "lost" };
+        }
+        if (this.#followsOthers) {
+          this.#follow();
         }
         this.#beat(host);
         continue;
@@ -574,13 +607,14 @@ export class SharedLink {
           break;
         case "message":
           heardAt = host.now();
-          if (event.message.reset) {
-            this.#runLogs.clear();
-            following = new Map([...following.keys()].map((run) => [run, new RunLog()]));
-            this.#show(following);
-          }
           for (const record of event.message.records ?? []) {
             following.get(record.process)?.append(record);
+          }
+          if (!event.message.more) {
+            for (const log of following.values()) {
+              this.#news ||= !log.caughtUp;
+              log.caughtUp = true;
+            }
           }
           this.#placed = following;
           this.#receive(host, event.message);
@@ -602,12 +636,19 @@ export class SharedLink {
    */
   #receive(host, message) {
     const at = host.now();
-    this.known = { snapshot: applyMessage(this.known?.snapshot ?? null, message), cursor: message.cursor, at };
+    const last = this.known?.snapshot.processes;
     const { processes, gone, leases, queue, builds, records, more } = message;
+    const stateChanged = gone !== undefined || processes?.some(({ id, state }) => last?.get(id)?.state !== state) === true;
+    this.known = { snapshot: applyMessage(this.known?.snapshot ?? null, message), cursor: message.cursor, at };
+    this.completeAt = more ? this.completeAt : at;
+    this.#complete = !more;
     this.#news ||= message.reset || [processes, gone, leases, queue, builds, records].some((part) => part !== undefined);
     if (this.connection.kind === "live") {
       this.connection = { kind: "live", lastMessageAt: at };
-      if (!more) {
+      if (stateChanged) {
+        this.#wokenAt = at;
+        this.#wake();
+      } else if (!more) {
         this.#beat(host);
       }
     } else {

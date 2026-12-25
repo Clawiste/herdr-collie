@@ -8,35 +8,35 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 
 ## Layout
 
-| Id  | In the TUI                                                                         | In the panel                                                    | Test |
-| --- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------- | ---- |
-| L1  | From 100 columns: a left column with the tabs above and the running block below    | Same, from 860 px                                               |      |
-| L2  | Under 100 columns: tabs and running side by side in a band on top                  | Same, from 520 to 860 px                                        |      |
-| L3  | Under 70 columns: chips on their own line, buttons lose their words                | Same, under 520 px; tabs and running stack                      |      |
-| L4  | The running block takes at most 2/5 of the height                                  | Same                                                            |      |
-| L5  | Sidebar hidden: a `☰` button and "⟳ N running" or "nothing running" in the header | Same                                                            |      |
-| L6  | The sidebar choice and the metadata columns are remembered                         | Same, in Herdr's storage for the mod (not the TUI's `tui.json`) |      |
-| L7  | The focused block has a brighter border                                            | Same, with the theme's accent                                   |      |
-| L8  | The terminal's colours                                                             | The Herdr theme's colours, light and dark                       |      |
-| L9  | Bottom line: keys for the focused block, "? keys", messages for 4 s                | Same                                                            |      |
-| L10 | A pane in a terminal, opened with `collie tui`                                     | A Herdr pane, tab or overlay (**D1**)                           |      |
+| Id  | In the TUI                                                                         | In the panel                                                    | Test           |
+| --- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------- |
+| L1  | From 100 columns: a left column with the tabs above and the running block below    | Same, from 860 px                                               |                |
+| L2  | Under 100 columns: tabs and running side by side in a band on top                  | Same, from 520 to 860 px                                        |                |
+| L3  | Under 70 columns: chips on their own line, buttons lose their words                | Same, under 520 px; tabs and running stack                      |                |
+| L4  | The running block takes at most 2/5 of the height                                  | Same                                                            | `live`; e2e 04 |
+| L5  | Sidebar hidden: a `☰` button and "⟳ N running" or "nothing running" in the header | Same                                                            |                |
+| L6  | The sidebar choice and the metadata columns are remembered                         | Same, in Herdr's storage for the mod (not the TUI's `tui.json`) |                |
+| L7  | The focused block has a brighter border                                            | Same, with the theme's accent                                   | `live`; e2e 04 |
+| L8  | The terminal's colours                                                             | The Herdr theme's colours, light and dark                       |                |
+| L9  | Bottom line: keys for the focused block, "? keys", messages for 4 s                | Same                                                            |                |
+| L10 | A pane in a terminal, opened with `collie tui`                                     | A Herdr pane, tab or overlay (**D1**)                           |                |
 
 ## Running block
 
-| Id  | In the TUI                                                                                                | In the panel                                                                         | Test |
-| --- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---- |
-| R1  | Every live process of every project, in sections: yours, agents, other worktrees, other projects          | Same                                                                                 |      |
-| R2  | Section headers show only when there is more than "yours"                                                 | Same                                                                                 |      |
-| R3  | Title with the count, and ↑/↓ for rows out of view                                                        | Same                                                                                 |      |
-| R4  | Badge: state, exit code or signal, port, simulator, `→host` or `@host`, "waiting for a lock"              | Same                                                                                 |      |
-| R5  | Colours: running green, building and queued yellow, crashed and timed-out red, others dim                 | Same                                                                                 |      |
-| R6  | Build progress: bar, `31/126 crates`, `target 2/4 · ~210/323 steps`; `~` when estimated, no total past it | Same                                                                                 |      |
-| R7  | `(exec)`, `(build only)`                                                                                  | Same                                                                                 |      |
-| R8  | "quiet 12m" when a run that should print has gone silent                                                  | Same                                                                                 |      |
-| R9  | Who holds it, the folder for other sections, the age                                                      | Same (**D5** for ages)                                                               |      |
-| R10 | Choosing a row shows its header and logs                                                                  | Same                                                                                 |      |
-| R11 | Empty: "nothing running"                                                                                  | Same                                                                                 |      |
-| R12 | –                                                                                                         | **new** `a`: go to the terminal that started the run; dim when it is gone or unknown |      |
+| Id  | In the TUI                                                                                                | In the panel                                                                         | Test                       |
+| --- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------------------- |
+| R1  | Every live process of every project, in sections: yours, agents, other worktrees, other projects          | Same                                                                                 | `sections`, `live`; e2e 04 |
+| R2  | Section headers show only when there is more than "yours"                                                 | Same                                                                                 | `sections`, `live`; e2e 04 |
+| R3  | Title with the count, and ↑/↓ for rows out of view                                                        | Same                                                                                 | `live`; e2e 04             |
+| R4  | Badge: state, exit code or signal, port, simulator, `→host` or `@host`, "waiting for a lock"              | Same                                                                                 | `sections`                 |
+| R5  | Colours: running green, building and queued yellow, crashed and timed-out red, others dim                 | Same                                                                                 | `sections`, `live`         |
+| R6  | Build progress: bar, `31/126 crates`, `target 2/4 · ~210/323 steps`; `~` when estimated, no total past it | Same                                                                                 | `sections`, `live`         |
+| R7  | `(exec)`, `(build only)`                                                                                  | Same                                                                                 | `sections`, `live`; e2e 04 |
+| R8  | "quiet 12m" when a run that should print has gone silent                                                  | Same                                                                                 | `sections`, `live`         |
+| R9  | Who holds it, the folder for other sections, the age                                                      | Same (**D5** for ages)                                                               | `sections`, `live`; e2e 04 |
+| R10 | Choosing a row shows its header and logs                                                                  | Same                                                                                 | `reducer`, `panel`; e2e 04 |
+| R11 | Empty: "nothing running"                                                                                  | Same                                                                                 | `live`; e2e 04             |
+| R12 | –                                                                                                         | **new** `a`: go to the terminal that started the run; dim when it is gone or unknown |                            |
 
 ## Targets tab (`1`)
 
@@ -83,39 +83,39 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 
 ## Header and simulator
 
-| Id  | In the TUI                                                                                                      | In the panel                                                          | Test |
-| --- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ---- |
-| P1  | Name, badge, progress, "build only", quiet, holder, up time or how long it took                                 | Same                                                                  |      |
-| P2  | "queued for a build slot (2 of 2 busy, machine short of memory)", "queued for a build slot on …", "moving to …" | Same                                                                  |      |
-| P3  | "queued for <device> behind <holder>"                                                                           | Same                                                                  |      |
-| P4  | The folder when the run is not here; "not running"                                                              | Same                                                                  |      |
-| P5  | Buttons: run, build or restart (none for exec), `↻ failed`, `■ stop`, `↗ open`, `⚑ mark`                        | Same, and open says what it opens: `↗ Open :8080`, `↗ Open simulator` |      |
-| S1  | Runtime ▾ and device ▾; default; template; "(not installed)"; a physical device with its model and state        | Same                                                                  |      |
-| S2  | Head on/off, slim on/off, "except …", "running: …", "running slim"                                              | Same                                                                  |      |
-| S3  | Runtime list, then physical devices; an unavailable one is dim and says why                                     | Same                                                                  |      |
-| S4  | Device list: type to filter, count, "no match", `•` on the current one                                          | Same                                                                  |      |
-| S5  | A runtime without the chosen device falls back to its first iPhone and says so                                  | Same                                                                  |      |
-| S6  | "applies on next run (r to restart)"                                                                            | Same                                                                  |      |
-| S7  | "loading simulators…", "no iOS runtimes installed"                                                              | Same                                                                  |      |
+| Id  | In the TUI                                                                                                      | In the panel                                                          | Test               |
+| --- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | ------------------ |
+| P1  | Name, badge, progress, "build only", quiet, holder, up time or how long it took                                 | Same                                                                  | `live`; e2e 04     |
+| P2  | "queued for a build slot (2 of 2 busy, machine short of memory)", "queued for a build slot on …", "moving to …" | Same                                                                  | `sections`, `live` |
+| P3  | "queued for <device> behind <holder>"                                                                           | Same                                                                  | `sections`         |
+| P4  | The folder when the run is not here; "not running"                                                              | Same                                                                  | `live`             |
+| P5  | Buttons: run, build or restart (none for exec), `↻ failed`, `■ stop`, `↗ open`, `⚑ mark`                        | Same, and open says what it opens: `↗ Open :8080`, `↗ Open simulator` |                    |
+| S1  | Runtime ▾ and device ▾; default; template; "(not installed)"; a physical device with its model and state        | Same                                                                  |                    |
+| S2  | Head on/off, slim on/off, "except …", "running: …", "running slim"                                              | Same                                                                  |                    |
+| S3  | Runtime list, then physical devices; an unavailable one is dim and says why                                     | Same                                                                  |                    |
+| S4  | Device list: type to filter, count, "no match", `•` on the current one                                          | Same                                                                  |                    |
+| S5  | A runtime without the chosen device falls back to its first iPhone and says so                                  | Same                                                                  |                    |
+| S6  | "applies on next run (r to restart)"                                                                            | Same                                                                  |                    |
+| S7  | "loading simulators…", "no iOS runtimes installed"                                                              | Same                                                                  |                    |
 
 ## Logs
 
-| Id  | In the TUI                                                                                            | In the panel                                                | Test |
-| --- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ---- |
-| G1  | The last 5,000 records of the chosen run, live; no line lost                                          | Same, drawn twice a second                                  |      |
-| G2  | Filter text, with `level=` and `source=` words                                                        | Same                                                        |      |
-| G3  | Level chips all, err, warn, info with counts; a chip shows that level and worse                       | Same                                                        |      |
-| G4  | Source chips all, build, out, err                                                                     | Same                                                        |      |
-| G5  | Search: matches highlighted, next and previous                                                        | Same                                                        |      |
-| G6  | A record of many lines folds: `▸ +12 lines`                                                           | Same                                                        |      |
-| G7  | A line of metadata (time, level, source, pid) under records that share it; `meta ▾` picks the columns | Same                                                        |      |
-| G8  | Marks are rules across the log                                                                        | Same                                                        |      |
-| G9  | Follows the end; scrolled up it stays put and shows `↑N (G to follow)`                                | Same                                                        |      |
-| G10 | Clear hides what is there now, in this view only                                                      | Same                                                        |      |
-| G11 | When the daemon says it fell behind, the tail is read again and the place kept                        | Same, by the cursor                                         |      |
-| G12 | Long lines wrap                                                                                       | Same                                                        |      |
-| G13 | Empty: no output yet, nothing matches the filter                                                      | Same                                                        |      |
-| G14 | Copy with the terminal's own selection                                                                | **new** `cmd-c` copies the record under the cursor (**D7**) |      |
+| Id  | In the TUI                                                                                            | In the panel                                                | Test                                                  |
+| --- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
+| G1  | The last 5,000 records of the chosen run, live; no line lost                                          | Same, drawn twice a second                                  | `log-rows`, `shared-link`; `integration/link`; e2e 04 |
+| G2  | Filter text, with `level=` and `source=` words                                                        | Same                                                        |                                                       |
+| G3  | Level chips all, err, warn, info with counts; a chip shows that level and worse                       | Same                                                        |                                                       |
+| G4  | Source chips all, build, out, err                                                                     | Same                                                        |                                                       |
+| G5  | Search: matches highlighted, next and previous                                                        | Same                                                        |                                                       |
+| G6  | A record of many lines folds: `▸ +12 lines`                                                           | Same                                                        |                                                       |
+| G7  | A line of metadata (time, level, source, pid) under records that share it; `meta ▾` picks the columns | Same                                                        |                                                       |
+| G8  | Marks are rules across the log                                                                        | Same                                                        |                                                       |
+| G9  | Follows the end; scrolled up it stays put and shows `↑N (G to follow)`                                | Same                                                        | `log-rows`, `panel`; e2e 04                           |
+| G10 | Clear hides what is there now, in this view only                                                      | Same                                                        |                                                       |
+| G11 | When the daemon says it fell behind, the tail is read again and the place kept                        | Same, by the cursor                                         | `log-rows`, `shared-link`; `integration/link`         |
+| G12 | Long lines wrap                                                                                       | Same                                                        | `log-rows`; e2e 04                                    |
+| G13 | Empty: no output yet, nothing matches the filter                                                      | Same                                                        |                                                       |
+| G14 | Copy with the terminal's own selection                                                                | **new** `cmd-c` copies the record under the cursor (**D7**) |                                                       |
 
 ## Report
 
@@ -150,70 +150,70 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 
 Every key is also a command, `collie.<name>`, for `keys.json`. Keys work while the panel has the keyboard.
 
-| Id  | Where               | Key             | Does                            | In the panel                | Test |
-| --- | ------------------- | --------------- | ------------------------------- | --------------------------- | ---- |
-| K1  | anywhere            | `q`             | quit                            | Closes the panel (**D1**)   |      |
-| K2  | anywhere            | `?`             | these keys; `?` or `esc` closes | Same                        |      |
-| K3  | anywhere            | `tab` `⇧tab`    | next / previous block           | Same                        |      |
-| K4  | anywhere            | `1`-`4`         | targets, tests, history, dibs   | Same                        |      |
-| K5  | anywhere            | `z`             | hide / show the sidebar         | Same                        |      |
-| K6  | anywhere            | `j`/`k` `↑`/`↓` | move in the focused list        | Same                        |      |
-| K7  | anywhere            | `r`             | run, build or restart           | Same (**D3**)               |      |
-| K8  | anywhere            | `F`             | rerun the failed tests          | Same                        |      |
-| K9  | anywhere            | `s`             | stop                            | Same                        |      |
-| K10 | anywhere            | `o`             | open its port or simulator      | Same (**D8** on a remote)   |      |
-| K11 | anywhere            | `t`             | report / logs                   | Same                        |      |
-| K12 | anywhere            | `p`             | problems / back                 | Same                        |      |
-| K13 | anywhere            | `f`             | filter the logs                 | Same                        |      |
-| K14 | anywhere            | `/`             | search the logs                 | Same                        |      |
-| K15 | anywhere            | `v`             | metadata columns                | Same                        |      |
-| K16 | running, history    | `←`/`→`         | previous / next section         | Same                        |      |
-| K17 | logs                | `j`/`k` `↑`/`↓` | move the cursor a record        | Same                        |      |
-| K18 | logs                | `enter`         | expand / fold the record        | Same                        |      |
-| K19 | logs                | `esc`           | back to the sidebar             | Same                        |      |
-| K20 | logs, from anywhere | `m`             | add a mark                      | Same                        |      |
-| K21 | logs, from anywhere | `[` `]`         | older / newer mark              | Same                        |      |
-| K22 | logs, from anywhere | `n` `N`         | older / newer match             | Same                        |      |
-| K23 | logs, from anywhere | `e`             | expand all / none               | Same                        |      |
-| K24 | logs, from anywhere | `c`             | clear                           | Same                        |      |
-| K25 | logs, from anywhere | `g` `G`         | top / end (`home` `end`)        | Same                        |      |
-| K26 | logs, from anywhere | `pgup` `pgdn`   | a page up / down                | Same                        |      |
-| K27 | report              | `j`/`k` `↑`/`↓` | select a failure                | Same                        |      |
-| K28 | report              | `enter`         | open it in the logs             | Same                        |      |
-| K29 | report              | `r`             | rerun it                        | Same                        |      |
-| K30 | tests tab           | `enter`         | fold / open a failure           | Same                        |      |
-| K31 | tests tab           | `←`/`→`         | fold / unfold                   | Same                        |      |
-| K32 | tests tab           | `space`         | mark a test or group            | Same                        |      |
-| K33 | tests tab           | `r`             | run it, or the marked           | Same                        |      |
-| K34 | tests tab           | `esc`           | unmark all                      | Same                        |      |
-| K35 | problems            | `enter`         | edit at the line / fold         | Same                        |      |
-| K36 | problems            | `←`/`→`         | fold / unfold                   | Same                        |      |
-| K37 | problems            | `b`             | new only / all                  | Same                        |      |
-| K38 | problems            | `w`             | next kind                       | Same                        |      |
-| K39 | problems            | `u`             | rescan                          | Same                        |      |
-| K40 | dibs tab            | `enter`         | release (`x`) / renew (`n`)     | Same                        |      |
-| K41 | simulator           | `d`             | pick a device                   | Same                        |      |
-| K42 | simulator           | `i`             | pick a runtime or device        | Same                        |      |
-| K43 | simulator           | `h`             | head on / off                   | Same                        |      |
-| K44 | lists, prompts      | `enter`         | pick                            | Same                        |      |
-| K45 | lists, prompts      | `esc`           | close / cancel                  | Same                        |      |
-| K46 | lists, prompts      | type            | filter the devices              | Same                        |      |
-| K47 | lists, prompts      | `space`         | flip a metadata column          | Same                        |      |
-| K48 | lists, prompts      | `y`             | take over a held target         | Same                        |      |
-| K49 | lists, prompts      | `n`             | don't take it over              | Same                        |      |
-| K50 | anywhere            | `a`             | –                               | **new**: go to its terminal |      |
-| K51 | logs                | `cmd-c`         | –                               | **new**: copy the record    |      |
+| Id  | Where               | Key             | Does                            | In the panel                | Test                           |
+| --- | ------------------- | --------------- | ------------------------------- | --------------------------- | ------------------------------ |
+| K1  | anywhere            | `q`             | quit                            | Closes the panel (**D1**)   |                                |
+| K2  | anywhere            | `?`             | these keys; `?` or `esc` closes | Same                        |                                |
+| K3  | anywhere            | `tab` `⇧tab`    | next / previous block           | Same                        |                                |
+| K4  | anywhere            | `1`-`4`         | targets, tests, history, dibs   | Same                        |                                |
+| K5  | anywhere            | `z`             | hide / show the sidebar         | Same                        |                                |
+| K6  | anywhere            | `j`/`k` `↑`/`↓` | move in the focused list        | Same                        | `reducer`, `panel`             |
+| K7  | anywhere            | `r`             | run, build or restart           | Same (**D3**)               |                                |
+| K8  | anywhere            | `F`             | rerun the failed tests          | Same                        |                                |
+| K9  | anywhere            | `s`             | stop                            | Same                        |                                |
+| K10 | anywhere            | `o`             | open its port or simulator      | Same (**D8** on a remote)   |                                |
+| K11 | anywhere            | `t`             | report / logs                   | Same                        |                                |
+| K12 | anywhere            | `p`             | problems / back                 | Same                        |                                |
+| K13 | anywhere            | `f`             | filter the logs                 | Same                        |                                |
+| K14 | anywhere            | `/`             | search the logs                 | Same                        |                                |
+| K15 | anywhere            | `v`             | metadata columns                | Same                        |                                |
+| K16 | running, history    | `←`/`→`         | previous / next section         | Same                        |                                |
+| K17 | logs                | `j`/`k` `↑`/`↓` | move the cursor a record        | Same                        | `reducer`, `log-rows`, `panel` |
+| K18 | logs                | `enter`         | expand / fold the record        | Same                        |                                |
+| K19 | logs                | `esc`           | back to the sidebar             | Same                        |                                |
+| K20 | logs, from anywhere | `m`             | add a mark                      | Same                        |                                |
+| K21 | logs, from anywhere | `[` `]`         | older / newer mark              | Same                        |                                |
+| K22 | logs, from anywhere | `n` `N`         | older / newer match             | Same                        |                                |
+| K23 | logs, from anywhere | `e`             | expand all / none               | Same                        |                                |
+| K24 | logs, from anywhere | `c`             | clear                           | Same                        |                                |
+| K25 | logs, from anywhere | `g` `G`         | top / end (`home` `end`)        | Same                        | `reducer`, `log-rows`, `panel` |
+| K26 | logs, from anywhere | `pgup` `pgdn`   | a page up / down                | Same                        | `reducer`, `log-rows`, `panel` |
+| K27 | report              | `j`/`k` `↑`/`↓` | select a failure                | Same                        |                                |
+| K28 | report              | `enter`         | open it in the logs             | Same                        |                                |
+| K29 | report              | `r`             | rerun it                        | Same                        |                                |
+| K30 | tests tab           | `enter`         | fold / open a failure           | Same                        |                                |
+| K31 | tests tab           | `←`/`→`         | fold / unfold                   | Same                        |                                |
+| K32 | tests tab           | `space`         | mark a test or group            | Same                        |                                |
+| K33 | tests tab           | `r`             | run it, or the marked           | Same                        |                                |
+| K34 | tests tab           | `esc`           | unmark all                      | Same                        |                                |
+| K35 | problems            | `enter`         | edit at the line / fold         | Same                        |                                |
+| K36 | problems            | `←`/`→`         | fold / unfold                   | Same                        |                                |
+| K37 | problems            | `b`             | new only / all                  | Same                        |                                |
+| K38 | problems            | `w`             | next kind                       | Same                        |                                |
+| K39 | problems            | `u`             | rescan                          | Same                        |                                |
+| K40 | dibs tab            | `enter`         | release (`x`) / renew (`n`)     | Same                        |                                |
+| K41 | simulator           | `d`             | pick a device                   | Same                        |                                |
+| K42 | simulator           | `i`             | pick a runtime or device        | Same                        |                                |
+| K43 | simulator           | `h`             | head on / off                   | Same                        |                                |
+| K44 | lists, prompts      | `enter`         | pick                            | Same                        |                                |
+| K45 | lists, prompts      | `esc`           | close / cancel                  | Same                        |                                |
+| K46 | lists, prompts      | type            | filter the devices              | Same                        |                                |
+| K47 | lists, prompts      | `space`         | flip a metadata column          | Same                        |                                |
+| K48 | lists, prompts      | `y`             | take over a held target         | Same                        |                                |
+| K49 | lists, prompts      | `n`             | don't take it over              | Same                        |                                |
+| K50 | anywhere            | `a`             | –                               | **new**: go to its terminal |                                |
+| K51 | logs                | `cmd-c`         | –                               | **new**: copy the record    |                                |
 
 ## Mouse
 
-| Id  | In the TUI                                   | In the panel                                                                                                                                         | Test |
-| --- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| M1  | Click a row, button or chip                  | Same, with a hover colour                                                                                                                            |      |
-| M2  | Click a log line: the cursor                 | Same                                                                                                                                                 |      |
-| M3  | Click a long record: expand                  | Same                                                                                                                                                 |      |
-| M4  | Click outside a popup: close                 | Same                                                                                                                                                 |      |
-| M5  | Wheel: move a list; scroll the help and logs | Scrolls every list; the choice stays where it is                                                                                                     |      |
-| M6  | –                                            | **new**: what only a key does in the TUI is also clickable: fold, mark a test, filter, search, clear, go to end, help, close, dibs release and renew |      |
+| Id  | In the TUI                                   | In the panel                                                                                                                                         | Test                |
+| --- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| M1  | Click a row, button or chip                  | Same, with a hover colour                                                                                                                            |                     |
+| M2  | Click a log line: the cursor                 | Same                                                                                                                                                 | `log-rows`, `panel` |
+| M3  | Click a long record: expand                  | Same                                                                                                                                                 |                     |
+| M4  | Click outside a popup: close                 | Same                                                                                                                                                 |                     |
+| M5  | Wheel: move a list; scroll the help and logs | Scrolls every list; the choice stays where it is                                                                                                     |                     |
+| M6  | –                                            | **new**: what only a key does in the TUI is also clickable: fold, mark a test, filter, search, clear, go to end, help, close, dibs release and renew |                     |
 
 ## Messages and states
 

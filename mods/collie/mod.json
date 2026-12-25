@@ -12,7 +12,7 @@
     {
       "title": "Collie: open in a tab",
       "command": "tab.new",
-      "args": { "mod": "collie" },
+      "args": { "mod": "collie", "name": "Collie" },
       "words": "runs logs tests problems processes"
     },
     {

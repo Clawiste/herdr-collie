@@ -3,9 +3,9 @@
  *
  * @typedef {object} Snapshot
  * @property {ReadonlyMap<string, import("./protocol.js").Process>} processes  By id.
- * @property {unknown[]} leases
+ * @property {import("./protocol.js").Lease[]} leases
  * @property {unknown[]} queue
- * @property {unknown} builds
+ * @property {import("./protocol.js").Builds | null} builds
  */
 
 /**

@@ -39,14 +39,13 @@ The table is about code that runs; a JSDoc type may come from any layer. ESLint 
 
 ## Module map
 
-In `core/`, `result`, `age`, `protocol`, `snapshot` and `records` exist; in `flows/`, `host`, `link` and `tcp-link`; in `ui/`,
-`palette`, `buttons`, `states` and `screen`. The rest is the plan. The names are a guide: merge small files, and add no layers.
+What exists is in the folders. The rest is the plan. The names are a guide: merge small files, and add no layers.
 
-- `core/`: `keys`; `log-rows` (filter, search, fold, marks, wrapping: records in, display rows out); `sections` (sections,
-  which run a target shows, badges, queue and dibs wording); `repos` (`.git` text to repo); `report`, `test-tree`, `problems`;
-  `actions` (what an action may do now, and its refusal text); `commands` (the one list of commands, keys and help text).
+- `core/`: filter, search, fold and marks go into `log-rows`; which run a target shows and dibs wording into `sections`; new are
+  `report`, `test-tree`, `problems`; `actions` (what an action may do now, and its refusal text); `commands` (the one list of
+  commands, keys and help text).
 - `flows/`: `exec-link` (the transport for other machines); `requests`; `run` and `open` (`collie run`; open a port, simulator or file).
-- `ui/`: `frame`, `drawing`, `sidebar`, `header`, `log`, `report`, `problems`, `sheets`.
+- `ui/`: `report`, `problems`, `sheets`.
 
 Components: extend spacr's buttons, frame and sheets (one sheet at a time, `esc` works). One tab strip for sidebar and content,
 one sidebar row for runs, targets, history and dibs, one banner and one full-pane state driven by `Connection`. The log view is
@@ -79,7 +78,8 @@ Both transports give the `Link` of `flows/tcp-link.js`:
 COLLIE_HOLDER=herdr-collie collie …`, so its CLI calls and its requests have one holder. Exit 127 from `env` means collie is
   missing.
 - Panel props are `{ cwd: string, machine: string | null }`. Opened from the palette it gets none, and takes the focused space's.
-  Commands are `collie.<name>`, one for each of K1 to K51.
+  Commands are `collie.<name>`, one for each of K1 to K51. Until `commands` exists, the name is the key: `collie.j`, `collie.pageup`.
+  A command reaches every panel on screen, not only the focused one.
 
 ## State
 
@@ -88,9 +88,12 @@ Three separate stores, so a log line never passes through the reducer.
 1. The link's, one per machine and shared by all panels: `connection` and `known` of `SharedLink` in `flows/link.js`. "Stale" is
    derived, never stored: `known` is there and the connection is not `live`.
 2. Records: one bounded store per followed run, shared: `SharedLink.log(run)`.
-3. The panel's, one per copy, in the reducer: folder, selection; the tab as a union (`logs`, `report`, `problems`) with its own data;
-   requests as `idle`, `loading`, `failed`, `ready`; at most one `sheet`; the log view: at the bottom or anchored to a record, plus
-   filter, search, expanded records and marks.
+3. The panel's, one per copy, in the reducer: folder, rows, the chosen run, the focused block, and where the log is (`LogPlace`: at the
+   end, or held at a record). A reopened panel first chooses from what the link still knows. If that run had ended before the panel was
+   opened, it chooses the first live one at collie's first whole answer (`completeAt`), unless the person chose a run or moved in the
+   log before that. Still to come: the tab as a union
+   (`logs`, `report`, `problems`) with its own data; requests as `idle`, `loading`, `failed`, `ready`; at most one `sheet`; filter,
+   search, expanded records and marks.
 
 ## The link
 
@@ -98,7 +101,11 @@ Three separate stores, so a log line never passes through the reducer.
   follows the union of the runs on screen.
 - `cx.notify()` redraws only the copy that owns that `cx`, so each copy waits in its own task and the link wakes it: status at once,
   other news at most twice a second.
-- The first subscriber runs the read loop, with `{ owner: null }`, so it outlives that panel. It ends with the last subscriber.
+- One panel runs the read loop, as its own task. When that panel closes, its connection is closed, and another one takes the loop over
+  at its next tick, at most 0.5 s later, from the same cursor (`Subscription.takeRun`). What only the closed panel knew, such as an
+  unanswered `collie daemon`, is asked again.
+- Only the panel that runs the loop writes `follow`, since a write ends with its panel and later ones wait for it. What the other
+  panels show is sent at the loop's next look, at most 0.5 s later.
 - The start of collie belongs to the link, not to a panel. Once collie answered that it runs, `collie daemon` is not called again until the
   mod is loaded anew; after a failed start, only when the person presses "Try again". A reopened panel shows a failed start as it was.
   When the last panel closes before collie answered, the answer is lost, so the next panel asks at once. That is safe: `collie daemon`
@@ -119,7 +126,7 @@ are saved.
 warned `built` in localStorage, and show the banner while the port's answers carry that `built`.
 
 The repo of a run: rows carry `worktree` only. Read `<worktree>/.git` once per new worktree and cache it. `gitdir: <common>/worktrees/x`
-gives `<common>`, any other `gitdir:` is itself the repo, and no readable file gives `<worktree>/.git`.
+gives `<common>`, any other `gitdir:` is itself the repo, and no readable file gives `<worktree>/.git`. The panel's own tick starts the read.
 
 ## Logs
 
@@ -134,6 +141,8 @@ gives `<common>`, any other `gitdir:` is itself the repo, and no readable file g
 Protocol (collie's `docs/events.md`):
 
 - `reset: true` is only on the first page. It can come without `processes`, which means none.
+- A reset, also after a daemon restart or on an open connection, replaces the processes, leases, queue and builds only. The places in
+  the followed logs stay valid and collie goes on from them, so keep the records.
 - Records may come in the same message as a state change, the first message included, and they can lag behind the state.
 - A log that is in the cursor always catches up completely, however far behind. `tail` counts only for a newly followed log. To jump
   to the end instead, `follow` without the run, then `follow` with it again.
@@ -150,16 +159,22 @@ Herdr:
 - A cancelled task leaves its promise pending for ever. Never await another copy's task.
 - A socket read times out after 30 s. The 25 s silence check needs its own timer.
 - Writes that are under way together can arrive in another order. Start one only when the one before has ended.
-- A reload of the mod ends every old task, `owner: null` ones too, but calls no `close()` and leaves old sockets open. Only
-  `globalThis` outlives the reload, so `host.js` keeps its sockets there and the new build closes the old ones.
+- Every task ends when its panel closes; `{ owner: null }` changes nothing in Herdr 0.1.21. A timer, task or program belongs to the
+  panel whose code runs at that moment, not to the `cx` it is called on: code that goes on because panel A settled a promise runs as
+  A's, and what it starts ends with A. So start such things only after the panel's own timer, as `tick` in `main.js` does.
+- A reload of the mod calls no `close()` and leaves old sockets open. The tasks of the build that Herdr loaded first even run on. Only
+  `globalThis` outlives the reload, so `host.js` keeps its sockets there, the new build closes the old ones, and a replaced build
+  stops at its next step.
 - Herdr 0.1.21 can abort, and the whole window with it, when an async function waits for a promise and a function kept elsewhere
   captures the variable, `const` or `let`, through which that promise is settled. Inside an async function this is enough:
   `let wake; const woken = new Promise((r) => { wake = r; }); kept.add(() => wake()); await woken;`. Make such functions in a plain
   function and hand them over themselves, as `wakeUp` in `main.js` does; `() => signal.wake()` around one aborts too.
 - When the last panel closes, its `close()` runs and all tasks end, but module state stays. After a socket's `close()`, a waiting
   `read()` gives null.
-- Timers run while the window is hidden, `render` does not: notice hiding from a timer. No flag says "this panel is visible"; derive
-  it from `panes()` and `spaces()`. Hidden panels neither follow logs nor redraw.
+- Timers run while the window is hidden, `render` does not. No flag says "this panel is visible", so a panel whose redraw is not drawn
+  for 5 s counts as hidden: it neither follows logs nor redraws, and a command changes only its state. The next `render` shows it again and
+  follows the run chosen by then. This also covers a background tab.
+- A window that other windows cover counts as hidden too.
 - `setShared` saves to disk and redraws every mod. Never use it for live data.
 - `v_virtual_list` needs a definite height, stated row heights and unique keys. No handlers inside rows; use `on_item_click`.
 - Make inputs and scroll handles in `init`, never in `render`. Never keep a `cx`.
@@ -213,7 +228,10 @@ CI runs on every pull request and every push to `main`; `api.yml` checks the typ
   `collie daemon stop` without that variable set.
 - With `COLLIE_STATE_DIR` set, collie reads `config.toml` from that folder, not from `~/.config`.
 - Bun shares mocked modules between test files: every `mock.module("herdr", …)` must have every name the mod imports from it.
-- `kit.js` stands in for the drawing kit. Extend it instead of writing another.
+- It also shares the mod's own modules, and with them the links that `sharedLink` keeps: give a test its own machine or run names, or
+  let collie say an empty reset at its end.
+- `kit.js` stands in for the drawing kit, `app.js` for Herdr and collie's port under a whole panel, tasks that end with their panel
+  included. Extend them instead of writing others.
 - A changed screen changes `tests/ui/__snapshots__/`. Run `bun test tests/ui --update-snapshots`, then read the diff line by line.
 - `smoke.js` shows light and dark by `appearance` in the test home's `settings.json`; `app.theme` sets only one half of the pair. Never use
   `app.show_all`: it brings back every app the person has hidden.

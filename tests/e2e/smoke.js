@@ -7,6 +7,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { startDaemon } from "../../mods/collie/flows/link.js";
 import { testedCollie } from "../support/collie.js";
+import { process as sampleRun } from "../support/samples.js";
 
 /*
  * The real mod and the real collie in a real, hidden Herdr window that is
@@ -40,7 +41,17 @@ const DEADLINE_MS = 60_000;
 const RUN_LIMIT_MS = 300_000;
 const CLEANUP_STEP_LIMIT_MS = 2 * DEADLINE_MS;
 const POLL_MS = 100;
-const UNDRAWN = "The test window may not be drawn: another app is full screen on the active desktop, or the display sleeps. ";
+/** Every run gets a build slot. Collie raises its limit only slowly once its daemon runs, so this is there before. */
+const BUILDS = "[builds]\nmax = 9\nmachine_cpu = 100.0\n";
+/** What the panel says while collie's port is off: the state of a new install. */
+const PORT_OFF = "The panel reads from collie";
+/** A new panel gives the port 6 s to open before it says that it is off. */
+const PORT_OFF_MS = 8000;
+/** How long the panel gets to draw a new state. */
+const DRAWN_MS = 5000;
+const SHOT_ATTEMPTS = 5;
+const UNDRAWN =
+  "The test window may count as hidden: other windows cover it whole, another app is full screen on the active desktop, or the display sleeps. ";
 // macOS refuses a Unix socket path of 104 bytes or more.
 const SOCKET_PATH_LIMIT = 103;
 const SYSTEM_PATH = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"];
@@ -156,9 +167,59 @@ async function attempt(what, work) {
   }
 }
 
-/** @param {string} name */
-async function shot(name) {
-  await app("shot", join(SHOTS, name));
+/**
+ * The text in a picture, and whether the words stand on a light or a dark ground in it.
+ *
+ * @param {string} picture  Its path.
+ * @param {string} words
+ */
+async function look(picture, words) {
+  const script = `ObjC.import("AppKit");
+    ObjC.import("Vision");
+    function run([path, words]) {
+      const request = $.VNRecognizeTextRequest.alloc.init;
+      request.usesLanguageCorrection = false;
+      const picture = $.VNImageRequestHandler.alloc.initWithURLOptions($.NSURL.fileURLWithPath(path), $());
+      if (!picture.performRequestsError($([request]), null)) throw new Error("macOS could not read the picture.");
+      const lines = ObjC.unwrap(request.results).map((line) => ({ text: ObjC.unwrap(line.topCandidates(1))[0].string.js, box: line.boundingBox }));
+      const text = lines.map((line) => line.text).join(" ");
+      const at = text.indexOf(words);
+      if (at === -1) return JSON.stringify({ text, ground: null });
+      let end = 0;
+      const { origin, size } = lines.find((line) => (end += line.text.length + 1) > at).box;
+      const pixels = $.NSBitmapImageRep.imageRepWithContentsOfFile(path);
+      const beside = pixels.colorAtXY(Math.max(0, origin.x * pixels.pixelsWide - 4), (1 - origin.y - size.height / 2) * pixels.pixelsHigh);
+      return JSON.stringify({ text, ground: beside.brightnessComponent > 0.5 ? "light" : "dark" });
+    }`;
+  /** @type {unknown} */
+  const seen = JSON.parse(await succeed(["osascript", "-l", "JavaScript", "-e", script, picture, words]));
+  return /** @type {{ text: string, ground: "light" | "dark" | null }} */ (seen);
+}
+
+/**
+ * Herdr takes a picture of a hidden window too, with an empty panel or an old state in it, so the picture itself must show the state.
+ *
+ * @param {string} name
+ * @param {string} words  What only this state shows. No quotes: macOS reads those wrong at times.
+ * @param {"light" | "dark" | "either"} appearance
+ */
+async function shot(name, words, appearance) {
+  const picture = join(SHOTS, name);
+  const wanted = appearance === "either" ? `"${words}"` : `"${words}" in ${appearance} colours`;
+  let drawn = false;
+  let text = "";
+  for (let attempt = 1; attempt <= SHOT_ATTEMPTS && !drawn; attempt += 1) {
+    if (attempt > 1) {
+      console.error(`${name} does not show ${wanted} yet. Bringing the test window back.`);
+      await setHidden("unhide");
+      await pause(DRAWN_MS);
+    }
+    await app("shot", picture);
+    const seen = await look(picture, words);
+    text = seen.text;
+    drawn = appearance === "either" ? seen.ground !== null : seen.ground === appearance;
+  }
+  assert.ok(drawn, `${name} does not show ${wanted} after ${String(SHOT_ATTEMPTS)} attempts. ${UNDRAWN}It reads: ${text}`);
   assert.deepEqual((await status()).errors, [], "Herdr reports an error.");
 }
 
@@ -188,13 +249,11 @@ async function installed() {
   await app("do", "mod.open", "--name", "collie");
   await daemonStarted();
   assert.ok((await status()).overlays.includes("collie"), "The panel is not open.");
-  await shot("install-01-overlay.png");
+  await pause(PORT_OFF_MS);
+  await shot("install-01-overlay.png", PORT_OFF, "either");
   await app("do", "mod.open", "--name", "collie");
   await until("the panel to close", async () => !(await status()).overlays.includes("collie"));
 }
-
-/** How long the panel gets to draw what a screenshot is taken of: nothing outside the window can tell. */
-const DRAWN_MS = 5000;
 
 /** @param {"light" | "dark"} appearance */
 async function setAppearance(appearance) {
@@ -205,12 +264,15 @@ async function setAppearance(appearance) {
   await pause(3000);
 }
 
-/** @param {string} name */
-async function bothThemes(name) {
+/**
+ * @param {string} name
+ * @param {string} words  As for `shot`.
+ */
+async function bothThemes(name, words) {
   await pause(DRAWN_MS);
-  await shot(`${name}-dark.png`);
+  await shot(`${name}-dark.png`, words, "dark");
   await setAppearance("light");
-  await shot(`${name}-light.png`);
+  await shot(`${name}-light.png`, words, "light");
   await setAppearance("dark");
 }
 
@@ -233,6 +295,24 @@ async function connections(port) {
   return stdout.split("\n").filter((line) => line.startsWith("n"));
 }
 
+/**
+ * Waits for one connection other than the old one, and checks that it is not replaced again.
+ *
+ * @param {number} port
+ * @param {string} what  Worded when the wait times out.
+ * @param {string | undefined} old
+ */
+async function onlyConnection(port, what, old) {
+  await until(what, async () => {
+    const now = await connections(port);
+    return now.length === 1 && now[0] !== old;
+  });
+  const settled = await connections(port);
+  await pause(DRAWN_MS);
+  assert.deepEqual(await connections(port), settled, "The connection did not last.");
+  return settled[0];
+}
+
 async function reloadMod() {
   await appendFile(join(HOME, "mods/collie/main.js"), "\n");
 }
@@ -244,20 +324,83 @@ async function setHidden(action) {
   await succeed(["osascript", "-l", "JavaScript", "-e", script]);
 }
 
-/** The real collie: its port off and on, two panels, a hidden window, a reloaded mod, and a stopped daemon. */
+/**
+ * @param {string} name
+ * @param {string} script
+ * @param {{ folder?: string, holder?: string }} from
+ */
+async function start(name, script, { folder = FOLDER, holder = "herdr-collie" } = {}) {
+  const command = ["collie", "--json", "exec", "--name", name, "--", "/bin/sh", "-c", script];
+  await succeed(["env", "-C", folder, `COLLIE_HOLDER=${holder}`, ...command]);
+  await until(
+    `the run ${name} to leave collie's queue`,
+    async () => {
+      /** @type {unknown} */
+      const known = JSON.parse(await succeed(["collie", "--json", "status"]));
+      const { processes } = /** @type {{ processes: { target: string, state: string }[] }} */ (known);
+      return processes.some(({ target, state }) => target === name && state === "running");
+    },
+    "Collie starts nothing beside another run while the machine is short of memory. ",
+  );
+}
+
+/** Runs of all four sections, and the logs of three of them. */
+async function followed() {
+  const worktree = `${FOLDER}.fix`;
+  const shop = join(USER_HOME, "shop");
+  const git = ["git", "-C", FOLDER, "-c", "user.name=test", "-c", "user.email=test@localhost"];
+  await succeed([...git, "init", "-q"]);
+  await succeed([...git, "commit", "-q", "--allow-empty", "-m", "first"]);
+  await succeed([...git, "worktree", "add", "-q", worktree]);
+  await mkdir(shop);
+  await start(
+    "web",
+    'n=0; while :; do n=$((n+1)); echo "GET /api/items?page=$n 200"; [ $n -lt 100 ] || sleep 1; [ $((n % 9)) != 0 ] || echo "warning: slow query"; done',
+  );
+  const long = "/Users/dev/app/target/debug/deps/library_derive-0123456789abcdef.object ".repeat(4);
+  // cspell:ignore Příliš žluťoučký
+  await start("words", `echo '${long}'; echo 'Příliš žluťoučký kůň 犬が走る 개가 달린다 🐕 👨‍👩‍👧'; echo 'error: ${long}'; sleep 9999`);
+  await start("quiet", "sleep 9999");
+  await start("review", "echo reviewing; sleep 9999", { holder: "claude:e2e" });
+  await start("fix", "echo fixing; sleep 9999", { folder: worktree });
+  await start("shop", "echo open; sleep 9999", { folder: shop });
+  await bothThemes("04-live-runs", "GET /api/items");
+  await app("do", "collie.down");
+  await bothThemes("04-live-words", "app/target/debug");
+  await app("do", "collie.down");
+  await bothThemes("04-live-no-output", "no output yet");
+  for (let below = 3; below > 0; below -= 1) {
+    await app("do", "collie.down");
+  }
+  await bothThemes("04-live-runs-end", "shop running you");
+  for (let above = 5; above > 0; above -= 1) {
+    await app("do", "collie.up");
+  }
+  await pause(DRAWN_MS);
+  await app("do", "collie.pageup");
+  await bothThemes("04-live-scrolled-up", "to follow");
+  await app("do", "collie.end");
+}
+
+/** The real collie: its port off and on, runs, two panels, a hidden window, a reloaded mod, and a stopped daemon. */
 async function linked() {
-  // The panel gives the port 6 s to open before it says that it is off.
-  await pause(8000);
-  await bothThemes("03-port-off");
-  await writeFile(join(STATE, "config.toml"), "[desktop]\nenabled = true\n");
+  await bothThemes("03-port-off", PORT_OFF);
+  await writeFile(join(STATE, "config.toml"), `${BUILDS}\n[desktop]\nenabled = true\n`);
   await until("collie to open its port", () => existsSync(PORT_FILE));
   /** @type {unknown} */
   const written = JSON.parse(await readFile(PORT_FILE, "utf8"));
   const { port } = /** @type {{ port: number }} */ (written);
   await until("the panels to connect", async () => (await connections(port)).length > 0);
-  await bothThemes("04-live");
-  const [first, ...others] = await connections(port);
+  await bothThemes("04-live-empty", "nothing running");
+  await followed();
+  await app("do", "pane.split", "--direction", "right", "--mod", "collie");
+  await pause(DRAWN_MS);
+  const [shared, ...others] = await connections(port);
   assert.deepEqual(others, [], "Several panels must share one connection.");
+
+  await app("do", "pane.go", "--direction", "left");
+  await app("do", "pane.close");
+  const first = await onlyConnection(port, "the panel left to take the connection over", shared);
 
   await setHidden("hide");
   await until("the hidden window to close its connection", async () => (await connections(port)).length === 0);
@@ -267,15 +410,11 @@ async function linked() {
   const [before] = await connections(port);
   assert.notEqual(before, first, "The connection was not closed while the window was hidden.");
   await reloadMod();
-  await until("the reloaded mod to have the only connection", async () => {
-    const now = await connections(port);
-    return now.length === 1 && now[0] !== before;
-  });
+  await onlyConnection(port, "the reloaded mod to have the only connection", before);
 
-  await pause(DRAWN_MS);
   await succeed(["collie", "daemon", "stop"]);
   await pause(8000);
-  await bothThemes("05-gone-with-data");
+  await bothThemes("05-gone-with-data", "daemon is gone. Reconnecting");
   assert.ok(!existsSync(COLLIE_SOCKET), "The panel started a daemon again.");
 }
 
@@ -308,24 +447,30 @@ async function troubles() {
     await standIn(found);
     await writeFile(PORT_FILE, JSON.stringify({ protocol: 1, port: address.port, token: "0".repeat(64) }));
   };
-  /** @type {[string, () => Promise<unknown>, number][]} */
+  /** @type {[string, string, () => Promise<unknown>, number][]} */
   const cases = [
-    ["06-not-installed", () => Promise.resolve(), 0],
-    ["07-connecting", () => standIn("exec /bin/sleep 20"), 0],
-    ["08-did-not-start", () => standIn(`echo '{"error":{"code":"error","message":"cannot open the state folder"}}' >&2; exit 1`), 0],
+    ["06-not-installed", "it needs collie on this", () => Promise.resolve(), 0],
+    ["07-connecting", "Connecting to collie", () => standIn("exec /bin/sleep 29"), 0],
+    [
+      "08-did-not-start",
+      "cannot open the state folder",
+      () => standIn(`echo '{"error":{"code":"error","message":"cannot open the state folder"}}' >&2; exit 1`),
+      0,
+    ],
     [
       "09-gone-without-data",
+      "daemon is gone",
       () => standIn(`case "$*" in *daemon) ${found};; *) echo '{"error":{"code":"unavailable","message":"no daemon"}}' >&2; exit 1;; esac`),
       10_000,
     ],
-    ["10-older-collie", () => says({ id: null, error: { code: "protocol", message: "" }, protocol: 0 }), 0],
-    ["11-newer-collie", () => says({ id: null, error: { code: "protocol", message: "" }, protocol: 2 }), 0],
-    ["12-token-refused", () => says({ id: null, error: { code: "bad_token", message: "" }, protocol: 1 }), 0],
-    ["13-silent", () => says({ cursor: "c", reset: true, more: false, processes: [{ id: "a-1" }] }), 22_000],
+    ["10-older-collie", "This panel speaks protocol 1", () => says({ id: null, error: { code: "protocol", message: "" }, protocol: 0 }), 0],
+    ["11-newer-collie", "Collie speaks protocol 2", () => says({ id: null, error: { code: "protocol", message: "" }, protocol: 2 }), 0],
+    ["12-token-refused", "took neither token", () => says({ id: null, error: { code: "bad_token", message: "" }, protocol: 1 }), 0],
+    ["13-silent", "No word from collie", () => says({ cursor: "c", reset: true, more: false, processes: [sampleRun("a-1")] }), 22_000],
   ];
   await rename(join(BIN, "collie"), REAL_COLLIE);
   try {
-    for (const [name, prepare, wait] of cases) {
+    for (const [name, words, prepare, wait] of cases) {
       await rm(PORT_FILE, { force: true });
       await prepare();
       await reloadMod();
@@ -333,7 +478,7 @@ async function troubles() {
       if (name === "13-silent") {
         answer = "";
       }
-      await bothThemes(name);
+      await bothThemes(name, words);
     }
   } finally {
     for (const socket of open) {
@@ -366,6 +511,8 @@ await rm(KEPT_SHOTS, { recursive: true, force: true });
 await mkdir(SHOTS, { recursive: true });
 await writeFile(OWNED, "");
 await mkdir(BIN);
+await mkdir(STATE, { mode: 0o700 });
+await writeFile(join(STATE, "config.toml"), BUILDS);
 await mkdir(FOLDER, { recursive: true });
 // macOS's /etc/zshrc puts the user's name in the prompt, and a home with no .zshrc starts zsh's questions for new users.
 await writeFile(join(USER_HOME, ".zshrc"), "PS1='%# '\n");
@@ -401,6 +548,11 @@ assert.ok(!existsSync(COLLIE_SOCKET), "The mod started collie while Herdr only c
 if (!INSTALL_ONLY) {
   // Herdr's welcome covers the window of a new home, and `overlay.close` leaves it up.
   await writeFile(join(HOME, "shared.json"), JSON.stringify({ "frame.welcomed": "skipped" }));
+  // A window that others cover whole counts as hidden, so this one reaches down beside the Dock, where a maximized window ends.
+  const script = `ObjC.import("AppKit"); ObjC.import("ColorSync"); const id = $.CGMainDisplayID(); const { width, height } = $.CGDisplayBounds(id).size;
+    const display = ObjC.castRefToObject($.CFUUIDCreateString(null, $.CGDisplayCreateUUIDFromDisplayID(id))).js.toLowerCase();
+    JSON.stringify({ state: "windowed", bounds: [(width - 1280) / 2, height - 820, 1280, 820], display });`;
+  await writeFile(join(HOME, "window.json"), await succeed(["osascript", "-l", "JavaScript", "-e", script]));
 }
 
 const executable = await succeed(["plutil", "-extract", "CFBundleExecutable", "raw", "-o", "-", join(APP_BUNDLE, "Contents/Info.plist")]);
@@ -425,9 +577,12 @@ try {
   await installed();
   if (!INSTALL_ONLY) {
     await app("do", "pane.split", "--direction", "right", "--mod", "collie");
-    await shot("01-beside-the-terminal.png");
-    await app("do", "tab.new", "--mod", "collie");
-    await shot("02-in-a-tab.png");
+    await pause(PORT_OFF_MS);
+    await shot("01-beside-the-terminal.png", PORT_OFF, "either");
+    await app("do", "pane.close");
+    await app("do", "tab.new", "--mod", "collie", "--name", "Collie");
+    await pause(PORT_OFF_MS);
+    await shot("02-in-a-tab.png", PORT_OFF, "either");
     await setAppearance("dark");
     await linked();
     await troubles();

@@ -24,6 +24,9 @@
     "tuist",
     "osascript",
     "esac",
-    "CFFIXED"
+    "CFFIXED",
+    "CFUUID",
+    "NSURL",
+    "udid"
   ]
 }

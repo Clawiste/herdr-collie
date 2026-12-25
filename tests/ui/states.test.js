@@ -1,16 +1,7 @@
 import { expect, test } from "bun:test";
-import { paletteOf } from "../../mods/collie/ui/palette.js";
-import { screen } from "../../mods/collie/ui/screen.js";
-import { drawn } from "../support/kit.js";
-import { THEME } from "../support/samples.js";
+import { AT, drawPanel, knowing } from "../support/panel.js";
 
-const AT = new Date(2026, 0, 2, 14, 2, 11).getTime();
-const KNOWN = {
-  snapshot: { processes: new Map([["a-1", { id: "a-1" }]]), leases: [], queue: [], builds: null },
-  cursor: "c1",
-  at: AT,
-};
-const ACTIONS = { tryNow: () => undefined, open: () => undefined, copy: () => undefined };
+const KNOWN = knowing([]);
 
 /** @type {[string, import("../../mods/collie/flows/link.js").Connection][]} */
 const TROUBLES = [
@@ -32,7 +23,7 @@ const TROUBLES = [
  * @param {typeof KNOWN | null} known
  */
 function draw(connection, known) {
-  return drawn(screen({ connection, known, now: AT }, ACTIONS, paletteOf(THEME), "JetBrains Mono"));
+  return drawPanel({ connection, ...known });
 }
 
 test.each(TROUBLES)("%s, with nothing to show yet", (_name, connection) => {
