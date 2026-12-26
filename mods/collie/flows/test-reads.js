@@ -31,10 +31,11 @@ export class TestReads {
   results = new Map();
 
   /**
-   * @param {readonly TestsOf[]} shown  By any panel. The rest is forgotten.
+   * @param {readonly TestsOf[]} shown  By any panel. Nothing more is asked about the rest.
    * @param {number} at  Unix milliseconds. What was read already stays as it is, but what could not be read is asked again.
+   * @param {number} others  How many results of the rest stay, so that a panel that comes back to them shows them at once.
    */
-  show(shown, at) {
+  show(shown, at, others = 0) {
     /** @type {Map<string, Entry>} */
     const entries = new Map();
     for (const of of shown) {
@@ -43,9 +44,23 @@ export class TestReads {
       entry.wantedAt = this.results.get(key)?.kind === "failed" ? Math.max(entry.wantedAt, at) : entry.wantedAt;
       entries.set(key, entry);
     }
+    const left = [...this.#entries.keys()].filter((key) => !entries.has(key));
     this.#entries = entries;
-    if ([...this.results.keys()].some((key) => !entries.has(key))) {
-      this.results = new Map([...this.results].filter(([key]) => entries.has(key)));
+    const results = new Map(this.results);
+    for (const key of left) {
+      const value = valueOf(results.get(key) ?? { kind: "idle" });
+      results.delete(key);
+      if (value !== null) {
+        results.set(key, { kind: "ready", value });
+      }
+    }
+    const rest = [...results.keys()].filter((key) => !entries.has(key));
+    const old = rest.slice(0, Math.max(0, rest.length - others));
+    for (const key of old) {
+      results.delete(key);
+    }
+    if (left.length > 0 || old.length > 0) {
+      this.results = results;
     }
   }
 

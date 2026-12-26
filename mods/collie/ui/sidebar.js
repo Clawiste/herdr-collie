@@ -155,13 +155,11 @@ export function sidebar({ rows, chosen, focused, now, view }, layout, actions, t
         .child(div().flex_none().child(outside)),
     )
     .children(rows.length === 0 ? [div().px(14).pb(6).text_color(palette.dim).child("nothing running")] : [list]);
-  const box = (layout.kind === "medium" ? h_flex().items_stretch() : v_flex())
-    .flex_none()
-    .overflow_hidden()
-    .bg(palette.canvas)
-    .border_color(palette.border)
-    .text_size(13)
-    .line_height("18px");
+  const box = (layout.kind === "medium" ? h_flex().items_stretch() : v_flex()).flex_none().overflow_hidden();
+  if (!palette.docked) {
+    box.bg(palette.canvas);
+  }
+  box.border_color(palette.border).text_size(13).line_height("18px");
   switch (layout.kind) {
     case "wide":
       return box

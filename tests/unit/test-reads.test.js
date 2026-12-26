@@ -90,6 +90,20 @@ test("an answer for what no panel shows any more changes nothing, also when it i
   expect(of(RUN)).toEqual({ kind: "ready", value: FIRST });
 });
 
+test("the results of as many targets as asked for stay when no panel shows them any more, the last ones", () => {
+  const { reads, asked, send, of } = asking();
+  const all = ["a", "b", "c"].map((name) => /** @type {TestsOf} */ ({ kind: "target", name, dir: "/code/app" }));
+  for (const [at, target] of all.entries()) {
+    reads.show([target], at + 1, 2);
+    send(at + 1);
+    asked[at]?.settle({ ok: true, value: FIRST });
+  }
+  reads.show([], 4, 2);
+  expect(all.map((target) => of(target)?.kind)).toEqual([undefined, "ready", "ready"]);
+  reads.show([], 5);
+  expect(all.map((target) => of(target)?.kind)).toEqual([undefined, undefined, undefined]);
+});
+
 test("tests that collie never ran are an answer; a refusal keeps the old results until they are shown again", () => {
   const { reads, asked, send, of } = asking();
   reads.show([UNIT], 1);

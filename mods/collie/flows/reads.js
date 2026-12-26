@@ -100,9 +100,22 @@ export class Reads {
     }
   }
 
-  /** @param {ReadonlySet<string>} folders  Those of the open panels. */
-  keep(folders) {
-    for (const folder of [...this.#folders.keys()].filter((each) => !folders.has(each))) {
+  /**
+   * @param {ReadonlySet<string>} folders  Those of the open panels. For the others nothing more is asked.
+   * @param {number} others  Of how many of the others the last answers stay, so that whoever comes back sees them at once.
+   */
+  keep(folders, others) {
+    for (const [folder, entry] of [...this.#folders]) {
+      if (folders.has(folder)) {
+        this.#folders.delete(folder);
+        this.#folders.set(folder, entry);
+      } else {
+        entry.wantedAt = { targets: 0, history: 0, sims: 0, problems: 0 };
+        entry.rescan = false;
+      }
+    }
+    const left = [...this.#folders.keys()].filter((folder) => !folders.has(folder));
+    for (const folder of left.slice(0, Math.max(0, left.length - others))) {
       this.#folders.delete(folder);
     }
   }

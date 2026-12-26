@@ -190,6 +190,16 @@ test("cmd-. stops the last own run by its id; with none running it says so", asy
   expect(said()).toEqual(["nothing is running in app", "stopped web"]);
 });
 
+test("cmd-. passes over the target last chosen once its run has ended", async () => {
+  remembered("unit");
+  live = [process("unit-2", { kind: "test", since: 2, ...ENDED }), process("web-1", { since: 1 })];
+  await pressed("collie-stop");
+  expect(deeds()).toEqual(["stop web-1"]);
+  live = [process("unit-2", { kind: "test", since: 2, ...ENDED })];
+  await pressed("collie-stop");
+  expect(said()).toEqual(["stopped web", "nothing is running in app"]);
+});
+
 test("someone else's run is stopped only after y", async () => {
   live = [process("web-1", { holder: "claude:12", agent: "reviewer" })];
   await pressed("collie-stop");

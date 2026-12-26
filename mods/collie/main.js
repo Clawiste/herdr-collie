@@ -4,10 +4,12 @@ import { checking, nextCommand, settings, theme } from "herdr";
 import { FOLLOWING, LogRows } from "./core/log-rows.js";
 import { actsOutside } from "./core/commands.js";
 import { belongs } from "./core/errand.js";
+import { searchHint } from "./core/layout.js";
 import { valueOf } from "./core/loaded.js";
 import { columnsFrom } from "./core/log-view.js";
 import { comparison } from "./core/problems.js";
 import { KEPT_RECORDS, RunLog } from "./core/records.js";
+import { fail } from "./core/result.js";
 import { ErrandCopy } from "./errand.js";
 import { openInEditor, whyFailed } from "./flows/editor.js";
 import { claim, release, startClaim } from "./flows/errand.js";
@@ -21,16 +23,21 @@ import {
   closePane,
   closePaneKey,
   focusTerminal,
+  hideDock,
   Host,
+  isDocked,
+  isDockShown,
   load,
+  location,
   openTerminal,
   ownErrand,
   ownOverlay,
   panelPanes,
   save,
+  tell,
   terminalNames,
 } from "./host.js";
-import { contentOf, initialState, reduce, simRows, subject, testsShown } from "./state/reducer.js";
+import { contentOf, initialState, isTyped, reduce, simRows, subject, testsShown } from "./state/reducer.js";
 import { columnsIn, LINE_HEIGHT, SAMPLE_LENGTH } from "./ui/log.js";
 import { paletteOf } from "./ui/palette.js";
 import { showsChosen } from "./ui/problems.js";
@@ -43,6 +50,8 @@ import { HELP_LINE, simChild } from "./ui/sheets.js";
  */
 const UNDRAWN_MS = 5000;
 const TICK_MS = 500;
+/** How often a docked panel that is not on screen looks what is to be saved. A drawing wakes it. */
+const HIDDEN_TICK_MS = 5000;
 /** The part of a line that may be cut off while the line still counts as in view. */
 const SLIVER = 0.05;
 /** A wheel's turn has moved the view by then. */
@@ -55,6 +64,12 @@ const MESSAGE_MS = 4000;
 const MOVED_MS = 200;
 /** How often a panel that was never drawn looks whether it is now. */
 const UNSEEN_MS = 100;
+/** How long a docked panel must stay on a folder before anything is read for it: who goes through many panes ends on one. */
+const SETTLE_MS = 150;
+/** Of how many folders a docked panel keeps what it showed. Each may hold a full log. */
+const LEFT_VIEWS = 5;
+/** Of how many folders, and of how many runs and targets, collie's last answers stay for a docked panel that comes back. */
+const LEFT_ANSWERS = 10;
 /** The metadata columns' name in Herdr's storage. */
 const COLUMNS_KEY = "columns";
 /** Holds "hidden" once the person hid the sidebar. */
@@ -96,28 +111,67 @@ function wakeUp() {
   };
 }
 
+/**
+ * Where a docked panel is.
+ *
+ * @typedef {{ key: string, folder: string, since: number, entered: boolean }} At
+ *   `key`: the folder with its machine. `entered`: collie was asked about it since the panel came there or was last shown.
+ */
+
+/**
+ * What a docked panel showed of a folder it left, for when it comes back.
+ *
+ * @typedef {{ state: import("./state/reducer.js").PanelState | null, rows: LogRows | null, excerpt: RunLog | null, seeksTuist: boolean }} LeftView
+ */
+
+/** @typedef {Parameters<import("./flows/link.js").Subscription["ask"]>} Question */
+
 /** @type {ReadonlySet<import("./state/reducer.js").Message["kind"]>}  What happens to a panel while the person may be using another one. */
-const BY_ITSELF = new Set(/** @type {const} */ (["started", "repo", "tuist", "field-left"]));
+const BY_ITSELF = new Set(/** @type {const} */ (["started", "answered", "repo", "tuist", "field-left"]));
 
 export default class Collie extends View {
   /** @type {ErrandCopy | null}  Null in a panel. */
   errand = null;
   /** @type {ReturnType<typeof ownOverlay>}  Null in a pane. */
   overlay = null;
+  /** A block of the layout: it goes with the focused pane from folder to folder, and is connected only while it is on screen. */
+  docked = false;
+  /** @type {At | null}  Null in any other panel, and until a pane with a folder had the focus. */
+  at = null;
+  /** @type {Map<string, LeftView>}  By `At.key`; the one left last is the last. */
+  left = new Map();
+  /** The filter and the search show the text of the folder before. */
+  refill = false;
   /** @type {import("./flows/link.js").SharedLink | null} */
   link = null;
   /** @type {string | null}  Where the panel's folder is; null for this computer. */
   machine = null;
   /** @type {number | null}  The outdated daemon's build, as it is in Herdr's storage. */
   keptBuild = null;
-  /** @type {import("./flows/link.js").Subscription | null} */
-  subscription = null;
+  /** @type {{ link: import("./flows/link.js").SharedLink, subscription: import("./flows/link.js").Subscription } | null} */
+  joined = null;
+  /**
+   * What the panel asked before it had a subscription to ask through, in order. `link`: of the machine it was asked on.
+   *
+   * @type {{ link: import("./flows/link.js").SharedLink | null, question: Question }[]}
+   */
+  waiting = [];
+  /** Whether something the person asked for was dropped while the window was hidden, and that is still to be said. */
+  hasDropped = false;
+  /** @type {Map<import("./flows/link.js").SharedLink, () => void>}  What ends the keeping of answers for the folders left, on each machine. */
+  keeps = new Map();
+  /** Counts the ticks that were started: only the last one goes on. */
+  ticks = 0;
+  /** A drawing has just looked where the focused pane is. */
+  wentAlong = false;
   /** @type {import("gpui-kit").FocusHandle | null} */
   focus = null;
   /** @type {import("./ui/screen.js").Scrolls | null} */
   scrolls = null;
   /** @type {import("./ui/screen.js").Inputs | null} */
   inputs = null;
+  /** What the empty search field says: an input keeps the text that it was made with. */
+  hint = "";
   /** @type {import("./state/reducer.js").PanelState | null} */
   state = null;
   /** @type {LogRows | null}  The chosen run's log, as lines. */
@@ -148,7 +202,7 @@ export default class Collie extends View {
   /** @type {number | null}  When the oldest redraw was asked for that has not been drawn. */
   undrawnSince = null;
   hidden = false;
-  /** @type {string[]}  The worktrees whose repo is still to be read. */
+  /** @type {{ worktree: string, key: string | undefined }[]}  The worktrees whose repo is still to be read, and for where (`At.key`). */
   unread = [];
   /** @type {Set<import("./flows/reads.js").Read>}  What collie is still to be asked for. */
   unasked = new Set();
@@ -163,9 +217,9 @@ export default class Collie extends View {
   /**
    * What collie answered since the last look.
    *
-   * @type {(Extract<import("./state/reducer.js").Message, { kind: "answered" }>
-   *   | { kind: "excerpt", log: RunLog, result: Parameters<import("./flows/reads.js").Settle>[0], failed: string | null })[]}
-   *   `failed`: what to say instead of collie's own reason.
+   * @type {({ kind: "answered", message: import("./state/reducer.js").Message, key: string | undefined }
+   *   |{ kind: "excerpt", log: RunLog, result: Parameters<import("./flows/reads.js").Settle>[0], failed: string | null })[]}
+   *   `key`: `At.key` where it was asked. `failed`: what to say instead of collie's own reason.
    */
   answers = [];
   /** When time alone makes what is on screen wrong. */
@@ -199,6 +253,14 @@ export default class Collie extends View {
     },
     resized: (size, cx) => {
       this.size = size;
+      const hint = searchHint(this.docked ? size.width / Number(settings()["zoom"] ?? 1) : null);
+      if (this.inputs !== null && hint !== this.hint && this.state?.open?.kind !== "search") {
+        const old = this.inputs.search;
+        this.hint = hint;
+        this.inputs.search = this.logInput("search", hint);
+        this.inputs.search.set_value(old.value());
+        old.release();
+      }
       this.redraw(cx);
     },
     header: {
@@ -323,9 +385,11 @@ export default class Collie extends View {
       sims: ScrollHandle.new(),
       help: ScrollHandle.new(),
     };
+    this.docked = isDocked();
+    this.hint = searchHint(this.docked ? 0 : null);
     this.inputs = {
       filter: this.logInput("filter", "level=warn text"),
-      search: this.logInput("search", "search"),
+      search: this.logInput("search", this.hint),
       device: this.input("device", "type to filter"),
     };
     // `herdr-app check` runs init for real; it must not start programs.
@@ -375,32 +439,34 @@ export default class Collie extends View {
     opened.takeOver();
     const machine = opened.machine();
     const folder = opened.folder();
-    const link = sharedLink(machine);
-    this.link = link;
-    this.machine = machine;
-    link.outdatedBuild ??= Number(load(OUTDATED_KEY)) || null;
-    this.keptBuild = link.outdatedBuild;
+    const link = this.linkTo(machine);
     cx.spawn(async (own) => {
       const host = new Host(own);
       // Not a promise that `render` settles: panels drawn together would go on as one panel's code, and end with that panel.
       while (!this.drawn) {
         await host.sleep(UNSEEN_MS);
       }
-      opened.namePanes();
       const { wake, next } = wakeUp();
       let changed = next();
       this.wake = wake;
-      const subscription = link.subscribe({ logs: [], wake });
-      this.subscription = subscription;
-      own.spawn((ticking) => this.tick(ticking, subscription));
-      const place = machine === null ? await findPlace(host, folder, machine) : { folder, root: folder, repo: folder };
-      this.state = initialState(place, openedAt, columnsFrom(load(COLUMNS_KEY)), load(SIDEBAR_KEY) !== "hidden");
-      this.look();
+      if (this.docked) {
+        own.spawn((ticking) => this.tick(ticking));
+      } else {
+        opened.namePanes();
+        this.joined = { link, subscription: link.subscribe({ logs: [], wake }) };
+        own.spawn((ticking) => this.tick(ticking));
+        await this.begin(host, null, folder, machine, openedAt);
+      }
       // Starts no timer: another panel's code may have woken it, and Herdr would end the timer with that panel.
       for (;;) {
+        if (this.refill && this.state !== null) {
+          this.refill = false;
+          this.inputs?.filter.set_value(this.state.view.filter);
+          this.inputs?.search.set_value(this.state.view.search);
+        }
         for (const answer of this.answers.splice(0)) {
           if (answer.kind === "answered") {
-            this.dispatch(answer, own);
+            this.reach(answer.key, answer.message, own);
           } else if (this.excerpt === answer.log) {
             this.fillExcerpt(answer, own);
           }
@@ -446,17 +512,186 @@ export default class Collie extends View {
     return input;
   }
 
+  /** @param {string | null} machine */
+  linkTo(machine) {
+    const link = sharedLink(machine);
+    this.link = link;
+    this.machine = machine;
+    if (this.docked && !this.keeps.has(link)) {
+      this.keeps.set(link, link.keepLeft(LEFT_ANSWERS));
+    }
+    link.outdatedBuild ??= Number(load(OUTDATED_KEY)) || null;
+    this.keptBuild = link.outdatedBuild;
+    return link;
+  }
+
+  /**
+   * Starts afresh in a folder.
+   *
+   * @param {Host} host
+   * @param {At | null} at  Where a docked panel was then: it may have gone on since.
+   * @param {string} folder
+   * @param {string | null} machine
+   * @param {number} openedAt  Unix milliseconds.
+   */
+  async begin(host, at, folder, machine, openedAt) {
+    const place = machine === null ? await findPlace(host, folder, machine) : { folder, root: folder, repo: folder };
+    if (this.at === at && this.state === null) {
+      this.state = initialState(place, openedAt, columnsFrom(load(COLUMNS_KEY)), load(SIDEBAR_KEY) !== "hidden");
+      this.look();
+    }
+  }
+
+  /**
+   * Takes a docked panel to where the focused pane is now, as it was left there. Only shows it: `render` calls this, and what is started
+   * there may end with another panel.
+   */
+  goAlong() {
+    const next = location();
+    const { at, state, rows, excerpt, seeksTuist } = this;
+    if (next === null) {
+      return;
+    }
+    const key = `${next.machine ?? ""}:${next.folder}`;
+    const opened = state?.open ?? null;
+    if (key === at?.key || isTyped(opened) || opened?.kind === "take" || opened?.kind === "lease") {
+      return;
+    }
+    if (at !== null) {
+      const isWhole = excerpt === null || excerpt.caughtUp;
+      this.left.delete(at.key);
+      this.left.set(at.key, {
+        state: state && { ...state, open: null, message: null, log: isWhole ? state.log : FOLLOWING },
+        rows: isWhole ? rows : null,
+        excerpt: isWhole ? excerpt : null,
+        seeksTuist,
+      });
+    }
+    const back = this.left.get(key) ?? { state: null, rows: null, excerpt: null, seeksTuist: false };
+    this.left.delete(key);
+    for (const [old, { state: kept }] of [...this.left].slice(0, -LEFT_VIEWS)) {
+      if (kept === null || kept.pending.size === 0) {
+        this.left.delete(old);
+      } else {
+        this.left.set(old, { state: { ...kept, log: FOLLOWING }, rows: null, excerpt: null, seeksTuist: false });
+      }
+    }
+    this.at = { key, folder: next.folder, since: Date.now(), entered: false };
+    if (this.link === null || next.machine !== this.machine) {
+      this.linkTo(next.machine);
+    }
+    this.state = back.state && {
+      ...back.state,
+      sidebar: load(SIDEBAR_KEY) !== "hidden",
+      view: { ...back.state.view, columns: columnsFrom(load(COLUMNS_KEY)) },
+    };
+    this.rows = back.rows;
+    this.excerpt = back.excerpt;
+    this.seeksTuist = back.seeksTuist;
+    this.records += 1;
+    this.unasked.clear();
+    this.rescans = false;
+    this.outdated = false;
+    this.showsLog = false;
+    this.problemsDrawn = null;
+    this.refill = true;
+    this.scrolls?.list.scroll_to_item(0);
+    this.scrolls?.report.scroll_to_item(0);
+    this.scrolls?.problems.scroll_to_item(back.state?.problems.at ?? 0);
+    for (const list of Object.values(this.scrolls?.tabs ?? {})) {
+      list.scroll_to_item(0);
+    }
+    this.wake();
+  }
+
+  /**
+   * What comes before a docked panel's tick: it goes where the focused pane is, asks about a folder once it stays there, and has a
+   * connection only while it is on screen.
+   *
+   * @param {import("gpui-kit").AsyncContext} cx
+   * @returns {number}  How long the tick must wait instead, in milliseconds; 0 when it can go on.
+   */
+  attend(cx) {
+    const now = Date.now();
+    if (!this.hidden && this.undrawnSince !== null && now - this.undrawnSince >= TICK_MS && !isDockShown()) {
+      this.hidden = true;
+      this.undrawnSince = now;
+    }
+    if (!this.hidden && !this.wentAlong) {
+      this.goAlong();
+    }
+    this.wentAlong = false;
+    const { at, link } = this;
+    if (this.hidden || this.joined?.link !== link) {
+      this.joined?.subscription.end();
+      this.joined = null;
+      this.testsRead = "";
+      this.lose(this.waiting.filter((each) => this.hidden || each.link !== link));
+    }
+    if (this.hidden || at === null || link === null) {
+      if (at !== null) {
+        at.entered = false;
+      }
+      return this.hidden ? HIDDEN_TICK_MS : TICK_MS;
+    }
+    if (Date.now() - at.since < SETTLE_MS) {
+      return SETTLE_MS;
+    }
+    if (!at.entered) {
+      at.entered = true;
+      const logs = this.state?.chosen ? [this.state.chosen.id] : [];
+      if (this.joined === null) {
+        this.joined = { link, subscription: link.subscribe({ logs, wake: this.wake }) };
+      } else {
+        this.joined.subscription.follow(logs);
+      }
+      this.look();
+      if (this.state === null) {
+        const { machine } = this;
+        cx.spawn(async (own) => {
+          await this.begin(new Host(own), at, at.folder, machine, at.since);
+          this.wake();
+        });
+      } else if (link.reads(this.state.place.folder).sims.kind !== "idle") {
+        this.unasked.add("sims");
+      }
+      this.wake();
+    }
+    return 0;
+  }
+
   /**
    * What the panel does by itself: keeps the link up when no other panel does, reads the repos of new worktrees, notices that it is
    * hidden, and redraws what time alone has changed.
    *
    * @param {import("gpui-kit").AsyncContext} cx
-   * @param {import("./flows/link.js").Subscription} subscription
    */
-  async tick(cx, subscription) {
+  async tick(cx) {
     const host = new Host(cx);
-    let wasHidden = false;
-    for (;;) {
+    let wasHidden = this.ticks > 0;
+    this.ticks += 1;
+    const { ticks } = this;
+    while (this.ticks === ticks) {
+      if (this.hasDropped && host.visible()) {
+        this.hasDropped = false;
+        tell({ title: "The window was hidden before Collie had a connection: what you asked for was not sent.", level: "info" });
+      }
+      const pause = this.docked ? this.attend(cx) : 0;
+      const { subscription, link } = this;
+      if (pause > 0 || subscription === null || link === null) {
+        saveChoices(choiceStore, Date.now());
+        await host.sleep(pause || TICK_MS);
+        continue;
+      }
+      if (!this.isConnecting) {
+        for (const { question } of this.waiting.splice(0)) {
+          subscription.ask(...question);
+        }
+      } else if (!host.visible()) {
+        this.hasDropped ||= this.hasOrders;
+        this.lose(this.waiting);
+      }
+      const key = this.at?.key;
       if (wasHidden && !this.hidden) {
         this.look();
       }
@@ -483,21 +718,21 @@ export default class Collie extends View {
           const reader = new Host(own);
           for (const file of TUIST_FILES) {
             if ((await reader.readFile(`${folder}/${file}`, null)) !== null) {
-              this.act({ kind: "tuist", file }, own);
+              this.reach(key, { kind: "tuist", file }, own);
               return;
             }
           }
-          this.act({ kind: "tuist", file: null }, own);
+          this.reach(key, { kind: "tuist", file: null }, own);
         });
       }
       const run = subscription.takeRun();
       if (run !== null) {
         cx.spawn((task) => run(new Host(task)));
       }
-      for (const worktree of this.unread.splice(0)) {
+      for (const { worktree, key: where } of this.unread.splice(0)) {
         cx.spawn(async (own) => {
           const repo = await readRepo(new Host(own), worktree, null);
-          this.act({ kind: "repo", worktree, repo }, own);
+          this.reach(where, { kind: "repo", worktree, repo }, own);
         });
       }
       const now = Date.now();
@@ -543,6 +778,49 @@ export default class Collie extends View {
       (tab === "dibs" && leases.some((lease) => now - lease.acquired_at < MINUTE_MS)) ||
       (tab === "history" && past.some((row) => row.kind === "run" && now - (row.run.ended_at ?? 0) < MINUTE_MS));
     return young ? 10_000 : MINUTE_MS;
+  }
+
+  /** Null too while the subscription is still that of the machine before. */
+  get subscription() {
+    return this.joined?.link === this.link ? this.joined.subscription : null;
+  }
+
+  get isConnecting() {
+    const kind = this.link?.connection.kind;
+    return kind === "paused" || kind === "connecting";
+  }
+
+  /** Whether something the person asked for waits for a connection. A log page is asked for by the panel. */
+  get hasOrders() {
+    return this.waiting.some(({ question: [method] }) => method !== "logs");
+  }
+
+  /** Whether what is said in the panel would not be seen. The layout is asked too, since `hidden` comes late. */
+  get isAway() {
+    return this.docked && (this.hidden || !isDockShown());
+  }
+
+  /**
+   * Asks collie over the port, or as soon as there is a subscription with a connection to ask through.
+   *
+   * @param {Question} question
+   */
+  ask(...question) {
+    const { link, subscription } = this;
+    if (subscription === null || this.isConnecting || this.waiting.length > 0) {
+      this.waiting.push({ link, question });
+    } else {
+      subscription.ask(...question);
+    }
+  }
+
+  /** @param {Collie["waiting"]} lost  What waits for a connection and is not to be sent any more. */
+  lose(lost) {
+    this.waiting = this.waiting.filter((each) => !lost.includes(each));
+    for (const { question } of lost) {
+      const [, , settle] = question;
+      settle(fail({ code: "closed", message: "There is no connection to collie." }));
+    }
   }
 
   /** Has collie say anew what it does not tell by itself. */
@@ -734,6 +1012,54 @@ export default class Collie extends View {
     }
   }
 
+  /**
+   * Takes over what a program or collie answered about a folder that a docked panel may have left since: then it changes only what the
+   * panel will show there.
+   *
+   * @param {string | undefined} key  `At.key` where it was asked.
+   * @param {import("./state/reducer.js").Message} message
+   * @param {import("gpui-kit").Context} cx
+   */
+  reach(key, message, cx) {
+    if (key === this.at?.key) {
+      const { isAway } = this;
+      const before = this.state?.message;
+      this.act(message.kind === "started" && isAway ? { ...message, left: true } : message, cx);
+      const said = this.state?.message;
+      if (isAway && said && said !== before) {
+        tell({ title: said.text, level: "info" });
+      }
+      return;
+    }
+    const view = key === undefined ? undefined : this.left.get(key);
+    if (key === undefined || !view?.state) {
+      return;
+    }
+    const { state, effects } = reduce(view.state, message.kind === "started" ? { ...message, left: true } : message);
+    const isSame = state.chosen?.id === view.state.chosen?.id;
+    this.left.set(key, isSame ? { ...view, state } : { ...view, state, rows: null, excerpt: null });
+    for (const effect of effects) {
+      if (effect.kind === "say") {
+        this.report(key, effect.text, cx);
+      }
+    }
+  }
+
+  /**
+   * Says how something ended that the person began in a folder: beside the panel once that shows another one or is off screen.
+   *
+   * @param {string | undefined} key  `At.key` where it began.
+   * @param {string} text
+   * @param {import("gpui-kit").Context} cx
+   */
+  report(key, text, cx) {
+    if (key === this.at?.key && !this.isAway) {
+      this.say(text, cx);
+    } else {
+      tell({ title: text, level: "info" });
+    }
+  }
+
   /** The person works in this panel: the keys that work anywhere go by it, and by what is chosen in it. */
   used() {
     use(this);
@@ -762,7 +1088,7 @@ export default class Collie extends View {
     switch (effect.kind) {
       case "read-repo":
         // Not here: another panel's code may have woken this one, and Herdr would end the read with that panel.
-        this.unread.push(effect.worktree);
+        this.unread.push({ worktree: effect.worktree, key: this.at?.key });
         break;
       case "follow":
         this.records += 1;
@@ -796,7 +1122,7 @@ export default class Collie extends View {
         this.rows = null;
         const log = this.excerpt;
         if (log !== null) {
-          this.subscription?.ask("logs", { since: effect.cursor }, (result) => {
+          this.ask("logs", { since: effect.cursor }, (result) => {
             this.answers.push({ kind: "excerpt", log, result, failed: null });
             this.wake();
           });
@@ -821,7 +1147,7 @@ export default class Collie extends View {
             this.subscription?.follow([run.id]);
           }
           if (log !== null && this.excerpt === log) {
-            this.subscription?.ask("logs", { since: effect.cursor }, (result) => {
+            this.ask("logs", { since: effect.cursor }, (result) => {
               this.answers.push({ kind: "excerpt", log, result, failed: "log no longer kept" });
               this.wake();
             });
@@ -848,26 +1174,28 @@ export default class Collie extends View {
       case "start": {
         const { start, take, turn } = effect;
         const { link, machine } = this;
+        const key = this.at?.key;
         const claimed = startClaim(machine, start);
         cx.spawn(async (own) => {
           if (!claim(claimed, this)) {
             const text = `${start.name} is already starting`;
-            this.act({ kind: "started", start, turn, ran: { kind: "failed", text }, now: Date.now() }, own);
+            this.reach(key, { kind: "started", start, turn, ran: { kind: "failed", text }, now: Date.now() }, own);
             return;
           }
           const { ran, outdated } = await runTarget(new Host(own), machine, start, take);
           release(this, claimed);
           link?.heedWarning(outdated);
           this.wake();
-          this.act({ kind: "started", start, turn, ran, now: Date.now() }, own);
+          this.reach(key, { kind: "started", start, turn, ran, now: Date.now() }, own);
         });
         break;
       }
       case "ask": {
         const { request } = effect;
         const { method, params } = asked(request);
-        this.subscription?.ask(method, params, (result) => {
-          this.answers.push({ kind: "answered", request, result });
+        const key = this.at?.key;
+        this.ask(method, params, (result) => {
+          this.answers.push({ kind: "answered", message: { kind: "answered", request, result }, key });
           this.wake();
         });
         break;
@@ -892,16 +1220,17 @@ export default class Collie extends View {
         }
         this.editing = true;
         this.say("opening\u2026", cx);
+        const key = this.at?.key;
         cx.spawn(async (own) => {
           try {
             const said = await openInEditor(new Host(own), effect, openTerminal);
-            if (said === null) {
+            if (said !== null) {
+              this.report(key, said, own);
+            } else if (key === this.at?.key) {
               this.dispatch({ kind: "said", text: "", until: 0 }, own);
-            } else {
-              this.say(said, own);
             }
           } catch (error) {
-            this.say(`couldn't open ${effect.path}: ${error instanceof Error ? error.message : String(error)}`, own);
+            this.report(key, `couldn't open ${effect.path}: ${error instanceof Error ? error.message : String(error)}`, own);
           } finally {
             this.editing = false;
           }
@@ -921,9 +1250,10 @@ export default class Collie extends View {
           this.say(`opened ${opening.url}`, cx);
           break;
         }
+        const key = this.at?.key;
         cx.spawn(async (own) => {
           const failure = whyFailed(await new Host(own).exec("open", [opening.url], { on: null }));
-          this.say(failure === null ? `opened DeviceHub on ${opening.name}` : `couldn't open ${opening.name}: ${failure}`, own);
+          this.report(key, failure === null ? `opened DeviceHub on ${opening.name}` : `couldn't open ${opening.name}: ${failure}`, own);
           this.redraw(own);
         });
         break;
@@ -1028,6 +1358,12 @@ export default class Collie extends View {
           overlay.close();
           break;
         }
+        if (this.docked) {
+          if (!hideDock()) {
+            this.say("this layout gives the panel no column to hide", cx);
+          }
+          break;
+        }
         const [only, ...others] = panelPanes();
         if (only !== undefined && others.length === 0) {
           closePane(only.pane);
@@ -1084,19 +1420,32 @@ export default class Collie extends View {
       this.errand.close();
       return;
     }
-    this.subscription?.end();
+    if (this.hasOrders) {
+      tell({ title: "Collie's panel closed before it had a connection: what you asked for was not sent.", level: "info" });
+    }
+    this.joined?.subscription.end();
+    for (const end of this.keeps.values()) {
+      end();
+    }
     leave(this);
     release(this);
     saveChoices(choiceStore, Infinity);
   }
 
-  /** @override */
-  render() {
+  /**
+   * @override
+   * @param {import("gpui-kit").Context} cx
+   */
+  render(cx) {
     if (this.errand !== null) {
       return this.errand.render();
     }
     this.drawn = true;
     this.undrawnSince = null;
+    if (this.docked) {
+      this.goAlong();
+      this.wentAlong = true;
+    }
     const showedLog = this.showsLog;
     this.showsLog = (this.link?.known ?? null) !== null && this.state !== null && contentOf(this.state)?.kind === "logs";
     if (this.showsLog && !showedLog) {
@@ -1108,6 +1457,13 @@ export default class Collie extends View {
       this.hidden = false;
       this.subscription?.follow(this.state?.chosen ? [this.state.chosen.id] : []);
       this.wake();
+      if (this.docked) {
+        cx.spawn(async (own) => {
+          // Herdr refuses a redraw that is asked for while it draws, and the tick may ask at once.
+          await own.sleep(0);
+          await this.tick(own);
+        });
+      }
     }
     const { connection, outdated, known } = this.link ?? {
       connection: /** @type {const} */ ({ kind: "paused" }),
@@ -1130,12 +1486,13 @@ export default class Collie extends View {
         height: this.size.height / zoom,
         helpLine: this.helpLine,
         cells: { width: this.listWidth, character: this.character },
+        dock: this.docked ? (this.at?.folder ?? "") : null,
         now: Date.now(),
       },
       this.actions,
       scrolls,
       this.inputs,
-      paletteOf(theme()),
+      paletteOf(theme(), this.docked),
       String(settings()["font_family"]),
     );
     if (this.overlay !== null) {

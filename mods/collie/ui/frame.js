@@ -125,7 +125,7 @@ function bottomStart(bottom, { room, sidebar }, actions, palette, mono) {
  * @param {string} mono
  */
 export function bottomLine(bottom, { room, sidebar }, actions, palette, mono) {
-  return h_flex()
+  const line = h_flex()
     .id("collie-bottom-line")
     .flex_none()
     .w_full()
@@ -160,21 +160,23 @@ export function bottomLine(bottom, { room, sidebar }, actions, palette, mono) {
         })
         .child(keyCap("?", palette, mono))
         .child("keys"),
-    )
-    .child(
-      div()
-        .id("collie-quit")
-        .flex_none()
-        .px(4)
-        .rounded(4)
-        .cursor_pointer()
-        .tooltip("Close the panel (q)")
-        .hover((style) => style.bg(palette.hover).text_color(palette.foreground))
-        .on_click((_event, cx) => {
-          actions.frame("quit", cx);
-        })
-        .child("\u00d7"),
     );
+  return palette.docked
+    ? line
+    : line.child(
+        div()
+          .id("collie-quit")
+          .flex_none()
+          .px(4)
+          .rounded(4)
+          .cursor_pointer()
+          .tooltip("Close the panel (q)")
+          .hover((style) => style.bg(palette.hover).text_color(palette.foreground))
+          .on_click((_event, cx) => {
+            actions.frame("quit", cx);
+          })
+          .child("\u00d7"),
+      );
 }
 
 /**

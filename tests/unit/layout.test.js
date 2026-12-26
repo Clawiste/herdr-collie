@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { cut, firstFit, fitting, layoutOf, rowWidth, widthOf } from "../../mods/collie/core/layout.js";
+import { cut, firstFit, fitting, layoutOf, rowWidth, searchHint, widthOf } from "../../mods/collie/core/layout.js";
 
 test.each(
   /** @type {[number, string][]} */ ([
@@ -79,6 +79,10 @@ test("a row takes texts in their order while they fit, and cuts the last one", (
   const shown = fitting(["web", "a-very-long-branch-name", "14:02"], look, 100);
   expect(shown).toHaveLength(2);
   expect(shown[1]).toEndWith("\u2026");
+});
+
+test("only a narrow docked panel names its search field by the key alone", () => {
+  expect([null, 280, 329, 330, 368].map(searchHint)).toEqual(["search", "/", "/", "search", "search"]);
 });
 
 test("the first wording that fits is taken, and the last one when none does", () => {

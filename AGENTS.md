@@ -116,6 +116,31 @@ A run is chosen by itself only while the keys are in the running list and no tar
 the person never chose. For the same reason, a number key or a click on a tab leaves the run on show. The one exception is `tab` into
 Targets: as in the TUI, it chooses the target of the run on show, else the first one, and so may show another run.
 
+## In Herdr's right-hand panel
+
+A block `{ "mod": "collie", "props": { "bare": true } }` in the stack `panel-body` of the person's own layout is a docked panel (`isDocked`
+in `host.js`). Herdr's Files and Changes are the pattern for its looks: when they change, it follows. The mod never writes a layout, and
+never sets `workspace.panels`.
+
+- Its folder is the focused pane's, by `locationOf` in `core/dock.js`. `goAlong` in `main.js` looks at each drawing and each tick. The
+  first drawing in another folder shows what is known of it, and 0.15 s on a folder must pass before anything is asked about it.
+- What belongs to a folder (run, tab, log place, filter, search) is kept for the last five folders left, and collie's answers for the
+  last ten, by `SharedLink.keepLeft`. Each docked panel asks for that by itself and ends it when it closes; other panels leave nothing
+  behind. A folder where a run is still being started is kept longer, without its log, since the person is to be told how that ended.
+- While the person types in it, or while it asks whether to take over or release something, it stays on its folder.
+- A refusal of a run opens no question when its folder was left since or the panel is off screen, also not on the way back: it is only said.
+- A run on show says who chose it (`chosenBy`), the person or the panel. A global key passes over another project's run that the panel
+  chose (`errand.js`), since in a folder without runs it shows one by itself. One that the person chose is obeyed. A tab's number leaves
+  the run on show, so it leaves that as it was.
+- The layout says whether it is on screen (`isDockOpen`): Herdr keeps it alive, timers too, while the column is hidden or shows Files. It
+  is looked at only when a wanted drawing did not come for 0.5 s, so an idle panel notices at its next one, up to a minute later. Hidden,
+  it ticks each 5 s only to save choices; a drawing starts a new tick at once.
+- What is asked of collie before the panel has a subscription, or before that has a connection, waits in `waiting` of `main.js`, with the
+  link it was asked on. It is sent in order once the connection is there, and fails with a message when the panel goes off screen, closes
+  or goes to another machine first, or the window is hidden; that last one is said once the window is back. How something ended while the panel is off screen is one of Herdr's small messages.
+- It gets the keyboard only from Herdr: by a click or `pane.go`. Coming back on screen takes nothing from the terminal.
+- `q` runs `layout.hide` on the column, and Herdr gives the keyboard back to the terminal. There is no ×, and it never closes a pane.
+
 ## Keys from anywhere
 
 A global key opens a copy of the mod that is no panel (`errand.js`): a window of 1 by 1 px, which leaves the keyboard in the terminal.
@@ -158,6 +183,8 @@ after the last change, and only if it differs. A target that the panel shows by 
 - While the panel says that the daemon is gone or does not answer, the link watches collie's state folder. A change asks
   `collie events` once more, at most every 10 s. The window being hidden or any other state ends the watch; shown again, it asks anew.
   Herdr may end or refuse a watch: the next try, 2 s later, starts it again and asks collie nothing.
+- An outage whose cause is known is not replaced by `paused`, neither in a hidden window nor when the last panel closes. A panel that
+  comes back shows it at once, while the link checks it again.
 - A connection that closes before collie's first word counts as no collie on that port. The answer to `follow` is such a word.
 - The hello names only runs whose records the link still has. A run followed again after its records were dropped is named after the
   hello: the cursor may still hold its old place, and collie would send everything since.
@@ -221,6 +248,8 @@ Herdr:
   Herdr 0.1.21, a handle's `focus()` gives the panel the keyboard, but the mark of `panes()` and `focused()` does not follow, also not when
   keys are pressed there. So `q` and × close a pane only when it is the tab's one Collie pane; else they close none and name Herdr's key
   for `pane.close`, which closes the marked pane. Never search by moving the focus: typed letters could land in a terminal.
+- While a docked panel has the keyboard, `focused()` and `panes()` still name the pane beside it.
+- Herdr's own tab row closes the right-hand panel at a switch to another space, unless that space last showed a panel that it knows.
 - When the last panel closes, its `close()` runs and all tasks end, but module state stays. After a socket's `close()`, a waiting
   `read()` gives null.
 - Timers run while the window is hidden, `render` does not. No flag says "this panel is visible", so a panel whose redraw is not drawn

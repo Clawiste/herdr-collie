@@ -58,7 +58,7 @@ const SHOT_ATTEMPTS = 5;
 const KEY_MS = 2000;
 /** What macOS calls the keys that `strike` can press. */
 const KEY_CODES = {
-  ...{ r: 15, u: 32, ".": 47, y: 16, n: 45, j: 38, v: 9, q: 12, "/": 44, enter: 36, escape: 53 },
+  ...{ r: 15, u: 32, ".": 47, y: 16, n: 45, j: 38, k: 40, v: 9, q: 12, "/": 44, enter: 36, escape: 53 },
   ...{ up: 126, down: 125, pageup: 116, pagedown: 121 },
 };
 /** The mod takes the same key within this time for one that is still held. */
@@ -263,7 +263,7 @@ async function daemonStarted() {
  * The install: in an app home that holds nothing but the mod's files, Herdr's
  * own check passes, the window started with the README's keys.json reports no
  * error, and the command the key runs opens the panel, which draws, starts
- * collie's daemon and closes again.
+ * collie's daemon and closes again. Then the panel gets its place on the right.
  */
 async function installed() {
   await cp(join(REPO, "keys.json"), join(HOME, "keys.json"));
@@ -286,6 +286,86 @@ async function installed() {
   await strike(".");
   await pause(KEY_MS);
   await shot("install-02-key.png", "nothing is running in app", "either");
+  await dockedByReadme();
+}
+
+/**
+ * Applies a `diff` block of the README, as a person would by hand.
+ *
+ * @param {string} path
+ * @param {string} change
+ */
+async function patch(path, change) {
+  const lines = change.trimEnd().split("\n");
+  /** @param {string} other */
+  const without = (other) =>
+    lines
+      .filter((line) => !line.startsWith(other))
+      .map((line) => line.slice(1))
+      .join("\n");
+  const text = await readFile(path, "utf8");
+  assert.equal(text.split(without("+")).length, 2, `The README changes a line that Herdr's file does not have once:\n${change}`);
+  await writeFile(
+    path,
+    text.replace(without("+"), () => without("-")),
+  );
+}
+
+/** The README's steps for the right-hand panel, read from the README itself, and what they give: the keys, the button and its memory. */
+async function dockedByReadme() {
+  const [, section = ""] = /\n## In the right-hand panel\n([^]*?)\n## /.exec(await readFile(join(REPO, "README.md"), "utf8")) ?? [];
+  const blocks = [...section.matchAll(/^ *```\w+\n([^]*?)^ *```$/gm)].map(([, block = ""]) => block.replaceAll(/^ {3}/gm, ""));
+  assert.equal(blocks.length, 8, "The README's steps for the right-hand panel have other blocks than this test follows.");
+  const [copyLayout = "", block = "", keys = "", copyMod = "", enabled = "", widths = "", button = "", tabRow = ""] = blocks;
+  const path = join(HOME, "layouts/with-collie.json");
+  /** @param {string} line */
+  const follow = async (line) => {
+    const [, command = "", args = ""] = /^herdr-app do (\S+) '(.*)'\n$/.exec(line) ?? [];
+    await app("do", command, args);
+  };
+
+  await follow(copyLayout);
+  const changes = /("id": "changes",[^]*?"bare": true\s*\}\s*\}\s*\})/;
+  const layout = await readFile(path, "utf8");
+  assert.match(layout, changes, "Herdr's layout has no Changes to put Collie after.");
+  await writeFile(
+    path,
+    layout.replace(changes, (found) => `${found},\n${block}`),
+  );
+  const ownKeys = join(HOME, "keys.json");
+  /** @type {unknown} */
+  const given = JSON.parse(await readFile(ownKeys, "utf8"));
+  /** @type {unknown} */
+  const added = JSON.parse(keys);
+  await writeFile(ownKeys, JSON.stringify({ .../** @type {object} */ (given), .../** @type {object} */ (added) }));
+  await pause(DRAWN_MS);
+  await strike("j", { shift: true });
+  await strike("k", { shift: true });
+  await pause(PORT_OFF_MS);
+  await shot("install-03-docked.png", "Turn on collie's port", "either");
+  await strike("k", { shift: true });
+  await pause(DRAWN_MS);
+  await shot("install-04-closed.png", "app", "either", { without: ["Turn on collie's port"] });
+
+  await follow(copyMod);
+  const mod = join(HOME, "mods/tabs-with-collie/main.js");
+  await patch(mod, enabled);
+  await patch(mod, widths);
+  await patch(mod, button);
+  await patch(path, tabRow);
+  await pause(DRAWN_MS);
+  await shot("install-05-button.png", "Collie", "either", { also: ["Files", "Changes"] });
+  await strike("k", { shift: true });
+  await pause(DRAWN_MS);
+  await app("do", "space.new", "--folder", USER_HOME);
+  await pause(DRAWN_MS);
+  await shot("install-06-other-space.png", "Collie", "either", { without: ["Turn on collie's port"] });
+  await app("do", "space.close", "--confirmed", "true");
+  await pause(DRAWN_MS);
+  await shot("install-07-remembered.png", "Turn on collie's port", "either");
+  await strike("k", { shift: true });
+  await app("do", "layout.switch", "--name", "main");
+  await pause(DRAWN_MS);
 }
 
 /** @param {"light" | "dark"} appearance */
@@ -779,15 +859,15 @@ async function holders(name, folder = FOLDER) {
  * Presses real keys, unlike `press`: whatever has the keyboard in the test window gets them, and no other app does.
  *
  * @param {keyof typeof KEY_CODES} key
- * @param {{ command?: boolean, times?: number, every?: number }} how  `every`: the seconds between two times, as when it is held.
+ * @param {{ command?: boolean, shift?: boolean, times?: number, every?: number }} how  `every`: the seconds between two times, as when it is held.
  */
-async function strike(key, { command = true, times = 1, every = 0 } = {}) {
+async function strike(key, { command = true, shift = false, times = 1, every = 0 } = {}) {
   const script = `ObjC.import("CoreGraphics");
     for (let time = 0; time < ${String(times)}; time += 1) {
       if (time > 0) delay(${String(every)});
       for (const down of [true, false]) {
         const event = $.CGEventCreateKeyboardEvent(null, ${String(KEY_CODES[key])}, down);
-        $.CGEventSetFlags(event, ${command ? "$.kCGEventFlagMaskCommand" : "0"});
+        $.CGEventSetFlags(event, ${command ? "$.kCGEventFlagMaskCommand" : "0"} | ${shift ? "$.kCGEventFlagMaskShift" : "0"});
         $.CGEventPostToPid(${String(launched.pid)}, event);
       }
     }
@@ -1047,6 +1127,79 @@ async function overTheWindow() {
   await until("the panel over the window to close", async () => !(await isOpen()));
 }
 
+/**
+ * The right-hand panel, in the layout that `dockedByReadme` made: Collie in the same place as Files and Changes, for a look at the three side
+ * by side, then what only a real window shows: the keyboard, the connection and the way along to another folder.
+ *
+ * @param {number} port
+ */
+async function docked(port) {
+  /** @param {string} child */
+  const choose = (child) => app("do", "layout.select", JSON.stringify({ stack: "panel-body", child }));
+  const column = JSON.stringify({ id: "panel" });
+  await app("do", "layout.switch", "--name", "with-collie");
+  // A panel in a tab keeps its connection behind other tabs, so it must go before the docked one's can be counted.
+  await app("do", "tab.select", "--index", "2");
+  await app("do", "tab.close", "--confirmed", "true");
+  await app("do", "tab.select", "--index", "1");
+  await app("do", "layout.show", column);
+  for (const appearance of /** @type {const} */ (["dark", "light"])) {
+    await setAppearance(appearance);
+    for (const px of [280, 368, 900]) {
+      await app("do", "layout.resize", JSON.stringify({ id: "panel", px }));
+      for (const [child, words] of /** @type {const} */ ([
+        ["files", "package.json"],
+        ["changes", "Changes"],
+        ["collie", "RUNNING"],
+      ])) {
+        await choose(child);
+        await pause(KEY_MS);
+        // The colours are read beside the first words: beside a file's name that can be its icon.
+        await shot(`06-dock-${String(px)}-${child}-${appearance}.png`, "Agents show up here", appearance, { also: [words] });
+      }
+    }
+  }
+  await setAppearance("dark");
+  await app("do", "layout.resize", JSON.stringify({ id: "panel", px: 368 }));
+
+  await until("the docked panel to connect", async () => (await connections(port)).length === 1);
+  await choose("files");
+  await until("the panel behind Files to close its connection", async () => (await connections(port)).length === 0);
+  await choose("collie");
+  await until("the panel to connect again", async () => (await connections(port)).length === 1);
+
+  await app("do", "pane.go", "--direction", "right");
+  await strike("v", { command: false });
+  await bothThemes("06-dock-keyboard", "Metadata");
+  await strike("escape", { command: false });
+  await strike("q", { command: false });
+  await until("the closed panel to close its connection", async () => (await connections(port)).length === 0);
+  await shot("06-dock-closed.png", "app", "dark", { without: ["RUNNING"] });
+
+  await app("do", "space.new", "--folder", SHOP, "--argv", JSON.stringify(["/bin/sh", "-c", `cat > ${TYPED}`]));
+  await pause(DRAWN_MS);
+  await choose("collie");
+  await app("do", "layout.show", column);
+  await bothThemes("06-dock-other-folder", "Collie bookshop", { also: ["server"] });
+  // These letters are the panel's keys too: the program in the terminal must be the one that gets them.
+  await strike("r", { command: false });
+  await strike("q", { command: false });
+  await strike("enter", { command: false });
+  await until("the terminal to get what is typed beside the panel", async () => (await readFile(TYPED, "utf8")) === "rq\n");
+  await succeed(["env", "-C", SHOP, "COLLIE_HOLDER=herdr-collie", "collie", "--json", "run", "server"]);
+  await succeed(["env", "-C", SHOP, "collie", "--json", "stop", "server"]);
+  await strike("r");
+  await until("cmd-r to run the target of the folder on show", async () => (await holders("server", SHOP)).length === 1);
+  await pause(LET_GO_MS);
+  await strike(".");
+  await until("cmd-. to stop it", async () => (await holders("server", SHOP)).length === 0);
+  await app("do", "space.close", "--confirmed", "true");
+  await app("do", "layout.hide", column);
+  await app("do", "layout.switch", "--name", "main");
+  await app("do", "tab.new", "--mod", "collie", "--name", "Collie");
+  await pause(DRAWN_MS);
+}
+
 /** The real collie: its port off and on, runs, two panels, a hidden window, a reloaded mod, and a stopped daemon. */
 async function linked() {
   await bothThemes("03-port-off", PORT_OFF);
@@ -1067,6 +1220,7 @@ async function linked() {
   await fakeCargo(BIN, FOLDER);
   await sized();
   await overTheWindow();
+  await docked(port);
   await app("do", "pane.split", "--direction", "right", "--mod", "collie");
   await pause(DRAWN_MS);
   const [shared, ...others] = await connections(port);

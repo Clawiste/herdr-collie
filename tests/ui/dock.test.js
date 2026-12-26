@@ -1,0 +1,56 @@
+import { expect, test } from "bun:test";
+import { reduce } from "../../mods/collie/state/reducer.js";
+import { AT, drawPanel, knowing } from "../support/panel.js";
+import { problem, problems, process, target } from "../support/samples.js";
+
+const WIDTHS = [280, 368, 900];
+const MINUTE = 60_000;
+const KNOWN = knowing(
+  [
+    process("web-1", { port: 8080, since: AT - 12 * MINUTE, output_at: AT }),
+    process("unit-3", { kind: "test", since: AT - 5 * MINUTE, state: "crashed", code: 101, ended_at: AT - 4 * MINUTE }),
+  ],
+  {},
+  {
+    targets: [target("web"), target("unit", { kind: "test" })],
+    problems: { kind: "ready", value: problems([problem("src/money.rs", 90, { message: "strict comparison" })]) },
+  },
+);
+const PROBLEMS = { ...KNOWN, state: reduce(KNOWN.state, { kind: "key", keystroke: "p" }).state };
+
+/** @type {[string, Partial<Parameters<typeof drawPanel>[0]>][]} */
+const VIEWS = [
+  ["the log", KNOWN],
+  ["the problems", PROBLEMS],
+  ["a folder with nothing in it", knowing([])],
+  ["loading", { connection: { kind: "connecting", since: AT - 300 } }],
+  ["an error", { connection: { kind: "gone", lastTryAt: AT } }],
+];
+
+/** @param {number} width @param {Partial<Parameters<typeof drawPanel>[0]>} shown */
+function docked(width, shown) {
+  return drawPanel({ dock: "/code/app", width, height: 800, cells: { width: width - 40, character: 7 }, ...shown });
+}
+
+for (const [view, shown] of VIEWS) {
+  test.each(WIDTHS)(`docked, ${view} at %d`, (width) => {
+    expect(docked(width, shown)).toMatchSnapshot();
+  });
+}
+
+test.each(WIDTHS)("docked at %d, every view has the header of Files and none has a close button or a border of its own", (width) => {
+  for (const [, shown] of VIEWS) {
+    const [panel = "", header = "", ...rest] = docked(width, shown).split("\n");
+    expect(panel).not.toMatch(/border|bg\(/);
+    expect(header).toContain("h(32)");
+    expect(header).not.toContain("border");
+    expect(rest.slice(0, 4).join("\n")).toMatch(/"Collie"[^]*"app"/);
+    expect(rest.join("\n")).not.toContain("collie-quit");
+  }
+});
+
+test.each(WIDTHS)("docked at %d, the rows of a list are those of Files", (width) => {
+  const [, row] = /id\("collie-tab-rows-targets"\).*\n(.*)/.exec(docked(width, KNOWN)) ?? [];
+  expect(row).toContain("h(28) mx(6) px(8)");
+  expect(row).toContain("rounded(7)");
+});

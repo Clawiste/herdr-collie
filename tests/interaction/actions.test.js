@@ -47,7 +47,7 @@ afterEach(async () => {
   for (const kept of [app.answers, app.programs, app.links]) {
     kept.clear();
   }
-  for (const list of [app.started, app.opened, app.commands, app.terminals]) {
+  for (const list of [app.started, app.opened, app.commands, app.terminals, app.messages]) {
     list.length = 0;
   }
 });
@@ -324,6 +324,42 @@ test("a stop that collie refuses says why, and a second press waits for the firs
   expect(on(panel)).toContain('"web is held by claude:12"');
   await press(panel, "s");
   expect(asked("stop")).toHaveLength(2);
+});
+
+test("a stop pressed before the link is back is not sent when the window was hidden again first", async () => {
+  const panel = await live([process("web-7")]);
+  app.answers.set("stop", () => ({ result: {} }));
+  app.visible = false;
+  panel.shown = false;
+  await pass(10_000);
+  panel.shown = true;
+  panel.draw();
+  await panel.press("s");
+  panel.shown = false;
+  await pass(10_000);
+  expect(app.messages).toEqual([]);
+  app.visible = true;
+  panel.shown = true;
+  panel.draw();
+  await pass(3000);
+  expect(app.messages.map(({ title }) => title)).toEqual([
+    "The window was hidden before Collie had a connection: what you asked for was not sent.",
+  ]);
+  expect(asked("stop")).toEqual([]);
+  await press(panel, "s");
+  expect(asked("stop")).toHaveLength(1);
+});
+
+test("a stop that waits for the connection when its panel closes says that it was not sent", async () => {
+  const panel = await live([process("web-7")]);
+  app.connectTakes = 5000;
+  app.peer.drop();
+  await pass(1000);
+  await press(panel, "s");
+  panel.close();
+  expect(app.messages.map(({ title }) => title)).toEqual([
+    "Collie's panel closed before it had a connection: what you asked for was not sent.",
+  ]);
 });
 
 test("o opens the port in the browser, or the simulator", async () => {

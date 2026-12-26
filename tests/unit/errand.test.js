@@ -41,6 +41,7 @@ test("a target remembered for the folder goes before a later run", () => {
   expect(chosen("run", { runs })).toBe("lint");
   expect(chosen("run", { runs, remembered: WEB })).toBe("web");
   expect(chosen("stop", { runs: [...runs, process("web-1")], remembered: WEB })).toBe("web");
+  expect(chosen("stop", { runs: [...runs, process("web-1", ENDED)], remembered: WEB })).toBe("lint");
 });
 
 test("a remembered target that is gone, from collie and from its past, leaves it to the last run", () => {

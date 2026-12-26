@@ -369,7 +369,21 @@ test("a tab opened by its number or a click leaves the run on show; tab goes to 
     expect(opened.effects).toEqual(tab === "history" ? [{ kind: "want", names: ["history"] }] : []);
   }
   expect(then(ON_IOS, ...keys("3")).state.chosen?.id).toBe("ios-2");
-  expect(then(ON_IOS, ...keys("shift-tab")).state.aim).toEqual({ name: "ios", dir: "/code/app" });
+  expect(then(ON_IOS, ...keys("shift-tab")).state.aim).toEqual({ name: "ios", dir: "/code/app", chosenBy: "person" });
+});
+
+test("a run on show says whether the panel or the person chose it", () => {
+  const byPanel = after(TWO);
+  expect(byPanel.chosen?.chosenBy).toBe("panel");
+  const newer = news(process("a-1", { since: 1, port: 80 }), process("b-2", { since: 2 }));
+  expect(reduce(byPanel, newer).state.chosen).toMatchObject({ port: 80, chosenBy: "panel" });
+  expect(then(byPanel, ...keys("4")).state.chosen).toMatchObject({ id: "a-1", chosenBy: "panel" });
+  for (const message of /** @type {Message[]} */ ([...keys("j"), { kind: "run-pressed", run: "a-1" }])) {
+    const byPerson = then(byPanel, message).state;
+    expect(byPerson.chosen?.chosenBy).toBe("person");
+    expect(reduce(byPerson, newer).state.chosen?.chosenBy).toBe("person");
+  }
+  expect(then(ON_IOS, ...keys("shift-tab")).state.chosen).toMatchObject({ id: "ios-2", chosenBy: "person" });
 });
 
 test("tab passes over an open tab without rows", () => {
@@ -510,6 +524,21 @@ test.each(REFUSALS)("a refusal of an earlier press shows along the bottom only",
   const late = then(newer.state, { kind: "started", start: first.start, turn: first.turn, ran, now: 0 });
   expect(late.effects).toEqual([{ kind: "say", text }]);
   expect(late.state).toEqual({ ...newer.state, pending: late.state.pending });
+});
+
+test("a held target opens no question in a folder that the panel has left", () => {
+  const pressed = then(OPENED, ...keys("r"));
+  const [first] = pressed.effects.flatMap((effect) => (effect.kind === "start" ? [effect] : []));
+  if (first === undefined) {
+    throw new Error("The press started nothing.");
+  }
+  const ran = /** @type {const} */ ({ kind: "held", refusal: "a is held by claude:12; pass --take to take it over" });
+  const message = /** @type {const} */ ({ kind: "started", start: first.start, turn: first.turn, ran, now: 0 });
+  expect(then(pressed.state, message).state.open?.kind).toBe("take");
+  const left = then(pressed.state, { ...message, left: true });
+  expect(left.effects).toEqual([{ kind: "say", text: "a is held by claude:12: run it again to take it over" }]);
+  expect(left.state.open).toBeNull();
+  expect(left.state.pending.size).toBe(0);
 });
 
 test("news that changes nothing keeps the same state, and news of a live run keeps the prepared history", () => {

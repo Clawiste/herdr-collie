@@ -28,8 +28,8 @@ const START_LIMIT_MS = 30_000;
  *   | { kind: "wrong-protocol", daemon: number }
  *   | { kind: "refused-token" }
  *   | { kind: "unreachable", machine: string, lastTryAt: number, reason: string }} Connection
- *   `paused`: the window is hidden, or no panel is open. `gone`: collie says that its daemon does not run.
- *   `port-off` is only for this computer, `unreachable` only for another one.
+ *   `paused`: the window is hidden, or no panel is open. An outage that was explained before stays as it was instead.
+ *   `gone`: collie says that its daemon does not run. `port-off` is only for this computer, `unreachable` only for another one.
  */
 
 /** @typedef {import("../core/result.js").Result<{ folder: string, outdated: boolean }, { kind: "not-installed" } | { kind: "failed", reason: string }>} Started */
@@ -51,7 +51,8 @@ const START_LIMIT_MS = 30_000;
  *   Herdr ends what a panel starts after another one woke it together with that other one.
  * @property {(logs: string[]) => void} follow  Replaces the runs whose logs this panel shows.
  * @property {(folder: string, names: readonly import("./reads.js").Read[], at: number) => void} want
- *   Has collie asked about this panel's folder, unless it was asked since `at`. The answers are in `SharedLink.reads`.
+ *   Has collie asked about this panel's folder, unless it was asked since `at`. The answers are in `SharedLink.reads`. Another folder than
+ *   before takes its place.
  * @property {(folder: string, at: number) => void} rescan  Like `want` for the problems, and collie reads the files again for todos.
  * @property {(tests: import("./test-reads.js").TestsOf[], at: number) => void} showTests
  *   Replaces the runs and targets whose tests this panel shows. The answers are in `SharedLink.tests`.
@@ -139,6 +140,9 @@ export class SharedLink {
   #watch = null;
   #reads = new Reads();
   #tests = new TestReads();
+  /** @type {Set<{ count: number }>} */
+  #keepers = new Set();
+  #left = 0;
   /** @type {{ method: string, params: Record<string, unknown>, settle: Settle }[]}  Not sent yet: only the panel that runs the loop writes. */
   #questions = [];
   #wokenAt = 0;
@@ -198,6 +202,30 @@ export class SharedLink {
   }
 
   /**
+   * @param {number} count  Of how many folders, and of how many runs and targets, the last answers stay once no panel is on them: a panel
+   *   that goes from folder to folder sees them at once when it comes back. Of several panels that ask, the largest count holds.
+   * @returns {() => void}  Ends it for the panel that asked.
+   */
+  keepLeft(count) {
+    const keeper = { count };
+    const settle = () => {
+      this.#left = Math.max(0, ...[...this.#keepers].map((each) => each.count));
+      this.#keepReads();
+      this.#showTests(0);
+    };
+    this.#keepers.add(keeper);
+    settle();
+    return () => {
+      this.#keepers.delete(keeper);
+      settle();
+    };
+  }
+
+  #keepReads() {
+    this.#reads.keep(new Set([...this.#subscribers].flatMap(({ folder }) => folder ?? [])), this.#left);
+  }
+
+  /**
    * @param {{ logs: string[], wake: () => void }} panel  `wake` is called when there is something new to draw.
    * @returns {Subscription}
    */
@@ -208,6 +236,13 @@ export class SharedLink {
     const showOthers = () => {
       this.#keepShown();
       this.#followsOthers = true;
+    };
+    /** @param {string} folder */
+    const moveTo = (folder) => {
+      if (subscriber.folder !== folder) {
+        subscriber.folder = folder;
+        this.#keepReads();
+      }
     };
     this.#subscribers.add(subscriber);
     showOthers();
@@ -228,7 +263,7 @@ export class SharedLink {
         }
       },
       want: (folder, names, at) => {
-        subscriber.folder = folder;
+        moveTo(folder);
         for (const name of names) {
           this.#reads.want(folder, name, at);
         }
@@ -240,7 +275,7 @@ export class SharedLink {
         }
       },
       rescan: (folder, at) => {
-        subscriber.folder = folder;
+        moveTo(folder);
         this.#reads.rescan(folder, at);
         if (this.#runner === subscriber) {
           this.#sendReads(at);
@@ -261,7 +296,7 @@ export class SharedLink {
       },
       end: () => {
         this.#subscribers.delete(subscriber);
-        this.#reads.keep(new Set([...this.#subscribers].flatMap(({ folder }) => folder ?? [])));
+        this.#keepReads();
         this.#showTests(0);
         if (this.#subscribers.size === 0) {
           this.#asked = false;
@@ -272,7 +307,7 @@ export class SharedLink {
           this.#link = null;
           this.#endWatch();
           const { kind } = this.connection;
-          if (this.#subscribers.size === 0 || kind === "live" || kind === "connecting") {
+          if (this.#subscribers.size === 0 ? !this.#isExplained() : kind === "live" || kind === "connecting") {
             this.connection = { kind: "paused" };
           }
           this.#send();
@@ -305,6 +340,7 @@ export class SharedLink {
     this.#tests.show(
       [...this.#subscribers].flatMap(({ tests }) => tests),
       at,
+      this.#left,
     );
   }
 
@@ -573,17 +609,28 @@ export class SharedLink {
     return this.#asked;
   }
 
+  /** Whether it is known why there is no connection. */
+  #isExplained() {
+    const { kind } = this.connection;
+    return kind !== "live" && kind !== "connecting" && kind !== "silent" && kind !== "paused";
+  }
+
   /**
    * @param {import("./host.js").FlowHost} host
    * @param {() => boolean} mine
    */
   async #pause(host, mine) {
     const before = this.connection;
-    this.#set({ kind: "paused" });
+    const explained = this.#isExplained();
+    if (explained) {
+      this.#endWatch();
+    } else {
+      this.#set({ kind: "paused" });
+    }
     while (mine() && !host.visible()) {
       await host.sleep(LOOK_MS);
     }
-    if (mine()) {
+    if (mine() && !explained) {
       this.#set(before.kind === "live" || before.kind === "connecting" ? { kind: "connecting", since: host.now() } : before);
     }
   }

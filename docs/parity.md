@@ -19,7 +19,7 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 | L7  | The focused block has a brighter border                                            | Same, with the theme's accent                                   | `live`; e2e 04                        |
 | L8  | The terminal's colours                                                             | The Herdr theme's colours, light and dark                       | e2e, each picture in both             |
 | L9  | Bottom line: keys for the focused block, "? keys", messages for 4 s                | Same                                                            | `commands`, `live`, `sizes`; e2e 05   |
-| L10 | A pane in a terminal, opened with `collie tui`                                     | A Herdr pane, tab or overlay (**D1**)                           | `sizes`; e2e 01, 02, 05               |
+| L10 | A pane in a terminal, opened with `collie tui`                                     | A Herdr pane, tab or overlay (**D1**)                           | `sizes`, `dock`; e2e 01, 02, 05, 06   |
 | L11 | Sidebar hidden: `1` to `4` bring it back; `tab` and `esc` do nothing               | Same                                                            | `reducer`                             |
 
 ## Running block
@@ -154,7 +154,7 @@ also with the panel closed, once they are in Herdr's `keys.json`. The [README](.
 
 | Id  | Where               | Key             | Does                            | In the panel                | Test                                                                     |
 | --- | ------------------- | --------------- | ------------------------------- | --------------------------- | ------------------------------------------------------------------------ |
-| K1  | anywhere            | `q`             | quit                            | Closes the panel (**D1**)   | `sizes`; e2e 05                                                          |
+| K1  | anywhere            | `q`             | quit                            | Closes the panel (**D1**)   | `sizes`, `interaction/dock`; e2e 05, 06                                  |
 | K2  | anywhere            | `?`             | these keys; `?` or `esc` closes | Same                        | `commands`, `sizes`; e2e 05                                              |
 | K3  | anywhere            | `tab` `⇧tab`    | next / previous block           | Same                        | `reducer`, `interaction/actions`, `interaction/tests`                    |
 | K4  | anywhere            | `1`-`4`         | targets, tests, history, dibs   | Same                        | `reducer`, `interaction/tests`; e2e 04                                   |

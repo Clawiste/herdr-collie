@@ -5,7 +5,7 @@ import { choicesIn, withChoice } from "../core/errand.js";
 /**
  * What the others see of a panel. `drawn` turns true with its first drawing; `undrawnSince` is null once it was drawn after `wake`.
  *
- * @typedef {{ machine: string | null, drawn: boolean, undrawnSince: number | null, wake: () => void, state: import("../state/reducer.js").PanelState | null }} UsedPanel
+ * @typedef {{ machine: string | null, docked: boolean, drawn: boolean, undrawnSince: number | null, wake: () => void, state: import("../state/reducer.js").PanelState | null }} UsedPanel
  */
 
 const FRAME_MS = 20;

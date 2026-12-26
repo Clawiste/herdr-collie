@@ -6,6 +6,9 @@ Every release of herdr-collie, newest first, by [semantic versioning](https://se
 
 - A Collie panel in the Herdr desktop app, opened from the command palette beside the terminal, in a tab or over the window.
   Opening it starts collie's daemon when none runs.
+- Collie can stand in Herdr's right-hand panel, beside Files and Changes, once a layout of your own names it; the README has the lines.
+  There it looks as they do and goes along to the folder of the terminal you work in. Each of the last five folders gets its run, tab,
+  filter and search back. It stays on its folder while you type in it or while it asks you something. `q` closes the panel.
 - The running list: every live run of every project, in the sections yours, agents, other worktrees and other projects, with its state,
   port, build progress, holder and age.
 - The chosen run's header and its live log: the last 5,000 lines, long ones wrapped. It follows the end; scrolled up it stays where it
@@ -35,7 +38,8 @@ Every release of herdr-collie, newest first, by [semantic versioning](https://se
 - `r` or `R` runs, builds or restarts the chosen target, `s` stops it, `o` opens its port or simulator, and `a` goes to the terminal that
   started it; the header has a button for each. A target that somebody else holds is taken over only after `y`.
 - `cmd-r` runs, `cmd-u` tests and `cmd-.` stops from anywhere in Herdr, also while you type in a terminal and while the panel is closed.
-  They take the target selected in Collie, else the folder's last one, else a short list asks. A message says what happened. A held
+  They take the target selected in Collie, else the folder's last one, else a short list asks. In the right-hand panel, a run of another
+  project counts only if you chose it yourself. A message says what happened. A held
   key counts once: the same key works again after 2.5 seconds, or at once when you answered a question or the list. They need three
   more mod folders and three lines in `keys.json`; the README says how.
 - With several panels on screen, a command that starts, stops, opens, copies, releases or renews acts once, in the panel used last;

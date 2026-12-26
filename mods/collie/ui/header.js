@@ -280,7 +280,14 @@ export function header(subject, { state, snapshot, bar, connected, now }, layout
   const place = inside(state.place.root, dir) ? [] : [{ text: dir, color: palette.dim }];
   /** @type {Fact} */
   const idle = { text: "not running", color: palette.muted };
-  const name = div().min_w(0).truncate().text_size(NAME_SIZE).font_weight(650).text_color(palette.foreground).child(subject.name);
+  const nameSize = palette.docked ? 13 : NAME_SIZE;
+  const name = div()
+    .min_w(0)
+    .truncate()
+    .text_size(nameSize)
+    .font_weight(palette.docked ? 500 : 650)
+    .text_color(palette.foreground)
+    .child(subject.name);
   const buttons = buttonsOf(
     subject,
     { terminals: state.terminals, marked: markedIn(state.marks, subject), failed: failuresOf(state).length, connected },
@@ -331,7 +338,7 @@ export function header(subject, { state, snapshot, bar, connected, now }, layout
   const all = [...(facts === null ? [idle] : [facts.state, ...facts.more]), ...place];
   const barOf = facts?.share === null || facts?.share === undefined ? [] : [progressBar(facts.share, palette)];
   const barWidth = barOf.length * (BAR + GAP);
-  const nameWidth = widthOf(subject.name, NAME_SIZE);
+  const nameWidth = widthOf(subject.name, nameSize);
   const factsWidth =
     barWidth +
     rowWidth(

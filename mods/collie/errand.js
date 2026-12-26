@@ -1,6 +1,7 @@
 import { div } from "gpui-kit";
 import { ScrollHandle } from "gpui-base";
 import { theme } from "herdr";
+import { belongs } from "./core/errand.js";
 import { carryOut, claimChoosing, press, release } from "./flows/errand.js";
 import { lastUsed, rememberedChoices } from "./flows/used.js";
 import { choiceStore, Host, keys, openErrand, tell } from "./host.js";
@@ -101,13 +102,16 @@ export class ErrandCopy {
           await carryOut(host, errand, this);
         } else if (!held) {
           const panel = await lastUsed(host);
-          const selected = panel?.state ? subject(panel.state) : null;
+          const state = panel?.state ?? null;
+          const selected = state && subject(state);
+          const isElsewhere =
+            panel?.docked && state?.chosen?.chosenBy === "panel" && selected !== null && !belongs(selected.dir, state.place);
           await press(
             host,
             errand.does,
             {
               ...at,
-              panel: panel === null || selected === null ? null : { machine: panel.machine, selected },
+              panel: panel === null || selected === null || isElsewhere ? null : { machine: panel.machine, selected },
               choices: rememberedChoices(choiceStore),
             },
             this,

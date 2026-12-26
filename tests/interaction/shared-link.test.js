@@ -400,7 +400,40 @@ test("a closed panel does not start collie again", async () => {
   panel.end();
   await around.pass(10_000);
   expect(around.ran).toEqual(["daemon"]);
-  expect(link.connection).toEqual({ kind: "paused" });
+  expect(link.connection).toEqual({ kind: "not-installed" });
+});
+
+test("a panel reopened while collie is gone says so at once, and connects by itself once collie is back", async () => {
+  const around = world();
+  const { link, panel } = await live(around);
+  around.listening = false;
+  around.events = { code: 1, stdout: "", stderr: UNAVAILABLE };
+  around.peer.drop();
+  await around.pass(20_000);
+  expect(link.connection.kind).toBe("gone");
+  panel.end();
+  await around.pass(10_000);
+  expect(link.connection.kind).toBe("gone");
+  await open(around, link);
+  expect(link.connection.kind).toBe("gone");
+  around.listening = true;
+  await around.pass(3000);
+  expect(link.connection.kind).toBe("live");
+});
+
+test("answers for left folders stay until the last panel that asked for them has gone", async () => {
+  const around = world();
+  const { link, panel } = await live(around);
+  const first = link.keepLeft(10);
+  const second = link.keepLeft(10);
+  panel.want(["targets"]);
+  await around.pass(500);
+  expect(await readsOf(around, "targets")).toBe(1);
+  panel.end();
+  first();
+  expect(link.reads("/code/app").targets.kind).toBe("ready");
+  second();
+  expect(link.reads("/code/app").targets.kind).toBe("idle");
 });
 
 test("a panel reopened after a failed start says so, and only Try again starts collie again", async () => {

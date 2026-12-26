@@ -1,0 +1,505 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { app, command, globalKey, openPanel, pass } from "../support/app.js";
+import { drawn } from "../support/kit.js";
+import { process, target } from "../support/samples.js";
+
+/** @typedef {Awaited<ReturnType<typeof openPanel>>} Panel */
+
+const QUIET = { more: false, protocol: 1 };
+const APP = "/code/app";
+const OTHER = "/code/other";
+const THIRD = "/code/third";
+const RUNS = [
+  process("web-1", { since: 3 }),
+  process("api-1", { dir: OTHER, worktree: OTHER, since: 2 }),
+  process("doc-1", { dir: THIRD, worktree: THIRD, since: 1 }),
+];
+const HELD = {
+  code: 1,
+  stderr: '{"error":{"code":"held","message":"web is held by claude:12 (reviewer); pass --take to take it over"}}',
+};
+const DOCKED = { id: "collie", type: "block", content: { mod: "collie", props: { bare: true } } };
+
+/** @type {Panel[]} */
+const panels = [];
+
+/** @param {{ child?: string, hidden?: boolean }} [column] */
+function layout({ child = "collie", hidden = false } = {}) {
+  return {
+    id: "sheet",
+    type: "row",
+    children: [
+      { id: "main", type: "block" },
+      {
+        id: "panel",
+        type: "column",
+        hidden,
+        children: [
+          {
+            id: "panel-body",
+            type: "stack",
+            active: child,
+            children: [{ id: "files", type: "block", content: { mod: "files", props: { bare: true } } }, DOCKED],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+/** @param {string} folder  Of the pane that the person goes to. */
+function goTo(folder) {
+  app.focused = { space: "s-here", pane: "p1", cwd: folder };
+  app.panes = [{ mod: null, pane: "p1", tab: "t1", focused: true, cwd: folder }];
+}
+
+beforeEach(() => {
+  goTo(APP);
+  app.given = { bare: true };
+  app.layout = layout();
+  app.files.set("/state/desktop.json", '{"protocol":1,"port":4000,"token":"t1"}');
+  for (const folder of [APP, OTHER, THIRD]) {
+    app.files.set(`${folder}/.git/HEAD`, "ref: refs/heads/main\n");
+  }
+  app.listening = true;
+  app.connectTakes = 0;
+  app.draws = true;
+  app.answers.set("targets", ({ cwd }) => ({ result: { targets: [target(`of-${String(cwd).slice(6)}`, { dir: String(cwd) })] } }));
+  app.answers.set("history", () => ({ result: { runs: [] } }));
+});
+afterEach(async () => {
+  app.layout = layout();
+  for (const panel of panels) {
+    panel.shown = true;
+    panel.draw();
+  }
+  await pass(1500);
+  app.peer.say({ ...QUIET, cursor: "end", reset: true });
+  await pass(1000);
+  for (const panel of [...panels.splice(0), ...app.overlays.splice(0)]) {
+    panel.close();
+  }
+  await pass(10_000);
+  for (const kept of [app.answers, app.programs, app.files, app.shared, app.saved, app.printed]) {
+    kept.clear();
+  }
+  for (const list of [app.started, app.messages, app.peers, app.commands, app.panes]) {
+    list.length = 0;
+  }
+  app.layout = {};
+  app.focused = { space: "s-far" };
+});
+
+async function openLive() {
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  await pass(1500);
+  app.peer.say({ ...QUIET, cursor: "c1", reset: true, processes: RUNS });
+  await pass(1000);
+  return panel;
+}
+
+/** @param {Panel} panel */
+function text(panel) {
+  return drawn(panel.tree);
+}
+
+/** The runs that the panel lists as those of its own folder. @param {Panel} panel */
+function yours(panel) {
+  const [, own = ""] = /"yours"([^]*?)"other projects"/.exec(text(panel)) ?? [];
+  return own.match(/(?<=")(web|api|doc)(?=")/g) ?? [];
+}
+
+/** The folders whose targets collie was asked for, in order. */
+function asked() {
+  return app.peers
+    .flatMap(({ sent }) => sent)
+    .filter(({ method }) => method === "targets")
+    .map(({ params }) => /** @type {{ cwd: string }} */ (params).cwd);
+}
+
+function connections() {
+  return app.peers.filter((peer) => !peer.closed).length;
+}
+
+/** What the layout does not show any more, once collie has news to draw. @param {Panel} panel @param {Parameters<typeof layout>[0]} column */
+async function hide(panel, column) {
+  app.layout = layout(column);
+  panel.shown = false;
+  app.peer.say({ ...QUIET, cursor: "c2", processes: [process("web-1", { since: 3, port: 80 })] });
+  await pass(2000);
+}
+
+/** @param {Panel} panel */
+function show(panel) {
+  app.layout = layout();
+  panel.shown = true;
+  panel.draw();
+}
+
+/** The runs that collie was asked to stop over the port. */
+function stops() {
+  return app.peers
+    .flatMap(({ sent }) => sent)
+    .filter(({ method }) => method === "stop")
+    .map(({ params }) => /** @type {{ target: string }} */ (params).target);
+}
+
+/** What a global key had collie do. */
+function deeds() {
+  return app.started.flatMap(({ line }) => /--json ((?:run|stop) .*)$/.exec(line)?.[1] ?? []);
+}
+
+/** Has `collie run web` go on until the test ends it. */
+function slowRun() {
+  /** @type {((printout: { code: number, stdout?: string, stderr?: string }) => void)[]} */
+  const ends = [];
+  app.programs.set("run web", () => new Promise((resolve) => void ends.push(resolve)));
+  return ends;
+}
+
+test("the docked panel is in the focused pane's folder, and goes along to another pane's over the same connection", async () => {
+  const panel = await openLive();
+  expect(yours(panel)).toEqual(["web"]);
+  const { length } = app.peers;
+  goTo(OTHER);
+  await pass(1000);
+  expect(yours(panel)).toEqual(["api"]);
+  expect(text(panel)).toContain('"of-other"');
+  expect(app.peers.length).toBe(length);
+});
+
+test("the first drawing in another folder has nothing of the old one under the new name", async () => {
+  const panel = await openLive();
+  expect(text(panel)).toContain('"of-app"');
+  goTo(OTHER);
+  panel.draw();
+  expect(text(panel)).toContain('"other"');
+  expect(text(panel)).not.toContain('"of-app"');
+  expect(yours(panel)).toEqual([]);
+});
+
+test("quick switching asks collie once, for the folder where it ends", async () => {
+  const panel = await openLive();
+  const before = asked().length;
+  for (const folder of [OTHER, THIRD, OTHER, THIRD]) {
+    goTo(folder);
+    panel.draw();
+    await pass(50);
+  }
+  await pass(2000);
+  expect(asked().slice(before)).toEqual([THIRD]);
+});
+
+test("an answer that comes after the switch changes nothing in the new folder, and is there on the way back", async () => {
+  const panel = await openLive();
+  app.answers.set("targets", ({ cwd }) => (cwd === OTHER ? null : { result: { targets: [target("of-third", { dir: THIRD })] } }));
+  goTo(OTHER);
+  await pass(1000);
+  const question = app.peer.sent.filter(({ method }) => method === "targets").at(-1);
+  goTo(THIRD);
+  await pass(1000);
+  app.peer.say({ id: question?.["id"], result: { targets: [target("late", { dir: OTHER })] } });
+  await pass(1000);
+  expect(text(panel)).toContain('"of-third"');
+  expect(text(panel)).not.toContain('"late"');
+  goTo(OTHER);
+  await pass(1000);
+  expect(text(panel)).toContain('"late"');
+});
+
+test("each folder has its own tab and search, and a return shows them and the last answers before collie says a word", async () => {
+  const panel = await openLive();
+  await panel.press("4");
+  await panel.press("/");
+  await panel.type("cart");
+  await panel.press("enter");
+  expect(text(panel)).not.toContain('"of-app"');
+  goTo(OTHER);
+  await pass(1500);
+  expect(text(panel)).toContain('"of-other"');
+  expect(panel.input("search").value()).toBe("");
+  app.answers.set("targets", () => null);
+  goTo(APP);
+  await pass(1000);
+  expect(text(panel)).not.toContain('"of-app"');
+  expect(panel.input("search").value()).toBe("cart");
+  await panel.press("1");
+  expect(text(panel)).toContain('"of-app"');
+});
+
+test("a shell that moves takes no search away that is being typed", async () => {
+  const panel = await openLive();
+  await panel.press("/");
+  await panel.type("ca");
+  goTo(OTHER);
+  await pass(1000);
+  await panel.type("cart");
+  expect(panel.input("search").value()).toBe("cart");
+  expect(yours(panel)).toEqual(["web"]);
+  await panel.press("enter");
+  await pass(1000);
+  expect(yours(panel)).toEqual(["api"]);
+});
+
+test("a tab without a folder keeps the last one", async () => {
+  const panel = await openLive();
+  app.focused = { space: "s-here", pane: "p2", cwd: null };
+  app.panes = [];
+  await pass(1000);
+  expect(yours(panel)).toEqual(["web"]);
+});
+
+for (const [name, column] of /** @type {const} */ ([
+  ["Files in its place", { child: "files" }],
+  ["the column closed", { hidden: true }],
+])) {
+  test(`with ${name} the docked panel has no connection and asks for no drawing, and shown again it goes on where the person is`, async () => {
+    const panel = await openLive();
+    expect(connections()).toBe(1);
+    await hide(panel, column);
+    expect(connections()).toBe(0);
+    const { asked: drawings } = panel;
+    const { length } = app.peers;
+    goTo(OTHER);
+    await pass(130_000);
+    expect(panel.asked).toBe(drawings);
+    expect(app.peers.length).toBe(length);
+    show(panel);
+    await pass(1500);
+    expect(connections()).toBe(1);
+    app.peer.say({ ...QUIET, cursor: "c3", reset: true, processes: RUNS });
+    await pass(1000);
+    expect(yours(panel)).toEqual(["api"]);
+  });
+}
+
+test("a target chosen just before the panel goes off screen is still saved", async () => {
+  const panel = await openLive();
+  app.layout = layout({ child: "files" });
+  panel.shown = false;
+  app.peer.say({ ...QUIET, cursor: "c2", processes: [process("web-1", { since: 3, port: 80 })] });
+  await pass(900);
+  await panel.press("1");
+  await pass(8000);
+  expect(connections()).toBe(0);
+  expect(app.shared.get("collie.targets")).toMatchObject([{ folder: APP, target: { name: "web" } }]);
+});
+
+test("a stop pressed before the panel is connected again is sent once it is", async () => {
+  const panel = await openLive();
+  app.answers.set("stop", () => ({ result: {} }));
+  await hide(panel, { child: "files" });
+  show(panel);
+  await panel.press("s");
+  expect(stops()).toEqual([]);
+  await pass(1500);
+  expect(stops()).toEqual(["web-1"]);
+  expect(text(panel)).toContain('"stopped web"');
+  await panel.press("s");
+  await pass(1000);
+  expect(stops()).toEqual(["web-1", "web-1"]);
+});
+
+test("a stop pressed while the panel is connecting is sent once collie has answered", async () => {
+  const panel = await openLive();
+  app.answers.set("stop", () => ({ result: {} }));
+  await hide(panel, { child: "files" });
+  app.connectTakes = 4000;
+  show(panel);
+  await pass(1500);
+  await panel.press("s");
+  await pass(500);
+  expect(stops()).toEqual([]);
+  await pass(4000);
+  expect(stops()).toEqual(["web-1"]);
+  expect(text(panel)).toContain('"stopped web"');
+});
+
+test("a stop that is not sent before the panel goes off screen again says so, and is not sent later", async () => {
+  const panel = await openLive();
+  app.answers.set("stop", () => ({ result: {} }));
+  await hide(panel, { child: "files" });
+  app.connectTakes = 4000;
+  show(panel);
+  await panel.press("s");
+  app.layout = layout({ child: "files" });
+  panel.shown = false;
+  await pass(2000);
+  expect(app.messages.map(({ title }) => title)).toEqual(["stop web: There is no connection to collie."]);
+  show(panel);
+  await pass(6000);
+  expect(stops()).toEqual([]);
+  await panel.press("s");
+  await pass(1000);
+  expect(stops()).toEqual(["web-1"]);
+});
+
+test("what ends right after the panel goes off screen is one of Herdr's small messages", async () => {
+  const panel = await openLive();
+  app.answers.set("stop", () => null);
+  await panel.press("s");
+  await pass(100);
+  app.layout = layout({ hidden: true });
+  panel.shown = false;
+  const id = app.peer.sent.find((line) => line["method"] === "stop")?.["id"];
+  app.peer.say({ id, result: {} });
+  await pass(100);
+  expect(app.messages.map(({ title }) => title)).toEqual(["stopped web"]);
+});
+
+test("a simulator that does not open right after the panel goes off screen is one of Herdr's small messages", async () => {
+  const panel = await openLive();
+  app.peer.say({
+    ...QUIET,
+    cursor: "c2",
+    processes: [process("web-1", { since: 3, simulator: { name: "collie-web", udid: "U-1" } })],
+  });
+  await pass(1000);
+  /** @type {((printout: { code: number, stderr: string }) => void)[]} */
+  const ends = [];
+  app.programs.set("open devices:", () => new Promise((resolve) => void ends.push(resolve)));
+  await panel.press("o");
+  await pass(100);
+  app.layout = layout({ hidden: true });
+  panel.shown = false;
+  ends[0]?.({ code: 1, stderr: "no such device" });
+  await pass(100);
+  expect(app.messages.map(({ title }) => title)).toEqual(["couldn't open collie-web: no such device"]);
+});
+
+test("a run refused while the panel is off screen asks nothing when it is back, and says who holds the target", async () => {
+  const panel = await openLive();
+  const ends = slowRun();
+  await panel.press("r");
+  app.layout = layout({ hidden: true });
+  panel.shown = false;
+  ends[0]?.(HELD);
+  await pass(100);
+  expect(app.messages.map(({ title }) => title)).toEqual(["web is held by claude:12 (reviewer): run it again to take it over"]);
+  show(panel);
+  await pass(1000);
+  expect(text(panel)).not.toContain('"Take over web?"');
+});
+
+test("a run refused after the panel went along asks nothing on the way back, and says who holds the target", async () => {
+  const panel = await openLive();
+  const ends = slowRun();
+  await panel.press("r");
+  goTo(OTHER);
+  await pass(1000);
+  ends[0]?.(HELD);
+  await pass(1000);
+  expect(app.messages.map(({ title }) => title)).toEqual(["web is held by claude:12 (reviewer): run it again to take it over"]);
+  goTo(APP);
+  await pass(1000);
+  expect(yours(panel)).toEqual(["web"]);
+  expect(text(panel)).not.toContain('"Take over web?"');
+});
+
+test("an open question keeps the panel in its folder until it is answered", async () => {
+  const panel = await openLive();
+  app.programs.set("run web", () => HELD);
+  await panel.press("r");
+  await pass(1000);
+  goTo(OTHER);
+  await pass(1000);
+  expect(text(panel)).toContain('"Take over web?"');
+  expect(yours(panel)).toEqual(["web"]);
+  await panel.press("n");
+  await pass(1000);
+  expect(yours(panel)).toEqual(["api"]);
+});
+
+test("how a run started is said even when more than five folders were visited since", async () => {
+  const panel = await openLive();
+  const ends = slowRun();
+  await panel.press("r");
+  for (const name of ["a", "b", "c", "d", "e", "f", "g"]) {
+    goTo(`/code/${name}`);
+    await pass(1000);
+  }
+  ends[0]?.({ code: 0, stdout: JSON.stringify(process("web-2")) });
+  await pass(1000);
+  expect(app.messages.map(({ title }) => title)).toEqual(["started web"]);
+  goTo(APP);
+  await pass(1000);
+  expect(yours(panel)).toEqual(["web"]);
+});
+
+test("the docked panel leaves the keyboard in the terminal until the focus command", async () => {
+  const panel = await openLive();
+  expect(panel.hasKeyboard).toBe(false);
+  await command("focus");
+  expect(panel.hasKeyboard).toBe(true);
+});
+
+test("q hides the docked panel's column and closes no Collie pane of the tab", async () => {
+  const panel = await openLive();
+  app.panes = [...app.panes, { mod: "collie", pane: "p9", tab: "t1", focused: false, cwd: APP }];
+  await panel.press("q");
+  expect(app.commands).toEqual(['layout.hide {"id":"panel"}']);
+});
+
+test("in a layout that names no column q says so and closes nothing", async () => {
+  const panel = await openLive();
+  app.layout = { type: "stack", active: "collie", children: [DOCKED] };
+  await panel.press("q");
+  await pass(100);
+  expect(app.commands).toEqual([]);
+  expect(text(panel)).toContain("this layout gives the panel no column to hide");
+});
+
+test("a key that works anywhere acts on what the docked panel shows, in the folder it went to", async () => {
+  app.programs.set("--json targets", () => ({ code: 0, stdout: JSON.stringify({ targets: [target("api", { dir: OTHER })] }) }));
+  app.programs.set("--json status", () => ({ code: 0, stdout: JSON.stringify({ processes: RUNS }) }));
+  app.programs.set("--json stop ", () => ({ code: 0, stdout: '{"stopped":["api-1"]}' }));
+  const panel = await openLive();
+  await panel.press("j");
+  goTo(OTHER);
+  await pass(1000);
+  await globalKey("collie-stop");
+  await pass(3000);
+  expect(deeds()).toEqual(["stop api-1"]);
+});
+
+test("a key that works anywhere obeys another project's run only once the person has chosen it", async () => {
+  const lone = "/code/lone";
+  app.files.set(`${lone}/.git/HEAD`, "ref: refs/heads/main\n");
+  app.programs.set("--json targets", () => ({ code: 0, stdout: JSON.stringify({ targets: [target("shop", { dir: lone })] }) }));
+  app.programs.set("--json status", () => ({ code: 0, stdout: JSON.stringify({ processes: RUNS }) }));
+  app.programs.set("--json history", () => ({ code: 0, stdout: '{"runs":[]}' }));
+  app.programs.set("--json run ", () => ({ code: 0, stdout: JSON.stringify(process("shop-1", { dir: lone })) }));
+  app.programs.set("--json stop ", () => ({ code: 0, stdout: '{"stopped":["api-1"]}' }));
+  app.shared.set("collie.targets", [{ machine: null, folder: lone, target: { name: "shop", dir: lone } }]);
+  const panel = await openLive();
+  goTo(lone);
+  await pass(1000);
+  expect(yours(panel)).toEqual([]);
+  await panel.press("4");
+  await globalKey("collie-run");
+  await pass(3000);
+  expect(deeds()).toEqual(["run shop"]);
+  await panel.does("collie-run-api-1", "on_click", {});
+  await globalKey("collie-stop");
+  await pass(3000);
+  expect(deeds()).toEqual(["run shop", "stop api-1"]);
+});
+
+test("a panel in a split keeps its folder while the docked one goes along and hides, and both use one connection", async () => {
+  const docked = await openLive();
+  app.given = { cwd: APP, machine: null };
+  const split = await openPanel();
+  panels.push(split);
+  split.draw();
+  await pass(1000);
+  goTo(OTHER);
+  await pass(1000);
+  expect(yours(docked)).toEqual(["api"]);
+  expect(yours(split)).toEqual(["web"]);
+  expect(connections()).toBe(1);
+  await hide(docked, { child: "files" });
+  expect(connections()).toBe(1);
+  expect(yours(split)).toEqual(["web"]);
+});

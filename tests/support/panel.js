@@ -1,3 +1,4 @@
+import { searchHint } from "../../mods/collie/core/layout.js";
 import { initialState, reduce } from "../../mods/collie/state/reducer.js";
 import { paletteOf } from "../../mods/collie/ui/palette.js";
 import { screen } from "../../mods/collie/ui/screen.js";
@@ -60,7 +61,7 @@ export function knowing(runs, others = {}, read = {}) {
 }
 
 /** @param {Partial<Shown>} shown  Live and knowing nothing where it says nothing. */
-export function drawPanel(shown) {
+export function drawPanel({ dock = null, ...shown }) {
   const list = () => /** @type {import("gpui-base").VirtualListScrollHandle} */ (/** @type {unknown} */ (new Scroll()));
   const box = () => /** @type {import("gpui-base").ScrollHandle} */ (/** @type {unknown} */ (new Scroll()));
   return drawn(
@@ -79,6 +80,7 @@ export function drawPanel(shown) {
         helpLine: 0,
         cells: { width: 0, character: 0 },
         now: AT,
+        dock,
         ...shown,
       },
       ACTIONS,
@@ -93,10 +95,10 @@ export function drawPanel(shown) {
       },
       {
         filter: InputState.new({ placeholder: "level=warn text" }),
-        search: InputState.new({ placeholder: "search" }),
+        search: InputState.new({ placeholder: searchHint(dock === null ? null : (shown.width ?? 0)) }),
         device: InputState.new({ placeholder: "type to filter" }),
       },
-      paletteOf(THEME),
+      paletteOf(THEME, dock !== null),
       "JetBrains Mono",
     ),
   );

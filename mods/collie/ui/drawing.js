@@ -73,16 +73,21 @@ export function progressBar(share, palette) {
  * @param {Palette} palette
  */
 export function rowBox(height, { selected, focused, dim }, palette) {
-  const box = v_flex()
-    .flex_none()
-    .h(height)
-    .mx(4)
-    .px(9)
-    .py(4)
-    .rounded(6)
-    .border(1)
-    .border_color(selected && focused ? palette.accent : selected ? palette.selected : palette.canvas)
-    .cursor_pointer();
+  const box = v_flex().flex_none().h(height);
+  if (!palette.docked) {
+    box
+      .mx(4)
+      .px(9)
+      .py(4)
+      .rounded(6)
+      .border(1)
+      .border_color(selected && focused ? palette.accent : selected ? palette.selected : palette.canvas);
+  } else if (selected && focused) {
+    box.mx(6).px(7).py(3).rounded(7).border(1).border_color(palette.accent);
+  } else {
+    box.mx(6).px(8).py(4).rounded(7);
+  }
+  box.cursor_pointer();
   const shown = selected ? box.bg(palette.selected) : box.hover((style) => style.bg(palette.hover));
   return dim ? shown.opacity(0.8) : shown;
 }

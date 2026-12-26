@@ -3,6 +3,7 @@ import {
   exec,
   focused,
   keys as bindings,
+  layout,
   notify,
   openOverlay,
   panes,
@@ -17,6 +18,7 @@ import {
   window,
 } from "herdr";
 import { connect } from "net";
+import { dockColumn, isDockOpen, locationOf } from "./core/dock.js";
 import { errandIn } from "./core/errand.js";
 import { fail, ok } from "./core/result.js";
 
@@ -152,6 +154,32 @@ export function closePane(pane) {
 /** @returns {string | null}  The person's key for closing Herdr's focused pane; null when they have none. */
 export function closePaneKey() {
   return bindings().find(({ section, action }) => section === "global" && action === "pane.close")?.keys ?? null;
+}
+
+/** @returns {boolean}  Whether this copy is a block of the layout beside Herdr's Files and Changes, and so in no pane. */
+export function isDocked() {
+  /** @type {unknown} */
+  const given = props();
+  return typeof given === "object" && given !== null && "bare" in given && given.bare === true;
+}
+
+/** @returns {import("./core/dock.js").Location | null}  Where the focused pane is; null when nothing there has a folder. */
+export function location() {
+  return locationOf(spaces(), focused(), panes());
+}
+
+/** Whether the layout shows the docked panel. False too while its column shows another block. */
+export function isDockShown() {
+  return isDockOpen(/** @type {import("./core/dock.js").LayoutPart} */ (layout()));
+}
+
+/** @returns {boolean}  Whether the column of the docked panel could be hidden, as the buttons over it do. */
+export function hideDock() {
+  const id = dockColumn(/** @type {import("./core/dock.js").LayoutPart} */ (layout()));
+  if (id !== null) {
+    run("layout.hide", { id });
+  }
+  return id !== null;
 }
 
 /** @returns {import("./core/errand.js").Errand | null}  What this copy was opened for; null for a panel. */

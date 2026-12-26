@@ -28,7 +28,11 @@ export const app = {
   /** @type {unknown}  What the app gives a panel. */
   given: /** @type {unknown} */ (null),
   /** Where the person is. */
-  focused: /** @type {{ space: string, cwd?: string, tab?: string }} */ ({ space: "s-far" }),
+  focused: /** @type {{ space: string, cwd?: string | null, tab?: string, pane?: string | null, terminal?: string }} */ ({
+    space: "s-far",
+  }),
+  /** What the app draws around the docked panel. */
+  layout: /** @type {import("../../mods/collie/core/dock.js").LayoutPart} */ ({}),
   /** @type {{ title: string, body?: string, level?: string }[]}  Its small messages, in order. */
   messages: /** @type {{ title: string, body?: string, level?: string }[]} */ ([]),
   /** @type {Map<string, unknown>}  What all mods see. */
@@ -39,12 +43,14 @@ export const app = {
   overlays: /** @type {Overlay[]} */ ([]),
   checked: false,
   zoom: 1,
-  /** @type {{ mod: string | null, pane: string, tab: string, focused: boolean }[]}  The panes of the window. */
-  panes: /** @type {{ mod: string | null, pane: string, tab: string, focused: boolean }[]} */ ([]),
+  /** @type {{ mod: string | null, pane: string, tab: string, focused: boolean, cwd?: string }[]}  The panes of the window. */
+  panes: /** @type {{ mod: string | null, pane: string, tab: string, focused: boolean, cwd?: string }[]} */ ([]),
   /** @type {{ section: string, keys: string, action: string }[]}  The app's key bindings. */
   bindings: /** @type {{ section: string, keys: string, action: string }[]} */ ([]),
   /** Whether the window gets to its next frame: a busy one runs timers in between. */
   draws: true,
+  /** Whether the window is not hidden. */
+  visible: true,
   /** @type {Map<string, string>}  By path. */
   files: /** @type {Map<string, string>} */ (new Map()),
   listening: false,
@@ -288,6 +294,7 @@ await mock.module("herdr", () => ({
     }),
   focused: () => app.focused,
   keys: () => app.bindings,
+  layout: () => app.layout,
   nextCommand: () =>
     new Promise((settle) => {
       commanded.push({ owner: running, settle });
@@ -313,10 +320,11 @@ await mock.module("herdr", () => ({
     }
     app.commands.push(`${name} ${JSON.stringify(args)}`);
   },
-  spaces: () => [
-    { id: "s-here", machine: null },
-    { id: "s-far", machine: "mini" },
-  ],
+  spaces: () =>
+    [
+      { id: "s-here", machine: null },
+      { id: "s-far", machine: "mini" },
+    ].map((space) => ({ ...space, active: space.id === app.focused.space, folder: null })),
   /** @param {string} key @param {unknown} value */
   setShared: (key, value) => {
     app.sharedWrites += 1;
@@ -328,7 +336,7 @@ await mock.module("herdr", () => ({
   terminals: () => app.terminals.map((address) => ({ address })),
   theme: () => THEME,
   watchFolder: () => Object.assign(new Promise(() => undefined), { cancel: () => undefined }),
-  window: () => ({ visible: true }),
+  window: () => ({ visible: app.visible }),
 }));
 await mock.module("net", () => ({ connect }));
 
@@ -585,7 +593,7 @@ function openCopy(view, given) {
         undrawn.delete(panel.draw);
         panel.drawings += 1;
         running = panel;
-        tree = view.render();
+        tree = view.render(/** @type {import("gpui-kit").Context} */ (/** @type {unknown} */ (cx)));
       }
     },
     /** Ends its tasks, without a word to the mod. */

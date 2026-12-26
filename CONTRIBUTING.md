@@ -25,7 +25,7 @@ COLLIE_BIN=~/code/collie/target/debug/collie bun run test
 | Integration | the link and the actions on a real collie daemon: killed, port off, a flood, a held target        | `bun run test`                          |
 | UI render   | each screen's text and structure, as snapshots                                                    | `bun run test`                          |
 | Mod check   | Herdr loads and draws all four mods                                                               | `herdr-app check mods/…` in a test home |
-| Install     | all four mods and `keys.json` in an empty Herdr home: no error, the panel and a key work          | `bun run test:install`                  |
+| Install     | the README's steps in an empty Herdr home: mods, `keys.json`, the right-hand panel                | `bun run test:install`                  |
 | End-to-end  | in a real window: each place, tab, state and size, two panels, keys from anywhere, hidden, reload | `bun run test:e2e`                      |
 
 The install test and the end-to-end test start their own Herdr window, with its own home, core session and collie daemon.

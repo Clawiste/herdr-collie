@@ -109,8 +109,25 @@ test("a stored simulator changes only its target, and a folder without a panel i
   expect(reads.of("/code/app").targets).toMatchObject({ value: [WEB, { name: "ios", sim }] });
   send(3);
   expect(asked.length).toBe(1);
-  reads.keep(new Set());
+  reads.keep(new Set(), 0);
   expect(reads.of("/code/app").targets.kind).toBe("idle");
+});
+
+test("a folder that a panel comes back to keeps its answers and is not asked about, and only the last ten such folders do", () => {
+  const { reads, asked, send } = asking();
+  const folders = Array.from({ length: 12 }, (_, at) => `/code/${String(at)}`);
+  for (const folder of folders) {
+    reads.want(folder, "targets", 1);
+    send(1);
+    answer(asked, { ok: true, value: { targets: [WEB] } });
+    reads.keep(new Set([folder]), 10);
+  }
+  expect(folders.filter((folder) => reads.of(folder).targets.kind === "idle")).toEqual(["/code/0"]);
+  reads.want("/code/11", "targets", 2);
+  reads.keep(new Set(), 10);
+  send(2);
+  expect(asked.length).toBe(12);
+  expect(reads.of("/code/11").targets).toEqual({ kind: "ready", value: [WEB] });
 });
 
 test("what changed before a question was sent does not ask it again; what changed after it does", () => {

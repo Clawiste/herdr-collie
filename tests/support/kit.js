@@ -175,6 +175,9 @@ export class InputStand {
   set_value(text) {
     this.text = text;
   }
+  release() {
+    return true;
+  }
   /** @param {string} text  What the person leaves in it. */
   type(text) {
     this.text = text;

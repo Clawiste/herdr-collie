@@ -22,6 +22,7 @@ function panel() {
   /** @type {UsedPanel} */
   const made = {
     machine: null,
+    docked: false,
     drawn: true,
     undrawnSince: null,
     wake: () => {

@@ -129,6 +129,7 @@ function isStillThere(run, { place, targets }) {
 
 /**
  * What the key works on when no panel says it: the target last chosen for the folder, else that of the last run there.
+ * For a stop, a target that no longer runs does not count: then it is the newest run there that still does.
  *
  * @param {Deed} does
  * @param {Known} known
@@ -142,7 +143,7 @@ export function usual(does, known) {
     const target = targets.find((each) => each.name === name && each.dir === dir) ?? null;
     const run = newestRun(runs, remembered);
     const subject = subjectOf(run, target, targets, processes);
-    const gone = does !== "stop" && target === null && run !== null && !isStillThere(run, known);
+    const gone = does === "stop" ? subject?.live === null : target === null && run !== null && !isStillThere(run, known);
     if (subject !== null && !gone && meant(does, subject) !== null) {
       return subject;
     }

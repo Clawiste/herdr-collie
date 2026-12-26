@@ -1,5 +1,5 @@
 import { div } from "gpui-kit";
-import { v_flex } from "gpui-base";
+import { h_flex, v_flex } from "gpui-base";
 import { leaseRow } from "../core/dibs.js";
 import { layoutOf } from "../core/layout.js";
 import { valueOf } from "../core/loaded.js";
@@ -15,7 +15,7 @@ import { problemsView } from "./problems.js";
 import { reportView } from "./report.js";
 import { columnsSheet, helpSheet, questionSheet, simSheet } from "./sheets.js";
 import { sidebar } from "./sidebar.js";
-import { banner, emptyPane, fullPane, outdatedBanner } from "./states.js";
+import { banner, dimLine, emptyPane, fullPane, outdatedBanner } from "./states.js";
 import { tabs } from "./tabs.js";
 
 /** @typedef {import("../state/reducer.js").PanelState} PanelState */
@@ -25,6 +25,9 @@ export const QUIET_CONNECTING_MS = 300;
 
 /** What a banner of one line takes, in points. */
 const BANNER = 44;
+
+/** The height of a docked panel's header, in points: that of Herdr's Files and Changes. */
+const DOCK_HEADER = 32;
 
 /**
  * What the panel draws.
@@ -42,6 +45,7 @@ const BANNER = 44;
  * @property {number} height  The same.
  * @property {number} helpLine  Where in the help the line is that the keys brought into view, in points.
  * @property {{ width: number, character: number }} cells  Of the problems' list and of one character in it, in points; 0 until laid out.
+ * @property {string | null} dock  The folder a docked panel is in, "" while it has none; null for any other panel.
  * @property {number} now
  */
 
@@ -195,23 +199,52 @@ function sheet(state, { snapshot, chosen, bar, layout, width, helpLine }, action
  * @param {string} mono  The font for code.
  */
 export function screen(
-  { connection, outdated, known, state, log, listView, page, below, width, height, helpLine, cells, now },
+  { connection, outdated, known, state, log, listView, page, below, width, height, helpLine, cells, dock, now },
   actions,
   scrolls,
   inputs,
   palette,
   mono,
 ) {
-  const panel = v_flex()
-    .id("collie-panel")
-    .on_size_change(actions.resized)
-    .size_full()
-    .bg(palette.background)
-    .text_color(palette.foreground);
+  const panel = v_flex().id("collie-panel").on_size_change(actions.resized).size_full();
+  if (dock === null) {
+    panel.bg(palette.background).text_color(palette.foreground);
+  } else {
+    panel
+      .text_color(palette.foreground)
+      .min_h(0)
+      .overflow_hidden()
+      .text_size(13)
+      .child(
+        h_flex()
+          .h(DOCK_HEADER)
+          .flex_none()
+          .px(14)
+          .gap(8)
+          .items_center()
+          .text_size(12.5)
+          .child(div().font_medium().child("Collie"))
+          .child(
+            div()
+              .flex_1()
+              .min_w(0)
+              .truncate()
+              .text_right()
+              .text_color(palette.dim)
+              .child(dock.split("/").filter(Boolean).at(-1) ?? dock),
+          ),
+      );
+  }
   const quiet = connection.kind === "connecting" && now - connection.since < QUIET_CONNECTING_MS;
   const trouble = connection.kind === "live" || connection.kind === "paused" || quiet ? null : connection;
+  /** What a docked panel says while it waits for the first answer. */
+  const waits = dock === "" ? "No folder" : trouble === null || trouble.kind === "connecting" ? "Loading\u2026" : null;
   if (state === null || scrolls === null || inputs === null) {
-    return trouble === null ? panel : panel.child(fullPane(trouble, actions, palette, mono));
+    return dock !== null && waits !== null
+      ? panel.child(dimLine(waits, null, palette))
+      : trouble === null
+        ? panel
+        : panel.child(fullPane(trouble, actions, palette, mono));
   }
   const { rows, message, open, view, tab } = state;
   /** @type {import("./frame.js").Bottom | null} */
@@ -222,6 +255,9 @@ export function screen(
     const drawn = panel.children(content).child(bottomLine(said ?? { kind: "none" }, place, actions.header, palette, mono));
     return open?.kind === "help" ? drawn.relative().child(helpSheet(width, helpLine, actions.sheet, scrolls.help, palette, mono)) : drawn;
   };
+  if (known === null && dock !== null && waits !== null) {
+    return alone([dimLine(waits, null, palette)]);
+  }
   if (known === null) {
     return alone([trouble === null ? div().flex_1() : fullPane(trouble, actions, palette, mono)]);
   }
@@ -231,7 +267,11 @@ export function screen(
   if (why !== null) {
     return alone([...banners, emptyPane(why, actions.lookAgain, palette, mono)]);
   }
-  const layout = layoutOf(width, height === 0 ? 0 : Math.max(1, height - BANNER * banners.length), state.sidebar);
+  const layout = layoutOf(
+    width,
+    height === 0 ? 0 : Math.max(1, height - (dock === null ? 0 : DOCK_HEADER) - BANNER * banners.length),
+    state.sidebar,
+  );
   const block = blockOf(state);
   const focused = state.focus === "log" || !state.sidebar;
   const cursor = focused ? (log?.cursor(state.log) ?? null) : null;

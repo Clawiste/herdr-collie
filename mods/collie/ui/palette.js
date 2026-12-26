@@ -4,6 +4,7 @@
  * The theme colours the panel draws with, by the app's own names.
  *
  * @typedef {object} Palette
+ * @property {boolean} docked  Whether the panel stands where Herdr's Files and Changes do, and so looks as they do.
  * @property {Color} popover
  * @property {Color} background
  * @property {Color} canvas
@@ -38,9 +39,10 @@ function isColor(value) {
 
 /**
  * @param {Record<string, string>} theme  The app's `theme()`.
+ * @param {boolean} [docked]
  * @returns {Palette}
  */
-export function paletteOf(theme) {
+export function paletteOf(theme, docked = false) {
   /** @param {string} name */
   const color = (name) => {
     const value = theme[name];
@@ -50,6 +52,7 @@ export function paletteOf(theme) {
     return value;
   };
   return {
+    docked,
     popover: color("popover"),
     background: color("background"),
     canvas: color("canvas"),
