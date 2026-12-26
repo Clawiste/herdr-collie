@@ -192,7 +192,10 @@ function world() {
         },
       });
     },
-    readFile: () => (closed.has(running) ? new Promise(() => undefined) : Promise.resolve(world.file)),
+    readFile: () =>
+      closed.has(running)
+        ? new Promise(() => undefined)
+        : Promise.resolve(world.file === null ? { kind: "absent" } : { kind: "text", text: world.file }),
     sleep: (ms) =>
       new Promise((resolve) => {
         if (closed.has(running)) {
@@ -932,15 +935,6 @@ test("a stream of news wakes a panel at most twice a second, and a heartbeat doe
   }
   expect(panel.woken - before).toBeGreaterThanOrEqual(3);
   expect(panel.woken - before).toBeLessThanOrEqual(5);
-});
-
-test("a panel for another machine never reads this computer's port", async () => {
-  const around = world();
-  const link = new SharedLink("mini");
-  await open(around, link);
-  await around.pass(10_000);
-  expect(link.connection).toMatchObject({ kind: "unreachable", machine: "mini" });
-  expect(around.peers.length).toBe(0);
 });
 
 /** @param {SharedLink} link @param {string} run */

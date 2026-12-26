@@ -1,4 +1,4 @@
-import { callCollie } from "./collie.js";
+import { callCollie, notInstalled } from "./collie.js";
 
 // The most Herdr lets a program run. A run that collie queues or builds for longer goes on without the panel's program.
 const RUN_LIMIT_MS = 600_000;
@@ -46,7 +46,7 @@ export async function runTarget(host, machine, { name, dir, only }, take) {
       return { ran: code === "held" ? { kind: "held", refusal: message } : { kind: "failed", text: message }, outdated: called.outdated };
     }
     case "not-installed":
-      return { ran: { kind: "failed", text: "collie is not installed" }, outdated: false };
+      return { ran: { kind: "failed", text: notInstalled(machine) }, outdated: false };
     case "not-run":
       return { ran: called.reason === "timeout" ? { kind: "timeout" } : { kind: "failed", text: called.text }, outdated: false };
   }

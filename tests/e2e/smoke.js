@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { appendFile, cp, mkdir, readFile, readdir, rename, rm, symlink, writeFile } from "node:fs/promises";
+import { appendFile, cp, mkdir, readFile, readdir, rename, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
 import { cpus, homedir, loadavg } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
@@ -67,6 +67,22 @@ const LET_GO_MS = 3000;
 const SLOW_START_S = 15;
 /** Each start of `server` that `slowly` saw. */
 const STARTS = join(ROOT, "starts");
+const MACHINE = "macmini";
+const FAR = join(ROOT, "far");
+const FAR_BIN = join(ROOT, "fb");
+const FAR_STATE = join(ROOT, "t");
+const FAR_FOLDER = join(FAR, "depot");
+const FAR_PROGRAM = join(FAR, ".local/bin/collie");
+const FAR_COLLIE = join(ROOT, "far-collie");
+/** The process of each connection to the other machine, the newest last. */
+const WAYS = join(ROOT, "ways");
+/** While this is there, no connection to the other machine opens. */
+const CLOSED = join(ROOT, "closed");
+const WAY_CLOSED = "the way there is closed";
+/** The longest that the panel waits before it tries an unreachable machine again. */
+const RETRIED_MS = 32_000;
+/** The panel says after 25 s that a machine does not answer, and Herdr itself ends a silent connection after some 49 s. */
+const FROZEN_MS = 27_000;
 const UNDRAWN =
   "The test window may count as hidden: other windows cover it whole, another app is full screen on the active desktop, or the display sleeps. ";
 // macOS refuses a Unix socket path of 104 bytes or more.
@@ -85,6 +101,13 @@ const APP = {
   HERDR_APP_NO_SOUND: "1",
   HERDR_TELEMETRY: "0",
   EDITOR: "edit -n",
+};
+const THERE = {
+  HOME: FAR,
+  PATH: [FAR_BIN, ...SYSTEM_PATH].join(":"),
+  HC_SESSION: "b",
+  XDG_STATE_HOME: join(ROOT, "b"),
+  XDG_CONFIG_HOME: APP.XDG_CONFIG_HOME,
 };
 const CORE_SOCKET = join(APP.XDG_STATE_HOME, "herdr-core", APP.HC_SESSION, `${APP.HC_SESSION}.sock`);
 /** Each terminal has one like this beside the core's own, with another number in it. */
@@ -248,7 +271,12 @@ async function shot(name, words, appearance, { also = [], without = [] } = {}) {
       !without.some((other) => text.includes(other));
   }
   assert.ok(drawn, `${name} does not show ${wanted} after ${String(SHOT_ATTEMPTS)} attempts. ${UNDRAWN}It reads: ${text}`);
-  assert.deepEqual((await status()).errors, [], "Herdr reports an error.");
+  const { errors } = await status();
+  assert.deepEqual(
+    errors.filter((error) => !String(error).endsWith(`via: ${WAY_CLOSED}`)),
+    [],
+    "Herdr reports an error.",
+  );
 }
 
 /** The daemon the panel started: it must be the test's own, wherever the app's environment pointed the panel. */
@@ -1252,6 +1280,229 @@ async function linked() {
   assert.ok(!existsSync(COLLIE_SOCKET), "The panel started a daemon again.");
 }
 
+/** Another machine for the window: a Herdr core of its own in a home of its own, reached through a script. */
+async function addMachine() {
+  await mkdir(FAR_FOLDER, { recursive: true });
+  await mkdir(FAR_BIN);
+  await mkdir(FAR_STATE, { mode: 0o700 });
+  await mkdir(dirname(FAR_PROGRAM), { recursive: true });
+  await writeFile(join(FAR, ".zshrc"), "PS1='%# '\n");
+  await writeFile(join(FAR_STATE, "config.toml"), BUILDS);
+  await writeFile(join(FAR_FOLDER, "package.json"), "{}");
+  await cp(join(BIN, "collie"), FAR_COLLIE);
+  await cp(join(BIN, "sysctl"), join(FAR_BIN, "sysctl"));
+  await symlink(join(homedir(), ".local/bin/herdr-core"), join(FAR_BIN, "herdr-core"));
+  const own = Object.entries(THERE).map(([name, value]) => `${name}='${value}'`);
+  const way = [
+    "#!/bin/sh",
+    "for last; do :; done",
+    `[ ! -e ${CLOSED} ] || { echo '${WAY_CLOSED}' >&2; exit 1; }`,
+    `echo $$ >> ${WAYS}`,
+    `${own.join(" ")} exec sh -c "$last"`,
+  ];
+  await writeFile(join(ROOT, "via"), `${way.join("\n")}\n`, { mode: 0o755 });
+  await succeed(["hc", "machine", "add", "--via", join(ROOT, "via"), "--name", MACHINE]);
+  const found = await run(["hc", "exec", "--on", MACHINE, "--", "/bin/sh", "-c", "command -v collie"]);
+  assert.equal(`${String(found.code)}${found.stdout}`, "1", "The other machine finds a collie on its PATH, which is not the test's.");
+}
+
+/** What a person has at `~/.local/bin/collie` there. The core passes no COLLIE_STATE_DIR on, so the program itself sets it. @param {string} body */
+async function installThere(body) {
+  await writeFile(FAR_PROGRAM, `#!/bin/sh\nexport COLLIE_STATE_DIR='${FAR_STATE}' PATH="${FAR_BIN}:$PATH"\n${body}\n`, { mode: 0o755 });
+}
+
+/** @param {string[]} args  After `collie --json`, run in the folder there. */
+async function collieThere(...args) {
+  const own = Object.entries(THERE).map(([name, value]) => `${name}=${value}`);
+  return succeed(["env", "-C", FAR_FOLDER, ...own, "COLLIE_HOLDER=herdr-collie", FAR_PROGRAM, "--json", ...args]);
+}
+
+/** Who holds the live runs of a target there. @param {string} name */
+async function holdersThere(name) {
+  /** @type {unknown} */
+  const known = JSON.parse(await collieThere("status"));
+  const { processes } = /** @type {{ processes: { target: string, state: string, holder: string }[] }} */ (known);
+  return processes.filter(({ target, state }) => target === name && state === "running").map(({ holder }) => holder);
+}
+
+/** Sends a signal to what connects the two cores. @param {"KILL" | "STOP" | "CONT"} signal */
+async function signalWay(signal) {
+  const pid = (await readFile(WAYS, "utf8")).trim().split("\n").at(-1) ?? "";
+  assert.match(await succeed(["ps", "-o", "command=", "-p", pid]), /herdr-core/, "This is not the connection between the test's cores.");
+  await succeed(["kill", `-${signal}`, pid]);
+}
+
+/** Shows the right-hand panel beside the terminal while the steps run, then the wide panel again. @param {() => Promise<void>} steps */
+async function inDock(steps) {
+  await app("do", "tab.select", "--index", "1");
+  await app("do", "layout.show", JSON.stringify({ id: "panel" }));
+  await app("do", "layout.select", JSON.stringify({ stack: "panel-body", child: "collie" }));
+  await app("do", "layout.resize", JSON.stringify({ id: "panel", px: 368 }));
+  await steps();
+  await app("do", "layout.hide", JSON.stringify({ id: "panel" }));
+  await app("do", "tab.select", "--index", "2");
+}
+
+/**
+ * A state in a panel as wide as the tab, then in the right-hand panel.
+ *
+ * @param {string} name
+ * @param {string} words
+ * @param {{ also?: string[], without?: string[] }} rest
+ */
+async function wideAndDocked(name, words, { also = [], without = [] } = {}) {
+  await bothThemes(`07-${name}-wide`, words, { also, without });
+  await inDock(() => bothThemes(`07-${name}-368`, words, { without }));
+}
+
+/** The connection to the other machine hangs, and no program there may pile up meanwhile. @param {string} name @param {string[]} also */
+async function frozen(name, also) {
+  await signalWay("STOP");
+  try {
+    await pause(FROZEN_MS);
+    await bothThemes(name, `No answer from ${MACHINE}`, { also });
+  } finally {
+    await signalWay("CONT");
+  }
+  await pause(KEY_MS);
+  const waiting = (await succeed(["ps", "-axo", "command="])).split("\n").filter((line) => line.startsWith(`${FAR_COLLIE} --json events`));
+  assert.ok(waiting.length <= 2, `${String(waiting.length)} calls of collie events run there after the freeze.`);
+  await pause(RETRIED_MS);
+}
+
+/** A space on another machine: each way in which collie there is out of reach but a missing login, which `--via` cannot cause, its log, its runs and the keys. */
+async function elsewhere() {
+  // With Collie panes on two machines, a reload puts all of them on the focused space's.
+  await app("do", "pane.close");
+  await addMachine();
+  await app("do", "layout.switch", "--name", "with-collie");
+  // The window refuses a machine that it has not heard of yet from its core.
+  await until(
+    `Herdr to open a space on ${MACHINE}`,
+    async () => (await run(["herdr-app", "do", "space.new", "--folder", FAR_FOLDER, "--machine", MACHINE])).code === 0,
+  );
+  await app("do", "tab.new", "--mod", "collie", "--name", "Collie");
+  await wideAndDocked("not-found", `found on ${MACHINE}`);
+  await installThere(
+    `case "$*" in *--version*) echo 'collie 0.4.0' ;; *) echo "error: unrecognized subcommand 'events'" >&2; exit 2 ;; esac`,
+  );
+  await reloadMod();
+  await wideAndDocked("too-old", `Update collie on ${MACHINE}`);
+  const running = JSON.stringify({ running: true, socket: join(FAR_STATE, "collie.sock") });
+  await installThere(
+    `case "$*" in *--version*) echo 'collie 9.0.0' ;; *events*) echo '{"protocol":2,"cursor":"c","more":false}' ;; *) echo '${running}' ;; esac`,
+  );
+  await reloadMod();
+  await wideAndDocked("newer-collie", "Update this panel");
+
+  await installThere(`exec '${FAR_COLLIE}' "$@"`);
+  await reloadMod();
+  const socket = join(FAR_STATE, "collie.sock");
+  await until("the panel to start collie's daemon there", () => existsSync(socket));
+  await pause(DRAWN_MS);
+  assert.match((await run(["lsof", "-t", "--", socket])).stdout, /^\d+\n$/, "The daemon there ended with the call that started it.");
+
+  const lines =
+    "$|=1; sleep 5; for (1..4900) { print qq(warning: crate $_\\n); select undef, undef, undef, 0.01 if $_ % 50 == 0 } print qq(all out\\n); sleep 9999";
+  await collieThere("exec", "--name", "flood", "--", "/usr/bin/perl", "-e", lines);
+  await pause(DRAWN_MS);
+  await wideAndDocked("flood", "all out", { also: ["4900", MACHINE] });
+
+  const enough = join(FAR_FOLDER, "enough");
+  const taken = join(FAR_FOLDER, "taken");
+  const total = join(FAR_FOLDER, "total");
+  const orders =
+    'while [ ! -e enough ]; do echo "warning: order placed"; printf x >> taken; sleep 0.25; done; mv taken total; echo all out; sleep 9999';
+  await writeFile(join(FAR_FOLDER, "collie.toml"), `[tasks.orders]\ncmd = '${orders}'\n`);
+  await press("s");
+  await until("the panel to stop the run there", async () => (await holdersThere("flood")).length === 0);
+  await pause(DRAWN_MS);
+  await press("1", "1", "up", "up", "up", "r");
+  await until("the panel to start a target there", async () => (await holdersThere("orders")).join(" ") === "herdr-collie");
+  await wideAndDocked("live", "order", { also: ["orders", MACHINE] });
+
+  await writeFile(CLOSED, "");
+  await signalWay("KILL");
+  const { size: before } = await stat(taken);
+  await wideAndDocked("cut", `reach ${MACHINE}`, { also: ["order"] });
+  const missed = (await stat(taken)).size - before;
+  assert.ok(missed > 0, "The run there said nothing while the connection was cut.");
+  await rm(CLOSED);
+  await pause(RETRIED_MS);
+  await wideAndDocked("cut-back", "order", { without: [`reach ${MACHINE}`] });
+
+  await frozen("07-frozen-wide", ["order"]);
+  await inDock(() => frozen("07-frozen-368", []));
+  await wideAndDocked("frozen-back", "order", { without: ["No answer"] });
+  await writeFile(enough, "");
+  await until("the run there to say how many lines it wrote", () => existsSync(total));
+  const { size: written } = await stat(total);
+  console.log(`${String(written)} lines there, ${String(missed)} of them while the connection was cut.`);
+  await wideAndDocked("outages-whole", "all out", { also: [String(written)] });
+
+  await app("do", "mod.open", "--name", "collie");
+  await pause(DRAWN_MS);
+  await app("do", "space.select", "--index", "1");
+  await reloadMod();
+  await bothThemes("07-reloaded-beside-another-space", MACHINE, { also: ["order"] });
+  await app("do", "mod.open", "--name", "collie");
+  await app("do", "space.select", "--index", "2");
+  await bothThemes("07-reloaded-in-a-tab", MACHINE, { also: ["order"] });
+
+  await app("do", "tab.select", "--index", "1");
+  const where = join(ROOT, "where");
+  await app("do", "terminal.open", JSON.stringify({ argv: ["/bin/sh", "-c", `echo "$HOME" > ${where}`], place: "right" }));
+  await until("a program that the mod opens in a split", () => existsSync(where));
+  assert.equal(await readFile(where, "utf8"), `${FAR}\n`, "A split in a space on another machine runs its program on this computer.");
+  await strike(".");
+  await until("cmd-. to stop the run there", async () => (await holdersThere("orders")).length === 0);
+  await pause(LET_GO_MS);
+  await strike("r");
+  await until("cmd-r to start it there", async () => (await holdersThere("orders")).length === 1);
+  await pause(LET_GO_MS);
+  await strike(".");
+  await until("cmd-. to stop it there again", async () => (await holdersThere("orders")).length === 0);
+
+  await app("do", "tab.select", "--index", "2");
+  const editor = join(FAR_BIN, "edit");
+  const noted = join(FAR_FOLDER, "edited");
+  await writeFile(editor, `#!/bin/sh\npwd > '${noted}'\nprintf '%s\\n' "$@" >> '${noted}'\necho "editing $3"\nexec sleep 9999\n`, {
+    mode: 0o755,
+  });
+  await appendFile(join(FAR, ".zshrc"), `export EDITOR='${editor} -n'\n`);
+  await appendFile(join(FAR_FOLDER, "collie.toml"), `\n${CHECK}`);
+  await writeFile(join(FAR_FOLDER, "a file; echo no.rs"), "one\ntwo\n");
+  await writeFile(join(FAR_FOLDER, "said"), "a file; echo no.rs:2:1: error: cannot open this\n");
+  await collieThere("run", "check");
+  await collieThere("wait", "--until", "exited", "check");
+  await press("problems");
+  await pause(DRAWN_MS);
+  await press("home", "down", "enter");
+  await until("the editor to start there", () => existsSync(noted));
+  await bothThemes("07-editor", "editing a file; echo no.rs", { also: ["cannot open this"] });
+  assert.equal(
+    await readFile(noted, "utf8"),
+    `${FAR_FOLDER}\n-n\n+2\na file; echo no.rs\n`,
+    "The editor there got other arguments, or another folder.",
+  );
+  await app("do", "pane.close");
+  await press("problems");
+  await pause(DRAWN_MS);
+
+  await collieThere("daemon", "stop");
+  await pause(8000);
+  await wideAndDocked("gone", `daemon on ${MACHINE}`);
+  assert.ok(!existsSync(socket), "The panel started a daemon there again.");
+  await collieThere("run", "orders");
+  await pause(RETRIED_MS);
+  await wideAndDocked("gone-back", "orders", { without: [`daemon on ${MACHINE}`, `reach ${MACHINE}`] });
+  await collieThere("stop", "orders");
+  await app("do", "space.close", "--confirmed", "true");
+  await app("do", "layout.switch", "--name", "main");
+  await app("do", "tab.new", "--mod", "collie", "--name", "Collie");
+  await pause(DRAWN_MS);
+}
+
 /**
  * The states a healthy collie does not show, each after a reload, with a
  * stand-in for collie and its port.
@@ -1464,6 +1715,7 @@ try {
     await shot("02-in-a-tab.png", PORT_OFF, "either");
     await setAppearance("dark");
     await linked();
+    await elsewhere();
     await troubles();
   }
 } catch (error) {
@@ -1492,6 +1744,24 @@ await attempt("Ending the test window", async () => {
   );
 });
 const problemsBeforeStopping = problems.length;
+if (existsSync(WAYS)) {
+  await attempt("Stopping the core and collie of the other machine", async () => {
+    // Herdr's core here would connect again, and so start the one there anew.
+    await writeFile(CLOSED, "");
+    await succeed(["env", ...Object.entries(THERE).map(([name, value]) => `${name}=${value}`), join(BIN, "hc"), "server", "stop"]);
+    await until(
+      "the processes of the other machine to end",
+      async () => {
+        if (existsSync(join(FAR_STATE, "collie.sock"))) {
+          await run(["env", `COLLIE_STATE_DIR=${FAR_STATE}`, FAR_COLLIE, "daemon", "stop"]);
+        }
+        const { code, stdout, stderr } = await run(["lsof", "-w", "-t", "--", FAR_COLLIE]);
+        return code === 1 && `${stdout}${stderr}` === "";
+      },
+      "",
+    );
+  });
+}
 await attempt("Stopping the test's core", async () => {
   await succeed(["hc", "server", "stop"]);
   await until("the test's core to end", () => !existsSync(CORE_SOCKET), "");

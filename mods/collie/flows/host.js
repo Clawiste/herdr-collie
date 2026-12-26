@@ -1,7 +1,13 @@
 /**
  * @typedef {{ kind: "exited", code: number, stdout: string, stderr: string }
- *   | { kind: "not-run", reason: "not-started" | "timeout", text: string }} ExecOutcome
- *   `text` is the app's own account of why the program did not run or finish.
+ *   | { kind: "not-run", reason: "not-started" | "timeout" | "unreachable" | "needs-login", text: string }} ExecOutcome
+ *   `text` is the app's own account of why the program did not run or finish. The last two reasons are only for another machine.
+ */
+
+/**
+ * @typedef {{ kind: "text", text: string } | { kind: "absent" } | { kind: "not-reached" }} FileRead
+ *   `absent`: no file is there that can be read, which counts for a folder too. `not-reached`: nobody knows, since the other machine
+ *   gave no answer.
  */
 
 /**
@@ -19,7 +25,7 @@
  * @property {(program: string, args: string[], options: { on: string | null, cwd?: string, timeout?: number }) => Promise<ExecOutcome>} exec
  *   Runs a program on a machine, null for this computer, with an argument list and no shell. `timeout` is in milliseconds.
  * @property {(port: number) => Promise<Socket>} connect  To this computer only. Rejects when nothing listens there.
- * @property {(path: string, on: string | null) => Promise<string | null>} readFile  Null when it cannot be read.
+ * @property {(path: string, on: string | null) => Promise<FileRead>} readFile
  * @property {(path: string) => Promise<string[]> & { cancel: () => void }} watchFolder
  *   On this computer only. Settles once, at the first changes under the folder or when it is cancelled. Rejects when it cannot watch.
  * @property {(ms: number) => Promise<void>} sleep

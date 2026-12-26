@@ -2,6 +2,7 @@ import { KEPT_RECORDS, RunLog } from "../core/records.js";
 import { fail, ok } from "../core/result.js";
 import { applyMessage } from "../core/snapshot.js";
 import { callCollie } from "./collie.js";
+import { callsOn, inTurns, openExecLink } from "./exec-link.js";
 import { Reads } from "./reads.js";
 import { TestReads } from "./test-reads.js";
 import { openTcpLink } from "./tcp-link.js";
@@ -12,27 +13,45 @@ const FILE_GRACE_MS = 6000;
 const SILENCE_MS = 25_000;
 const LOOK_MS = 500;
 const RETRY_MS = 2000;
+/** The longest wait between two tries on another machine: each one that fails doubles it. */
+const SLOWEST_MS = 30_000;
+/** For one that does not answer: each try may leave a program there that hangs. */
+const SLOWEST_UNANSWERED_MS = 300_000;
 const ASK_AGAIN_MS = 10_000;
 const START_LIMIT_MS = 30_000;
 
 /**
  * @typedef {{ kind: "connecting", since: number }
  *   | { kind: "live", lastMessageAt: number }
- *   | { kind: "silent", lastMessageAt: number }
  *   | { kind: "gone", lastTryAt: number }
  *   | { kind: "retrying", lastTryAt: number, reason: string }
  *   | { kind: "paused" }
- *   | { kind: "not-installed" }
  *   | { kind: "not-started", reason: string }
- *   | { kind: "port-off" }
- *   | { kind: "wrong-protocol", daemon: number }
- *   | { kind: "refused-token" }
- *   | { kind: "unreachable", machine: string, lastTryAt: number, reason: string }} Connection
+ *   | { kind: "wrong-protocol", daemon: number }} AnyConnection
  *   `paused`: the window is hidden, or no panel is open. An outage that was explained before stays as it was instead.
- *   `gone`: collie says that its daemon does not run. `port-off` is only for this computer, `unreachable` only for another one.
+ *   `gone`: collie says that its daemon does not run.
  */
+/**
+ * What only the link to this computer can be, since it goes over collie's port.
+ *
+ * @typedef {{ kind: "silent", lastMessageAt: number }
+ *   | { kind: "not-installed" }
+ *   | { kind: "port-off" }
+ *   | { kind: "refused-token" }} PortConnection
+ */
+/**
+ * What only the link to another machine can be, since it goes through Herdr's connection to that machine and collie's program there.
+ *
+ * @typedef {{ kind: "unreachable", machine: string, lastTryAt: number, reason: string }
+ *   | { kind: "needs-login", machine: string }
+ *   | { kind: "no-answer", machine: string, since: number }
+ *   | { kind: "not-found", machine: string }
+ *   | { kind: "too-old", machine: string, version: string }} MachineConnection
+ *   `no-answer`: a program there neither answers nor fails. `not-found`: collie is neither on PATH nor in `~/.local/bin`.
+ */
+/** @typedef {AnyConnection | PortConnection | MachineConnection} Connection */
 
-/** @typedef {import("../core/result.js").Result<{ folder: string, outdated: boolean }, { kind: "not-installed" } | { kind: "failed", reason: string }>} Started */
+/** @typedef {import("../core/result.js").Result<{ folder: string, outdated: boolean }, { kind: "not-installed" } | { kind: "failed", reason: string } | { kind: "there", outcome: import("./exec-link.js").NotDone }>} Started  `there`: on another machine. */
 
 /**
  * @typedef {{ kind: "none" }
@@ -73,6 +92,9 @@ const START_LIMIT_MS = 30_000;
  */
 export async function startDaemon(host, machine) {
   const called = await callCollie(host, ["daemon"], { on: machine, timeout: START_LIMIT_MS });
+  if (machine !== null && called.kind !== "done") {
+    return fail({ kind: "there", outcome: called });
+  }
   switch (called.kind) {
     case "not-installed":
       return fail({ kind: "not-installed" });
@@ -87,6 +109,17 @@ export async function startDaemon(host, machine) {
   }
 }
 
+/**
+ * @param {Connection} connection
+ * @param {number} failures  In a row.
+ * @returns {number | null}  In how many ms to try again by itself; null when only a person can change something.
+ */
+function retryIn({ kind }, failures) {
+  return kind === "not-found" || kind === "not-started" || kind === "too-old" || kind === "wrong-protocol"
+    ? null
+    : Math.min(RETRY_MS * 2 ** (failures - 1), kind === "no-answer" ? SLOWEST_UNANSWERED_MS : SLOWEST_MS);
+}
+
 /** @type {Map<string | null, SharedLink>} */
 const links = new Map();
 
@@ -95,7 +128,7 @@ const links = new Map();
  * @returns {SharedLink}  The one link every panel of the window shares for that machine.
  */
 export function sharedLink(machine) {
-  const link = links.get(machine) ?? new SharedLink(machine);
+  const link = links.get(machine) ?? new SharedLink(machine, machine === null ? new Set() : callsOn(machine).link);
   links.set(machine, link);
   return link;
 }
@@ -119,6 +152,9 @@ export class SharedLink {
   #warned = false;
 
   #machine;
+  #calls;
+  /** What is known of the daemon on the other machine. While it is not sure, the banner stays as it was. */
+  #buildThere = { outdated: false, isSure: false };
   /** @type {Start}  Outlives the panels, so that a reopened one does not ask collie again once it answered. */
   #start = { kind: "none" };
   /** @type {Set<Subscriber>} */
@@ -148,9 +184,13 @@ export class SharedLink {
   #wokenAt = 0;
   #news = false;
 
-  /** @param {string | null} machine */
-  constructor(machine) {
+  /**
+   * @param {string | null} machine
+   * @param {import("./exec-link.js").Calls} calls  That may still run on that machine.
+   */
+  constructor(machine, calls = new Set()) {
     this.#machine = machine;
+    this.#calls = calls;
   }
 
   /** Whether `known` is what collie knows at this moment. */
@@ -168,11 +208,18 @@ export class SharedLink {
 
   /** Whether the daemon that answers is the one collie warned about. */
   get outdated() {
-    return this.#built !== null && this.#built === this.outdatedBuild;
+    return this.#buildThere.outdated || (this.#built !== null && this.#built === this.outdatedBuild);
   }
 
   /** @param {boolean} warned  Whether a call of collie's program did: it does so once per daemon. */
   heedWarning(warned) {
+    if (this.#machine !== null) {
+      if (warned && !this.#buildThere.outdated) {
+        this.#buildThere = { outdated: true, isSure: false };
+        this.#news = true;
+      }
+      return;
+    }
     this.#warned ||= warned;
     if (this.#warned && this.#built !== null) {
       this.#warned = false;
@@ -426,17 +473,30 @@ export class SharedLink {
     if (this.connection.kind === "paused") {
       this.#set({ kind: "connecting", since: host.now() });
     }
+    let failures = 0;
     while (this.#start.kind !== "running") {
-      if (this.#start.kind === "failed") {
-        this.#set(this.#start.shown);
-        await this.#untilAsked(host, mine);
+      if (this.#machine !== null && !host.visible()) {
+        await this.#pause(host, mine);
+        if (!mine()) {
+          return;
+        }
+      } else if (this.#start.kind === "failed") {
+        const { shown } = this.#start;
+        this.#set(shown);
+        failures += 1;
+        const ms = this.#machine === null ? null : retryIn(shown, failures);
+        await (ms === null ? this.#untilAsked(host, mine) : this.#wait(host, ms));
         if (!mine()) {
           return;
         }
         this.#start = { kind: "none" };
-        this.#set({ kind: "connecting", since: host.now() });
+        if (ms === null || this.#wasAsked()) {
+          this.#asked = false;
+          failures = 0;
+          this.#set({ kind: "connecting", since: host.now() });
+        }
       } else {
-        const started = await startDaemon(host, this.#machine);
+        const started = await startDaemon(this.#machine === null ? host : inTurns(host, this.#calls), this.#machine);
         if (!mine()) {
           return;
         }
@@ -445,23 +505,25 @@ export class SharedLink {
           this.heedWarning(started.value.outdated);
         } else if (started.error.kind === "not-installed") {
           this.#start = { kind: "failed", shown: started.error };
+        } else if (started.error.kind === "failed") {
+          this.#start = { kind: "failed", shown: { kind: "not-started", reason: started.error.reason } };
         } else {
-          const { reason } = started.error;
+          const { outcome } = started.error;
+          const shown = await this.#explain(host, outcome);
+          if (!mine()) {
+            return;
+          }
           this.#start = {
             kind: "failed",
-            shown:
-              this.#machine === null
-                ? { kind: "not-started", reason }
-                : { kind: "unreachable", machine: this.#machine, lastTryAt: host.now(), reason },
+            shown: outcome.kind === "failed" && shown.kind !== "too-old" ? { kind: "not-started", reason: outcome.error.message } : shown,
           };
         }
       }
     }
     const { folder } = this.#start;
-    while (this.#machine !== null && mine()) {
-      const reason = "This version of the panel shows only the collie on this computer.";
-      this.#set({ kind: "unreachable", machine: this.#machine, lastTryAt: host.now(), reason });
-      await this.#untilAsked(host, mine);
+    if (this.#machine !== null) {
+      await this.#runThere(host, mine, this.#machine);
+      return;
     }
 
     /**
@@ -507,9 +569,16 @@ export class SharedLink {
         case "asked":
         case "hidden":
           break;
+        case "failed":
         case "lost":
           if (this.connection.kind === "live") {
             this.#set({ kind: "connecting", since: host.now() });
+          }
+          await this.#wait(host, LOOK_MS);
+          break;
+        case "silent":
+          if (this.connection.kind !== "silent") {
+            this.#set({ kind: "silent", lastMessageAt: outcome.since });
           }
           await this.#wait(host, LOOK_MS);
           break;
@@ -544,7 +613,7 @@ export class SharedLink {
             outage = { kind: "explained", by, askFrom: host.now() + ASK_AGAIN_MS };
           }
           const unanswered = this.connection.kind === "gone" || this.connection.kind === "retrying";
-          if (this.#machine === null && this.#watch === null && outage.kind === "explained" && (ask || unanswered)) {
+          if (this.#watch === null && outage.kind === "explained" && (ask || unanswered)) {
             const watch = host.watchFolder(folder);
             this.#watch = watch;
             watch.then(
@@ -589,6 +658,120 @@ export class SharedLink {
           break;
         }
       }
+    }
+  }
+
+  /**
+   * The loop for another machine, once collie runs there.
+   *
+   * @param {import("./host.js").FlowHost} host
+   * @param {() => boolean} mine
+   * @param {string} machine
+   */
+  async #runThere(host, mine, machine) {
+    let failures = 0;
+    while (mine()) {
+      if (this.#wasAsked()) {
+        this.#asked = false;
+        failures = 0;
+      }
+      if (!host.visible()) {
+        await this.#pause(host, mine);
+        continue;
+      }
+      const outcome = await this.#session(host, mine, machine);
+      if (!mine()) {
+        return;
+      }
+      const wasLive = this.connection.kind === "live";
+      failures = wasLive ? 1 : failures + 1;
+      switch (outcome.kind) {
+        case "asked":
+        case "hidden":
+          failures = 0;
+          break;
+        case "dead":
+        case "lost":
+          await this.#wait(host, LOOK_MS);
+          break;
+        case "silent":
+          await this.#retry(host, mine, { kind: "no-answer", machine, since: outcome.since }, failures);
+          break;
+        case "refused":
+          await this.#retry(host, mine, { kind: "wrong-protocol", daemon: outcome.daemon }, failures);
+          break;
+        case "failed": {
+          const { outcome: called } = outcome;
+          if (called.kind === "failed" && called.error.code === "bad_request" && this.known !== null) {
+            this.known = null;
+            this.#placed = new Map();
+            this.#set({ kind: "connecting", since: host.now() });
+            failures = 0;
+            break;
+          }
+          // Herdr lost the line during the call and may have it again already.
+          if (wasLive && called.kind === "not-run" && called.reason === "not-started") {
+            this.#set({ kind: "connecting", since: host.now() });
+            await this.#wait(host, LOOK_MS);
+          } else {
+            const shown = await this.#explain(host, called);
+            if (!mine()) {
+              return;
+            }
+            await this.#retry(host, mine, shown, failures);
+          }
+          break;
+        }
+      }
+    }
+  }
+
+  /**
+   * @param {import("./host.js").FlowHost} host
+   * @param {() => boolean} mine
+   * @param {Connection} shown  Why there is no connection.
+   * @param {number} failures  In a row.
+   */
+  async #retry(host, mine, shown, failures) {
+    this.#set(shown);
+    const ms = retryIn(shown, failures);
+    await (ms === null ? this.#untilAsked(host, mine) : this.#wait(host, ms));
+  }
+
+  /**
+   * Why a call of collie's program on another machine brought nothing.
+   *
+   * @param {import("./host.js").FlowHost} host
+   * @param {import("./exec-link.js").NotDone} called
+   * @returns {Promise<Connection>}
+   */
+  async #explain(host, called) {
+    const machine = this.#machine ?? "";
+    const at = host.now();
+    switch (called.kind) {
+      case "not-installed":
+        return { kind: "not-found", machine };
+      case "failed": {
+        const { code, message } = called.error;
+        if (message.includes("unrecognized subcommand")) {
+          const said = await callCollie(inTurns(host, this.#calls), ["--version"], { on: machine });
+          return { kind: "too-old", machine, version: said.kind === "done" ? said.stdout.trim().replace(/^collie /, "") : "" };
+        }
+        return code === "unavailable"
+          ? { kind: "gone", lastTryAt: at }
+          : { kind: "retrying", lastTryAt: at, reason: `Collie doesn't answer: ${message}` };
+      }
+      case "not-run":
+        switch (called.reason) {
+          case "unreachable":
+            return { kind: "unreachable", machine, lastTryAt: at, reason: called.text };
+          case "needs-login":
+            return { kind: "needs-login", machine };
+          case "timeout":
+            return { kind: "no-answer", machine, since: this.known?.at ?? at };
+          case "not-started":
+            return { kind: "retrying", lastTryAt: at, reason: `Collie doesn't answer: ${called.text}` };
+        }
     }
   }
 
@@ -641,10 +824,11 @@ export class SharedLink {
    * @returns {Promise<Endpoint | null>}
    */
   async #endpoint(host, folder) {
-    const text = await host.readFile(`${folder}/desktop.json`, this.#machine);
-    if (text === null) {
+    const read = await host.readFile(`${folder}/desktop.json`, this.#machine);
+    if (read.kind !== "text") {
       return null;
     }
+    const { text } = read;
     try {
       /** @type {unknown} */
       const value = JSON.parse(text);
@@ -683,18 +867,26 @@ export class SharedLink {
    *
    * @param {import("./host.js").FlowHost} host
    * @param {() => boolean} mine
-   * @param {Endpoint} endpoint
-   * @returns {Promise<{ kind: "dead" } | { kind: "lost" } | { kind: "hidden" } | { kind: "asked" } | Extract<import("./tcp-link.js").LinkEvent, { kind: "refused" }>>}
+   * @param {Endpoint | string} to  Collie's port here, or another machine.
+   * @returns {Promise<{ kind: "dead" } | { kind: "lost" } | { kind: "silent", since: number } | { kind: "hidden" } | { kind: "asked" } | Extract<import("./tcp-link.js").LinkEvent, { kind: "refused" | "failed" }>>}
    *   `dead`: nothing there spoke as collie does. `asked`: the person did not want to wait for the first word.
    */
-  async #session(host, mine, endpoint) {
+  async #session(host, mine, to) {
     // A run without a place is followed only after the hello, so that collie starts at its newest records.
     let following = new Map([...this.#placed].filter(([run, log]) => this.#shown().includes(run) && this.#runLogs.get(run) === log));
-    const opened = await openTcpLink(host, endpoint, {
-      since: this.known?.cursor ?? null,
-      logs: [...following.keys()],
-      tail: KEPT_RECORDS,
-    });
+    const from = { since: this.known?.cursor ?? null, logs: [...following.keys()], tail: KEPT_RECORDS };
+    /** @type {import("./exec-link.js").Build} */
+    const build = {
+      isDue: () => !this.#buildThere.isSure,
+      tell: (outdated) => {
+        this.#news ||= outdated !== null && outdated !== this.#buildThere.outdated;
+        this.#buildThere = { outdated: outdated ?? this.#buildThere.outdated, isSure: outdated !== null };
+      },
+      heed: (warned) => {
+        this.heedWarning(warned);
+      },
+    };
+    const opened = typeof to === "string" ? ok(openExecLink(host, to, this.#calls, from, build)) : await openTcpLink(host, to, from);
     if (!opened.ok) {
       return { kind: "dead" };
     }
@@ -723,7 +915,8 @@ export class SharedLink {
       }
       if (event === null) {
         look = host.sleep(LOOK_MS).then(() => null);
-        const silent = host.now() - (heardAt ?? openedAt) >= SILENCE_MS;
+        const askedAt = link.askedAt();
+        const silent = askedAt !== null && host.now() - Math.max(heardAt ?? openedAt, askedAt) >= SILENCE_MS;
         const asked = heardAt === null && this.#wasAsked();
         if (silent || asked || !host.visible()) {
           this.#link = null;
@@ -734,10 +927,7 @@ export class SharedLink {
           if (asked) {
             return { kind: "asked" };
           }
-          if (this.connection.kind !== "silent") {
-            this.#set({ kind: "silent", lastMessageAt: heardAt ?? this.known?.at ?? openedAt });
-          }
-          return { kind: "lost" };
+          return { kind: "silent", since: heardAt ?? this.known?.at ?? openedAt };
         }
         if (this.#followsOthers) {
           this.#follow();
@@ -753,6 +943,7 @@ export class SharedLink {
           this.#link = null;
           return { kind: heardAt === null ? "dead" : "lost" };
         case "refused":
+        case "failed":
           this.#link = null;
           link.close();
           return event;

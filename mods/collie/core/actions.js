@@ -21,7 +21,11 @@ import { fail, ok } from "./result.js";
  * @typedef {{ verb: "Run" | "Build" | "Restart", name: string, dir: string, only: readonly string[] }} Start
  *   `only`: the tests and groups to run, by what `collie run --only` takes. Empty for the whole target.
  */
-/** @typedef {{ kind: "port", port: number, url: string } | { kind: "simulator", name: string, url: string }} Opening */
+/**
+ * @typedef {{ kind: "port", port: number, url: string }
+ *   | { kind: "port-there", port: number, machine: string }
+ *   | { kind: "simulator", name: string, url: string }} Opening
+ */
 
 /** @param {Process} run */
 function isLive(run) {
@@ -106,25 +110,50 @@ export function stopping({ name, dir, run, live }) {
 
 /**
  * @param {Subject} subject
+ * @param {string | null} machine  Where collie runs it; null for this computer.
  * @returns {Allowed<Opening>}
  */
-export function opening({ name, run, live }) {
+export function opening({ name, run, live }, machine) {
   const lost = run !== null && isLive(run) && live === null;
   if (run !== null && run.port !== null && !lost) {
-    return ok({ kind: "port", port: run.port, url: `http://localhost:${String(run.port)}` });
+    return ok(
+      machine === null
+        ? { kind: "port", port: run.port, url: `http://localhost:${String(run.port)}` }
+        : { kind: "port-there", port: run.port, machine },
+    );
   }
   const simulator = live?.simulator;
-  return simulator?.udid === undefined
-    ? fail(`${name} has no port or running simulator`)
-    : ok({ kind: "simulator", name: simulator.name, url: `devices://device/open?id=${encodeURIComponent(simulator.udid)}` });
+  if (simulator?.udid === undefined) {
+    return fail(`${name} has no port or running simulator`);
+  }
+  return machine === null
+    ? ok({ kind: "simulator", name: simulator.name, url: `devices://device/open?id=${encodeURIComponent(simulator.udid)}` })
+    : fail(`${simulator.name} is on ${machine}: it can't be opened from here`);
+}
+
+/**
+ * @param {(string | null)[]} names  Of one machine, the best first. Herdr's core may know it as `ann@mini` or by a bare IPv6 address.
+ * @param {number} port
+ * @returns {string | null}  For a browser; null when no name can be part of an address.
+ */
+export function urlThere(names, port) {
+  const hosts = names.flatMap((name) => {
+    const host = (name ?? "").replace(/^.*@/, "").replace(/^\[(.*)\]$/, "$1");
+    if (/^[\da-f:.]*:[\da-f.]*:[\da-f:.]*$/i.test(host)) {
+      return [`[${host}]`];
+    }
+    return /^[\da-z]([\w.-]*[\da-z])?$/i.test(host) ? [host] : [];
+  });
+  return hosts[0] === undefined ? null : `http://${hosts[0]}:${String(port)}`;
 }
 
 /**
  * @param {Subject} subject
- * @param {ReadonlySet<string>} terminals  Those the app has now.
+ * @param {string | null} machine  Where collie runs it; null for this computer.
+ * @param {ReadonlySet<string>} terminals  Those the app has now, the ones on other machines as `machine/t7`.
  * @returns {Allowed<string>}  The terminal.
  */
-export function jumping({ name, run }, terminals) {
+export function jumping({ name, run }, machine, terminals) {
   if (run === null) {
     return fail(`${name} is not running`);
   }
@@ -135,7 +164,8 @@ export function jumping({ name, run }, terminals) {
         : `${name} runs on ${run.remote.name}, which does not say which terminal started it`,
     );
   }
-  return terminals.has(run.terminal) ? ok(run.terminal) : fail(`the terminal that started ${name} is gone`);
+  const terminal = machine === null ? run.terminal : `${machine}/${run.terminal}`;
+  return terminals.has(terminal) ? ok(terminal) : fail(`the terminal that started ${name} is gone`);
 }
 
 /**

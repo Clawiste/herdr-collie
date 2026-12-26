@@ -26,13 +26,13 @@ function newsAt(completeAt, ...runs) {
 
 /** @param {Message[]} messages @returns {PanelState} */
 function after(...messages) {
-  return messages.reduce((state, message) => reduce(state, message).state, initialState(HERE, 0, [], true));
+  return messages.reduce((state, message) => reduce(state, message).state, initialState(HERE, 0, [], true, null));
 }
 
 const TWO = news(process("a-1", { since: 1 }), process("b-2", { since: 2 }));
 
 test("the first run is chosen by itself, once", () => {
-  const { state, effects } = reduce(initialState(HERE, 0, [], true), TWO);
+  const { state, effects } = reduce(initialState(HERE, 0, [], true, null), TWO);
   expect(state.chosen?.id).toBe("a-1");
   expect(effects).toEqual([
     { kind: "follow", run: "a-1" },
@@ -52,7 +52,10 @@ test("a chosen run stays when it ends and when collie forgets it", () => {
 });
 
 /** A panel opened at 100, which starts from what collie said at 50. */
-const REOPENED = reduce(initialState(HERE, 100, [], true), newsAt(50, process("a-1", { since: 1 }), process("b-2", { since: 2 }))).state;
+const REOPENED = reduce(
+  initialState(HERE, 100, [], true, null),
+  newsAt(50, process("a-1", { since: 1 }), process("b-2", { since: 2 })),
+).state;
 
 /** @param {number} ended_at */
 function endedAt(ended_at) {
@@ -87,7 +90,10 @@ test("the whole answer settles the choice even when it brings no news of the run
 });
 
 test("a run that collie forgets after the panel was opened stays chosen", () => {
-  const opened = reduce(initialState(HERE, 100, [], true), newsAt(100, process("a-1", { since: 1 }), process("b-2", { since: 2 }))).state;
+  const opened = reduce(
+    initialState(HERE, 100, [], true, null),
+    newsAt(100, process("a-1", { since: 1 }), process("b-2", { since: 2 })),
+  ).state;
   const { state, effects } = reduce(opened, newsAt(150, process("b-2", { since: 2 })));
   expect(state.chosen?.id).toBe("a-1");
   expect(effects).toEqual([]);
@@ -172,7 +178,7 @@ test("a key that means nothing changes nothing", () => {
 
 test("the repo of a worktree is read once, and only for a run outside the panel's own", () => {
   const away = process("c-3", { dir: "/code/fix/web", worktree: "/code/fix" });
-  const first = reduce(initialState(HERE, 0, [], true), news(process("a-1"), away));
+  const first = reduce(initialState(HERE, 0, [], true, null), news(process("a-1"), away));
   expect(first.effects.filter(({ kind }) => kind === "read-repo")).toEqual([{ kind: "read-repo", worktree: "/code/fix" }]);
   const again = reduce(first.state, news(process("a-1"), away, process("d-4", { dir: "/code/fix", worktree: "/code/fix" })));
   expect(again.effects).toEqual([]);

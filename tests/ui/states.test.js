@@ -16,15 +16,28 @@ const TROUBLES = [
   ["an older collie", { kind: "wrong-protocol", daemon: 0 }],
   ["a newer collie", { kind: "wrong-protocol", daemon: 2 }],
   ["token refused", { kind: "refused-token" }],
-  ["another machine", { kind: "unreachable", machine: "macmini", lastTryAt: AT, reason: "It is asleep." }],
+];
+
+/** @type {[string, import("../../mods/collie/flows/link.js").Connection][]}  On another machine. */
+const TROUBLES_THERE = [
+  ["another machine", { kind: "unreachable", machine: "macmini", lastTryAt: AT, reason: "macmini is unreachable: cannot reach 10.0.0.9" }],
+  ["a login that a person must type", { kind: "needs-login", machine: "macmini" }],
+  ["another machine is frozen", { kind: "no-answer", machine: "macmini", since: AT - 65_000 }],
+  ["no collie there", { kind: "not-found", machine: "macmini" }],
+  ["a collie there without collie events", { kind: "too-old", machine: "macmini", version: "0.4.0" }],
+  ["an older collie there", { kind: "wrong-protocol", daemon: 0 }],
+  ["a newer collie there", { kind: "wrong-protocol", daemon: 2 }],
+  ["the daemon there is gone", { kind: "gone", lastTryAt: AT }],
+  ["the daemon there did not start", { kind: "not-started", reason: "no space left" }],
 ];
 
 /**
  * @param {import("../../mods/collie/flows/link.js").Connection} connection
  * @param {typeof KNOWN | null} known
+ * @param {string | null} machine
  */
-function draw(connection, known) {
-  return drawPanel({ connection, ...known });
+function draw(connection, known, machine = null) {
+  return drawPanel({ connection, machine, ...known });
 }
 
 test.each(TROUBLES)("%s, with nothing to show yet", (_name, connection) => {
@@ -33,6 +46,14 @@ test.each(TROUBLES)("%s, with nothing to show yet", (_name, connection) => {
 
 test.each(TROUBLES)("%s, over the last known data", (_name, connection) => {
   expect(draw(connection, KNOWN)).toMatchSnapshot();
+});
+
+test.each(TROUBLES_THERE)("%s, with nothing to show yet", (_name, connection) => {
+  expect(draw(connection, null, "macmini")).toMatchSnapshot();
+});
+
+test.each(TROUBLES_THERE)("%s, over the last known data", (_name, connection) => {
+  expect(draw(connection, KNOWN, "macmini")).toMatchSnapshot();
 });
 
 test("live, the panel shows the data and nothing else", () => {

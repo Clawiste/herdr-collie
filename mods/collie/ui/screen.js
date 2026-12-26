@@ -34,6 +34,7 @@ const DOCK_HEADER = 32;
  *
  * @typedef {object} Shown
  * @property {import("../flows/link.js").Connection} connection
+ * @property {string | null} machine  The one it is a connection to; null for this computer.
  * @property {boolean} outdated  Whether collie warned about the daemon that answers.
  * @property {import("../flows/link.js").Known | null} known
  * @property {PanelState | null} state  Null until the panel knows which folder it is in.
@@ -199,7 +200,7 @@ function sheet(state, { snapshot, chosen, bar, layout, width, helpLine }, action
  * @param {string} mono  The font for code.
  */
 export function screen(
-  { connection, outdated, known, state, log, listView, page, below, width, height, helpLine, cells, dock, now },
+  { connection, machine, outdated, known, state, log, listView, page, below, width, height, helpLine, cells, dock, now },
   actions,
   scrolls,
   inputs,
@@ -210,6 +211,7 @@ export function screen(
   if (dock === null) {
     panel.bg(palette.background).text_color(palette.foreground);
   } else {
+    const folder = dock.split("/").filter(Boolean).at(-1) ?? dock;
     panel
       .text_color(palette.foreground)
       .min_h(0)
@@ -231,7 +233,7 @@ export function screen(
               .truncate()
               .text_right()
               .text_color(palette.dim)
-              .child(dock.split("/").filter(Boolean).at(-1) ?? dock),
+              .child(machine === null ? folder : `${machine} \u00b7 ${folder}`),
           ),
       );
   }
@@ -244,7 +246,7 @@ export function screen(
       ? panel.child(dimLine(waits, null, palette))
       : trouble === null
         ? panel
-        : panel.child(fullPane(trouble, actions, palette, mono));
+        : panel.child(fullPane(trouble, machine, actions, palette, mono));
   }
   const { rows, message, open, view, tab } = state;
   /** @type {import("./frame.js").Bottom | null} */
@@ -259,10 +261,10 @@ export function screen(
     return alone([dimLine(waits, null, palette)]);
   }
   if (known === null) {
-    return alone([trouble === null ? div().flex_1() : fullPane(trouble, actions, palette, mono)]);
+    return alone([trouble === null ? div().flex_1() : fullPane(trouble, machine, actions, palette, mono)]);
   }
   const { snapshot } = known;
-  const banners = trouble !== null ? [banner(trouble, known.at, actions, palette)] : outdated ? [outdatedBanner(palette)] : [];
+  const banners = trouble !== null ? [banner(trouble, machine, known.at, actions, palette)] : outdated ? [outdatedBanner(palette)] : [];
   const why = nothing(state);
   if (why !== null) {
     return alone([...banners, emptyPane(why, actions.lookAgain, palette, mono)]);
@@ -283,7 +285,7 @@ export function screen(
   const problems = valueOf(state.reads.problems);
   const typing = open?.kind === "filter" || open?.kind === "search" ? open.kind : null;
   const content = [
-    header(chosen, { state, snapshot, bar, connected: trouble === null, now }, layout, actions.header, palette),
+    header(chosen, { state, machine, snapshot, bar, connected: trouble === null, now }, layout, actions.header, palette),
     contentTitle(
       {
         open: shown?.kind ?? null,

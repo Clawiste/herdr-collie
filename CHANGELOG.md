@@ -60,3 +60,9 @@ Every release of herdr-collie, newest first, by [semantic versioning](https://se
 - The panel says what is wrong and what to do when collie is not installed, does not start, has its port off, speaks another protocol,
   refuses the token, is gone or goes silent. What it knew stays on screen, with the time of the last update, and it connects again
   by itself. While collie's daemon is gone or does not answer, a change in collie's folder makes the panel look for the reason again.
+- In a space on another machine the panel shows the collie of that machine, with the machine's name in the header. The log is live, and
+  runs, tests, history, problems and dibs work as they do here, the keys from anywhere included. `o` opens a port under that machine's
+  name. A simulator there cannot be opened from here, and its button says so. Collie is looked for on the PATH there, then in
+  `~/.local/bin`. When the machine cannot be reached, needs a login, does not answer, or has no collie or a too old one, the panel says
+  so with the next step, and after an outage the log goes on without a missing line. When collie's daemon there has just ended, a key
+  such as `r` can start it again before the panel notices.

@@ -78,7 +78,7 @@ test("a device that is unavailable is listed with the reason, and cannot be pick
   expect(phone?.pick.ok).toBe(true);
   expect(pad).toMatchObject({
     facts: "locked: unlock it to use it",
-    pick: { ok: false, error: "Lab iPad is unavailable: unlock it and bring it onto this Mac's network, or connect it by cable" },
+    pick: { ok: false, error: "Lab iPad is unavailable: unlock it and bring it onto the Mac's network, or connect it by cable" },
   });
 });
 

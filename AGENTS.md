@@ -47,7 +47,6 @@ What exists is in the folders. The rest is the plan. The names are a guide: merg
   command or help text goes into `commands`. Which parts stand where goes into `layoutOf` of `layout`, and so do the rules that shorten
   text: header facts, messages, notes and buttons are cut there by their estimated width, and the whole is in a tooltip. Names and rows
   of a list are cut by the kit's `truncate`.
-- `flows/`: `exec-link` (the transport for other machines).
 - `ui/`: every sheet goes into `sheets`.
 
 Components: extend spacr's buttons, frame and sheets (one sheet at a time, `esc` works). One tab strip for sidebar and content,
@@ -59,18 +58,15 @@ dibs, simulator; 6 tests tab, report, problems; 7 all sizes, keys, mouse, help; 
 
 ## Interfaces
 
-`FlowHost` is in `flows/host.js`. Ticket 8 adds the reasons "unreachable" and "needs-login" to `ExecOutcome`. `host.js` also gets
-`panelPanes()`, `closePane()` and `closePaneKey()`, for `main.js` only, beside its `load` and `save`.
+`FlowHost` is in `flows/host.js`. `host.js` also gets `panelPanes()`, `closePane()` and `closePaneKey()`, for `main.js` only, beside its
+`load` and `save`.
 
 Both transports give the `Link` of `flows/tcp-link.js`:
 
 - TCP: every request that works on a folder adds `cwd`.
-- Exec, for other machines: a loop of `collie events --since … --logs … --tail 5000 --timeout 20s --group 500ms`, asked again at
-  once on `more`. `follow` applies from the next call. Requests become `collie --json` calls in the panel's folder: `targets`,
-  `sims`; `sim.set` is `sims set <target> …`; `history` is `history --all --limit N`; `tests` is `tests <target>` or
-  `tests --run <id>`; `problems [--new] [--rescan]`; `logs --since <cursor>`; `stop <target>`; `lease.release` and `lease.renew`
-  are `dibs release <id>` and `dibs renew <id>`.
-- The mod starts collie everywhere as `env -u HERDR_PANE_ID -u HC_TERMINAL_ID -u CLAUDE_CODE_SESSION_ID
+- Exec, for other machines (`flows/exec-link.js`): a loop of `collie events`, asked again at once on `more`, and requests as
+  `collie --json` calls in the panel's folder. "Other machines" below has its rules.
+- The mod starts collie everywhere as `env -u HC_SCOPE -u HERDR_PANE_ID -u HC_TERMINAL_ID -u CLAUDE_CODE_SESSION_ID
 COLLIE_HOLDER=herdr-collie collie …`, so its CLI calls and its requests have one holder. Exit 127 from `env` means collie is
   missing.
 - Panel props are `{ cwd: string, machine: string | null }`. Opened from the palette it gets none, and takes the focused space's.
@@ -193,10 +189,51 @@ Decided for `port-off`: show the two config lines (`[desktop]`, `enabled = true`
 are saved.
 
 "The daemon is an older build" (X3): the CLI warns once per holder and daemon build, on stderr. So every CLI call's stderr is read, the
-warned `built` is saved in localStorage, and the banner shows while the port's answers carry that `built`.
+warned `built` is saved in localStorage, and the banner shows while the port's answers carry that `built`. The program's own answers carry no
+`built`, so on another machine it goes otherwise: see "Other machines".
 
 The repo of a run: rows carry `worktree` only. Read `<worktree>/.git` once per new worktree and cache it. `gitdir: <common>/worktrees/x`
 gives `<common>`, any other `gitdir:` is itself the repo, and no readable file gives `<worktree>/.git`. The panel's own tick starts the read.
+
+## Other machines
+
+- One `collie events` waits there for 20 s, whatever the number of panels, and none while nothing is shown. When a panel shows a run
+  whose log is not followed yet, the link asks again at once, from the same cursor, and ignores what the older call says later, its
+  cursor included. A run that is followed already costs no call.
+- Never more than two of the link's calls (`events`, `daemon`, `date`, `--version`) are out per machine. An `exec` that is given up on
+  runs on there, so it counts until its own time is over, also for the next link. While an older one is out, the current ones wait 3 s in
+  place of 20, so a third choice waits 3 s at most. The link asks 0.15 s after a choice, so going down the list with `j` asks once.
+- The look-ups of folders (which worktree, which repo, a Tuist file) have two places of their own (`callsOn` in `flows/exec-link.js`). One
+  look-up runs several programs, and each takes its own place (`inTurns`). Both counts are on `globalThis`, so they outlive a reload.
+  Each window of Herdr counts for itself: two windows can have two times as many calls out.
+- Two calls start at least 0.5 s apart, except after `more` and after a choice. So a busy log costs about two calls a second, not at
+  most two: a flood of 5,000 lines a second took 2.2.
+- A call that does not wait, the first one and one after `more`, may take 20 s to bring its page over a slow line.
+- A cursor that collie refuses is dropped, and the link asks at once without one, as the port's loop does.
+- "No answer" is said after 25 s of silence, counted from when a call really went out: waiting behind abandoned calls is not silence.
+- An older build of the daemon: collie warns each holder once per build, and no answer there says `built`. So the first `collie events`
+  after the mod is loaded asks under a new holder name, `herdr-collie-<random>`, and so does the next one after a `reset`: a new name is
+  warned exactly when the daemon is older. Everything else asks as `herdr-collie`, so stops and dibs have one holder. A dropped line
+  without a `reset` is the same daemon: what is known is kept, and no new name is used, since collie keeps each name.
+- After a `reset` the banner stays until that next answer. A call under a new name that brings no answer is made again under another name.
+- A warning on any other call counts too, also in an answer that came too late, and the next `collie events` checks it under one more new
+  name. That is how an update of collie's program under a running daemon is noticed. It is lost when the answer that brought the warning
+  does not reach this window, until the next reload or `reset`: its panel closed, the call was cut off, or another window made it.
+- Tries slow down from 2 s to one each 30 s, and to one each 5 minutes while the machine is silent. A missing, too old or
+  other-protocol collie waits for "Try again".
+- Exit 127 makes `flows/collie.js` try `<its home>/.local/bin/collie` once, and it remembers per machine which one worked. When the
+  remembered one is gone, plain `collie` is tried again first.
+- "Not there" and "not reached" are two answers (`FileRead` in `flows/host.js`). Only the first one says that a folder has no repo; the
+  other is asked again.
+- The other clock is asked once per connection (`date +%s`), and every time in an answer is moved by the difference where it comes in.
+  A difference smaller than the way there and back counts as none. A time that still lies ahead shows as age 0.
+- A state that only the port has, such as `port-off`, cannot come from this link by its type.
+- Every collie command but `events` starts a daemon when none runs. So a request in the moment between the daemon's end and the
+  `events` that reports it can start it again.
+- `Host.origin()` says where a panel was opened. For an overlay it is kept on `globalThis` by its id, so it outlives a reload; `close()`
+  deletes it, since nothing says that Herdr never gives an id twice. A pane has no id: if all Collie panes are on one machine, it
+  is that one, else the focused space's.
+- An editor opens in the focused space, so it opens only while that space is on the panel's machine.
 
 ## Logs
 
@@ -269,8 +306,8 @@ Herdr:
 - Make inputs and scroll handles in `init`, never in `render`. Never keep a `cx`.
 - `herdr-app check` runs `init` for real and refuses 127.0.0.1: return early on `checking()`.
 - `open_url` takes only http and https. Simulators and files need a short `open …` through exec.
-- After a reload in a remote space, a panel opened from the palette takes the machine of the space that is focused then, which may
-  be another one than it was opened in. Ticket 8 settles it.
+- When an `exec` that Herdr's core runs has ended, the core ends every program that has its `HC_SCOPE`, detached ones too. A daemon
+  that `collie daemon` started would go with the call, so the mod drops that variable.
 - Remote terminals are `machine/t7`: prefix them before `pane.focus`. `terminal` is null on runs forwarded to collie's `[remote]` Mac, so
   jumping is off there, with a reason.
 - Highlighting inside a row is not possible outside markdown: colour the whole row for search hits, as the TUI does.
@@ -329,6 +366,8 @@ CI runs on every pull request and every push to `main`; `api.yml` checks the typ
   `app.show_all`: it brings back every app the person has hidden.
 - `smoke.js` sends real keys to its own window only. Clicks and wheel turns sent the same way do nothing there, and any other way moves
   the person's pointer, so those are tested in `tests/interaction/`.
+- The other machine in `smoke.js` is a second core in a home of its own, added with `hc machine add --via`. That core starts through
+  launchd and passes no `COLLIE_STATE_DIR` on, so the collie there is a script that sets it. No other collie may be on the PATH there.
 - Keep load tests short, stop only what the test started, and leave no window, core or daemon behind.
 
 ## Safety

@@ -1,6 +1,7 @@
 import { View } from "gpui-kit";
 import { InputState, ScrollHandle, VirtualListScrollHandle } from "gpui-base";
 import { checking, nextCommand, settings, theme } from "herdr";
+import { urlThere } from "./core/actions.js";
 import { FOLLOWING, LogRows } from "./core/log-rows.js";
 import { actsOutside } from "./core/commands.js";
 import { belongs } from "./core/errand.js";
@@ -13,6 +14,7 @@ import { fail } from "./core/result.js";
 import { ErrandCopy } from "./errand.js";
 import { openInEditor, whyFailed } from "./flows/editor.js";
 import { claim, release, startClaim } from "./flows/errand.js";
+import { callsOn, inTurns } from "./flows/exec-link.js";
 import { sharedLink } from "./flows/link.js";
 import { findPlace, readRepo } from "./flows/place.js";
 import { runTarget } from "./flows/run.js";
@@ -23,8 +25,10 @@ import {
   closePane,
   closePaneKey,
   focusTerminal,
+  forgetOrigin,
   hideDock,
   Host,
+  hostNameOf,
   isDocked,
   isDockShown,
   load,
@@ -109,6 +113,35 @@ function wakeUp() {
         };
       }),
   };
+}
+
+/**
+ * @param {Host} host
+ * @param {string | null} machine
+ */
+function lookupsOn(host, machine) {
+  return machine === null ? host : inTurns(host, callsOn(machine).lookups);
+}
+
+/**
+ * Reads again until the machine was reached, and only while collie answers from there.
+ *
+ * @template T
+ * @param {Host} host
+ * @param {import("./flows/link.js").SharedLink | null} link
+ * @param {() => Promise<T | null>} read  Null when the machine was not reached.
+ * @returns {Promise<T>}
+ */
+async function untilReached(host, link, read) {
+  for (;;) {
+    const found = await read();
+    if (found !== null) {
+      return found;
+    }
+    do {
+      await host.sleep(TICK_MS);
+    } while (link?.connection.kind !== "live");
+  }
 }
 
 /**
@@ -202,10 +235,12 @@ export default class Collie extends View {
   /** @type {number | null}  When the oldest redraw was asked for that has not been drawn. */
   undrawnSince = null;
   hidden = false;
-  /** @type {{ worktree: string, key: string | undefined }[]}  The worktrees whose repo is still to be read, and for where (`At.key`). */
+  /** @type {{ worktree: string, machine: string | null, key: string | undefined }[]}  The worktrees whose repo is still to be read, and for where (`At.key`). */
   unread = [];
   /** @type {Set<import("./flows/reads.js").Read>}  What collie is still to be asked for. */
   unasked = new Set();
+  /** No connection yet to the machine that knows which worktree the folder is in: the state takes keys, but nothing of collie's. */
+  unplaced = false;
   /** The files are still to be read again for todos. */
   rescans = false;
   /** A file is on its way into the editor. */
@@ -437,8 +472,7 @@ export default class Collie extends View {
     const openedAt = Date.now();
     const opened = new Host(cx);
     opened.takeOver();
-    const machine = opened.machine();
-    const folder = opened.folder();
+    const { machine, folder } = opened.origin();
     const link = this.linkTo(machine);
     cx.spawn(async (own) => {
       const host = new Host(own);
@@ -455,7 +489,10 @@ export default class Collie extends View {
         opened.namePanes();
         this.joined = { link, subscription: link.subscribe({ logs: [], wake }) };
         own.spawn((ticking) => this.tick(ticking));
-        await this.begin(host, null, folder, machine, openedAt);
+        own.spawn(async (beginning) => {
+          await this.begin(new Host(beginning), null, folder, machine, openedAt);
+          this.wake();
+        });
       }
       // Starts no timer: another panel's code may have woken it, and Herdr would end the timer with that panel.
       for (;;) {
@@ -526,7 +563,7 @@ export default class Collie extends View {
   }
 
   /**
-   * Starts afresh in a folder.
+   * Starts afresh in a folder. One on another machine waits for the connection: without it nobody tells which worktree the folder is in.
    *
    * @param {Host} host
    * @param {At | null} at  Where a docked panel was then: it may have gone on since.
@@ -535,10 +572,28 @@ export default class Collie extends View {
    * @param {number} openedAt  Unix milliseconds.
    */
   async begin(host, at, folder, machine, openedAt) {
-    const place = machine === null ? await findPlace(host, folder, machine) : { folder, root: folder, repo: folder };
-    if (this.at === at && this.state === null) {
-      this.state = initialState(place, openedAt, columnsFrom(load(COLUMNS_KEY)), load(SIDEBAR_KEY) !== "hidden");
-      this.look();
+    const isCut = () => machine !== null && this.link?.connection.kind !== "live";
+    const isWanted = () => this.at === at && (this.state === null || this.unplaced);
+    /** @param {import("./core/sections.js").Place} place */
+    const start = (place) => initialState(place, openedAt, columnsFrom(load(COLUMNS_KEY)), load(SIDEBAR_KEY) !== "hidden", machine);
+    while (isWanted()) {
+      if (isCut()) {
+        if (this.state === null) {
+          this.state = start({ folder, root: folder, repo: folder });
+          this.unplaced = true;
+          this.wake();
+        }
+        await host.sleep(TICK_MS);
+        continue;
+      }
+      const place = await findPlace(lookupsOn(host, machine), folder, machine);
+      if (place === null) {
+        await host.sleep(TICK_MS);
+      } else if (isWanted() && !isCut()) {
+        this.state = this.state === null ? start(place) : { ...this.state, place };
+        this.unplaced = false;
+        this.look();
+      }
     }
   }
 
@@ -548,7 +603,8 @@ export default class Collie extends View {
    */
   goAlong() {
     const next = location();
-    const { at, state, rows, excerpt, seeksTuist } = this;
+    const { at, rows, excerpt, seeksTuist } = this;
+    const state = this.unplaced ? null : this.state;
     if (next === null) {
       return;
     }
@@ -591,6 +647,7 @@ export default class Collie extends View {
     this.records += 1;
     this.unasked.clear();
     this.rescans = false;
+    this.unplaced = false;
     this.outdated = false;
     this.showsLog = false;
     this.problemsDrawn = null;
@@ -696,7 +753,7 @@ export default class Collie extends View {
         this.look();
       }
       wasHidden = this.hidden;
-      const folder = this.state?.place.folder;
+      const folder = this.unplaced ? undefined : this.state?.place.folder;
       const askedAt = Date.now();
       if (this.rescans && folder !== undefined) {
         this.rescans = false;
@@ -714,10 +771,15 @@ export default class Collie extends View {
       }
       if (this.seeksTuist && folder !== undefined) {
         this.seeksTuist = false;
+        const { link, machine } = this;
         cx.spawn(async (own) => {
           const reader = new Host(own);
           for (const file of TUIST_FILES) {
-            if ((await reader.readFile(`${folder}/${file}`, null)) !== null) {
+            const read = await untilReached(reader, link, async () => {
+              const { kind } = await lookupsOn(reader, machine).readFile(`${folder}/${file}`, machine);
+              return kind === "not-reached" ? null : kind;
+            });
+            if (read === "text") {
               this.reach(key, { kind: "tuist", file }, own);
               return;
             }
@@ -729,9 +791,11 @@ export default class Collie extends View {
       if (run !== null) {
         cx.spawn((task) => run(new Host(task)));
       }
-      for (const { worktree, key: where } of this.unread.splice(0)) {
+      for (const { worktree, machine, key: where } of this.unread.splice(0)) {
+        const { link } = this;
         cx.spawn(async (own) => {
-          const repo = await readRepo(new Host(own), worktree, null);
+          const reader = new Host(own);
+          const repo = await untilReached(reader, link, () => readRepo(lookupsOn(reader, machine), worktree, machine));
           this.reach(where, { kind: "repo", worktree, repo }, own);
         });
       }
@@ -848,7 +912,7 @@ export default class Collie extends View {
       this.keptBuild = link.outdatedBuild;
       save(OUTDATED_KEY, String(link.outdatedBuild));
     }
-    if (link !== null && link.known !== null && this.state !== null) {
+    if (link !== null && link.known !== null && this.state !== null && !this.unplaced) {
       const { processes, leases } = link.known.snapshot;
       const completeAt = link.current ? Date.now() : link.completeAt;
       this.dispatch({ kind: "processes", processes, leases, terminals: terminalNames(this.state.terminals), completeAt }, cx);
@@ -1088,7 +1152,7 @@ export default class Collie extends View {
     switch (effect.kind) {
       case "read-repo":
         // Not here: another panel's code may have woken this one, and Herdr would end the read with that panel.
-        this.unread.push({ worktree: effect.worktree, key: this.at?.key });
+        this.unread.push({ worktree: effect.worktree, machine: this.machine, key: this.at?.key });
         break;
       case "follow":
         this.records += 1;
@@ -1218,12 +1282,29 @@ export default class Collie extends View {
         if (this.editing) {
           break;
         }
+        const { machine } = this;
+        // Herdr opens a terminal on the focused space's machine, and takes no other.
+        const refusal = () =>
+          (location()?.machine ?? null) === machine
+            ? null
+            : `can't open ${effect.path}: focus a space on ${machine ?? "this computer"} first`;
+        const refused = refusal();
+        if (refused !== null) {
+          this.say(refused, cx);
+          break;
+        }
         this.editing = true;
         this.say("opening\u2026", cx);
         const key = this.at?.key;
         cx.spawn(async (own) => {
           try {
-            const said = await openInEditor(new Host(own), effect, openTerminal);
+            const said = await openInEditor(new Host(own), machine, effect, (argv, folder) => {
+              const left = refusal();
+              if (left === null) {
+                openTerminal(argv, folder);
+              }
+              return left;
+            });
             if (said !== null) {
               this.report(key, said, own);
             } else if (key === this.at?.key) {
@@ -1251,6 +1332,21 @@ export default class Collie extends View {
           break;
         }
         const key = this.at?.key;
+        if (opening.kind === "port-there") {
+          cx.spawn(async (own) => {
+            const url = urlThere([await hostNameOf(opening.machine), opening.machine], opening.port);
+            if (url !== null) {
+              own.open_url(url);
+            }
+            this.report(
+              key,
+              url === null ? `couldn't open port ${String(opening.port)}: no address for ${opening.machine}` : `opened ${url}`,
+              own,
+            );
+            this.redraw(own);
+          });
+          break;
+        }
         cx.spawn(async (own) => {
           const failure = whyFailed(await new Host(own).exec("open", [opening.url], { on: null }));
           this.report(key, failure === null ? `opened DeviceHub on ${opening.name}` : `couldn't open ${opening.name}: ${failure}`, own);
@@ -1423,6 +1519,9 @@ export default class Collie extends View {
     if (this.hasOrders) {
       tell({ title: "Collie's panel closed before it had a connection: what you asked for was not sent.", level: "info" });
     }
+    if (this.overlay !== null) {
+      forgetOrigin(this.overlay.id);
+    }
     this.joined?.subscription.end();
     for (const end of this.keeps.values()) {
       end();
@@ -1476,7 +1575,8 @@ export default class Collie extends View {
       {
         connection,
         outdated,
-        known,
+        machine: this.machine,
+        known: this.unplaced ? null : known,
         state,
         log: rows,
         listView: { offset: scrolls?.list.offset().y ?? 0, height: scrolls?.list.viewport_size().height ?? 0 },

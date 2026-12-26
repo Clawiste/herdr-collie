@@ -33,10 +33,12 @@ const PANEL_INSTALL = "https://github.com/Clawiste/herdr-collie#install";
 
 /**
  * @param {Exclude<Connection, { kind: "live" } | { kind: "paused" }>} connection
+ * @param {string | null} machine  null for this computer.
  * @param {StateActions} actions
  * @returns {Notice}
  */
-function notice(connection, actions) {
+function notice(connection, machine, actions) {
+  const there = machine === null ? "" : ` on ${machine}`;
   /** @param {string} label */
   const retry = (label) => ({
     label,
@@ -53,7 +55,14 @@ function notice(connection, actions) {
   });
   switch (connection.kind) {
     case "connecting":
-      return { icon: "⟳", tint: "muted", title: "Connecting to collie…", text: null, short: "Reconnecting to collie…", actions: [] };
+      return {
+        icon: "⟳",
+        tint: "muted",
+        title: `Connecting to collie${there}…`,
+        text: null,
+        short: `Reconnecting to collie${there}…`,
+        actions: [],
+      };
     case "silent":
       return {
         icon: "⚠",
@@ -67,18 +76,18 @@ function notice(connection, actions) {
       return {
         icon: "⚠",
         tint: "working",
-        title: "Collie's daemon is gone",
-        text: `Showing nothing from it yet. Trying again by itself; last try ${clock(connection.lastTryAt)}. \`collie daemon\` starts it.`,
-        short: "Collie's daemon is gone. Reconnecting…",
+        title: `Collie's daemon${there} is gone`,
+        text: `Showing nothing from it yet. Trying again by itself; last try ${clock(connection.lastTryAt)}. \`collie daemon\`${there} starts it.`,
+        short: `Collie's daemon${there} is gone. Reconnecting…`,
         actions: [retry("Try now")],
       };
     case "retrying":
       return {
         icon: "⚠",
         tint: "working",
-        title: connection.reason,
+        title: `${machine === null ? "" : `${machine}: `}${connection.reason}`,
         text: `Showing nothing from it yet. Trying again by itself; last try ${clock(connection.lastTryAt)}.`,
-        short: `${connection.reason}. Reconnecting…`,
+        short: `${machine === null ? "" : `${machine}: `}${connection.reason}. Reconnecting…`,
         actions: [retry("Try now")],
       };
     case "not-installed":
@@ -94,9 +103,9 @@ function notice(connection, actions) {
       return {
         icon: "✗",
         tint: "blocked",
-        title: "Collie didn't start",
+        title: `Collie didn't start${there}`,
         text: connection.reason,
-        short: "Collie didn't start.",
+        short: `Collie didn't start${there}.`,
         actions: [retry("Try again")],
       };
     case "port-off":
@@ -121,17 +130,17 @@ function notice(connection, actions) {
         ? {
             icon: "⚠",
             tint: "working",
-            title: "Update collie",
-            text: `This panel speaks protocol ${String(PROTOCOL)} and collie speaks ${String(connection.daemon)}. Update collie, then run \`collie daemon stop\` when nothing important is running.`,
-            short: `Update collie: it speaks protocol ${String(connection.daemon)}, this panel ${String(PROTOCOL)}.`,
+            title: `Update collie${there}`,
+            text: `This panel speaks protocol ${String(PROTOCOL)} and collie${there} speaks ${String(connection.daemon)}. Update collie, then run \`collie daemon stop\` when nothing important is running.`,
+            short: `Update collie${there}: it speaks protocol ${String(connection.daemon)}, this panel ${String(PROTOCOL)}.`,
             actions: [retry("Try again")],
           }
         : {
             icon: "⚠",
             tint: "working",
             title: "Update this panel",
-            text: `Collie speaks protocol ${String(connection.daemon)} and this panel speaks ${String(PROTOCOL)}. Update the panel by its install steps.`,
-            short: `Update this panel: it speaks protocol ${String(PROTOCOL)}, collie ${String(connection.daemon)}.`,
+            text: `Collie${there} speaks protocol ${String(connection.daemon)} and this panel speaks ${String(PROTOCOL)}. Update the panel by its install steps.`,
+            short: `Update this panel: it speaks protocol ${String(PROTOCOL)}, collie${there} ${String(connection.daemon)}.`,
             actions: [steps(PANEL_INSTALL), retry("Try again")],
           };
     case "refused-token":
@@ -148,11 +157,70 @@ function notice(connection, actions) {
         icon: "⇄",
         tint: "working",
         title: `Can't reach ${connection.machine}`,
-        text: `Showing nothing from it yet. ${connection.reason}`,
-        short: `Can't reach ${connection.machine}.`,
+        text: `Herdr says: ${connection.reason}. Trying again by itself; last try ${clock(connection.lastTryAt)}.`,
+        short: `Can't reach ${connection.machine}; last try ${clock(connection.lastTryAt)}.`,
+        actions: [retry("Try again")],
+      };
+    case "needs-login":
+      return {
+        icon: "⇄",
+        tint: "working",
+        title: `${connection.machine} needs a login`,
+        text: "Herdr can't log in there without you. Run this in a terminal. The panel connects by itself once you are logged in.",
+        short: `${connection.machine} needs a login: run ${loginOf(connection.machine)} in a terminal.`,
+        actions: [
+          {
+            label: "Copy the command",
+            press: (cx) => {
+              actions.copy(loginOf(connection.machine), cx);
+            },
+          },
+          retry("Try again"),
+        ],
+      };
+    case "no-answer":
+      return {
+        icon: "⚠",
+        tint: "working",
+        title: `No answer from ${connection.machine} since ${clock(connection.since)}`,
+        text: "Herdr has a line to it, but collie's program there neither answers nor fails. Trying again by itself, less and less often.",
+        short: `No answer from ${connection.machine} since ${clock(connection.since)}.`,
         actions: [retry("Try now")],
       };
+    case "not-found":
+      return {
+        icon: "✗",
+        tint: "blocked",
+        title: `Collie wasn't found on ${connection.machine}`,
+        text: "It is neither on the PATH that Herdr has there nor at `~/.local/bin/collie`. Install it there by the steps in its README, then try again.",
+        short: `Collie isn't found on ${connection.machine} any more, neither on Herdr's PATH there nor in ~/.local/bin.`,
+        actions: [steps(COLLIE_INSTALL), retry("Try again")],
+      };
+    case "too-old": {
+      const version = connection.version === "" ? "Its version" : `Version ${connection.version}`;
+      return {
+        icon: "⚠",
+        tint: "working",
+        title: `Update collie on ${connection.machine}`,
+        text: `${version} has no \`collie events\`, which the panel reads from. Update collie there by its install steps, then run \`collie daemon stop\` there when nothing important is running.`,
+        short: `Update collie on ${connection.machine}: ${version.toLowerCase()} is too old for this panel.`,
+        actions: [steps(COLLIE_INSTALL), retry("Try again")],
+      };
+    }
   }
+}
+
+/** @param {string} machine */
+function loginOf(machine) {
+  return `hc machine login ${machine}`;
+}
+
+/**
+ * @param {Connection} connection
+ * @returns {string[]}  What to copy, drawn as code of its own.
+ */
+function codeOf(connection) {
+  return connection.kind === "port-off" ? [CONFIG_LINES] : connection.kind === "needs-login" ? [loginOf(connection.machine)] : [];
 }
 
 /**
@@ -180,20 +248,18 @@ export function dimLine(title, text, palette) {
  * The whole panel, while there is nothing of collie's to show.
  *
  * @param {Exclude<Connection, { kind: "live" } | { kind: "paused" }>} connection
+ * @param {string | null} machine  null for this computer.
  * @param {StateActions} actions
  * @param {Palette} palette
  * @param {string} mono  The font for code.
  */
-export function fullPane(connection, actions, palette, mono) {
-  const { icon, tint, title, text, actions: buttons } = notice(connection, actions);
+export function fullPane(connection, machine, actions, palette, mono) {
+  const { icon, tint, title, text, actions: buttons } = notice(connection, machine, actions);
+  const code = codeOf(connection);
   if (palette.docked) {
     const said = connection.kind === "not-started" ? `${title}: ${connection.reason}` : title;
     return dimLine(said, text, palette)
-      .children(
-        connection.kind === "port-off"
-          ? [div().p(8).rounded(6).bg(palette.raised).text_color(palette.foreground).font_family(mono).child(CONFIG_LINES)]
-          : [],
-      )
+      .children(code.map((lines) => div().p(8).rounded(6).bg(palette.raised).text_color(palette.foreground).font_family(mono).child(lines)))
       .children(
         buttons.length === 0
           ? []
@@ -216,9 +282,7 @@ export function fullPane(connection, actions, palette, mono) {
   if (text !== null) {
     content.child(prose(text, palette, mono));
   }
-  if (connection.kind === "port-off") {
-    content.child(div().p(8).rounded(6).bg(palette.raised).text_size(12).font_family(mono).child(CONFIG_LINES));
-  }
+  content.children(code.map((lines) => div().p(8).rounded(6).bg(palette.raised).text_size(12).font_family(mono).child(lines)));
   if (buttons.length > 0) {
     content.child(
       h_flex()
@@ -240,12 +304,13 @@ export function fullPane(connection, actions, palette, mono) {
  * Over the last known data, when it may be old.
  *
  * @param {Exclude<Connection, { kind: "live" } | { kind: "paused" }>} connection
+ * @param {string | null} machine  null for this computer.
  * @param {number} lastUpdate  Unix milliseconds.
  * @param {StateActions} actions
  * @param {Palette} palette
  */
-export function banner(connection, lastUpdate, actions, palette) {
-  const { icon, tint, short, actions: buttons } = notice(connection, actions);
+export function banner(connection, machine, lastUpdate, actions, palette) {
+  const { icon, tint, short, actions: buttons } = notice(connection, machine, actions);
   const text = connection.kind === "silent" ? short : `${short} Last update ${clock(lastUpdate)}.`;
   return strip(icon, palette[tint], text, palette).children(
     buttons.map(({ label, press }, index) => secondaryButton(`collie-banner-${String(index)}`, label, palette, press)),

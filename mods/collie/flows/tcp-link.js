@@ -11,15 +11,18 @@ import { HOLDER } from "../core/sections.js";
  * @typedef {{ kind: "message", message: import("../core/protocol.js").Message }
  *   | { kind: "following", logs: string[] }
  *   | { kind: "refused", error: CollieError, daemon: number }
+ *   | { kind: "failed", outcome: import("./exec-link.js").NotDone }
  *   | { kind: "closed", reason: string }} LinkEvent
- *   `following`: from here on the messages hold the records of these runs.
+ *   `following`: from here on the messages hold the records of these runs. Only the link to another machine has `failed`, after which it is
+ *   closed.
  */
 /**
  * @typedef {object} Link
  * @property {() => Promise<LinkEvent>} next  One call at a time. It also brings the answers in, so keep calling it.
  * @property {(logs: string[]) => void} follow
  * @property {(method: string, params: Record<string, unknown>) => Promise<Answer<unknown>>} request
- * @property {() => number | null} built  When the daemon that answers was built; null before its first answer.
+ * @property {() => number | null} built  When the daemon that answers was built; null before its first answer, and always on another machine.
+ * @property {() => number | null} askedAt  Since when it waits for collie to say something; null while nothing is asked.
  * @property {() => void} close
  */
 
@@ -86,6 +89,7 @@ export async function openTcpLink(host, { port, token }, from) {
   };
 
   write(helloLine({ token, ...from }));
+  const openedAt = host.now();
   return ok({
     async next() {
       for (;;) {
@@ -128,6 +132,7 @@ export async function openTcpLink(host, { port, token }, from) {
         send(method, params, resolve);
       }),
     built: () => built,
+    askedAt: () => openedAt,
     close,
   });
 }

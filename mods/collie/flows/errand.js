@@ -2,7 +2,8 @@ import { startKey, takeOver, newestRun, unanswered } from "../core/actions.js";
 import { beginning, called, choiceFor, ending, meant, pickRows, usual } from "../core/errand.js";
 import { fail, ok } from "../core/result.js";
 import { noTargets } from "../core/targets.js";
-import { callCollie } from "./collie.js";
+import { callCollie, notInstalled } from "./collie.js";
+import { clockAhead, onOurClock } from "./exec-link.js";
 import { sharedLink } from "./link.js";
 import { findPlace } from "./place.js";
 import { runTarget } from "./run.js";
@@ -84,7 +85,7 @@ async function ask(host, args, at) {
       sharedLink(at.on).heedWarning(answer.outdated);
       return fail(answer.error.message);
     case "not-installed":
-      return fail("collie is not installed");
+      return fail(notInstalled(at.on));
     case "not-run":
       return fail(answer.text);
   }
@@ -97,8 +98,9 @@ async function ask(host, args, at) {
  * @returns {Promise<import("../core/result.js").Result<Process[], string>>}
  */
 async function runsIn(host, args, at) {
-  const answer = await ask(host, args, at);
-  return answer.ok ? ok(/** @type {Process[]} */ (answer.value["processes"] ?? answer.value["runs"] ?? [])) : answer;
+  const [answer, clock] = await Promise.all([ask(host, args, at), at.on === null ? ok(0) : clockAhead(host, at.on)]);
+  const runs = answer.ok ? (answer.value["processes"] ?? answer.value["runs"] ?? []) : [];
+  return answer.ok ? ok(/** @type {Process[]} */ (onOurClock(runs, clock.ok ? clock.value : 0))) : answer;
 }
 
 /**
@@ -205,6 +207,10 @@ export async function press(host, does, from, by) {
   const machine = selected === null ? from.machine : (from.panel?.machine ?? null);
   // Folders of another machine have nothing to do with this one's: none is near.
   const place = machine === from.machine ? here : { folder: "", root: "", repo: "" };
+  if (place === null) {
+    host.notify({ title: `couldn't look into ${from.folder}`, body: `${String(machine)} did not answer.`, level: "error" });
+    return;
+  }
   let subject = selected;
   if (subject === null) {
     if (place.folder === "") {

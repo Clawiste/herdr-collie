@@ -35,22 +35,24 @@ const BUTTON = { size: 12, box: 20, gap: 6 };
 const BAR = 72;
 /** How much of its name a run keeps before the buttons lose their words. */
 const LEAST_NAME = 160;
+/** The room for the name of the machine that the panel is on. */
+const MOST_MACHINE = 90;
 
 /**
  * @param {Subject} subject
- * @param {{ terminals: ReadonlySet<string>, marked: readonly string[], failed: number, connected: boolean }} shown
- *   `marked`: what is marked of the subject's tests. `failed`: how many tests of its run could run again.
+ * @param {{ machine: string | null, terminals: ReadonlySet<string>, marked: readonly string[], failed: number, connected: boolean }} shown
+ *   `machine`: where it runs. `marked`: what is marked of the subject's tests. `failed`: how many tests of its run could run again.
  *   `connected`: without a connection collie's program can still start a target, but nothing can be asked over the connection.
  * @param {HeaderActions} actions
  * @returns {HeaderButton[]}
  */
-function buttonsOf(subject, { terminals, marked, failed, connected }, actions) {
+function buttonsOf(subject, { machine, terminals, marked, failed, connected }, actions) {
   /** @param {string} keystroke */
   const press = (keystroke) => (/** @type {import("gpui-kit").Context} */ cx) => {
     actions.key(keystroke, cx);
   };
   const start = starting(subject, marked);
-  const open = opening(subject);
+  const open = opening(subject, machine);
   /** @type {HeaderButton[]} */
   const buttons = [];
   if (start.ok) {
@@ -71,11 +73,13 @@ function buttonsOf(subject, { terminals, marked, failed, connected }, actions) {
     buttons.push({ id: "collie-stop", icon: "\u25a0", words: "\u25a0 Stop", look: connected ? "plain" : "dim", press: press("s") });
   }
   if (open.ok) {
-    const words = open.value.kind === "port" ? `\u2197 Open :${String(open.value.port)}` : "\u2197 Open simulator";
+    const words = open.value.kind === "simulator" ? "\u2197 Open simulator" : `\u2197 Open :${String(open.value.port)}`;
     buttons.push({ id: "collie-open", icon: "\u2197", words, look: "plain", press: press("o") });
+  } else if (machine !== null && subject.live?.simulator?.udid !== undefined) {
+    buttons.push({ id: "collie-open", icon: "\u2197", words: `\u2197 Simulator is on ${machine}`, look: "dim", press: press("o") });
   }
   if (subject.run !== null) {
-    const look = jumping(subject, terminals).ok ? "plain" : "dim";
+    const look = jumping(subject, machine, terminals).ok ? "plain" : "dim";
     buttons.push(
       { id: "collie-terminal", icon: "\u2192", words: "\u2192 Terminal", look, press: press("a") },
       { id: "collie-mark", icon: "\u2691", words: "\u2691 Mark", look: "plain", press: press("m") },
@@ -236,28 +240,41 @@ function drawFacts(facts, room) {
  * @param {Subject | null} subject  Null while nothing is chosen.
  * @param {{
  *   state: import("../state/reducer.js").PanelState,
+ *   machine: string | null,
  *   snapshot: import("../core/snapshot.js").Snapshot,
  *   bar: import("../core/sims.js").SimBar | null,
  *   connected: boolean,
  *   now: number,
- * }} shown  `bar` is null for what needs no simulator.
+ * }} shown  `machine` is null for this computer, `bar` for what needs no simulator.
  * @param {Layout} layout
  * @param {HeaderActions} actions
  * @param {Palette} palette
  */
-export function header(subject, { state, snapshot, bar, connected, now }, layout, actions, palette) {
+export function header(subject, { state, machine, snapshot, bar, connected, now }, layout, actions, palette) {
   const isNarrow = layout.kind === "narrow";
   const isBare = layout.chrome === "bare";
   const isHidden = (layout.kind === "wide" ? layout.sidebar : layout.lists) === null;
   const running = state.rows.filter(({ kind }) => kind === "run").length;
   const hasCount = isHidden && !isNarrow;
+  const at = machine === null || palette.docked ? "" : cut(machine, FACT.size, MOST_MACHINE);
   const menu = [
     secondaryButton("collie-lists", "\u2630", palette, (cx) => {
       actions.frame("sidebar", cx);
     }).tooltip(isHidden ? "Show the lists (z)" : "Hide the lists (z)"),
     ...(hasCount ? [runningCount("collie-running", running, actions, palette)] : []),
+    ...(at === ""
+      ? []
+      : [
+          shortText("collie-machine", at, machine ?? "")
+            .flex_none()
+            .text_color(palette.dim),
+        ]),
   ];
-  const menuWidth = 32 + GAP + (hasCount ? widthOf(`\u27f3 ${String(running)} running  `, FACT.size) + GAP : 0);
+  const menuWidth =
+    32 +
+    GAP +
+    (hasCount ? widthOf(`\u27f3 ${String(running)} running  `, FACT.size) + GAP : 0) +
+    (at === "" ? 0 : widthOf(at, FACT.size) + GAP);
   const box = v_flex()
     .flex_none()
     .w_full()
@@ -290,7 +307,7 @@ export function header(subject, { state, snapshot, bar, connected, now }, layout
     .child(subject.name);
   const buttons = buttonsOf(
     subject,
-    { terminals: state.terminals, marked: markedIn(state.marks, subject), failed: failuresOf(state).length, connected },
+    { machine, terminals: state.terminals, marked: markedIn(state.marks, subject), failed: failuresOf(state).length, connected },
     actions,
   );
   const width = {

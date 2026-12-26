@@ -2,6 +2,7 @@ import {
   closeOverlay,
   exec,
   focused,
+  hc,
   keys as bindings,
   layout,
   notify,
@@ -34,7 +35,13 @@ const CHARACTERS_AT_ONCE = 8192;
 const sockets = new Set();
 
 // Only what is on globalThis outlives a reload of the mod.
-const kept = /** @type {{ collieSockets?: Set<import("net").Socket>, collieKeys?: Keys }} */ (globalThis);
+const kept = /** @type {{ collieSockets?: Set<import("net").Socket>, collieKeys?: Keys, collieOrigins?: Map<string, Location> }} */ (
+  globalThis
+);
+
+/** @typedef {import("./core/dock.js").Location} Location */
+/** Where each panel over the window was opened, by its overlay: Herdr opens it again under the same name. */
+const origins = (kept.collieOrigins ??= new Map());
 
 /**
  * What a reload must not forget of the keys that work anywhere. Herdr opens each copy again with what it was opened for, and a run that
@@ -120,6 +127,11 @@ export function tell(message) {
   notify(message);
 }
 
+/** @param {string} overlay  One that closed for good: the app does not promise that no later one gets its id. */
+export function forgetOrigin(overlay) {
+  origins.delete(overlay);
+}
+
 /** @returns {{ id: string, close: () => void } | null}  The overlay this copy is in. `close` also works from code that runs later. */
 export function ownOverlay() {
   /** @type {unknown} */
@@ -203,6 +215,40 @@ export function openTerminal(argv, folder) {
 }
 
 /**
+ * @param {string} machine
+ * @returns {Promise<{ name: string, state: string, host?: string | null } | null>}  What Herdr's core says of it.
+ */
+async function askCore(machine) {
+  try {
+    /** @type {unknown} */
+    const said = JSON.parse((await hc(["machine", "ls", "--json"])).stdout);
+    const { machines } = /** @type {{ machines: { name: string, state: string, host?: string | null }[] }} */ (said);
+    return machines.find(({ name }) => name === machine) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Why the app ran nothing on a machine. Its message is text for people, so the core is asked how it stands with that machine.
+ *
+ * @param {string} machine
+ * @returns {Promise<"unreachable" | "needs-login" | "not-started">}
+ */
+async function whyNotThere(machine) {
+  const state = (await askCore(machine))?.state;
+  return state === "needs_login" ? "needs-login" : state === "connected" ? "not-started" : "unreachable";
+}
+
+/**
+ * @param {string} machine
+ * @returns {Promise<string | null>}  Where Herdr's core connects to; null when it does not say.
+ */
+export async function hostNameOf(machine) {
+  return (await askCore(machine))?.host ?? null;
+}
+
+/**
  * The one adapter over the app, so everything else can be tested without it.
  */
 export class Host {
@@ -233,12 +279,12 @@ export class Host {
       const { code, stdout, stderr } = await exec(program, args, { on, timeout, ...(cwd === undefined ? {} : { cwd }) });
       return { kind: "exited", code, stdout, stderr };
     } catch (error) {
-      return {
-        kind: "not-run",
-        // The app rejects with text only, so the time that passed tells a timeout from a program that never started.
-        reason: Date.now() - started >= timeout ? "timeout" : "not-started",
-        text: error instanceof Error ? error.message : String(error),
-      };
+      const text = error instanceof Error ? error.message : String(error);
+      // The app rejects with text only, so the time that passed tells a timeout from a program that never started.
+      if (Date.now() - started >= timeout) {
+        return { kind: "not-run", reason: "timeout", text };
+      }
+      return { kind: "not-run", reason: on === null ? "not-started" : await whyNotThere(on), text };
     }
   };
 
@@ -273,10 +319,16 @@ export class Host {
 
   /** @type {import("./flows/host.js").FlowHost["readFile"]} */
   readFile = async (path, on) => {
+    if (on !== null) {
+      // `readTextFile` rejects for a folder and for a machine out of reach alike.
+      const said = await this.exec("/bin/cat", [path], { on });
+      return said.kind === "not-run" ? { kind: "not-reached" } : said.code === 0 ? { kind: "text", text: said.stdout } : { kind: "absent" };
+    }
     try {
-      return await readTextFile(path, { on });
+      const text = await readTextFile(path);
+      return text === null ? { kind: "absent" } : { kind: "text", text };
     } catch {
-      return null;
+      return { kind: "absent" };
     }
   };
 
@@ -318,5 +370,29 @@ export class Host {
     const space = spaces().find(({ id }) => id === at?.space);
     const beside = panes().find(({ tab, cwd }) => tab === at?.tab && cwd !== null);
     return at?.cwd ?? beside?.cwd ?? space?.folder ?? "";
+  }
+
+  /**
+   * Where the panel belongs. Opened from the palette it is told nothing, and after a reload of the mod another space may be focused than
+   * the one it was opened in. A pane cannot tell which one it is, so the space of all panels counts, unless they are on several machines.
+   *
+   * @returns {Location}
+   */
+  origin() {
+    const focus = { machine: this.machine(), folder: this.folder() };
+    const overlay = ownOverlay()?.id;
+    if (overlay !== undefined) {
+      const first = origins.get(overlay) ?? focus;
+      origins.set(overlay, first);
+      return first;
+    }
+    if (props() !== null) {
+      return focus;
+    }
+    const tabs = new Set(panes().flatMap(({ mod, tab }) => (mod === "collie" ? [tab] : [])));
+    const [home, ...others] = spaces().filter((space) => space.tabs.some(({ id }) => tabs.has(id)));
+    return home === undefined || home.machine === focus.machine || others.some(({ machine }) => machine !== home.machine)
+      ? focus
+      : { machine: home.machine, folder: home.folder };
   }
 }

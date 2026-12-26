@@ -55,7 +55,7 @@ function panel(collie, logs = [], wake = () => undefined) {
   let connections = 0;
   /** @type {string[]} */
   const ran = [];
-  const link = new SharedLink(null);
+  const link = new SharedLink(collie.machine);
   const subscription = link.subscribe({ logs, wake });
   /** @type {import("../../mods/collie/flows/host.js").FlowHost} */
   const host = {
@@ -88,7 +88,7 @@ function panel(collie, logs = [], wake = () => undefined) {
 
 /**
  * @param {string} name
- * @param {{ port?: boolean }} options
+ * @param {{ port?: boolean, machine?: string | null }} options
  * @param {(collie: Scratch) => Promise<void>} work
  */
 function onCollie(name, options, work) {
@@ -100,6 +100,18 @@ function onCollie(name, options, work) {
       await collie.end();
     }
   };
+}
+
+/**
+ * What the panel does the same, whichever way it reaches collie: over the port here, by collie's program on another machine.
+ *
+ * @param {string} title
+ * @param {string} name
+ * @param {(collie: Scratch) => Promise<void>} work
+ */
+function both(title, name, work) {
+  test(`${title}, on this computer`, onCollie(name, { port: true }, work), SLOW_MS);
+  test(`${title}, on another machine`, onCollie(`${name}-r`, { machine: "far" }, work), SLOW_MS);
 }
 
 /** @param {LogRows | null} rows */
@@ -196,94 +208,86 @@ test(
   SLOW_MS,
 );
 
-test(
-  "every line of a flood arrives, in order, with its accents, while the panel draws it",
-  onCollie("flood", { port: true }, async (collie) => {
-    const lines = 20_000;
-    const script = `i=0; while [ $i -lt ${String(lines)} ]; do j=0; while [ $j -lt 500 ]; do echo "$i \u017elu\u0165ou\u010dk\u00fd \u72ac \u{1f415}"; i=$((i+1)); j=$((j+1)); done; sleep 0.1; done; sleep 60`;
-    /** @type {(() => void) | null} */
-    let draw = null;
-    const { link, follow, becomes, connections } = panel(collie, [], () => draw?.());
-    await becomes("live");
-    /** @type {unknown} */
-    const started = JSON.parse(await collie.collie("--json", "exec", "--name", "flood", "--", "/bin/sh", "-c", script));
-    expect(started).toBeObject();
-    await until("the run", () => link.known?.snapshot.processes.size === 1);
-    const [run = ""] = link.known?.snapshot.processes.keys() ?? [];
-    const state = knowing([]).state;
-    const all = { ...state.view, columns: [] };
-    const some = { ...state.view, filter: "7 \u017dLU\u0164OU\u010cK\u00dd \u72ac", search: "77" };
-    /** @type {LogRows | null} */
-    let whole = null;
-    /** @type {LogRows | null} */
-    let narrowed = null;
-    let drawings = 0;
-    draw = () => {
-      const log = link.log(run);
-      if (log === null) {
-        return;
-      }
-      if (whole?.log !== log || narrowed === null) {
-        whole = new LogRows(log, 120, all, null);
-        narrowed = new LogRows(log, 120, some, null);
-      }
-      whole.update(all);
-      narrowed.update(some);
-      drawPanel({ ...knowing([...(link.known?.snapshot.processes.values() ?? [])]), log: narrowed });
-      drawings += 1;
-    };
-    follow([run]);
-    await until(`${String(lines)} lines, there are ${String(link.log(run)?.added)}`, () => {
-      const newest = link.log(run)?.records().at(-1)?.line ?? "";
-      return newest.startsWith(`${String(lines - 1)} `);
-    });
+both("every line of a flood arrives, in order, with its accents, while the panel draws it", "flood", async (collie) => {
+  const lines = 20_000;
+  const script = `i=0; while [ $i -lt ${String(lines)} ]; do j=0; while [ $j -lt 500 ]; do echo "$i \u017elu\u0165ou\u010dk\u00fd \u72ac \u{1f415}"; i=$((i+1)); j=$((j+1)); done; sleep 0.1; done; sleep 60`;
+  /** @type {(() => void) | null} */
+  let draw = null;
+  const { link, follow, becomes, connections } = panel(collie, [], () => draw?.());
+  await becomes("live");
+  /** @type {unknown} */
+  const started = JSON.parse(await collie.collie("--json", "exec", "--name", "flood", "--", "/bin/sh", "-c", script));
+  expect(started).toBeObject();
+  await until("the run", () => link.known?.snapshot.processes.size === 1);
+  const [run = ""] = link.known?.snapshot.processes.keys() ?? [];
+  const state = knowing([]).state;
+  const all = { ...state.view, columns: [] };
+  const some = { ...state.view, filter: "7 \u017dLU\u0164OU\u010cK\u00dd \u72ac", search: "77" };
+  /** @type {LogRows | null} */
+  let whole = null;
+  /** @type {LogRows | null} */
+  let narrowed = null;
+  let drawings = 0;
+  draw = () => {
     const log = link.log(run);
-    const records = log?.records().map(({ line }) => line) ?? [];
-    expect(records.length).toBe(5000);
-    expect(records).toEqual(
-      Array.from({ length: 5000 }, (_, index) => `${String(lines - 5000 + index)} \u017elu\u0165ou\u010dk\u00fd \u72ac \u{1f415}`),
-    );
-    expect(log?.added).toBe(lines);
-    expect(connections()).toBe(1);
-    expect(drawings).toBeGreaterThan(2);
-    draw();
-    expect(textsOf(whole).map(({ text }) => text)).toEqual(records);
-    const kept = textsOf(narrowed);
-    expect(kept.length).toBe(500);
-    expect(kept.map(({ text }) => text)).toEqual(records.filter((line) => line.includes("7 \u017e")));
-    expect(kept.filter(({ hit }) => hit).map(({ text }) => text)).toEqual(
-      records.filter((line) => line.includes("7 \u017e") && line.includes("77")),
-    );
-  }),
-  SLOW_MS,
-);
+    if (log === null) {
+      return;
+    }
+    if (whole?.log !== log || narrowed === null) {
+      whole = new LogRows(log, 120, all, null);
+      narrowed = new LogRows(log, 120, some, null);
+    }
+    whole.update(all);
+    narrowed.update(some);
+    drawPanel({ ...knowing([...(link.known?.snapshot.processes.values() ?? [])]), log: narrowed });
+    drawings += 1;
+  };
+  follow([run]);
+  await until(`${String(lines)} lines, there are ${String(link.log(run)?.added)}`, () => {
+    const newest = link.log(run)?.records().at(-1)?.line ?? "";
+    return newest.startsWith(`${String(lines - 1)} `);
+  });
+  const log = link.log(run);
+  const records = log?.records().map(({ line }) => line) ?? [];
+  expect(records.length).toBe(5000);
+  expect(records).toEqual(
+    Array.from({ length: 5000 }, (_, index) => `${String(lines - 5000 + index)} \u017elu\u0165ou\u010dk\u00fd \u72ac \u{1f415}`),
+  );
+  expect(log?.added).toBe(lines);
+  expect(connections()).toBe(collie.machine === null ? 1 : 0);
+  expect(drawings).toBeGreaterThan(2);
+  draw();
+  expect(textsOf(whole).map(({ text }) => text)).toEqual(records);
+  const kept = textsOf(narrowed);
+  expect(kept.length).toBe(500);
+  expect(kept.map(({ text }) => text)).toEqual(records.filter((line) => line.includes("7 \u017e")));
+  expect(kept.filter(({ hit }) => hit).map(({ text }) => text)).toEqual(
+    records.filter((line) => line.includes("7 \u017e") && line.includes("77")),
+  );
+});
 
-test(
-  "a followed run keeps its lines when collie's daemon starts anew, and none comes twice",
-  onCollie("again", { port: true }, async (collie) => {
-    const script = `i=0; while [ $i -lt 30 ]; do echo "line $i"; i=$((i+1)); done; sleep 60`;
-    await collie.collie("--json", "exec", "--name", "lines", "--", "/bin/sh", "-c", script);
-    const { link, follow, becomes } = panel(collie);
-    await becomes("live");
-    await until("the run", () => link.known?.snapshot.processes.size === 1);
-    const [run = ""] = link.known?.snapshot.processes.keys() ?? [];
-    follow([run]);
-    const lines = () => (link.log(run)?.records() ?? []).map(({ line }) => line).filter((line) => line.startsWith("line "));
-    const all = Array.from({ length: 30 }, (_, index) => `line ${String(index)}`);
-    await until("the run's lines", () => lines().length === all.length);
-    expect(lines()).toEqual(all);
+both("a followed run keeps its lines when collie's daemon starts anew, and none comes twice", "again", async (collie) => {
+  const script = `i=0; while [ $i -lt 30 ]; do echo "line $i"; i=$((i+1)); done; sleep 60`;
+  await collie.collie("--json", "exec", "--name", "lines", "--", "/bin/sh", "-c", script);
+  const { link, follow, becomes } = panel(collie);
+  await becomes("live");
+  await until("the run", () => link.known?.snapshot.processes.size === 1);
+  const [run = ""] = link.known?.snapshot.processes.keys() ?? [];
+  follow([run]);
+  const lines = () => (link.log(run)?.records() ?? []).map(({ line }) => line).filter((line) => line.startsWith("line "));
+  const all = Array.from({ length: 30 }, (_, index) => `line ${String(index)}`);
+  await until("the run's lines", () => lines().length === all.length);
+  expect(lines()).toEqual(all);
 
-    await collie.collie("daemon", "stop");
-    await becomes("gone");
-    const stopped = Date.now();
-    await collie.collie("daemon");
-    await becomes("live");
-    await until("a whole answer of the new daemon", () => link.completeAt >= stopped);
-    await Bun.sleep(2000);
-    expect(lines()).toEqual(all);
-  }),
-  SLOW_MS,
-);
+  await collie.collie("daemon", "stop");
+  await becomes("gone");
+  const stopped = Date.now();
+  await collie.collie("daemon");
+  await becomes("live");
+  await until("a whole answer of the new daemon", () => link.completeAt >= stopped);
+  await Bun.sleep(2000);
+  expect(lines()).toEqual(all);
+});
 
 test(
   "an answer longer than one line is joined, and a refused request leaves the connection up",
@@ -316,6 +320,52 @@ test(
     expect(open).toBe(true);
     link.close();
     await reading;
+  }),
+  SLOW_MS,
+);
+
+test(
+  "on another machine a killed daemon is said and not restarted, and no line is lost once a new one runs",
+  onCollie("gone-r", { machine: "far" }, async (collie) => {
+    const { link, ran, follow, becomes } = panel(collie);
+    await becomes("live");
+    await collie.collie("--json", "exec", "--name", "lines", "--", "/bin/sh", "-c", "echo one; sleep 60");
+    await until("the run", () => link.known?.snapshot.processes.size === 1);
+    const [run = ""] = link.known?.snapshot.processes.keys() ?? [];
+    follow([run]);
+    const lines = () => (link.log(run)?.records() ?? []).map(({ line }) => line).filter((line) => line === "one");
+    await until("the line", () => lines().length === 1);
+    await collie.kill();
+    await becomes("gone");
+    expect(link.known).not.toBeNull();
+    await collie.collie("daemon");
+    await becomes("live");
+    expect(lines()).toEqual(["one"]);
+    expect(ran.filter((verb) => verb === "daemon")).toEqual(["daemon"]);
+  }),
+  SLOW_MS,
+);
+
+test(
+  "on a quiet machine the log of a run that ended comes at once, not with the next heartbeat",
+  onCollie("quiet-r", { machine: "far" }, async (collie) => {
+    const { link, follow, becomes } = panel(collie);
+    await becomes("live");
+    await collie.collie("--json", "exec", "--name", "done", "--", "/bin/sh", "-c", "echo it ended");
+    await until("its end", () => [...(link.known?.snapshot.processes.values() ?? [])].some(({ ended_at }) => ended_at !== null));
+    const [run = ""] = link.known?.snapshot.processes.keys() ?? [];
+    await Bun.sleep(2000);
+    const chosen = Date.now();
+    follow([run]);
+    await until(
+      "its log",
+      () =>
+        link
+          .log(run)
+          ?.records()
+          .some(({ line }) => line === "it ended") === true,
+    );
+    expect(Date.now() - chosen).toBeLessThan(3000);
   }),
   SLOW_MS,
 );
@@ -358,47 +408,44 @@ async function project(collie, toml) {
   };
 }
 
-test(
-  "a target runs, runs again and stops, and is then in the history",
-  onCollie("run", { port: true }, async (collie) => {
-    const { folder, reads, live, read, ask } = await project(collie, TASKS);
-    await read("targets");
-    expect(reads().targets).toMatchObject({ kind: "ready", value: [{ name: "once" }, { name: "web" }] });
+both("a target runs, runs again and stops, and is then in the history", "run", async (collie) => {
+  const { folder, reads, live, read, ask } = await project(collie, TASKS);
+  await read("targets");
+  expect(reads().targets).toMatchObject({ kind: "ready", value: [{ name: "once" }, { name: "web" }] });
 
-    const web = { name: "web", dir: folder, only: [] };
-    const first = await runTarget(collie.host, null, web, false);
-    expect(first).toMatchObject({ ran: { kind: "started", run: { target: "web", holder: "herdr-collie" } }, outdated: false });
-    await until("the run", () => live().length === 1);
-    const again = await runTarget(collie.host, null, web, false);
-    expect(again.ran.kind).toBe("started");
-    expect(again.ran).not.toEqual(first.ran);
-    await until("the second run alone", () => live().length === 1 && live()[0]?.id !== idOf(first));
+  const web = { name: "web", dir: folder, only: [] };
+  const first = await runTarget(collie.host, collie.machine, web, false);
+  expect(first).toMatchObject({ ran: { kind: "started", run: { target: "web", holder: "herdr-collie" } }, outdated: false });
+  await until("the run", () => live().length === 1);
+  const again = await runTarget(collie.host, collie.machine, web, false);
+  expect(again.ran.kind).toBe("started");
+  expect(again.ran).not.toEqual(first.ran);
+  await until("the second run alone", () => live().length === 1 && live()[0]?.id !== idOf(first));
 
-    expect(await ask("stop", { target: idOf(again), cwd: folder })).toMatchObject({ ok: true });
-    await until("the end of the run", () => live().length === 0);
-    expect(await ask("stop", { target: "no-such-run", cwd: folder })).toMatchObject({ ok: false });
-    const none = await runTarget(collie.host, null, { name: "gone", dir: folder, only: [] }, false);
-    expect(none.ran.kind === "failed" && none.ran.text).toStartWith("no target gone in ");
+  expect(await ask("stop", { target: idOf(again), cwd: folder })).toMatchObject({ ok: true });
+  await until("the end of the run", () => live().length === 0);
+  expect(await ask("stop", { target: "no-such-run", cwd: folder })).toMatchObject({ ok: false });
+  const none = await runTarget(collie.host, collie.machine, { name: "gone", dir: folder, only: [] }, false);
+  expect(none.ran.kind === "failed" && none.ran.text).toStartWith("no target gone in ");
 
-    await runTarget(collie.host, null, { name: "once", dir: folder, only: [] }, false);
-    await collie.host.exec("collie", ["wait", "--until", "exited", "once"], { on: null, cwd: folder });
-    await read("history");
-    const { history } = reads();
-    const ended = history.kind === "ready" ? history.value : [];
-    expect(ended.map(({ target, state, code }) => [target, state, code ?? null])).toContainEqual(["once", "crashed", 3]);
-    expect(ended.map(({ id }) => id)).toContain(idOf(again));
-  }),
-  SLOW_MS,
-);
+  await runTarget(collie.host, collie.machine, { name: "once", dir: folder, only: [] }, false);
+  await collie.host.exec("collie", ["wait", "--until", "exited", "once"], { on: null, cwd: folder });
+  await read("history");
+  const { history } = reads();
+  const ended = history.kind === "ready" ? history.value : [];
+  expect(ended.map(({ target, state, code }) => [target, state, code ?? null])).toContainEqual(["once", "crashed", 3]);
+  expect(ended.map(({ id }) => id)).toContain(idOf(again));
+});
 
 /** @param {Awaited<ReturnType<typeof runTarget>>} outcome */
 function idOf({ ran }) {
   return String(ran.kind === "started" ? ran.run?.id : null);
 }
 
-test(
+both(
   "tests are counted while they run and read once they ended, and a rerun of the failed one updates only that one",
-  onCollie("tests", { port: true }, async (collie) => {
+  "tests",
+  async (collie) => {
     const { folder, link, showTests, ask } = await project(collie, "");
     await fakeCargo(join(collie.state, "../bin"), folder, { tests: MIXED_TESTS });
     const target = { name: "cargo test", dir: folder };
@@ -413,7 +460,7 @@ test(
     await until("the answer that there is no result", () => read(all) === null);
 
     await writeFile(join(folder, "paused"), "");
-    const started = await runTarget(collie.host, null, { ...target, only: [] }, false);
+    const started = await runTarget(collie.host, collie.machine, { ...target, only: [] }, false);
     const id = idOf(started);
     const run = () => link.known?.snapshot.processes.get(id);
     await until("the live counts", () => run()?.tests?.passed === 3);
@@ -441,173 +488,152 @@ test(
     const { records } = /** @type {{ records: { line: string }[] }} */ (from.ok ? from.value : { records: [] });
     expect(records[0]?.line).toStartWith("thread 'cart::sum::rounds' panicked at src/cart.rs:41:9:");
 
-    await runTarget(collie.host, null, { ...target, only: ["cart::sum::rounds"] }, false);
+    await runTarget(collie.host, collie.machine, { ...target, only: ["cart::sum::rounds"] }, false);
     await until("the rerun's result", () => statuses()?.[2]?.[1] === "passed");
     expect(statuses()).toHaveLength(5);
     expect(read(one)?.tests.filter(({ status }) => status === "failed")).toHaveLength(1);
-  }),
-  SLOW_MS,
+  },
 );
 
-test(
-  "collie keeps a target that another holds, until it is told to take it over",
-  onCollie("take", { port: true }, async (collie) => {
-    const { folder, live } = await project(collie, TASKS);
-    const web = { name: "web", dir: folder, only: [] };
-    await collie.host.exec("env", ["COLLIE_HOLDER=claude:12", "collie", "--json", "run", "web"], { on: null, cwd: folder });
-    await until("the other's run", () => live().length === 1);
-    const [theirs] = live();
-    expect(theirs?.holder).toBe("claude:12");
+both("collie keeps a target that another holds, until it is told to take it over", "take", async (collie) => {
+  const { folder, live } = await project(collie, TASKS);
+  const web = { name: "web", dir: folder, only: [] };
+  await collie.host.exec("env", ["COLLIE_HOLDER=claude:12", "collie", "--json", "run", "web"], { on: null, cwd: folder });
+  await until("the other's run", () => live().length === 1);
+  const [theirs] = live();
+  expect(theirs?.holder).toBe("claude:12");
 
-    const refused = await runTarget(collie.host, null, web, false);
-    expect(refused.ran.kind === "held" && refused.ran.refusal).toContain("claude:12");
-    expect(live().map(({ id }) => id)).toEqual([String(theirs?.id)]);
+  const refused = await runTarget(collie.host, collie.machine, web, false);
+  expect(refused.ran.kind === "held" && refused.ran.refusal).toContain("claude:12");
+  expect(live().map(({ id }) => id)).toEqual([String(theirs?.id)]);
 
-    const taken = await runTarget(collie.host, null, web, true);
-    expect(taken.ran).toMatchObject({ kind: "started", run: { holder: "herdr-collie" } });
-    await until("the panel's run alone", () => live().length === 1 && live()[0]?.holder === "herdr-collie");
-  }),
-  SLOW_MS,
-);
+  const taken = await runTarget(collie.host, collie.machine, web, true);
+  expect(taken.ran).toMatchObject({ kind: "started", run: { holder: "herdr-collie" } });
+  await until("the panel's run alone", () => live().length === 1 && live()[0]?.holder === "herdr-collie");
+});
 
-test(
-  "dibs are renewed and released",
-  onCollie("dibs", { port: true }, async (collie) => {
-    const { link, folder, ask } = await project(collie, TASKS);
-    const held = () => link.known?.snapshot.leases ?? [];
-    await collie.host.exec("env", ["COLLIE_HOLDER=herdr-collie", "collie", "--json", "dibs", "acquire", "port"], { on: null, cwd: folder });
-    await until("the dibs", () => held().length === 1);
-    const id = Number(held()[0]?.id);
-    expect(await ask("lease.renew", { id })).toMatchObject({ ok: true });
-    expect(held().length).toBe(1);
-    expect(await ask("lease.release", { id })).toMatchObject({ ok: true });
-    await until("the dibs to go", () => held().length === 0);
-    expect(await ask("lease.release", { id })).toMatchObject({ ok: false });
-  }),
-  SLOW_MS,
-);
+both("dibs are renewed and released", "dibs", async (collie) => {
+  const { link, folder, ask } = await project(collie, TASKS);
+  const held = () => link.known?.snapshot.leases ?? [];
+  await collie.host.exec("env", ["COLLIE_HOLDER=herdr-collie", "collie", "--json", "dibs", "acquire", "port"], { on: null, cwd: folder });
+  await until("the dibs", () => held().length === 1);
+  const id = Number(held()[0]?.id);
+  expect(await ask("lease.renew", { id })).toMatchObject({ ok: true });
+  expect(held().length).toBe(1);
+  expect(await ask("lease.release", { id })).toMatchObject({ ok: true });
+  await until("the dibs to go", () => held().length === 0);
+  expect(await ask("lease.release", { id })).toMatchObject({ ok: false });
+});
 
-test(
-  "the simulators are read, and a choice is stored for its target",
-  onCollie("sims", { port: true }, async (collie) => {
-    const { folder, reads, read, ask } = await project(collie, "");
-    await fakeXcode(join(collie.state, "../bin"), folder);
+both("the simulators are read, and a choice is stored for its target", "sims", async (collie) => {
+  const { folder, reads, read, ask } = await project(collie, "");
+  await fakeXcode(join(collie.state, "../bin"), folder);
 
-    await read("targets");
-    expect(reads().targets).toMatchObject({
-      kind: "ready",
-      value: [{ name: "Shop", sim: { device_name: "iPhone 17 Pro", default: true } }],
-    });
-    await read("sims");
-    expect(reads().sims).toMatchObject({
-      kind: "ready",
-      value: { runtimes: [{ id: IOS, name: "iOS 26.5" }], physical: [{ name: "Test phone" }] },
-    });
+  await read("targets");
+  expect(reads().targets).toMatchObject({
+    kind: "ready",
+    value: [{ name: "Shop", sim: { device_name: "iPhone 17 Pro", default: true } }],
+  });
+  await read("sims");
+  expect(reads().sims).toMatchObject({
+    kind: "ready",
+    value: { runtimes: [{ id: IOS, name: "iOS 26.5" }], physical: [{ name: "Test phone" }] },
+  });
 
-    const stored = await ask("sim.set", { target: "Shop", cwd: folder, runtime: IOS, device: IPHONE });
-    expect(stored).toMatchObject({ ok: true, value: { target: "Shop", sim: { device_name: "iPhone 17e", default: false } } });
-    expect(await ask("sim.set", { target: "Shop", cwd: folder, head: true })).toMatchObject({
-      ok: true,
-      value: { sim: { device_name: "iPhone 17e", head: true } },
-    });
-  }),
-  SLOW_MS,
-);
+  const stored = await ask("sim.set", { target: "Shop", cwd: folder, runtime: IOS, device: IPHONE });
+  expect(stored).toMatchObject({ ok: true, value: { target: "Shop", sim: { device_name: "iPhone 17e", default: false } } });
+  expect(await ask("sim.set", { target: "Shop", cwd: folder, head: true })).toMatchObject({
+    ok: true,
+    value: { sim: { device_name: "iPhone 17e", head: true } },
+  });
+});
 
 /** A target whose build says what the file `said` of its folder holds, and fails when that has an error in it. */
 const LINT = `[tasks.lint]
 cmd = "cat said; ! grep -q error said"
 `;
 
-test(
-  "a branch's build says what is new since main, and an exec adds nothing",
-  onCollie("problems", { port: true }, async (collie) => {
-    const { folder, link, subscription } = await project(collie, LINT);
-    const branch = join(collie.state, "../app.fix");
-    /** @param {string[]} args */
-    const git = async (...args) => {
-      const names = ["-c", "user.name=test", "-c", "user.email=test@localhost"];
-      const done = await collie.host.exec("git", [...names, ...args], { on: null, cwd: folder });
-      expect(done).toMatchObject({ kind: "exited", code: 0 });
-    };
-    /** @param {string} at */
-    const build = async (at) => {
-      await runTarget(collie.host, null, { name: "lint", dir: at, only: [] }, false);
-      await collie.host.exec("collie", ["wait", "--until", "exited", "lint"], { on: null, cwd: at });
-    };
-    const known = () => valueOf(link.reads(branch).problems);
-    const seen = () => known()?.items.map(({ kind, path, line, rule, new: fresh }) => [kind, path, line, rule, fresh]) ?? [];
+both("a branch's build says what is new since main, and an exec adds nothing", "problems", async (collie) => {
+  const { folder, link, subscription } = await project(collie, LINT);
+  const branch = join(collie.state, "../app.fix");
+  /** @param {string[]} args */
+  const git = async (...args) => {
+    const names = ["-c", "user.name=test", "-c", "user.email=test@localhost"];
+    const done = await collie.host.exec("git", [...names, ...args], { on: null, cwd: folder });
+    expect(done).toMatchObject({ kind: "exited", code: 0 });
+  };
+  /** @param {string} at */
+  const build = async (at) => {
+    await runTarget(collie.host, collie.machine, { name: "lint", dir: at, only: [] }, false);
+    await collie.host.exec("collie", ["wait", "--until", "exited", "lint"], { on: null, cwd: at });
+  };
+  const known = () => valueOf(link.reads(branch).problems);
+  const seen = () => known()?.items.map(({ kind, path, line, rule, new: fresh }) => [kind, path, line, rule, fresh]) ?? [];
 
-    await writeFile(join(folder, "cart.rs"), "one\n// TODO read the tax rate\nthree\n");
-    await writeFile(join(folder, "said"), "cart.rs:1:1: warning: unused variable\n");
-    await git("init", "-q", "-b", "main");
-    await git("add", ".");
-    await git("commit", "-q", "-m", "first");
-    await git("worktree", "add", "-q", "-b", "fix", branch);
-    await build(folder);
+  await writeFile(join(folder, "cart.rs"), "one\n// TODO read the tax rate\nthree\n");
+  await writeFile(join(folder, "said"), "cart.rs:1:1: warning: unused variable\n");
+  await git("init", "-q", "-b", "main");
+  await git("add", ".");
+  await git("commit", "-q", "-m", "first");
+  await git("worktree", "add", "-q", "-b", "fix", branch);
+  await build(folder);
 
-    subscription.want(branch, ["problems"], Date.now());
-    await until("the todo of a branch without builds", () => seen().length === 1);
-    expect(seen()).toEqual([["todo", "cart.rs", 2, null, false]]);
+  subscription.want(branch, ["problems"], Date.now());
+  await until("the todo of a branch without builds", () => seen().length === 1);
+  expect(seen()).toEqual([["todo", "cart.rs", 2, null, false]]);
 
-    await writeFile(join(branch, "cart.rs"), "one\n// TODO read the tax rate\nthree\nfour\nfive\n// FIXME k\u016f\u0148 \u72ac\n");
-    const said = [
-      "cart.rs:1:1: warning: unused variable",
-      "cart.rs:4:1: error: cannot find total",
-      "cart.rs:5:3: warning: Empty String Violation: Prefer isEmpty (empty_string)",
-      "gone.rs:7:1: warning: never read",
-    ];
-    await writeFile(join(branch, "said"), `${said.join("\n")}\n`);
-    await collie.host.exec("collie", ["exec", "--name", "other", "--", "echo", "cart.rs:3:1: error: of an exec"], {
-      on: null,
-      cwd: branch,
-    });
-    await build(branch);
-    await until("the build's problems, without being asked for", () => seen().length === 6);
-    expect(new Set(seen())).toEqual(
-      new Set([
-        ["warning", "cart.rs", 1, null, false],
-        ["error", "cart.rs", 4, null, true],
-        ["lint", "cart.rs", 5, "empty_string", true],
-        ["warning", "gone.rs", 7, null, false],
-        ["todo", "cart.rs", 2, null, false],
-        ["todo", "cart.rs", 6, null, true],
-      ]),
-    );
-    expect(known()?.items.find(({ path }) => path === "gone.rs")?.resolved).toBe(false);
-    const answer = known();
-    expect(answer?.new_totals).toEqual({ error: 1, warning: 0, lint: 1, todo: 1 });
-    expect(answer === null ? null : comparison(answer)).toMatchObject({
-      base: "main",
-      parts: [
-        { sign: "+", kind: "error", count: 1 },
-        { sign: "+", kind: "warning", count: 1 },
-        { sign: "+", kind: "lint", count: 1 },
-      ],
-      missing: [],
-    });
+  await writeFile(join(branch, "cart.rs"), "one\n// TODO read the tax rate\nthree\nfour\nfive\n// FIXME k\u016f\u0148 \u72ac\n");
+  const said = [
+    "cart.rs:1:1: warning: unused variable",
+    "cart.rs:4:1: error: cannot find total",
+    "cart.rs:5:3: warning: Empty String Violation: Prefer isEmpty (empty_string)",
+    "gone.rs:7:1: warning: never read",
+  ];
+  await writeFile(join(branch, "said"), `${said.join("\n")}\n`);
+  await collie.host.exec("collie", ["exec", "--name", "other", "--", "echo", "cart.rs:3:1: error: of an exec"], {
+    on: null,
+    cwd: branch,
+  });
+  await build(branch);
+  await until("the build's problems, without being asked for", () => seen().length === 6);
+  expect(new Set(seen())).toEqual(
+    new Set([
+      ["warning", "cart.rs", 1, null, false],
+      ["error", "cart.rs", 4, null, true],
+      ["lint", "cart.rs", 5, "empty_string", true],
+      ["warning", "gone.rs", 7, null, false],
+      ["todo", "cart.rs", 2, null, false],
+      ["todo", "cart.rs", 6, null, true],
+    ]),
+  );
+  expect(known()?.items.find(({ path }) => path === "gone.rs")?.resolved).toBe(false);
+  const answer = known();
+  expect(answer?.new_totals).toEqual({ error: 1, warning: 0, lint: 1, todo: 1 });
+  expect(answer === null ? null : comparison(answer)).toMatchObject({
+    base: "main",
+    parts: [
+      { sign: "+", kind: "error", count: 1 },
+      { sign: "+", kind: "warning", count: 1 },
+      { sign: "+", kind: "lint", count: 1 },
+    ],
+    missing: [],
+  });
 
-    await writeFile(join(branch, "cart.rs"), "one\n");
-    subscription.want(branch, ["problems"], Date.now());
-    await until("an answer that keeps the last scan", () => link.reads(branch).problems.kind === "ready" && known() !== answer);
-    expect(seen().filter(([kind]) => kind === "todo")).toHaveLength(2);
-    subscription.rescan(branch, Date.now());
-    await until("the new scan", () => seen().every(([kind]) => kind !== "todo"));
-  }),
-  SLOW_MS,
-);
+  await writeFile(join(branch, "cart.rs"), "one\n");
+  subscription.want(branch, ["problems"], Date.now());
+  await until("an answer that keeps the last scan", () => link.reads(branch).problems.kind === "ready" && known() !== answer);
+  expect(seen().filter(([kind]) => kind === "todo")).toHaveLength(2);
+  subscription.rescan(branch, Date.now());
+  await until("the new scan", () => seen().every(([kind]) => kind !== "todo"));
+});
 
-test(
-  "a mistake in collie.toml is a failed read, and the next one after the fix works",
-  onCollie("toml", { port: true }, async (collie) => {
-    const { folder, reads, read } = await project(collie, "[tasks.web\n");
-    await read("targets");
-    const { targets } = reads();
-    expect(targets.kind === "failed" && targets.error).toContain("collie.toml");
-    await writeFile(join(folder, "collie.toml"), TASKS);
-    await Bun.sleep(5);
-    await read("targets");
-    await until("the targets", () => reads().targets.kind === "ready");
-  }),
-  SLOW_MS,
-);
+both("a mistake in collie.toml is a failed read, and the next one after the fix works", "toml", async (collie) => {
+  const { folder, reads, read } = await project(collie, "[tasks.web\n");
+  await read("targets");
+  const { targets } = reads();
+  expect(targets.kind === "failed" && targets.error).toContain("collie.toml");
+  await writeFile(join(folder, "collie.toml"), TASKS);
+  await Bun.sleep(5);
+  await read("targets");
+  await until("the targets", () => reads().targets.kind === "ready");
+});

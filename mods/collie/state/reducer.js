@@ -45,6 +45,7 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  * One panel's state. The log's lines are not here: they never pass through the reducer.
  *
  * @typedef {object} PanelState
+ * @property {string | null} machine  Where collie runs; null for this computer.
  * @property {import("../core/sections.js").Place} place
  * @property {number} opened  When the panel was opened.
  * @property {ReadonlyMap<string, string | null>} repos  By worktree; null while it is being read.
@@ -197,10 +198,12 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  * @param {number} opened  When the panel was opened.
  * @param {LogView["columns"]} columns
  * @param {boolean} sidebar  Whether it was shown last.
+ * @param {string | null} machine  null for this computer.
  * @returns {PanelState}
  */
-export function initialState(place, opened, columns, sidebar) {
+export function initialState(place, opened, columns, sidebar, machine) {
   return {
+    machine,
     place,
     opened,
     repos: new Map(),
@@ -1481,11 +1484,11 @@ function act(state, what) {
       return ask(state, { kind: "stop", run: id, name, dir });
     }
     case "browse": {
-      const allowed = opening(chosen);
+      const allowed = opening(chosen, state.machine);
       return allowed.ok ? { state, effects: [{ kind: "browse", opening: allowed.value }] } : say(state, allowed.error);
     }
     case "jump": {
-      const allowed = jumping(chosen, state.terminals);
+      const allowed = jumping(chosen, state.machine, state.terminals);
       return allowed.ok ? { state, effects: [{ kind: "focus-terminal", terminal: allowed.value }] } : say(state, allowed.error);
     }
   }

@@ -99,7 +99,7 @@ function physicalRow(device, sim) {
     current: sim?.physical?.udid === udid,
     pick:
       state === "unavailable"
-        ? fail(`${name} is unavailable: unlock it and bring it onto this Mac's network, or connect it by cable`)
+        ? fail(`${name} is unavailable: unlock it and bring it onto the Mac's network, or connect it by cable`)
         : ok({ kind: "physical", device }),
   };
 }

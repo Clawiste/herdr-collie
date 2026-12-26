@@ -53,9 +53,10 @@ async function connectTo(port) {
  * A running daemon of the test's own, with an empty state folder and home.
  *
  * @param {string} name  Short: the socket's path must fit in 103 bytes.
- * @param {{ port?: boolean }} options  Whether the daemon's port is on from the start.
+ * @param {{ port?: boolean, machine?: string | null }} options  `port`: whether the daemon's port is on from the start. `machine`: under
+ *   which name the panel is to know it, null for this computer.
  */
-export async function scratchCollie(name, { port = false } = {}) {
+export async function scratchCollie(name, { port = false, machine = null } = {}) {
   const root = join(SCRATCH, name);
   const state = join(root, "s");
   await rm(root, { recursive: true, force: true });
@@ -91,7 +92,11 @@ export async function scratchCollie(name, { port = false } = {}) {
       return { kind: "exited", code, stdout, stderr };
     },
     connect: connectTo,
-    readFile: (path) => readFile(path, "utf8").catch(() => null),
+    readFile: (path) =>
+      readFile(path, "utf8").then(
+        (text) => ({ kind: "text", text }),
+        () => ({ kind: "absent" }),
+      ),
     watchFolder: (path) => {
       const ending = new AbortController();
       const changed = new Promise((/** @type {(paths: string[]) => void} */ resolve) => {
@@ -115,6 +120,7 @@ export async function scratchCollie(name, { port = false } = {}) {
   };
   const scratch = {
     host,
+    machine,
     state,
     setPort,
     /** @param {string[]} args */
@@ -139,7 +145,7 @@ export async function scratchCollie(name, { port = false } = {}) {
     },
   };
   try {
-    const started = await startDaemon(host, null);
+    const started = await startDaemon(host, machine);
     assert.equal(started.ok && started.value.folder, state, "collie uses another state folder than the test's own.");
   } catch (error) {
     await scratch.end();

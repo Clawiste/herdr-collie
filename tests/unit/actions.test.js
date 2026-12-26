@@ -1,5 +1,15 @@
 import { expect, test } from "bun:test";
-import { choosing, jumping, newestRun, opening, starting, stopping, subjectOf, takeOver } from "../../mods/collie/core/actions.js";
+import {
+  choosing,
+  jumping,
+  newestRun,
+  opening,
+  starting,
+  stopping,
+  subjectOf,
+  takeOver,
+  urlThere,
+} from "../../mods/collie/core/actions.js";
 import { choice, process, target } from "../support/samples.js";
 
 const MINUTE = 60_000;
@@ -41,30 +51,68 @@ test("only a live run stops, and by its id", () => {
 
 test("a port opens before a simulator, and an ended run's simulator does not open", () => {
   const simulator = { name: "collie-web", udid: "A B" };
-  expect(opening(of(process("web-1", { port: 8080, simulator })))).toEqual({
+  expect(opening(of(process("web-1", { port: 8080, simulator })), null)).toEqual({
     ok: true,
     value: { kind: "port", port: 8080, url: "http://localhost:8080" },
   });
-  expect(opening(of(process("web-1", { simulator })))).toEqual({
+  expect(opening(of(process("web-1", { simulator })), null)).toEqual({
     ok: true,
     value: { kind: "simulator", name: "collie-web", url: "devices://device/open?id=A%20B" },
   });
   const nothing = { ok: /** @type {const} */ (false), error: "web has no port or running simulator" };
-  expect(opening(of(process("web-1", { ...ENDED, simulator })))).toEqual(nothing);
-  expect(opening(of(process("web-1")))).toEqual(nothing);
-  expect(opening(of(null))).toEqual(nothing);
+  expect(opening(of(process("web-1", { ...ENDED, simulator })), null)).toEqual(nothing);
+  expect(opening(of(process("web-1")), null)).toEqual(nothing);
+  expect(opening(of(null), null)).toEqual(nothing);
 });
 
 test("a jump needs a terminal that is still there, and says which of the reasons it is", () => {
   const open = new Set(["t7"]);
-  expect(jumping(of(process("web-1", { terminal: "t7" })), open)).toEqual({ ok: true, value: "t7" });
-  expect(jumping(of(process("web-1", { terminal: "t8" })), open)).toEqual({ ok: false, error: "the terminal that started web is gone" });
-  expect(jumping(of(process("web-1")), open)).toEqual({ ok: false, error: "collie does not know which terminal started web" });
+  expect(jumping(of(process("web-1", { terminal: "t7" })), null, open)).toEqual({ ok: true, value: "t7" });
+  expect(jumping(of(process("web-1", { terminal: "t8" })), null, open)).toEqual({
+    ok: false,
+    error: "the terminal that started web is gone",
+  });
+  expect(jumping(of(process("web-1")), null, open)).toEqual({ ok: false, error: "collie does not know which terminal started web" });
   const elsewhere = process("web-1", { remote: { name: "macmini", id: null } });
-  expect(jumping(of(elsewhere), open)).toEqual({
+  expect(jumping(of(elsewhere), null, open)).toEqual({
     ok: false,
     error: "web runs on macmini, which does not say which terminal started it",
   });
+});
+
+test("on another machine a port keeps its machine, a simulator there does not open, and a jump takes the terminal's name with it", () => {
+  const simulator = { name: "collie-web", udid: "A" };
+  expect(opening(of(process("web-1", { port: 8080, simulator })), "mini")).toEqual({
+    ok: true,
+    value: { kind: "port-there", port: 8080, machine: "mini" },
+  });
+  expect(opening(of(process("web-1", { simulator })), "mini")).toEqual({
+    ok: false,
+    error: "collie-web is on mini: it can't be opened from here",
+  });
+  const run = of(process("web-1", { terminal: "t7" }));
+  expect(jumping(run, "mini", new Set(["t7", "mini/t7"]))).toEqual({ ok: true, value: "mini/t7" });
+  expect(jumping(run, "mini", new Set(["t7"]))).toEqual({ ok: false, error: "the terminal that started web is gone" });
+});
+
+/** @type {[string | null, string | null][]} */
+const HOSTS = [
+  ["mini.example", "http://mini.example:80"],
+  ["ann@mini.example", "http://mini.example:80"],
+  ["192.0.2.7", "http://192.0.2.7:80"],
+  ["ann@2001:db8::7", "http://[2001:db8::7]:80"],
+  ["[2001:db8::7]", "http://[2001:db8::7]:80"],
+  [null, "http://attic:80"],
+  ["mini.example/x?y", "http://attic:80"],
+  ["mini:22", "http://attic:80"],
+];
+
+test.each(HOSTS)("the host %p of a machine gives %p", (host, url) => {
+  expect(urlThere([host, "attic"], 80)).toBe(url);
+});
+
+test("a machine without a name for a browser has no address", () => {
+  expect(urlThere([null, "Ann's attic"], 80)).toBeNull();
 });
 
 test("a simulator is chosen only for a target that has one; a physical device has no runtime, window or slim", () => {
@@ -101,7 +149,7 @@ test("a run that collie lost without an end does not run any more: nothing stops
   expect(lost).toMatchObject({ run, live: null });
   expect(starting(lost, [])).toMatchObject({ value: { verb: "Run" } });
   expect(stopping(lost)).toEqual({ ok: false, error: "web is not running" });
-  expect(opening(lost).ok).toBe(false);
+  expect(opening(lost, null).ok).toBe(false);
 });
 
 const START = /** @type {const} */ ({ verb: "Run", name: "web", dir: "/code/app", only: [] });

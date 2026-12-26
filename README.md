@@ -5,8 +5,8 @@ beside your terminals. The panel starts, stops and restarts targets, shows tests
 TODOs of your worktree, and lists ended runs, dibs and simulators. Three keys run, test and stop from
 [anywhere in Herdr](#keys-that-work-everywhere).
 
-It is being built, to do what `collie tui` does in a terminal; [docs/parity.md](docs/parity.md) lists every view and key. Still missing
-are spaces on other machines.
+It is being built, to do what `collie tui` does in a terminal; [docs/parity.md](docs/parity.md) lists every view and key. It also
+works in spaces on other machines.
 
 ## Install
 

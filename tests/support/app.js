@@ -51,8 +51,19 @@ export const app = {
   draws: true,
   /** Whether the window is not hidden. */
   visible: true,
-  /** @type {Map<string, string>}  By path. */
+  /** @type {{ id: string, machine: string | null, folder: string | null, tabs: { id: string }[] }[]} */
+  spaces: /** @type {{ id: string, machine: string | null, folder: string | null, tabs: { id: string }[] }[]} */ ([
+    { id: "s-here", machine: null, folder: null, tabs: [] },
+    { id: "s-far", machine: "mini", folder: null, tabs: [] },
+  ]),
+  /** @type {{ name: string, state: string, host?: string }[]}  What the app's core knows of other machines. */
+  machines: /** @type {{ name: string, state: string, host?: string }[]} */ ([]),
+  /** @type {Map<string, string>}  By path, on another machine as `mini:/path`. */
   files: /** @type {Map<string, string>} */ (new Map()),
+  /** Whether nothing can be read on another machine now. */
+  unread: false,
+  /** @type {string | null}  The id of the next overlay, for an app that gives one again; else each is new. */
+  overlayId: /** @type {string | null} */ (null),
   listening: false,
   /** How long the app takes to connect and to read a file. */
   connectTakes: 0,
@@ -75,10 +86,10 @@ export const app = {
   /** @type {Map<string, string>}  Where a link leads, by its own path. */
   links: /** @type {Map<string, string>} */ (new Map()),
   /**
-   * @type {Map<string, () => Printout | Promise<Printout>>}
+   * @type {Map<string, (args: string[]) => Printout | Promise<Printout>>}
    *   What a program that a test names by a part of its command line prints, and how long it takes. Any other one prints a running daemon.
    */
-  programs: /** @type {Map<string, () => Printout | Promise<Printout>>} */ (new Map()),
+  programs: /** @type {Map<string, (args: string[]) => Printout | Promise<Printout>>} */ (new Map()),
   /**
    * @type {Map<string, (params: Record<string, unknown>) => Answer | null>}
    *   What collie answers over its port, by method; null for an answer that never comes.
@@ -252,7 +263,7 @@ function openOverlay({ mod, props = {}, kind = "dialog" }) {
   }
   const { overlay } = /** @type {{ overlay?: string }} */ (props);
   overlaysOpened += 1;
-  const id = overlay ?? `o${String(overlaysOpened)}`;
+  const id = overlay ?? app.overlayId ?? `o${String(overlaysOpened)}`;
   const copy = openCopy(made, { ...props, overlay: id });
   app.overlays.push(Object.assign(copy, { id, mod, kind }));
   undrawn.add(copy.draw);
@@ -279,20 +290,37 @@ await mock.module("herdr", () => ({
   exec: (program, args, { on, cwd = "" }) =>
     owned(async () => {
       const line = [program, ...args].join(" ");
+      if (app.unread && on !== null && program.startsWith("/bin/")) {
+        throw new Error("The machine is out of reach");
+      }
       if (program === "/bin/pwd") {
         return { code: 0, stdout: `${app.links.get(cwd) ?? cwd}\n`, stderr: "" };
+      }
+      if (program === "/bin/cat") {
+        const text = app.files.get(`${String(on)}:${String(args[0])}`);
+        return { code: text === undefined ? 1 : 0, stdout: text ?? "", stderr: "" };
       }
       app.started.push({ line, on });
       const [, printout] = [...app.programs].find(([part]) => line.includes(part)) ?? [];
       const owner = running;
-      const printed = printout === undefined ? { code: 0, stdout: '{"running":true,"socket":"/state/collie.sock"}' } : await printout();
-      running = owner;
-      if (isGone(owner)) {
-        await new Promise(() => undefined);
+      try {
+        const printed =
+          printout === undefined ? { code: 0, stdout: '{"running":true,"socket":"/state/collie.sock"}' } : await printout(args);
+        return { stdout: "", stderr: "", ...printed };
+      } finally {
+        running = owner;
+        if (isGone(owner)) {
+          await new Promise(() => undefined);
+        }
       }
-      return { stdout: "", stderr: "", ...printed };
     }),
   focused: () => app.focused,
+  /** @param {string[]} args */
+  hc: (args) =>
+    owned(() => {
+      app.started.push({ line: `hc ${args.join(" ")}`, on: null });
+      return { code: 0, stdout: JSON.stringify({ machines: app.machines }), stderr: "" };
+    }),
   keys: () => app.bindings,
   layout: () => app.layout,
   nextCommand: () =>
@@ -311,7 +339,7 @@ await mock.module("herdr", () => ({
     if (app.readTakes > 0) {
       await sleep(app.readTakes);
     }
-    return owned(() => app.files.get(path) ?? Promise.reject(new Error("No such file")));
+    return owned(() => app.files.get(path) ?? null);
   },
   /** @param {string} name @param {object} args */
   run: (name, args) => {
@@ -320,11 +348,7 @@ await mock.module("herdr", () => ({
     }
     app.commands.push(`${name} ${JSON.stringify(args)}`);
   },
-  spaces: () =>
-    [
-      { id: "s-here", machine: null },
-      { id: "s-far", machine: "mini" },
-    ].map((space) => ({ ...space, active: space.id === app.focused.space, folder: null })),
+  spaces: () => app.spaces.map((space) => ({ ...space, active: space.id === app.focused.space })),
   /** @param {string} key @param {unknown} value */
   setShared: (key, value) => {
     app.sharedWrites += 1;
@@ -423,6 +447,69 @@ export function print(records) {
   for (const peer of app.peers.filter((each) => !each.closed)) {
     peer.tell();
   }
+  hearThere();
+}
+
+/** @type {Set<() => void>}  The calls of `collie events` that wait for news. */
+const listeners = new Set();
+
+function hearThere() {
+  for (const listener of listeners) {
+    listener();
+  }
+  listeners.clear();
+}
+
+/**
+ * Collie on another machine, which answers `collie events` as its program does: at once when there is something new, else when the
+ * timeout is over. Its cursor is the number of the last frame and the place in each log, such as `2/web-1@14`.
+ */
+export function collieThere() {
+  /** @type {object[]} */
+  const frames = [];
+  app.programs.set("--json events", async (args) => {
+    const owner = running;
+    /** @param {string} name */
+    const all = (name) => args.flatMap((arg) => (arg.startsWith(`--${name}=`) ? [arg.slice(name.length + 3)] : []));
+    const [seen = "0", ...places] = (all("since")[0] ?? "0").split("/");
+    const at = Number(seen);
+    const end = app.now + Number.parseInt(all("timeout")[0] ?? "0", 10);
+    const logs = all("logs").map((run) => {
+      const place = places.find((each) => each.startsWith(`${run}@`));
+      return {
+        run,
+        place: place === undefined ? Math.max(0, linesOf(run).length - Number(all("tail")[0])) : Number(place.slice(run.length + 1)),
+      };
+    });
+    for (;;) {
+      running = owner;
+      const records = logs.flatMap(({ run, place }) => linesOf(run).slice(place));
+      const frame = frames[at];
+      if (frame !== undefined || records.length > 0 || app.now >= end) {
+        const cursor = [String(Math.min(at + 1, frames.length)), ...logs.map(({ run }) => `${run}@${String(linesOf(run).length)}`)].join(
+          "/",
+        );
+        const page = { more: at + 1 < frames.length, protocol: 1, cursor, ...frame, ...(records.length > 0 ? { records } : {}) };
+        return { code: 0, stdout: `${ascii(page)}\n` };
+      }
+      await Promise.race([
+        new Promise((resolve) => {
+          listeners.add(() => {
+            resolve(undefined);
+          });
+        }),
+        sleep(end - app.now),
+      ]);
+    }
+  });
+  return {
+    /** @param {object} news  What it says next, as a message over the port. */
+    say: async (news) => {
+      frames.push(news);
+      hearThere();
+      await pass(1000);
+    },
+  };
 }
 
 /**

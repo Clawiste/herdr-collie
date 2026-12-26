@@ -18,15 +18,20 @@ const TAKES_PLACE = new Map([
 ]);
 
 /**
- * Opens a file at a line in the person's `$EDITOR`, in a terminal split beside the panel. Without one, macOS opens it.
+ * Opens a file at a line in the person's `$EDITOR`, in a terminal split beside the panel. Without one, macOS opens it, but not on
+ * another machine: nobody would see it there.
  *
  * @param {import("./host.js").FlowHost} host
+ * @param {string | null} machine  The one that `openTerminal` opens on.
  * @param {{ root: string, path: string, line: number }} at  `path` in the folder `root`.
- * @param {(argv: string[], folder: string) => void} openTerminal
+ * @param {(argv: string[], folder: string) => string | null} openTerminal  Gives why it opened none, if so.
  * @returns {Promise<string | null>}  What to tell the person, if anything.
  */
-export async function openInEditor(host, { root, path, line }, openTerminal) {
-  const [editor, ...options] = (await editorOf(host)).split(/\s+/).filter((word) => word !== "");
+export async function openInEditor(host, machine, { root, path, line }, openTerminal) {
+  const [editor, ...options] = (await editorOf(host, machine)).split(/\s+/).filter((word) => word !== "");
+  if (editor === undefined && machine !== null) {
+    return `can't open ${path} from here: $EDITOR is not set on ${machine}`;
+  }
   if (editor === undefined) {
     const file = `${root}/${path}`;
     const executable = await host.exec("test", ["-x", file], { on: null });
@@ -35,14 +40,13 @@ export async function openInEditor(host, { root, path, line }, openTerminal) {
     const failure = whyFailed(await host.exec("open", isText ? [file] : ["-t", file], { on: null }));
     return failure === null ? placeOf(path, line) : `couldn't open ${path}: ${failure}`;
   }
-  const found = await host.exec("which", [editor], { on: null, cwd: root });
+  const found = await host.exec("which", [editor], { on: machine, cwd: root });
   if (found.kind === "not-run" || found.code !== 0) {
     return `${editor}: ${found.kind === "not-run" ? found.text : "no such program"}`;
   }
   const name = /^[-+]/.test(path) ? `./${path}` : path;
   const taken = TAKES_PLACE.get(editor.split("/").at(-1) ?? "");
-  openTerminal([editor, ...options, ...(taken === undefined ? [`+${String(line)}`, name] : [...taken, placeOf(name, line)])], root);
-  return null;
+  return openTerminal([editor, ...options, ...(taken === undefined ? [`+${String(line)}`, name] : [...taken, placeOf(name, line)])], root);
 }
 
 /**
@@ -57,18 +61,19 @@ export function whyFailed(outcome) {
  * The app does not have what a shell's startup files export when it was started from the Dock, so the person's shell is asked too.
  *
  * @param {import("./host.js").FlowHost} host
+ * @param {string | null} machine
  */
-async function editorOf(host) {
-  const known = await host.exec("printenv", ["EDITOR"], { on: null });
+async function editorOf(host, machine) {
+  const known = await host.exec("printenv", ["EDITOR"], { on: machine });
   if (known.kind === "exited" && known.stdout.trim() !== "") {
     return known.stdout;
   }
-  const asked = await host.exec("printenv", ["SHELL"], { on: null });
+  const asked = await host.exec("printenv", ["SHELL"], { on: machine });
   const shell = asked.kind === "exited" ? asked.stdout.trim() : "";
   if (shell === "") {
     return "";
   }
   // zsh reads .zshrc only when interactive, and bash reads .bash_profile only for a login.
-  const said = await host.exec(shell, ["-l", "-i", "-c", ASK], { on: null, timeout: SHELL_MS });
+  const said = await host.exec(shell, ["-l", "-i", "-c", ASK], { on: machine, timeout: SHELL_MS });
   return said.kind === "exited" ? ([...said.stdout.matchAll(ANSWER)].at(-1)?.[1] ?? "") : "";
 }

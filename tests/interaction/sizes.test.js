@@ -371,6 +371,7 @@ test("a folder without targets still has the help and the way out, by key and by
 
 test("without a word from collie the panel still has the help and the way out, however low it is", async () => {
   app.given = { cwd: "/code/app", machine: "never-heard" };
+  app.programs.set("--json daemon", () => new Promise(() => undefined));
   const panel = await openPanel();
   panels.push(panel);
   panel.draw();

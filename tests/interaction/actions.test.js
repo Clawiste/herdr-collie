@@ -532,7 +532,7 @@ test("a device or runtime is picked by a click, a physical one too, and an unava
   await press(panel, "down");
   await click(panel, "collie-runtime");
   await click(panel, "collie-sim-D-2");
-  expect(on(panel)).toContain('"Lab iPad is unavailable: unlock it and bring it onto this Mac\'s network, or connect it by cable"');
+  expect(on(panel)).toContain('"Lab iPad is unavailable: unlock it and bring it onto the Mac\'s network, or connect it by cable"');
   await click(panel, "collie-sim-D-1");
   expect(asked("sim.set")).toEqual([{ cwd: "/code/app", target: "ios", physical: "D-1" }]);
 });

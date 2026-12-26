@@ -11,18 +11,21 @@ const NO_EDITOR = { "printenv EDITOR": { code: 1 }, "printenv SHELL": { code: 0,
  *
  * @param {Record<string, Answer>} answers  By program, or by program and first argument.
  * @param {Partial<typeof AT>} different
+ * @param {string | null} machine
  */
-async function opening(answers, different = {}) {
+async function opening(answers, different = {}, machine = null) {
   /** @type {unknown[][]} */
   const ran = [];
   /** @type {(number | undefined)[]} */
   const limits = [];
   /** @type {unknown[][]} */
   const splits = [];
+  const places = new Set();
   const host = /** @type {import("../../mods/collie/flows/host.js").FlowHost} */ (
     /** @type {unknown} */ ({
-      /** @param {string} program @param {string[]} args @param {{ cwd?: string, timeout?: number }} options */
-      exec: (program, args, { cwd, timeout }) => {
+      /** @param {string} program @param {string[]} args @param {{ on: string | null, cwd?: string, timeout?: number }} options */
+      exec: (program, args, { on, cwd, timeout }) => {
+        places.add(on);
         ran.push([program, ...args, ...(cwd === undefined ? [] : [`in ${cwd}`])]);
         limits.push(timeout);
         const answer = answers[`${program} ${args[0] ?? ""}`] ?? answers[program] ?? { code: 0 };
@@ -32,10 +35,11 @@ async function opening(answers, different = {}) {
       },
     })
   );
-  const said = await openInEditor(host, { ...AT, ...different }, (argv, folder) => {
+  const said = await openInEditor(host, machine, { ...AT, ...different }, (argv, folder) => {
     splits.push([argv, folder]);
+    return null;
   });
-  return { said, ran, limits, splits };
+  return { said, ran, limits, splits, places: [...places] };
 }
 
 /** @param {string} editor */
@@ -117,4 +121,22 @@ test("what cannot start says so", async () => {
   expect(refused).toBe("couldn't open src/a b.rs: No application knows how to open it");
   const { said: gone } = await opening({ ...NO_EDITOR, open: "it did not start" });
   expect(gone).toBe("couldn't open src/a b.rs: it did not start");
+});
+
+test("on another machine, the editor is looked for there, and without one nothing opens", async () => {
+  const asked = await opening(
+    {
+      "printenv EDITOR": { code: 1 },
+      "printenv SHELL": { code: 0, stdout: "/bin/zsh\n" },
+      "/bin/zsh": { code: 0, stdout: "<collie-editor>vim</collie-editor>\n" },
+    },
+    {},
+    "mini",
+  );
+  expect(asked.places).toEqual(["mini"]);
+  expect(asked.splits).toEqual([[["vim", "+7", "src/a b.rs"], "/code/my app"]]);
+  const { said, ran, places } = await opening(NO_EDITOR, {}, "mini");
+  expect(said).toBe("can't open src/a b.rs from here: $EDITOR is not set on mini");
+  expect(places).toEqual(["mini"]);
+  expect(ran.map(([program]) => program)).not.toContain("open");
 });
