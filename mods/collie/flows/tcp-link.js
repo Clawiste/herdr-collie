@@ -18,11 +18,15 @@ import { HOLDER } from "../core/sections.js";
  */
 /**
  * @typedef {object} Link
- * @property {() => Promise<LinkEvent>} next  One call at a time. It also brings the answers in, so keep calling it.
+ * @property {(host: import("./host.js").FlowHost) => Promise<LinkEvent>} next
+ *   One call at a time, each with the host of the code that waits for it. It also brings the answers in, so keep calling it.
  * @property {(logs: string[]) => void} follow
  * @property {(method: string, params: Record<string, unknown>) => Promise<Answer<unknown>>} request
  * @property {() => number | null} built  When the daemon that answers was built; null before its first answer, and always on another machine.
  * @property {() => number | null} askedAt  Since when it waits for collie to say something; null while nothing is asked.
+ * @property {(at: number) => void} check  Has collie say soon, by a question asked after `at`, that its daemon runs. Nothing to do on the port.
+ * @property {() => number} checkedAt  When the newest question was asked whose answer says so, in Unix milliseconds. On the port the open
+ *   connection says it, so there it is `Infinity`.
  * @property {() => void} close
  */
 
@@ -32,13 +36,14 @@ const REQUEST_LIMIT = 256 * 1024;
  * @param {import("./host.js").FlowHost} host
  * @param {{ port: number, token: string }} endpoint
  * @param {{ since: string | null, logs: string[], tail: number }} from
+ * @param {{ socket: import("./host.js").Socket | null }} held  Gets the socket as soon as it is open.
  * @returns {Promise<import("../core/result.js").Result<Link, string>>}  Fails with the reason nothing listens there.
  */
-export async function openTcpLink(host, { port, token }, from) {
+export async function openTcpLink(host, { port, token }, from, held) {
   /** @type {import("./host.js").Socket} */
   let socket;
   try {
-    socket = await host.connect(port);
+    socket = await host.connect(port, held);
   } catch (error) {
     return fail(String(error));
   }
@@ -54,20 +59,25 @@ export async function openTcpLink(host, { port, token }, from) {
   let written = Promise.resolve();
 
   const close = () => {
-    if (!closed) {
-      closed = true;
-      socket.close();
-      for (const answer of waiting.values()) {
-        answer(fail({ code: "closed", message: "The connection to collie closed before the answer came." }));
-      }
-      waiting.clear();
+    closed = true;
+    socket.close();
+    for (const answer of waiting.values()) {
+      answer(fail({ code: "closed", message: "The connection to collie closed before the answer came." }));
     }
+    waiting.clear();
   };
   /** @param {string} text */
   const write = (text) => {
     // Herdr may send writes that are under way together in another order.
-    // One that fails means the connection is gone, which the read then says.
-    written = written.then(() => socket.write(text)).catch(() => undefined);
+    const before = written;
+    written = host.apart(async (own) => {
+      await own.wait(before);
+      try {
+        await own.wait(socket.write(text));
+      } catch {
+        // The connection is gone, which the read then says.
+      }
+    });
   };
   /**
    * @param {string} method
@@ -91,14 +101,14 @@ export async function openTcpLink(host, { port, token }, from) {
   write(helloLine({ token, ...from }));
   const openedAt = host.now();
   return ok({
-    async next() {
+    async next(reading) {
       for (;;) {
         const event = events.shift();
         if (event !== undefined) {
           return event;
         }
         try {
-          const text = await socket.read();
+          const text = await socket.read(reading);
           if (text === null) {
             close();
             return { kind: "closed", reason: "Collie closed the connection." };
@@ -133,6 +143,8 @@ export async function openTcpLink(host, { port, token }, from) {
       }),
     built: () => built,
     askedAt: () => openedAt,
+    check: () => undefined,
+    checkedAt: () => Infinity,
     close,
   });
 }

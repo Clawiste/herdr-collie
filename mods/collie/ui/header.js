@@ -40,33 +40,37 @@ const MOST_MACHINE = 90;
 
 /**
  * @param {Subject} subject
- * @param {{ machine: string | null, terminals: ReadonlySet<string>, marked: readonly string[], failed: number, connected: boolean }} shown
+ * @param {{ machine: string | null, away: string | null, terminals: ReadonlySet<string>, marked: readonly string[], failed: number, connected: boolean }} shown
  *   `machine`: where it runs. `marked`: what is marked of the subject's tests. `failed`: how many tests of its run could run again.
  *   `connected`: without a connection collie's program can still start a target, but nothing can be asked over the connection.
+ *   `away`: the machine while it cannot be reached, so that nothing starts there either.
  * @param {HeaderActions} actions
  * @returns {HeaderButton[]}
  */
-function buttonsOf(subject, { machine, terminals, marked, failed, connected }, actions) {
+function buttonsOf(subject, { machine, away, terminals, marked, failed, connected }, actions) {
   /** @param {string} keystroke */
   const press = (keystroke) => (/** @type {import("gpui-kit").Context} */ cx) => {
     actions.key(keystroke, cx);
   };
-  const start = starting(subject, marked);
+  const start = starting(subject, marked, null);
+  const canStart = starting(subject, marked, away).ok;
   const open = opening(subject, machine);
   /** @type {HeaderButton[]} */
   const buttons = [];
   if (start.ok) {
     const { verb } = start.value;
     const count = String(marked.length);
+    const primary = canStart ? "primary" : "dim";
+    const plain = canStart ? "plain" : "dim";
     buttons.push(
       marked.length > 0
-        ? { id: "collie-run-target", icon: `\u25b6 ${count}`, words: `\u25b6 Run ${count} marked`, look: "primary", press: actions.run }
+        ? { id: "collie-run-target", icon: `\u25b6 ${count}`, words: `\u25b6 Run ${count} marked`, look: primary, press: actions.run }
         : verb === "Restart"
-          ? { id: "collie-run-target", icon: "\u21bb", words: "\u21bb Restart", look: "plain", press: actions.run }
-          : { id: "collie-run-target", icon: "\u25b6", words: `\u25b6 ${verb}`, look: "primary", press: actions.run },
+          ? { id: "collie-run-target", icon: "\u21bb", words: "\u21bb Restart", look: plain, press: actions.run }
+          : { id: "collie-run-target", icon: "\u25b6", words: `\u25b6 ${verb}`, look: primary, press: actions.run },
     );
     if (failed > 0) {
-      buttons.push({ id: "collie-run-failed", icon: "\u21bb \u2717", words: "\u21bb Failed", look: "plain", press: press("shift-f") });
+      buttons.push({ id: "collie-run-failed", icon: "\u21bb \u2717", words: "\u21bb Failed", look: plain, press: press("shift-f") });
     }
   }
   if (stopping(subject).ok) {
@@ -307,7 +311,14 @@ export function header(subject, { state, machine, snapshot, bar, connected, now 
     .child(subject.name);
   const buttons = buttonsOf(
     subject,
-    { machine, terminals: state.terminals, marked: markedIn(state.marks, subject), failed: failuresOf(state).length, connected },
+    {
+      machine,
+      away: state.away,
+      terminals: state.terminals,
+      marked: markedIn(state.marks, subject),
+      failed: failuresOf(state).length,
+      connected,
+    },
     actions,
   );
   const width = {

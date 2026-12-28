@@ -6,7 +6,7 @@ exports[`the tree, open where a test failed, with the target that never ran 1`] 
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
@@ -17,7 +17,7 @@ exports[`the tree, open where a test failed, with the target that never ran 1`] 
               "History"
             h_flex id("collie-tab-dibs") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
-          h_flex flex_none px(12) pb(6) gap(8)
+          h_flex flex_none px(12) py(6) gap(8)
             h_flex id("collie-mark-test") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(0.5)
               "● Mark test"
           v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
@@ -247,7 +247,7 @@ exports[`the tree with a folded group 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
@@ -258,7 +258,7 @@ exports[`the tree with a folded group 1`] = `
               "History"
             h_flex id("collie-tab-dibs") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
-          h_flex flex_none px(12) pb(6) gap(8)
+          h_flex flex_none px(12) py(6) gap(8)
             h_flex id("collie-mark-test") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
               "● Mark group"
           v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
@@ -456,7 +456,7 @@ exports[`marked tests change the buttons 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
@@ -467,7 +467,7 @@ exports[`marked tests change the buttons 1`] = `
               "History"
             h_flex id("collie-tab-dibs") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
-          h_flex flex_none px(12) pb(6) gap(8)
+          h_flex flex_none px(12) py(6) gap(8)
             h_flex id("collie-mark-test") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(1)
               "Unmark group"
             h_flex id("collie-unmark-tests") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
@@ -701,7 +701,7 @@ exports[`while tests run, the old results are dim and the report counts 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
             h_flex id("collie-tab-targets") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
@@ -712,7 +712,7 @@ exports[`while tests run, the old results are dim and the report counts 1`] = `
               "History"
             h_flex id("collie-tab-dibs") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
-          h_flex flex_none px(12) pb(6) gap(8)
+          h_flex flex_none px(12) py(6) gap(8)
             h_flex id("collie-mark-test") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(0.5)
               "● Mark test"
           v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
@@ -893,7 +893,7 @@ exports[`results from before a run that did not build are stale, and its report 
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
             h_flex id("collie-tab-targets") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
@@ -904,7 +904,7 @@ exports[`results from before a run that did not build are stale, and its report 
               "History"
             h_flex id("collie-tab-dibs") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
-          h_flex flex_none px(12) pb(6) gap(8)
+          h_flex flex_none px(12) py(6) gap(8)
             h_flex id("collie-mark-test") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(0.5)
               "● Mark test"
           v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
@@ -1070,7 +1070,7 @@ exports[`a failed read keeps the tree and the report, and says why in both 1`] =
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
@@ -1081,14 +1081,21 @@ exports[`a failed read keeps the tree and the report, and says why in both 1`] =
               "History"
             h_flex id("collie-tab-dibs") flex_none px(5) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
-          h_flex flex_none px(12) pb(6) gap(8)
+          h_flex flex_none px(12) py(6) gap(8)
             h_flex id("collie-mark-test") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(0.5)
               "● Mark test"
           v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
             div text_color("#blocked")
               "couldn't read the tests of unit"
-            div text_size(13) line_height("18px") text_color("#muted")
-              "the database is locked"
+            h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
+              div min_w(0)
+                "the"
+              div min_w(0)
+                "database"
+              div min_w(0)
+                "is"
+              div min_w(0)
+                "locked"
           v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
             v_virtual_list([28 28 28 28 28 28 28 28 28]) id("collie-tab-rows-tests") size_full track_scroll(handle) on_item_click(fn)
               v_flex flex_none h(28) mx(4) px(9) py(4) rounded(6) border(1) border_color("#accent") cursor_pointer bg("#selected") opacity(0.8)
@@ -1318,7 +1325,7 @@ exports[`a run that left no results says so 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
@@ -1327,7 +1334,7 @@ exports[`a run that left no results says so 1`] = `
               "History"
             h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
               "Dibs"
-          h_flex flex_none px(12) pb(6) gap(8)
+          h_flex flex_none px(12) py(6) gap(8)
             h_flex id("collie-mark-test") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) opacity(0.5)
               "● Mark test"
           v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden

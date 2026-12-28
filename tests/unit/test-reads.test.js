@@ -25,7 +25,7 @@ function asking() {
     asked,
     changes: () => changes,
     /** @param {number} at */
-    send: (at) => {
+    send: (at, checkedAt = Infinity) =>
       reads.send(
         (_method, params, settle) => {
           asked.push({ params, settle });
@@ -34,8 +34,8 @@ function asking() {
           changes += 1;
         },
         at,
-      );
-    },
+        checkedAt,
+      ),
     /** @param {TestsOf} of */
     of: (of) => reads.results.get(testsKey(of)),
   };
@@ -110,10 +110,10 @@ test("tests that collie never ran are an answer; a refusal keeps the old results
   send(1);
   asked[0]?.settle({ ok: false, error: { code: "not_found", message: "no results" } });
   expect(of(UNIT)).toEqual({ kind: "ready", value: null });
-  reads.wantAll(2);
+  reads.wantAll(2, "panel");
   send(2);
   asked[1]?.settle({ ok: true, value: FIRST });
-  reads.wantAll(3);
+  reads.wantAll(3, "panel");
   send(3);
   asked[2]?.settle({ ok: false, error: { code: "internal", message: "the database is locked" } });
   expect(of(UNIT)).toEqual({ kind: "failed", last: FIRST, error: "the database is locked" });
@@ -129,7 +129,7 @@ test("a connection that ends in the middle of a read counts as not asked, and th
   reads.show([UNIT, RUN], 1);
   send(1);
   asked[0]?.settle({ ok: true, value: FIRST });
-  reads.wantAll(2);
+  reads.wantAll(2, "panel");
   send(2);
   for (const { settle } of asked.slice(1)) {
     settle({ ok: false, error: { code: "closed", message: "" } });
@@ -140,16 +140,30 @@ test("a connection that ends in the middle of a read counts as not asked, and th
   expect(asked.slice(3).map(({ params }) => params)).toEqual([{ target: "unit", cwd: "/code/app" }, { process: "unit-1" }]);
 });
 
+test('tests that a panel shows wait until collie is known to run; the person\'s "look again" does not', () => {
+  const { reads, asked, send } = asking();
+  reads.show([UNIT], 5);
+  expect(send(6, 4)).toBe(5);
+  expect(asked).toEqual([]);
+  expect(send(6, 6)).toBe(0);
+  asked[0]?.settle({ ok: true, value: FIRST });
+  reads.wantAll(8, "panel");
+  expect(send(8, 6)).toBe(8);
+  reads.wantAll(9, "person");
+  expect(send(9, 6)).toBe(0);
+  expect(asked).toHaveLength(2);
+});
+
 test("the results of an ended run are read once, unless that failed", () => {
   const { reads, asked, send } = asking();
   reads.show([RUN], 1);
   send(1);
   asked[0]?.settle({ ok: false, error: { code: "timeout", message: "collie took too long" } });
-  reads.wantAll(2);
+  reads.wantAll(2, "panel");
   send(2);
   expect(asked).toHaveLength(2);
   asked[1]?.settle({ ok: true, value: FIRST });
-  reads.wantAll(3);
+  reads.wantAll(3, "panel");
   reads.show([RUN], 4);
   send(4);
   expect(asked).toHaveLength(2);

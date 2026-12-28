@@ -77,6 +77,13 @@ test("a long message is there in full, and its row is as high as that", () => {
   expect(chosen).toMatch(/end"/);
 });
 
+test("the name of the view counts in the colour of the worst", () => {
+  const value = problems([problem("a.rs", 1, { kind: "warning", new: true })]);
+  expect(drawing({ kind: "ready", value })).toMatch(/"Problems"\n +div text_color\("#working"\)\n +"⚠1 \(\+1\)"/);
+  const old = problems([problem("a.rs", 1)]);
+  expect(drawing({ kind: "ready", value: old })).toMatch(/"Problems"\n +div text_color\("#muted"\)\n +"✗1"/);
+});
+
 test("todos are being read", () => {
   const first = drawing({ kind: "loading", last: null });
   expect(first).toContain('"Todo \u2026"');

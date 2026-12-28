@@ -130,6 +130,31 @@ test("a simulator there cannot be opened from here: the button and the key say s
   expect(app.started.filter(({ line }) => line.startsWith("open "))).toEqual([]);
 });
 
+test("while the machine cannot be reached nothing starts there: the button and the key say so, until it is back", async () => {
+  const panel = await live();
+  const events = app.programs.get("--json events") ?? (() => ({ code: 1 }));
+  const button = () =>
+    on(panel)
+      .split("\n")
+      .find((line) => line.includes('id("collie-run-target")'));
+  expect(button()).toContain("opacity(1)");
+  app.machines = [{ name: machine, state: "unreachable" }];
+  app.programs.set("--json events", () => {
+    throw new Error("timed out");
+  });
+  await pass(25_000);
+  expect(button()).toContain("opacity(0.5)");
+  await press(panel, "r");
+  expect(on(panel)).toContain(`"can't start web: ${machine} can't be reached"`);
+  await panel.does("collie-run-target", "on_click", {});
+  expect(told("run")).toEqual([]);
+  app.programs.set("--json events", events);
+  await pass(35_000);
+  expect(button()).toContain("opacity(1)");
+  await press(panel, "r");
+  expect(told("run")).toEqual(["run web"]);
+});
+
 test("a problem's file opens in the editor there, in a split of the machine's space", async () => {
   const panel = await live();
   await press(panel, "p", "j", "enter");
@@ -268,6 +293,17 @@ test("run, stop and take-over act there, in the target's folder", async () => {
   expect(told("stop")).toHaveLength(1);
 });
 
+test("a run there ends as its daemon is stopped: the panel says that it is gone, and reads nothing that would start it again", async () => {
+  const panel = await live();
+  await pass(3000);
+  app.started.length = 0;
+  app.programs.set("--json events", () => ({ code: 1, stderr: '{"error":{"code":"unavailable","message":"the daemon is gone"}}' }));
+  await collie.say({ processes: [process("web-1", { state: "exited", ended_at: 9 })] });
+  await pass(10_000);
+  expect(on(panel)).toContain(`Collie's daemon on ${machine} is gone`);
+  expect(told("").filter((line) => !line?.startsWith("events"))).toEqual([]);
+});
+
 test("a machine whose clock is an hour ahead makes no age wrong", async () => {
   app.programs.set("date +%s", () => ({ code: 0, stdout: `${String(Math.floor((app.now + HOUR) / 1000))}\n` }));
   const panel = await live([process("web-1", { since: app.now + HOUR - 5 * 60_000 })]);
@@ -286,7 +322,7 @@ test("the global keys act on the focused space's machine", async () => {
   expect(told("run")).toEqual(["run web"]);
   await globalKey("collie-stop");
   await pass(3000);
-  expect(told("stop")).toEqual(["stop web-1"]);
+  expect(told("stop")).toEqual(["stop -- web-1"]);
   expect(app.started.filter(({ on: where, line }) => where !== machine && !line.startsWith("hc "))).toEqual([]);
 });
 

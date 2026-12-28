@@ -18,7 +18,7 @@ export async function testedCollie() {
 }
 
 /** @type {import("../../mods/collie/flows/host.js").FlowHost["connect"]} */
-async function connectTo(port) {
+async function connectTo(port, held) {
   const socket = connect(port, "127.0.0.1");
   socket.setEncoding("latin1");
   await new Promise((resolve, reject) => {
@@ -27,7 +27,7 @@ async function connectTo(port) {
   });
   socket.on("error", () => undefined);
   const chunks = socket.iterator({ destroyOnReturn: false });
-  return {
+  held.socket = {
     write: (text) =>
       new Promise((resolve, reject) => {
         socket.write(text, (error) => {
@@ -47,6 +47,7 @@ async function connectTo(port) {
       socket.destroy();
     },
   };
+  return held.socket;
 }
 
 /**
@@ -67,7 +68,10 @@ export async function scratchCollie(name, { port = false, machine = null } = {})
     HOME: root,
     PATH: `${join(root, "bin")}:/usr/bin:/bin`,
     COLLIE_STATE_DIR: state,
+    SHELL: "/bin/bash",
   };
+  // On macOS a login shell puts the system's folders before the test's.
+  await writeFile(join(root, ".bash_profile"), `export PATH='${env.PATH}' FROM_SHELL=yes\n`);
   /** @param {boolean} on */
   const setPort = (on) => writeFile(join(state, "config.toml"), `[desktop]\nenabled = ${String(on)}\n`);
   if (port) {
@@ -117,6 +121,8 @@ export async function scratchCollie(name, { port = false, machine = null } = {})
     sleep: (ms) => Bun.sleep(ms),
     now: () => Date.now(),
     visible: () => true,
+    wait: (promise) => promise,
+    apart: (work) => work(host),
   };
   const scratch = {
     host,

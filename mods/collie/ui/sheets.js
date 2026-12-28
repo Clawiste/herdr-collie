@@ -23,6 +23,8 @@ export const HELP_LINE = 18;
 /** What stays free around a sheet, and how wide the sheets are where there is room, in points. */
 const MARGIN = 12;
 const PICK_WIDTH = 400;
+/** How much sooner than its name the facts of a row to pick give up their room. */
+const FACTS_SHRINK = 1000;
 const HELP_WIDTH = 880;
 
 /**
@@ -369,7 +371,7 @@ export function pickBox({ title, at, list, input, empty }, onPick, scroll, palet
       .child(div().min_w(0).truncate().text_color(palette.foreground).child(name))
       .children(current ? [div().flex_none().text_color(palette.accent).child("\u2022")] : [])
       .child(div().flex_1())
-      .child(div().min_w(0).truncate().text_size(12).text_color(palette.muted).child(facts));
+      .child(div().min_w(0).flex_shrink(FACTS_SHRINK).truncate().text_size(12).text_color(palette.muted).child(facts));
     const placed = index === at ? row.bg(palette.selected) : row.hover((style) => style.bg(palette.hover));
     return pick.ok ? placed : placed.opacity(0.6);
   });

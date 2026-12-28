@@ -88,13 +88,25 @@ export function startKey({ name, dir }) {
 /**
  * @param {Subject} subject
  * @param {readonly string[]} only  Empty for the whole target.
+ * @param {string | null} away  The machine it would run on, while that one cannot be reached.
  * @returns {Allowed<Start>}
  */
-export function starting({ name, dir, kind, live }, only) {
+export function starting({ name, dir, kind, live }, only, away) {
   if (kind === "exec") {
     return fail(`An exec run cannot be run again: ${name} has no target. Run its command again with collie exec.`);
   }
+  if (away !== null) {
+    return fail(unreachable(name, away));
+  }
   return ok({ verb: live !== null ? "Restart" : kind === "build" ? "Build" : "Run", name, dir, only });
+}
+
+/**
+ * @param {string} name  What was to be started.
+ * @param {string} away
+ */
+export function unreachable(name, away) {
+  return `can't start ${name}: ${away} can't be reached`;
 }
 
 /**
@@ -234,4 +246,36 @@ export function holding(run, root, now) {
  */
 export function unanswered(name, run) {
   return run?.ended_at === null ? `still starting ${name}` : `collie did not start ${name} in time`;
+}
+
+/**
+ * @typedef {{ why: "late" | "ended", shell: string } | { why: "unasked" }} SkippedShell
+ *   `shell` is its name, such as "zsh". `unasked`: nobody could say which shell the person has.
+ */
+
+/**
+ * What to say after "started web" when the person's shell did not come so far that collie could start it from there.
+ *
+ * @param {SkippedShell} without
+ */
+export function withoutShell(without) {
+  const missing = "without the variables from your shell's startup files";
+  switch (without.why) {
+    case "late":
+      return `${missing}: ${without.shell} did not finish them in 10 s`;
+    case "ended":
+      return `${missing}: ${without.shell} ended before collie started`;
+    case "unasked":
+      return `${missing}: Herdr could not find out which shell you have`;
+  }
+}
+
+/**
+ * What to say about a start that did not work, which the missing variables may be the cause of.
+ *
+ * @param {string} text
+ * @param {SkippedShell | undefined} without
+ */
+export function withReason(text, without) {
+  return without === undefined ? text : `${text} (${withoutShell(without)})`;
 }

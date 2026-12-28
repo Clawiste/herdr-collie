@@ -209,7 +209,6 @@ const TOOL = { size: 12, box: 20, gap: 4 };
 const TOOL_GAP = 8;
 const LEVELS_TO_SOURCES = 16;
 const META = "Meta \u25be";
-const NAME_OF_FIELD = 48;
 /** A field that is typed into and would be smaller than this gets the row for itself. */
 const LEAST_FIELD = 90;
 
@@ -234,20 +233,16 @@ const WIDEST_CHIPS = chipsWidth(
  * @param {import("../core/layout.js").Layout} layout
  * @param {Field | null} typing
  * @param {boolean} filters  Whether the filter's field is open.
- * @returns {{ search: number, filter: number, words: boolean, chips: number }}  `words`: there is room to name the fields.
+ * @returns {{ search: number, filter: number, chips: number }}
  */
 function toolsIn({ room, tools }, typing, filters) {
   const inner = room - 2 * RIGHT;
   const buttons = rowWidth([META, "Clear", ...(filters ? [] : ["Filter"])], { ...TOOL, gap: TOOL_GAP });
-  const count = filters ? 2 : 1;
-  const forFields = inner - buttons - count * TOOL_GAP;
+  const forFields = inner - buttons - (filters ? 2 : 1) * TOOL_GAP;
   const left = tools === "stacked" ? forFields : forFields - WIDEST_CHIPS - TOOL_GAP;
-  const words = left >= count * NAME_OF_FIELD + 130 + (filters ? 180 : 0);
-  const names = words ? count * NAME_OF_FIELD : 0;
-  const spare = left - names;
-  const filter = filters ? Math.min(180, Math.floor(spare * (typing === "search" ? 0.38 : 0.62))) : 0;
-  const search = Math.min(130, spare - filter);
-  return { search, filter, words, chips: tools === "stacked" ? inner : forFields - names - search - filter - TOOL_GAP };
+  const filter = filters ? Math.min(180, Math.floor(left * (typing === "search" ? 0.38 : 0.62))) : 0;
+  const search = Math.min(130, left - filter);
+  return { search, filter, chips: tools === "stacked" ? inner : forFields - search - filter - TOOL_GAP };
 }
 
 /** @typedef {{ id: string, label: string, count: number, on: boolean, color: import("gpui-kit").Color, press: import("./buttons.js").Press }} Chip */
@@ -314,17 +309,6 @@ export function logTools({ view, counts, typing }, layout, inputs, actions, pale
       .bg(palette.background)
       .font_family(mono)
       .child(Input.new(inputs[field]).flex_1().h_full().text_color(palette.foreground));
-  /**
-   * @param {string} name
-   * @param {import("gpui-kit").Element} field
-   */
-  const named = (name, field) =>
-    h_flex()
-      .flex_none()
-      .items_center()
-      .gap(6)
-      .children(fields.words ? [div().text_color(palette.muted).child(name)] : [])
-      .child(field);
   /** @type {Chip[]} */
   const levels = LEVELS.map(({ level, label }) => ({
     id: `collie-level-${level}`,
@@ -363,9 +347,9 @@ export function logTools({ view, counts, typing }, layout, inputs, actions, pale
     secondaryButton("collie-metadata", META, palette, (cx) => {
       actions.open("columns", cx);
     }),
-    named("Search", input("search", fields.search)),
+    input("search", fields.search),
     filters
-      ? named("Filter", input("filter", fields.filter))
+      ? input("filter", fields.filter)
       : secondaryButton("collie-open-filter", "Filter", palette, (cx) => {
           actions.open("filter", cx);
         }),

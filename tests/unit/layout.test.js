@@ -81,8 +81,8 @@ test("a row takes texts in their order while they fit, and cuts the last one", (
   expect(shown[1]).toEndWith("\u2026");
 });
 
-test("only a narrow docked panel names its search field by the key alone", () => {
-  expect([null, 280, 329, 330, 368].map(searchHint)).toEqual(["search", "/", "/", "search", "search"]);
+test("only a narrow panel names its search field by the key alone", () => {
+  expect([0, 250, 329, 330, 1400].map(searchHint)).toEqual(["search", "/", "/", "search", "search"]);
 });
 
 test("the first wording that fits is taken, and the last one when none does", () => {

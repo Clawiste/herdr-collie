@@ -9,7 +9,7 @@ import { noTargets } from "../core/targets.js";
 import { markedIn, statusOf } from "../core/test-tree.js";
 import { chosenLease, testRow } from "../state/reducer.js";
 import { secondaryButton } from "./buttons.js";
-import { colorOf, rowBox, SECTION_HEIGHT, sectionRow } from "./drawing.js";
+import { colorOf, prose, rowBox, SECTION_HEIGHT, sectionRow } from "./drawing.js";
 
 /** @typedef {import("./palette.js").Palette} Palette */
 /** @typedef {import("gpui-kit").Context} Context */
@@ -169,6 +169,9 @@ function drawRow(row, state, { snapshot, focused, now }, palette) {
           .items_center()
           .child(div().flex_none().size(7).rounded_full().bg(colorOf(tone, palette)))
           .child(div().flex_1().min_w(0).truncate().child(target.name))
+          .children(
+            target.kind === "build" && text !== "build" ? [div().flex_none().text_size(12).text_color(palette.muted).child("build")] : [],
+          )
           .child(
             div()
               .flex_none()
@@ -252,8 +255,11 @@ function remark({ tab, reads, place, tuist, suites }, count) {
     return { title: `couldn't read the tests of ${broken.target.name}`, text: broken.error ?? "", isError: true };
   }
   if (read.kind === "failed") {
-    const said = tab !== "history" ? noTargets(place.folder, read.error, null) : { title: null, text: read.error, isError: true };
-    return count > 0 && said.text === read.error ? { ...said, title: null } : said;
+    if (tab === "history") {
+      return { title: "couldn't read the history", text: read.error, isError: true };
+    }
+    const said = noTargets(place.folder, read.error, null);
+    return count > 0 && said.text === read.error ? { ...said, title: "couldn't read the targets" } : said;
   }
   if (count > 0) {
     return null;
@@ -290,8 +296,9 @@ function stripWidth(layout, runs) {
  * @param {{ tell: (message: Message, cx: Context) => void, lookAgain: (cx: Context) => void }} actions
  * @param {import("gpui-base").VirtualListScrollHandle} scroll
  * @param {Palette} palette
+ * @param {string} mono  The font for code.
  */
-export function tabs(state, shown, layout, actions, scroll, palette) {
+export function tabs(state, shown, layout, actions, scroll, palette, mono) {
   const { rows, heights } = listOf(state, shown.snapshot);
   const said = remark(state, rows.length);
   const dibs = state.leases.length > 0 ? ` ${String(state.leases.length)}` : "";
@@ -315,6 +322,8 @@ export function tabs(state, shown, layout, actions, scroll, palette) {
     .pt(8)
     .px(8)
     .pb(4)
+    .border_b(1)
+    .border_color(shown.focused ? palette.accent : palette.border)
     .gap(2)
     .children(
       TABS.map(({ tab, label }) => {
@@ -350,7 +359,7 @@ export function tabs(state, shown, layout, actions, scroll, palette) {
   const marking = h_flex()
     .flex_none()
     .px(12)
-    .pb(6)
+    .py(6)
     .gap(8)
     .child(
       secondaryButton("collie-mark-test", `${isMarked ? "Unmark" : "\u25cf Mark"} ${what}`, palette, press("mark")).opacity(
@@ -406,11 +415,9 @@ export function tabs(state, shown, layout, actions, scroll, palette) {
                     ],
               )
               .child(
-                div()
-                  .text_size(13)
-                  .line_height("18px")
-                  .text_color(palette.muted)
-                  .child(said.isError ? said.text : said.text.replaceAll("`", "")),
+                said.isError
+                  ? prose(said.text, palette, mono)
+                  : div().text_size(13).line_height("18px").text_color(palette.muted).child(said.text.replaceAll("`", "")),
               ),
           ],
     )

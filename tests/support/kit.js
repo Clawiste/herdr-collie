@@ -95,6 +95,11 @@ export function drawn(tree, indent = "") {
   );
 }
 
+/** All texts of a drawing in their order, as one line: a text that wraps is drawn word by word. @param {string} drawing */
+export function textIn(drawing) {
+  return [...drawing.matchAll(/^\s*(".*")$/gm)].map(([, text = ""]) => String(JSON.parse(text))).join(" ");
+}
+
 /**
  * What a person or the app does to an element: the function a `ui/` function gave it.
  *

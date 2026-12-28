@@ -8,10 +8,19 @@ import { choicesIn, withChoice } from "../core/errand.js";
  * @typedef {{ machine: string | null, docked: boolean, drawn: boolean, undrawnSince: number | null, wake: () => void, state: import("../state/reducer.js").PanelState | null }} UsedPanel
  */
 
+/**
+ * The panel that the person used last, nothing when none is on screen, or that the window drew nothing in time. That answer goes to each
+ * who asked, so `said` keeps them from telling the person more than once.
+ *
+ * @typedef {{ kind: "panel", panel: UsedPanel } | { kind: "none" } | { kind: "given-up", said: boolean }} LastUsed
+ */
+
+/** How long a window may draw nothing before it counts as hidden or stuck. A busy machine draws late too. */
+export const UNDRAWN_MS = 5000;
 const FRAME_MS = 20;
 /**
- * A panel on screen draws within a frame or two; one in a background tab never does. Looks are counted, not time: on a busy machine both
- * the drawing and the looks come late.
+ * How long the others get once something was drawn: a panel on screen draws within a frame or two, one in a background tab never does.
+ * Looks are counted, not time: on a busy machine both the drawing and the looks come late.
  */
 const LOOKS = 15;
 /** A command reaches all panels at the same moment, so what asks later than this asks about another one. */
@@ -20,12 +29,12 @@ const JOIN_MS = 300;
 const REST_MS = 1000;
 
 /** @type {UsedPanel[]}  The one used last is the last. */
-const panels = [];
+let panels = [];
 /**
  * All panels that got the same command hold the same question, so the first answer counts for each of them, however late it wakes and
- * whatever was drawn since.
+ * whatever was drawn since. `drew` holds the panels that were drawn after it was asked.
  *
- * @type {{ at: number, answer: { panel: UsedPanel | null } | null } | null}
+ * @type {{ at: number, drew: Set<UsedPanel>, answer: LastUsed | null } | null}
  */
 let question = null;
 /** @type {Map<string, Choice>}  Not saved yet. */
@@ -34,17 +43,13 @@ let chosenAt = 0;
 
 /** @param {UsedPanel} panel */
 export function leave(panel) {
-  const index = panels.indexOf(panel);
-  if (index !== -1) {
-    panels.splice(index, 1);
-  }
+  panels = panels.filter((each) => each !== panel);
 }
 
 /** @param {UsedPanel} panel  Opened, or used with the mouse or the keyboard. */
 export function use(panel) {
   if (panels.at(-1) !== panel) {
-    leave(panel);
-    panels.push(panel);
+    panels = [...panels.filter((each) => each !== panel), panel];
   }
 }
 
@@ -54,30 +59,46 @@ function isOnScreen(panel) {
 }
 
 /**
- * Of the panels on screen, the one that the person used last. No flag says which ones are, so they are asked to draw.
+ * Of the panels on screen, the one that the person used last. No flag says which ones are, so they are asked to draw. Until the window
+ * draws anything, nothing is known of them.
  *
  * @param {Pick<import("./host.js").FlowHost, "now" | "sleep">} host
- * @returns {Promise<UsedPanel | null>}
+ * @param {{ drawn: boolean }} [witness]  Something else on screen that was asked to draw. It tells a slow window from one without a panel.
+ * @returns {Promise<LastUsed>}
  */
-export async function lastUsed(host) {
+export async function lastUsed(host, witness) {
   if (panels.length === 0) {
-    return null;
+    return { kind: "none" };
   }
   if (question === null || Math.abs(host.now() - question.at) >= JOIN_MS) {
-    question = { at: host.now(), answer: null };
+    /** @type {NonNullable<typeof question>} */
+    const asked = { at: host.now(), drew: new Set(), answer: null };
     for (const panel of panels) {
       panel.wake();
     }
+    question = asked;
   }
   const joined = question;
-  for (let looks = 0; joined.answer === null && looks < LOOKS; looks += 1) {
-    await host.sleep(FRAME_MS);
-    if (isOnScreen(panels.at(-1))) {
-      break;
+  let looks = 0;
+  await host.sleep(FRAME_MS);
+  while (joined.answer === null) {
+    for (const panel of panels.filter(isOnScreen)) {
+      joined.drew.add(panel);
+    }
+    const hasDrawn = joined.drew.size > 0 || witness?.drawn === true;
+    looks += hasDrawn ? 1 : 0;
+    const panel = [...panels].reverse().find((each) => joined.drew.has(each));
+    if (panel !== undefined && (panel === panels.at(-1) || looks === LOOKS)) {
+      joined.answer = { kind: "panel", panel };
+    } else if (looks === LOOKS) {
+      joined.answer = { kind: "none" };
+    } else if (!hasDrawn && Math.abs(host.now() - joined.at) >= UNDRAWN_MS) {
+      joined.answer = { kind: "given-up", said: false };
+    } else {
+      await host.sleep(FRAME_MS);
     }
   }
-  joined.answer ??= { panel: [...panels].reverse().find(isOnScreen) ?? null };
-  return joined.answer.panel;
+  return joined.answer;
 }
 
 /** Whether another panel could have got the same command. */
@@ -123,8 +144,8 @@ export function saveChoices(store, now) {
   }
   const stored = choicesIn(store.read());
   const choices = withUnsaved(stored);
-  unsaved.clear();
   if (choices !== stored) {
     store.write(choices);
   }
+  unsaved.clear();
 }

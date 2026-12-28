@@ -131,6 +131,17 @@ test("keys move the choice and stop at the ends; section names are passed over",
   expect(reduce(down, { kind: "key", keystroke: "k" }).state.chosen?.id).toBe("a-1");
 });
 
+test("left and right go to the first run of the section before and after, in the running list", () => {
+  const agents = { agent: "x" };
+  const list = after(news(process("a-1", { since: 1 }), process("b-2", { since: 2 }), process("c-3", agents), process("d-4", agents)));
+  const chosen = (/** @type {string[]} */ ...pressed) => then(list, ...keys(...pressed)).state.chosen?.id;
+  expect(chosen()).toBe("a-1");
+  expect(chosen("right")).toBe("c-3");
+  expect(chosen("right", "right")).toBe("c-3");
+  expect(chosen("right", "j", "left")).toBe("c-3");
+  expect(chosen("right", "j", "left", "left")).toBe("a-1");
+});
+
 test("a new choice starts at the end of its log; the same one keeps its place", () => {
   const scrolled = after(TWO, { kind: "log-pressed", log: HELD });
   expect(scrolled.focus).toBe("log");
@@ -413,6 +424,18 @@ test("in a simulator list j and k stop at the ends, the arrows and tab go round,
   expect(at("d", "j")).toEqual({ kind: "devices", at: 0, text: "" });
 });
 
+test("a page in a list is ten rows", () => {
+  const devices = Array.from({ length: 30 }, (_, index) => ({ id: `d-${String(index)}`, name: `Phone ${String(index)}` }));
+  /** @type {import("../../mods/collie/flows/reads.js").FolderReads["sims"]} */
+  const sims = { kind: "ready", value: { runtimes: [{ id: "iOS-26-5", name: "iOS 26.5", devices }], physical: [] } };
+  const open = then(after({ kind: "reads", reads: { ...READ, sims } }, news(process("ios-2", { kind: "app" }))), ...keys("d")).state;
+  const start = open.open?.kind === "devices" ? open.open.at : Number.NaN;
+  const down = then(open, ...keys("pagedown")).state;
+  expect(down.open).toMatchObject({ at: start + 10 });
+  expect(then(down, ...keys("pagedown")).state.open).toMatchObject({ at: start + 20 });
+  expect(then(down, ...keys("pageup")).state.open).toMatchObject({ at: start });
+});
+
 test("the commands for the next and previous row move in an open list too", () => {
   expect(then(ON_IOS, ...keys("i", "next", "next", "previous")).state.open).toEqual({ kind: "runtimes", at: 1 });
   expect(then(OPENED, ...keys("v", "next")).state.open).toEqual({ kind: "columns", at: 1 });
@@ -456,6 +479,40 @@ test("letters typed for a list that still loads start and stop nothing, and the 
     reads: { ...READ, targets },
   });
   expect(later.state.open).toEqual({ kind: "devices", at: 1, text: "" });
+});
+
+/** @param {Partial<import("../../mods/collie/flows/reads.js").FolderReads>} reads @returns {Message} */
+const read = (reads) => ({ kind: "reads", reads: { ...NOTHING_READ, ...reads } });
+const UNREAD = after(news(process("ios-2", { kind: "app" })));
+
+test("before the targets are read a simulator list opens as loading: the letters are its own, and the targets decide what comes of it", () => {
+  for (const key of ["d", "i"]) {
+    const { state, effects } = then(UNREAD, ...keys(key, "r", "s", "o", "shift-f", "q", "enter"));
+    expect(state.open).toMatchObject({ at: 0 });
+    expect(effects.filter(({ kind }) => kind !== "type")).toEqual([{ kind: "want-sims", by: "person" }]);
+    expect(then(state, read({ sims: READ.sims })).state.open).toMatchObject({ at: 0 });
+    const none = then(state, read({ sims: READ.sims, targets: { kind: "ready", value: [target("ios", { kind: "app" })] } }));
+    expect(none.state.open).toBeNull();
+    expect(none.effects).toContainEqual({ kind: "say", text: "ios uses no simulator" });
+    const failed = then(state, read({ targets: { kind: "failed", last: null, error: "collie.toml: no" } }));
+    expect(failed.state.open).toBeNull();
+    expect(failed.effects).toContainEqual({ kind: "say", text: "couldn't read the targets: collie.toml: no" });
+  }
+  /** @type {import("../../mods/collie/flows/reads.js").FolderReads["targets"]} */
+  const targets = { kind: "ready", value: [target("ios", { kind: "app", sim: choice({ device: "iPhone-17e" }) })] };
+  expect(then(UNREAD, ...keys("d"), read({ sims: READ.sims }), read({ sims: READ.sims, targets })).state.open).toEqual({
+    kind: "devices",
+    at: 1,
+    text: "",
+  });
+});
+
+test("before the targets are read, or when that failed, the simulator's switches say so and change nothing", () => {
+  expect(then(UNREAD, ...keys("h")).effects).toEqual([{ kind: "say", text: "still reading the targets" }]);
+  const failed = read({ targets: { kind: "failed", last: null, error: "collie.toml: no" } });
+  expect(then(then(UNREAD, failed).state, ...keys("h")).effects).toEqual([
+    { kind: "say", text: "couldn't read the targets: collie.toml: no" },
+  ]);
 });
 
 test("q asks to close the panel, but is a letter while the person types", () => {
@@ -532,7 +589,27 @@ test.each(REFUSALS)("a refusal of an earlier press shows along the bottom only",
   expect(late.state).toEqual({ ...newer.state, pending: late.state.pending });
 });
 
-test("a held target opens no question in a folder that the panel has left", () => {
+const MISSING = "without the variables from your shell's startup files: zsh ended before collie started";
+const ENDED_EARLY = /** @type {const} */ ({ shell: "zsh", why: "ended" });
+
+/** @type {[import("../../mods/collie/flows/run.js").Ran, string][]} */
+const WITHOUT_SHELL = [
+  [{ kind: "started", run: null, without: ENDED_EARLY }, `started a ${MISSING}`],
+  [{ kind: "timeout", without: ENDED_EARLY }, `still starting a (${MISSING})`],
+  [{ kind: "failed", text: "no PORT", without: ENDED_EARLY }, `no PORT (${MISSING})`],
+];
+
+test.each(WITHOUT_SHELL)("that a target was started without the shell's variables is said for an earlier press too", (ran, text) => {
+  const newer = then(OPENED, ...keys("r", "j", "r"));
+  const [first] = newer.effects.flatMap((effect) => (effect.kind === "start" ? [effect] : []));
+  if (first === undefined) {
+    throw new Error("The first press started nothing.");
+  }
+  const late = then(newer.state, { kind: "started", start: first.start, turn: first.turn, ran, now: 0 });
+  expect(late.effects).toEqual([{ kind: "say", text, isLong: true }]);
+});
+
+test("a held target opens no question in a folder that the panel has left, and `y` starts nothing on a machine out of reach", () => {
   const pressed = then(OPENED, ...keys("r"));
   const [first] = pressed.effects.flatMap((effect) => (effect.kind === "start" ? [effect] : []));
   if (first === undefined) {
@@ -541,6 +618,9 @@ test("a held target opens no question in a folder that the panel has left", () =
   const ran = /** @type {const} */ ({ kind: "held", refusal: "a is held by claude:12; pass --take to take it over" });
   const message = /** @type {const} */ ({ kind: "started", start: first.start, turn: first.turn, ran, now: 0 });
   expect(then(pressed.state, message).state.open?.kind).toBe("take");
+  const cut = then(pressed.state, message, { kind: "away", machine: "mini" }, ...keys("y"));
+  expect(cut.state.open).toBeNull();
+  expect(cut.effects).toEqual([{ kind: "say", text: `can't start ${first.start.name}: mini can't be reached` }]);
   const left = then(pressed.state, { ...message, left: true });
   expect(left.effects).toEqual([{ kind: "say", text: "a is held by claude:12: run it again to take it over" }]);
   expect(left.state.open).toBeNull();
@@ -631,6 +711,12 @@ test("the first click on a test chooses it, a click on a target or group also fo
   expect(chosen.effects.map(({ kind }) => kind)).toEqual(["follow", "reveal-row"]);
   expect(then(chosen.state, row(2)).effects).toContainEqual({ kind: "read-from", cursor: "c-one" });
   expect(then(TREE, { kind: "test-pressed", key: "gone" }).state).toBe(TREE);
+});
+
+test("enter folds a group and unfolds it", () => {
+  const folded = then(TREE, ...keys("j", "j", "enter")).state;
+  expect(labels(folded)).not.toContain("one");
+  expect(labels(then(folded, ...keys("enter")).state)).toEqual(labels(TREE));
 });
 
 test("enter on a failed test shows the log from there; without a place, its errors; on a passed one, nothing", () => {

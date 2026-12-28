@@ -64,12 +64,12 @@ export function layoutOf(width, height, sidebar) {
   return { kind, lists, ...contentIn(left - (lists ?? 0), width) };
 }
 
-/** From which width on a docked panel has room for a word in its search field, in points. */
+/** From which width on a panel has room for a word in its search field, in points. */
 const WORD_IN_SEARCH = 330;
 
-/** @param {number | null} docked  The width of a docked panel, 0 until it is laid out; null for any other panel. */
-export function searchHint(docked) {
-  return docked !== null && docked < WORD_IN_SEARCH ? "/" : "search";
+/** @param {number} width  Of the panel, 0 until it is laid out. */
+export function searchHint(width) {
+  return width !== 0 && width < WORD_IN_SEARCH ? "/" : "search";
 }
 
 /** Letters by their share of the text's size, a little more than Herdr's interface font needs. */

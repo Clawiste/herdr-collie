@@ -21,6 +21,7 @@ import {
 import { connect } from "net";
 import { dockColumn, isDockOpen, locationOf } from "./core/dock.js";
 import { errandIn } from "./core/errand.js";
+import { Job } from "./core/pieces.js";
 import { fail, ok } from "./core/result.js";
 
 /** Under this name every mod sees the targets last chosen. */
@@ -57,12 +58,18 @@ export const keys = (kept.collieKeys ??= { begun: new Map(), pressed: new Map() 
  * Herdr 0.1.21 lets the tasks of the build that it loaded first run on after a reload. Two builds would close each other's
  * connections for ever, so the older one waits here for good.
  *
+ * @param {Host} host
  * @returns {Promise<void>}
  */
-async function haltIfReplaced() {
-  if (kept.collieSockets !== sockets) {
-    await new Promise(() => undefined);
+async function haltIfReplaced(host) {
+  if (isReplaced()) {
+    await host.wait(new Promise(() => undefined));
   }
+}
+
+/** Whether a reload has put a newer build of the mod in place of this one. */
+export function isReplaced() {
+  return kept.collieSockets !== sockets;
 }
 
 /**
@@ -215,13 +222,14 @@ export function openTerminal(argv, folder) {
 }
 
 /**
+ * @param {Host} host
  * @param {string} machine
  * @returns {Promise<{ name: string, state: string, host?: string | null } | null>}  What Herdr's core says of it.
  */
-async function askCore(machine) {
+async function askCore(host, machine) {
   try {
     /** @type {unknown} */
-    const said = JSON.parse((await hc(["machine", "ls", "--json"])).stdout);
+    const said = JSON.parse((await host.wait(hc(["machine", "ls", "--json"]))).stdout);
     const { machines } = /** @type {{ machines: { name: string, state: string, host?: string | null }[] }} */ (said);
     return machines.find(({ name }) => name === machine) ?? null;
   } catch {
@@ -232,38 +240,58 @@ async function askCore(machine) {
 /**
  * Why the app ran nothing on a machine. Its message is text for people, so the core is asked how it stands with that machine.
  *
+ * @param {Host} host
  * @param {string} machine
  * @returns {Promise<"unreachable" | "needs-login" | "not-started">}
  */
-async function whyNotThere(machine) {
-  const state = (await askCore(machine))?.state;
+async function whyNotThere(host, machine) {
+  const state = (await askCore(host, machine))?.state;
   return state === "needs_login" ? "needs-login" : state === "connected" ? "not-started" : "unreachable";
 }
 
 /**
+ * @param {Host} host
  * @param {string} machine
  * @returns {Promise<string | null>}  Where Herdr's core connects to; null when it does not say.
  */
-export async function hostNameOf(machine) {
-  return (await askCore(machine))?.host ?? null;
+export async function hostNameOf(host, machine) {
+  return (await askCore(host, machine))?.host ?? null;
 }
 
 /**
  * The one adapter over the app, so everything else can be tested without it.
  */
 export class Host {
-  /** @param {import("gpui-kit").AsyncContext} cx  Of the task that uses this host: it does not outlive it. */
-  constructor(cx) {
+  /**
+   * @param {import("gpui-kit").AsyncContext} cx  Of the task that uses this host: it does not outlive it.
+   * @param {Job} job  What the task does; this host notes its waits there.
+   */
+  constructor(cx, job = new Job()) {
+    const strand = job.begin();
+    /** @type {import("./flows/host.js").FlowHost["wait"]} */
+    this.wait = (promise) => strand.wait(promise);
     /** @type {import("./flows/host.js").FlowHost["sleep"]} */
     this.sleep = async (ms) => {
-      await cx.sleep(ms);
-      await haltIfReplaced();
+      await this.wait(cx.sleep(ms));
+      await haltIfReplaced(this);
+    };
+    /** @type {import("./flows/host.js").FlowHost["apart"]} */
+    this.apart = async (work) => {
+      const own = new Host(cx, job);
+      try {
+        return await work(own);
+      } finally {
+        own.end();
+      }
+    };
+    this.end = () => {
+      job.end(strand);
     };
   }
 
   /** Takes over from the build before a reload, whose sockets Herdr leaves open. */
   takeOver() {
-    if (kept.collieSockets !== sockets) {
+    if (isReplaced()) {
       kept.collieSockets?.forEach((socket) => {
         socket.close();
       });
@@ -273,10 +301,10 @@ export class Host {
 
   /** @type {import("./flows/host.js").FlowHost["exec"]} */
   exec = async (program, args, { on, cwd, timeout = EXEC_TIMEOUT_MS }) => {
-    await haltIfReplaced();
+    await haltIfReplaced(this);
     const started = Date.now();
     try {
-      const { code, stdout, stderr } = await exec(program, args, { on, timeout, ...(cwd === undefined ? {} : { cwd }) });
+      const { code, stdout, stderr } = await this.wait(exec(program, args, { on, timeout, ...(cwd === undefined ? {} : { cwd }) }));
       return { kind: "exited", code, stdout, stderr };
     } catch (error) {
       const text = error instanceof Error ? error.message : String(error);
@@ -284,23 +312,19 @@ export class Host {
       if (Date.now() - started >= timeout) {
         return { kind: "not-run", reason: "timeout", text };
       }
-      return { kind: "not-run", reason: on === null ? "not-started" : await whyNotThere(on), text };
+      return { kind: "not-run", reason: on === null ? "not-started" : await whyNotThere(this, on), text };
     }
   };
 
   /** @type {import("./flows/host.js").FlowHost["connect"]} */
-  connect = async (port) => {
-    await haltIfReplaced();
-    const socket = await connect("127.0.0.1", port);
-    sockets.add(socket);
-    if (kept.collieSockets !== sockets) {
-      socket.close();
-    }
-    await haltIfReplaced();
-    return {
+  connect = async (port, held) => {
+    await haltIfReplaced(this);
+    const socket = await this.wait(connect("127.0.0.1", port));
+    let isOpen = true;
+    held.socket = {
       write: (text) => socket.write(text),
-      read: async () => {
-        const bytes = await socket.read();
+      read: async (host) => {
+        const bytes = await host.wait(socket.read());
         if (bytes === null) {
           return null;
         }
@@ -311,10 +335,19 @@ export class Host {
         return text;
       },
       close: () => {
+        if (isOpen) {
+          socket.close();
+          isOpen = false;
+        }
         sockets.delete(socket);
-        socket.close();
       },
     };
+    sockets.add(socket);
+    if (isReplaced()) {
+      socket.close();
+    }
+    await haltIfReplaced(this);
+    return held.socket;
   };
 
   /** @type {import("./flows/host.js").FlowHost["readFile"]} */
@@ -325,7 +358,7 @@ export class Host {
       return said.kind === "not-run" ? { kind: "not-reached" } : said.code === 0 ? { kind: "text", text: said.stdout } : { kind: "absent" };
     }
     try {
-      const text = await readTextFile(path);
+      const text = await this.wait(readTextFile(path));
       return text === null ? { kind: "absent" } : { kind: "text", text };
     } catch {
       return { kind: "absent" };

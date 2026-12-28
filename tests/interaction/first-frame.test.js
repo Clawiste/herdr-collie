@@ -54,6 +54,16 @@ test.each([0, 1])("of two panels drawn at once, closing number %i leaves the oth
   expect(daemonsStarted()).toEqual([`drawn-${String(closing)}`]);
 });
 
+test("a panel that closes right after its first frame starts nothing, and the next one works", async () => {
+  app.given = { cwd: "/code/app", machine: "brief" };
+  const panel = await openPanel();
+  panel.draw();
+  await panel.closeLate();
+  expect(daemonsStarted()).toEqual([]);
+  await open();
+  expect(daemonsStarted()).toEqual(["brief"]);
+});
+
 test("while Herdr only checks the mod, nothing runs", async () => {
   app.given = { cwd: "/code/app", machine: "unasked" };
   app.checked = true;

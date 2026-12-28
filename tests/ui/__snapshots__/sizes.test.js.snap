@@ -84,7 +84,7 @@ exports[`the log at 280 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-              id("collie-search") w(57.360000000000014) h(26)
+            id("collie-search") w(57.360000000000014) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -195,7 +195,7 @@ exports[`the log at 368 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -311,8 +311,7 @@ exports[`the log at 519 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -437,8 +436,7 @@ exports[`the log at 520 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -563,8 +561,7 @@ exports[`the log at 859 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -692,8 +689,7 @@ exports[`the log at 860 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -821,8 +817,7 @@ exports[`the log at 1400 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -1349,8 +1344,8 @@ exports[`the log with a filter being typed at 368 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-              id("collie-search") w(75.6) h(26)
-              id("collie-filter") w(123) h(26)
+            id("collie-search") w(75.6) h(26)
+            id("collie-filter") w(123) h(26)
             id("collie-clear")
               "Clear"
         id("collie-log-area")
@@ -1457,8 +1452,8 @@ exports[`the log with a filter being typed at 519 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-              id("collie-search") w(130) h(26)
-              id("collie-filter") w(180) h(26)
+            id("collie-search") w(130) h(26)
+            id("collie-filter") w(180) h(26)
             id("collie-clear")
               "Clear"
         id("collie-log-area")
@@ -1565,8 +1560,8 @@ exports[`the log with a filter being typed at 520 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-              id("collie-search") w(130) h(26)
-              id("collie-filter") w(180) h(26)
+            id("collie-search") w(130) h(26)
+            id("collie-filter") w(180) h(26)
             id("collie-clear")
               "Clear"
         id("collie-log-area")
@@ -1673,8 +1668,8 @@ exports[`the log with a filter being typed at 859 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-              id("collie-search") w(123.72000000000003) h(26)
-              id("collie-filter") w(180) h(26)
+            id("collie-search") w(123.72000000000003) h(26)
+            id("collie-filter") w(180) h(26)
             id("collie-clear")
               "Clear"
         id("collie-log-area")
@@ -1781,8 +1776,8 @@ exports[`the log with a filter being typed at 860 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-              id("collie-search") w(130) h(26)
-              id("collie-filter") w(180) h(26)
+            id("collie-search") w(130) h(26)
+            id("collie-filter") w(180) h(26)
             id("collie-clear")
               "Clear"
         id("collie-log-area")
@@ -1889,10 +1884,8 @@ exports[`the log with a filter being typed at 1400 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
-                "Filter"
-              id("collie-filter") w(180) h(26)
+            id("collie-search") w(130) h(26)
+            id("collie-filter") w(180) h(26)
             id("collie-clear")
               "Clear"
         id("collie-log-area")
@@ -2070,8 +2063,8 @@ exports[`the log with a filter being typed at 520 by 240 1`] = `
               "⚠1 (+1)"
             id("collie-metadata")
               "Meta ▾"
-              id("collie-search") w(130) h(26)
-              id("collie-filter") w(180) h(26)
+            id("collie-search") w(130) h(26)
+            id("collie-filter") w(180) h(26)
             id("collie-clear")
               "Clear"
         id("collie-log-area")
@@ -2176,10 +2169,8 @@ exports[`the log with a filter being typed at 1400 by 200 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
-                "Filter"
-              id("collie-filter") w(180) h(26)
+            id("collie-search") w(130) h(26)
+            id("collie-filter") w(180) h(26)
             id("collie-clear")
               "Clear"
         id("collie-log-area")
@@ -2242,7 +2233,7 @@ exports[`the lists hidden at 280 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-              id("collie-search") w(57.360000000000014) h(26)
+            id("collie-search") w(57.360000000000014) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -2305,7 +2296,7 @@ exports[`the lists hidden at 368 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -2368,8 +2359,7 @@ exports[`the lists hidden at 519 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -2434,8 +2424,7 @@ exports[`the lists hidden at 520 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -2512,8 +2501,7 @@ exports[`the lists hidden at 859 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -2596,8 +2584,7 @@ exports[`the lists hidden at 860 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -2680,8 +2667,7 @@ exports[`the lists hidden at 1400 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -5583,7 +5569,7 @@ exports[`the help at 280 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-              id("collie-search") w(57.360000000000014) h(26)
+            id("collie-search") w(57.360000000000014) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -5974,7 +5960,7 @@ exports[`the help at 368 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -6368,8 +6354,7 @@ exports[`the help at 519 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -6763,8 +6748,7 @@ exports[`the help at 520 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -7158,8 +7142,7 @@ exports[`the help at 859 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -7553,8 +7536,7 @@ exports[`the help at 860 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")
@@ -7948,8 +7930,7 @@ exports[`the help at 1400 by 800 1`] = `
                   "Err"
             id("collie-metadata")
               "Meta ▾"
-                "Search"
-              id("collie-search") w(130) h(26)
+            id("collie-search") w(130) h(26)
             id("collie-open-filter")
               "Filter"
             id("collie-clear")

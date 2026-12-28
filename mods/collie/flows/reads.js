@@ -1,4 +1,5 @@
 import { valueOf } from "../core/loaded.js";
+import { inside } from "../core/sections.js";
 
 /** @typedef {import("../core/protocol.js").Process} Process */
 /** @typedef {import("../core/protocol.js").Target} Target */
@@ -6,6 +7,7 @@ import { valueOf } from "../core/loaded.js";
 /** @typedef {keyof Answers} Read */
 /** @typedef {{ cwd: string, rescan?: true }} ReadParams  `rescan`: read the files again too, for the todos. */
 /** @typedef {{ [Name in Read]: import("../core/loaded.js").Loaded<Answers[Name]> }} FolderReads */
+/** @typedef {"person" | "panel"} WantedBy  `person`: by a key or a click. */
 /** @typedef {(answer: import("../core/result.js").Result<unknown, import("../core/protocol.js").CollieError>) => void} Settle */
 
 /** @type {readonly Read[]} */
@@ -31,7 +33,7 @@ const VALUES = {
  * of them, it is read once for what happened until then.
  */
 export class Reads {
-  /** @type {Map<string, { reads: FolderReads, wantedAt: Record<Read, number>, askedAt: Record<Read, number>, rescan: boolean }>}  By folder. */
+  /** @type {Map<string, { reads: FolderReads, wantedAt: Record<Read, number>, pressedAt: Record<Read, number>, askedAt: Record<Read, number>, rescan: boolean }>}  By folder. `pressedAt`: when the person asked for it last. */
   #folders = new Map();
 
   /** @param {string} folder */
@@ -43,16 +45,21 @@ export class Reads {
    * @param {string} folder
    * @param {Read} name
    * @param {number} at  Unix milliseconds: an answer that was asked for before this does not count.
+   * @param {WantedBy} by
    */
-  want(folder, name, at) {
+  want(folder, name, at, by) {
     const entry = this.#folders.get(folder) ?? {
       reads: NOTHING_READ,
       wantedAt: { targets: 0, history: 0, sims: 0, problems: 0 },
+      pressedAt: { targets: 0, history: 0, sims: 0, problems: 0 },
       askedAt: { targets: 0, history: 0, sims: 0, problems: 0 },
       rescan: false,
     };
     this.#folders.set(folder, entry);
     entry.wantedAt[name] = Math.max(entry.wantedAt[name], at);
+    if (by === "person") {
+      entry.pressedAt[name] = Math.max(entry.pressedAt[name], at);
+    }
     return entry;
   }
 
@@ -61,16 +68,17 @@ export class Reads {
    *
    * @param {string} folder
    * @param {number} at  Unix milliseconds.
+   * @param {WantedBy} by
    */
-  rescan(folder, at) {
-    this.want(folder, "problems", at).rescan = true;
+  rescan(folder, at, by) {
+    this.want(folder, "problems", at, by).rescan = true;
   }
 
   /** @param {number} at  Everything that was read may have changed by then. */
   wantAll(at) {
     for (const [folder, { wantedAt }] of this.#folders) {
       for (const name of NAMES.filter((each) => wantedAt[each] > 0)) {
-        this.want(folder, name, at);
+        this.want(folder, name, at, "panel");
       }
     }
   }
@@ -86,16 +94,19 @@ export class Reads {
       const last = before.get(run.id);
       return last === undefined || (last.ended_at === null) !== (run.ended_at === null);
     });
+    // Collie takes a stopped run off its list at once, so that one never comes as ended.
+    const stopped = gone.flatMap((id) => before.get(id) ?? []).filter((run) => run.ended_at === null);
     for (const [folder, { wantedAt }] of this.#folders) {
-      const here = turned.filter(({ worktree }) => folder === worktree || folder.startsWith(`${worktree}/`));
+      // Outside a repo, a run's worktree is its own folder: below the panel's one it counts too.
+      const here = [...turned, ...stopped].filter(({ worktree, dir }) => inside(worktree, folder) || inside(folder, dir));
       if (here.length > 0 && wantedAt.targets > 0) {
-        this.want(folder, "targets", at);
+        this.want(folder, "targets", at, "panel");
       }
       if (wantedAt.problems > 0 && here.some((run) => run.ended_at !== null && run.kind !== "exec")) {
-        this.rescan(folder, at);
+        this.rescan(folder, at, "panel");
       }
       if (gone.length > 0 && wantedAt.history > 0) {
-        this.want(folder, "history", at);
+        this.want(folder, "history", at, "panel");
       }
     }
   }
@@ -111,6 +122,7 @@ export class Reads {
         this.#folders.set(folder, entry);
       } else {
         entry.wantedAt = { targets: 0, history: 0, sims: 0, problems: 0 };
+        entry.pressedAt = { targets: 0, history: 0, sims: 0, problems: 0 };
         entry.rescan = false;
       }
     }
@@ -126,22 +138,33 @@ export class Reads {
    * @param {(method: Read, params: ReadParams, settle: Settle) => void} ask
    * @param {() => void} changed
    * @param {number} at  Unix milliseconds.
+   * @param {number} checkedAt  Up to when collie's daemon is known to run. What the panel wants since then stays back, since asking starts a
+   *   daemon that somebody stopped. What the person asks for does not.
+   * @returns {number}  Since when the newest of what stays back is wanted; 0 for none.
    */
-  send(ask, changed, at) {
+  send(ask, changed, at, checkedAt) {
+    let heldBack = 0;
     for (const [folder, entry] of this.#folders) {
       for (const name of NAMES) {
-        const isWanted = entry.wantedAt[name] > entry.askedAt[name] || (name === "problems" && entry.rescan);
-        if (entry.reads[name].kind !== "loading" && isWanted) {
-          entry.askedAt[name] = Math.max(at, entry.wantedAt[name]);
+        const wantedAt = entry.wantedAt[name];
+        const isWanted = wantedAt > entry.askedAt[name] || (name === "problems" && entry.rescan);
+        if (entry.reads[name].kind === "loading" || !isWanted) {
+          continue;
+        }
+        if (wantedAt <= checkedAt || entry.pressedAt[name] > entry.askedAt[name]) {
+          entry.askedAt[name] = Math.max(at, wantedAt);
           this.#start(entry, folder, name, ask, changed);
+        } else {
+          heldBack = Math.max(heldBack, wantedAt);
         }
       }
     }
+    return heldBack;
   }
 
   /**
    * @template {Read} Name
-   * @param {{ reads: FolderReads, askedAt: Record<Read, number>, rescan: boolean }} entry
+   * @param {{ reads: FolderReads, pressedAt: Record<Read, number>, askedAt: Record<Read, number>, rescan: boolean }} entry
    * @param {string} folder
    * @param {Name} name
    * @param {(method: Read, params: ReadParams, settle: Settle) => void} ask
@@ -155,17 +178,15 @@ export class Reads {
       entry.reads = /** @type {FolderReads} */ ({ ...entry.reads, [name]: loaded });
       changed();
     };
-    set({ kind: "loading", last });
     const rescan = name === "problems" && entry.rescan;
-    if (rescan) {
-      entry.rescan = false;
-    }
+    // Asked before anything says so: were this cut off in between, a read that nobody asked for would stay on its way for ever.
     ask(name, rescan ? { cwd: folder, rescan } : { cwd: folder }, (answer) => {
       const kept = valueOf(entry.reads[name]);
       const newer = kept !== null && kept !== last;
       if (!answer.ok && answer.error.code === "closed") {
-        // The connection ended first: the next one asks again.
+        // The connection ended first: the next one asks again, by itself and not for the person.
         entry.askedAt[name] = 0;
+        entry.pressedAt[name] = 0;
         entry.rescan ||= rescan;
         set(newer ? { kind: "ready", value: kept } : before);
       } else if (!answer.ok) {
@@ -175,6 +196,10 @@ export class Reads {
         set({ kind: "ready", value: newer ? kept : VALUES[name](answer.value) });
       }
     });
+    if (rescan) {
+      entry.rescan = false;
+    }
+    set({ kind: "loading", last });
   }
 
   /**
@@ -194,7 +219,7 @@ export class Reads {
     const value = valueOf(targets)?.map((each) => (each.name === target.name && each.dir === target.dir ? { ...each, sim } : each)) ?? null;
     if (targets.kind !== "ready") {
       entry.reads = { ...entry.reads, targets: { ...targets, last: value } };
-      this.want(folder, "targets", at);
+      this.want(folder, "targets", at, "person");
     } else if (value !== null) {
       entry.reads = { ...entry.reads, targets: { kind: "ready", value } };
     }

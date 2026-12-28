@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
+import { testsKey } from "../../mods/collie/flows/test-reads.js";
 import { reduce } from "../../mods/collie/state/reducer.js";
+import { textIn } from "../support/kit.js";
 import { AT, drawPanel, knowing } from "../support/panel.js";
-import { choice, process, SIMULATORS, target } from "../support/samples.js";
+import { choice, process, result, SIMULATORS, target } from "../support/samples.js";
 
 /** @typedef {import("../../mods/collie/state/reducer.js").Message} Message */
 
@@ -38,7 +40,7 @@ const LEASES = [
     acquired_at: AT - MINUTE,
   },
 ];
-const QUEUE = [{ resource: "simulator", holder: "claude:14", agent: null, name: "iPhone 17 Pro" }];
+const QUEUE = [{ resource: "device", holder: "claude:14", agent: null, device: { name: "Test phone" } }];
 
 /** @param {ReturnType<typeof knowing>} what @param {Message[]} messages  What the person does. */
 function shown({ known, state }, ...messages) {
@@ -91,11 +93,30 @@ test("with nothing to show, the whole panel says why", () => {
   expect(drawPanel(failing("collie.toml: expected `=` at line 3", knowing([])))).toMatchSnapshot();
 });
 
+test.each([
+  ["the whole panel", []],
+  ["the tab beside runs", [WEB]],
+])("the lines that a TOML error quotes keep their spaces and are in the font for code, in %s", (_where, runs) => {
+  const quoted = ["  |", "1 | [tasks.web", "  |           ^"];
+  const error = ["/code/app/collie.toml: TOML parse error at line 1, column 11", ...quoted, "unclosed table, expected `]`"].join("\n");
+  const lines = drawPanel(shown(failing(error, knowing(runs)), key("1"))).split("\n");
+  for (const line of quoted) {
+    const at = lines.findIndex((each) => each.trim() === JSON.stringify(line));
+    expect(lines[at - 1]).toContain('truncate font_family("JetBrains Mono")');
+  }
+  expect(lines.some((line) => line.trim() === '"unclosed"')).toBe(true);
+});
+
 test("with runs to show, a mistake in collie.toml stays in its tab", () => {
   const drawing = drawPanel(shown(failing("collie.toml: expected `=` at line 3", knowing([WEB])), key("1")));
   expect(drawing).toContain('"RUNNING \u00b7 1"');
   expect(drawing).toMatchSnapshot();
 });
+
+/** @param {string} title */
+function inRed(title) {
+  return new RegExp(`text_color\\("#blocked"\\)\\n\\s*"${title}"`);
+}
 
 test("a read that fails keeps the rows of the one before and says why", () => {
   const what = knowing([WEB], {}, { targets: TARGETS, history: HISTORY });
@@ -111,11 +132,47 @@ test("a read that fails keeps the rows of the one before and says why", () => {
   };
   const inTargets = drawPanel(shown(what, failed, key("1")));
   expect(inTargets).toContain('"docs"');
-  expect(inTargets).toContain("collie took too long");
+  expect(textIn(inTargets)).toContain("collie took too long");
   expect(inTargets).not.toContain("No targets found");
+  expect(inTargets).toMatch(inRed("couldn't read the targets"));
   const inHistory = drawPanel(shown(what, failed, key("3")));
   expect(inHistory).toContain('"test"');
-  expect(inHistory).toContain("the database is locked");
+  expect(textIn(inHistory)).toContain("the database is locked");
+  expect(inHistory).toMatch(inRed("couldn't read the history"));
+});
+
+test("tests that could not be read again stay, and the tab says why", () => {
+  const unit = target("unit", { kind: "test" });
+  /** @type {Message} */
+  const failed = {
+    kind: "tests",
+    results: new Map([
+      [
+        testsKey({ kind: "target", name: "unit", dir: "/code/app" }),
+        { kind: "failed", last: { sep: "::", tests: [result("smoke", "failed")] }, error: "the database is locked" },
+      ],
+    ]),
+  };
+  const ended = process("unit-1", { kind: "test", state: "crashed", code: 1, ended_at: AT - MINUTE });
+  const drawing = drawPanel(shown(knowing([ended], {}, { targets: [unit] }), failed, key("2")));
+  expect(drawing).toContain('"smoke"');
+  expect(textIn(drawing)).toContain("the database is locked");
+  expect(drawing).toMatch(inRed("couldn't read the tests of unit"));
+});
+
+test("the line under the tabs has the accent while the keys go to them", () => {
+  const what = knowing([WEB], {}, { targets: TARGETS });
+  expect(drawPanel(what)).not.toContain('border_b(1) border_color("#accent")');
+  expect(drawPanel(shown(what, key("1")))).toContain('border_b(1) border_color("#accent")');
+});
+
+test("a target that is only built is marked so also while and after it was built", () => {
+  const gen = target("gen", { kind: "build" });
+  const building = process("gen-1", { kind: "build", state: "running" });
+  const built = { ...building, state: /** @type {const} */ ("exited"), code: 0, ended_at: AT - MINUTE };
+  for (const run of [building, built]) {
+    expect(drawPanel(shown(knowing([run], {}, { targets: [gen], history: [built] }), key("1")))).toContain('"build"');
+  }
 });
 
 test("who waits is news also when the leases stay the same", () => {
@@ -151,6 +208,33 @@ test("the lists of runtimes and devices, and what the device list says when noth
   expect(drawPanel(shown(ios, key("i")))).toMatchSnapshot();
   expect(drawPanel(shown(ios, key("d"), { kind: "typed", field: "device", text: "17" }))).toMatchSnapshot();
   expect(drawPanel(shown(ios, key("d"), { kind: "typed", field: "device", text: "watch" }))).toContain("no device matching");
+});
+
+test("where a row to pick is too narrow, its facts are cut before its name", () => {
+  const drawing = drawPanel({ ...shown(knowing([], {}, { targets: [IOS], sims: SIMULATORS }), key("d")), width: 280, height: 800 });
+  const rows = drawing.split("\n").filter((line) => line.includes("truncate") && line.includes("flex_shrink("));
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.every((line) => line.includes("flex_shrink(1000)") && line.includes("text_size(12)"))).toBe(true);
+});
+
+test("while collie looks for simulators, the bar and the list say so", () => {
+  const { known, state } = knowing([], {}, { targets: [{ ...IOS, sim: null }] });
+  const loading = { known, state: { ...state, reads: { ...state.reads, sims: { kind: /** @type {const} */ ("loading"), last: null } } } };
+  expect(drawPanel(shown(loading, key("i"))).match(/"loading simulators…"/g)).toHaveLength(2);
+});
+
+test("a list opened before the targets are read says that it loads", () => {
+  const { known, state } = knowing([process("ios-1", { kind: "app" })]);
+  const unread = { known, state: { ...state, reads: { ...state.reads, targets: { kind: /** @type {const} */ ("loading"), last: null } } } };
+  for (const opens of ["i", "d"]) {
+    expect(drawPanel(shown(unread, key(opens)))).toContain('"loading simulators\u2026"');
+  }
+});
+
+test("a target that is only built has a Build button in place of Run", () => {
+  const drawing = drawPanel(knowing([], {}, { targets: [target("gen", { kind: "build" })] }));
+  expect(drawing).toContain('"▶ Build"');
+  expect(drawing).not.toContain('"▶ Run"');
 });
 
 test("without a runtime the bar says that none is installed", () => {

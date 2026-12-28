@@ -123,6 +123,12 @@ for (const [view, messages] of VIEWS) {
   });
 }
 
+test("with the lists hidden and no run, the header says so and shows them again", () => {
+  const { known, state } = knowing([], {}, { targets: TARGETS });
+  const hidden = drawPanel({ known, state: reduce(state, key("z")).state });
+  expect(hidden).toMatch(/id\("collie-running"\).*on_click\(fn\)\n +"nothing running"/);
+});
+
 test.each(SIZES)("the log, every tab, the help and the close button are there at %d by %d", (width, height) => {
   const drawn = drawing([width, height], []);
   expect(drawn).toContain("collie-log-area");
@@ -154,6 +160,11 @@ test.each([
   const wider = drawing([368, 800], [key(opens)]);
   expect(wider).toContain(`id("${typed}")`);
   expect(wider).toContain("collie-clear");
+});
+
+test("a pane of a quarter window names its search field by the key alone, as a docked panel does", () => {
+  expect(drawing([250, 800], [])).toContain('"placeholder":"/"');
+  expect(drawing([368, 800], [])).toContain('"placeholder":"search"');
 });
 
 test("with 712 points for the content, the tools stand in one row with the widest counts", () => {

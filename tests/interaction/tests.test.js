@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { app, globalKey, openPanel, pass, print } from "../support/app.js";
-import { drawn } from "../support/kit.js";
+import { drawn, textIn } from "../support/kit.js";
 import { process, result, target } from "../support/samples.js";
 
 /** @typedef {Awaited<ReturnType<typeof openPanel>>} Panel */
@@ -511,11 +511,22 @@ test("a failure in the report is chosen by a click and opened by the next one; o
 
 test("a build that failed leads from its report to the errors", async () => {
   const panel = await live([process("unit-1", { kind: "test" })]);
-  await say({ processes: [ended({ stage: "unbuilt", tests: null })] });
-  await click(panel, "collie-content-report");
-  expect(on(panel)).toContain("build failed");
-  await click(panel, "collie-report-errors");
-  expect(on(panel)).toContain("collie-log-area");
+  await panel.layOut(700, 300);
+  const line = /** @type {const} */ ({ process: "unit-1", source: "build" });
+  const records = [
+    { ...line, ts: 1, level: "info", line: "Compiling app" },
+    { ...line, ts: 2, level: "error", line: "no such crate" },
+  ];
+  await say({ processes: [ended({ stage: "unbuilt", tests: null })], records });
+  expect(on(panel)).toContain('"Compiling app"');
+  for (const open of [() => click(panel, "collie-report-errors"), () => press(panel, "enter")]) {
+    await click(panel, "collie-content-report");
+    expect(on(panel)).toContain("build failed");
+    await open();
+    expect(on(panel)).toContain("collie-log-area");
+    expect(on(panel)).toContain('"no such crate"');
+    expect(on(panel)).not.toContain('"Compiling app"');
+  }
 });
 
 test("a connection lost in the middle of a read: the old tree stays, and the next connection reads again", async () => {
@@ -542,7 +553,7 @@ test("a refused read keeps the tree and says why", async () => {
   await say({ processes: [process("unit-2", { kind: "test", since: 95_000 })] });
   await say({ processes: [ended({ id: "unit-2", since: 95_000, ended_at: 96_000 })] });
   expect(on(panel)).toContain('"two"');
-  expect(on(panel)).toContain("the database is locked");
+  expect(textIn(on(panel))).toContain("the database is locked");
 });
 
 test("results are read at a run's end only: no timer and no line of a live run asks, and no program starts", async () => {

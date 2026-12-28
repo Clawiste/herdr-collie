@@ -19,31 +19,31 @@ exports[`silent, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "No word from collie since 14:02:11"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "The"
-        div
+        div min_w(0)
           "connection"
-        div
+        div min_w(0)
           "was"
-        div
+        div min_w(0)
           "open,"
-        div
+        div min_w(0)
           "but"
-        div
+        div min_w(0)
           "nothing"
-        div
+        div min_w(0)
           "came"
-        div
+        div min_w(0)
           "over"
-        div
+        div min_w(0)
           "it."
-        div
+        div min_w(0)
           "Trying"
-        div
+        div min_w(0)
           "again"
-        div
+        div min_w(0)
           "by"
-        div
+        div min_w(0)
           "itself."
       h_flex flex_wrap items_center gap(8) mt(6)
         h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
@@ -59,37 +59,37 @@ exports[`the daemon is gone, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "Collie's daemon is gone"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "Showing"
-        div
+        div min_w(0)
           "nothing"
-        div
+        div min_w(0)
           "from"
-        div
+        div min_w(0)
           "it"
-        div
+        div min_w(0)
           "yet."
-        div
+        div min_w(0)
           "Trying"
-        div
+        div min_w(0)
           "again"
-        div
+        div min_w(0)
           "by"
-        div
+        div min_w(0)
           "itself;"
-        div
+        div min_w(0)
           "last"
-        div
+        div min_w(0)
           "try"
-        div
+        div min_w(0)
           "14:02:11."
         h_flex
           div px(5) rounded(4) bg("#raised") text_color("#foreground") font_family("JetBrains Mono")
             "collie daemon"
           ""
-        div
+        div min_w(0)
           "starts"
-        div
+        div min_w(0)
           "it."
       h_flex flex_wrap items_center gap(8) mt(6)
         h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
@@ -105,29 +105,29 @@ exports[`collie does not answer, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "Collie doesn't answer: timed out"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "Showing"
-        div
+        div min_w(0)
           "nothing"
-        div
+        div min_w(0)
           "from"
-        div
+        div min_w(0)
           "it"
-        div
+        div min_w(0)
           "yet."
-        div
+        div min_w(0)
           "Trying"
-        div
+        div min_w(0)
           "again"
-        div
+        div min_w(0)
           "by"
-        div
+        div min_w(0)
           "itself;"
-        div
+        div min_w(0)
           "last"
-        div
+        div min_w(0)
           "try"
-        div
+        div min_w(0)
           "14:02:11."
       h_flex flex_wrap items_center gap(8) mt(6)
         h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
@@ -143,51 +143,51 @@ exports[`not installed, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "Collie isn't installed"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "The"
-        div
+        div min_w(0)
           "panel"
-        div
+        div min_w(0)
           "shows"
-        div
+        div min_w(0)
           "what"
-        div
+        div min_w(0)
           "collie"
-        div
+        div min_w(0)
           "runs,"
-        div
+        div min_w(0)
           "so"
-        div
+        div min_w(0)
           "it"
-        div
+        div min_w(0)
           "needs"
-        div
+        div min_w(0)
           "collie"
-        div
+        div min_w(0)
           "on"
-        div
+        div min_w(0)
           "this"
-        div
+        div min_w(0)
           "Mac."
-        div
+        div min_w(0)
           "Follow"
-        div
+        div min_w(0)
           "the"
-        div
+        div min_w(0)
           "install"
-        div
+        div min_w(0)
           "steps"
-        div
+        div min_w(0)
           "in"
-        div
+        div min_w(0)
           "its"
-        div
+        div min_w(0)
           "README,"
-        div
+        div min_w(0)
           "then"
-        div
+        div min_w(0)
           "try"
-        div
+        div min_w(0)
           "again."
       h_flex flex_wrap items_center gap(8) mt(6)
         h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas") hover(border_color("#foreground"))
@@ -205,11 +205,11 @@ exports[`did not start, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "Collie didn't start"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "no"
-        div
+        div min_w(0)
           "space"
-        div
+        div min_w(0)
           "left"
       h_flex flex_wrap items_center gap(8) mt(6)
         h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
@@ -225,53 +225,53 @@ exports[`port off, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "Turn on collie's port"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "The"
-        div
+        div min_w(0)
           "panel"
-        div
+        div min_w(0)
           "reads"
-        div
+        div min_w(0)
           "from"
-        div
+        div min_w(0)
           "collie's"
-        div
+        div min_w(0)
           "port,"
-        div
+        div min_w(0)
           "which"
-        div
+        div min_w(0)
           "is"
-        div
+        div min_w(0)
           "off."
-        div
+        div min_w(0)
           "Add"
-        div
+        div min_w(0)
           "these"
-        div
+        div min_w(0)
           "lines"
-        div
+        div min_w(0)
           "to"
         h_flex
           div px(5) rounded(4) bg("#raised") text_color("#foreground") font_family("JetBrains Mono")
             "~/.config/collie/config.toml"
           "."
-        div
+        div min_w(0)
           "The"
-        div
+        div min_w(0)
           "panel"
-        div
+        div min_w(0)
           "connects"
-        div
+        div min_w(0)
           "by"
-        div
+        div min_w(0)
           "itself"
-        div
+        div min_w(0)
           "once"
-        div
+        div min_w(0)
           "they"
-        div
+        div min_w(0)
           "are"
-        div
+        div min_w(0)
           "saved."
       div p(8) rounded(6) bg("#raised") text_size(12) font_family("JetBrains Mono")
         "[desktop]\\nenabled = true"
@@ -291,45 +291,45 @@ exports[`an older collie, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "Update collie"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "This"
-        div
+        div min_w(0)
           "panel"
-        div
+        div min_w(0)
           "speaks"
-        div
+        div min_w(0)
           "protocol"
-        div
+        div min_w(0)
           "1"
-        div
+        div min_w(0)
           "and"
-        div
+        div min_w(0)
           "collie"
-        div
+        div min_w(0)
           "speaks"
-        div
+        div min_w(0)
           "0."
-        div
+        div min_w(0)
           "Update"
-        div
+        div min_w(0)
           "collie,"
-        div
+        div min_w(0)
           "then"
-        div
+        div min_w(0)
           "run"
         h_flex
           div px(5) rounded(4) bg("#raised") text_color("#foreground") font_family("JetBrains Mono")
             "collie daemon stop"
           ""
-        div
+        div min_w(0)
           "when"
-        div
+        div min_w(0)
           "nothing"
-        div
+        div min_w(0)
           "important"
-        div
+        div min_w(0)
           "is"
-        div
+        div min_w(0)
           "running."
       h_flex flex_wrap items_center gap(8) mt(6)
         h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
@@ -345,37 +345,37 @@ exports[`a newer collie, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "Update this panel"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "Collie"
-        div
+        div min_w(0)
           "speaks"
-        div
+        div min_w(0)
           "protocol"
-        div
+        div min_w(0)
           "2"
-        div
+        div min_w(0)
           "and"
-        div
+        div min_w(0)
           "this"
-        div
+        div min_w(0)
           "panel"
-        div
+        div min_w(0)
           "speaks"
-        div
+        div min_w(0)
           "1."
-        div
+        div min_w(0)
           "Update"
-        div
+        div min_w(0)
           "the"
-        div
+        div min_w(0)
           "panel"
-        div
+        div min_w(0)
           "by"
-        div
+        div min_w(0)
           "its"
-        div
+        div min_w(0)
           "install"
-        div
+        div min_w(0)
           "steps."
       h_flex flex_wrap items_center gap(8) mt(6)
         h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas") hover(border_color("#foreground"))
@@ -393,51 +393,51 @@ exports[`token refused, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "Collie refused the panel's token"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "The"
-        div
+        div min_w(0)
           "panel"
-        div
+        div min_w(0)
           "read"
         h_flex
           div px(5) rounded(4) bg("#raised") text_color("#foreground") font_family("JetBrains Mono")
             "desktop.json"
           ""
-        div
+        div min_w(0)
           "in"
-        div
+        div min_w(0)
           "collie's"
-        div
+        div min_w(0)
           "state"
-        div
+        div min_w(0)
           "folder"
-        div
+        div min_w(0)
           "twice,"
-        div
+        div min_w(0)
           "and"
-        div
+        div min_w(0)
           "collie"
-        div
+        div min_w(0)
           "took"
-        div
+        div min_w(0)
           "neither"
-        div
+        div min_w(0)
           "token."
-        div
+        div min_w(0)
           "It"
-        div
+        div min_w(0)
           "connects"
-        div
+        div min_w(0)
           "by"
-        div
+        div min_w(0)
           "itself"
-        div
+        div min_w(0)
           "when"
-        div
+        div min_w(0)
           "that"
-        div
+        div min_w(0)
           "file"
-        div
+        div min_w(0)
           "changes."
       h_flex flex_wrap items_center gap(8) mt(6)
         h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
@@ -455,7 +455,7 @@ exports[`connecting for longer than 300 ms, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -557,7 +557,7 @@ exports[`silent, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -659,7 +659,7 @@ exports[`the daemon is gone, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -761,7 +761,7 @@ exports[`collie does not answer, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -865,7 +865,7 @@ exports[`not installed, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -967,7 +967,7 @@ exports[`did not start, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -1071,7 +1071,7 @@ exports[`port off, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -1173,7 +1173,7 @@ exports[`an older collie, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -1277,7 +1277,7 @@ exports[`a newer collie, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -1379,7 +1379,7 @@ exports[`token refused, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -1477,35 +1477,35 @@ exports[`another machine, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "Can't reach macmini"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "Herdr"
-        div
+        div min_w(0)
           "says:"
-        div
+        div min_w(0)
           "macmini"
-        div
+        div min_w(0)
           "is"
-        div
+        div min_w(0)
           "unreachable:"
-        div
+        div min_w(0)
           "cannot"
-        div
+        div min_w(0)
           "reach"
-        div
+        div min_w(0)
           "10.0.0.9."
-        div
+        div min_w(0)
           "Trying"
-        div
+        div min_w(0)
           "again"
-        div
+        div min_w(0)
           "by"
-        div
+        div min_w(0)
           "itself;"
-        div
+        div min_w(0)
           "last"
-        div
+        div min_w(0)
           "try"
-        div
+        div min_w(0)
           "14:02:11."
       h_flex flex_wrap items_center gap(8) mt(6)
         h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
@@ -1521,49 +1521,49 @@ exports[`a login that a person must type, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "macmini needs a login"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "Herdr"
-        div
+        div min_w(0)
           "can't"
-        div
+        div min_w(0)
           "log"
-        div
+        div min_w(0)
           "in"
-        div
+        div min_w(0)
           "there"
-        div
+        div min_w(0)
           "without"
-        div
+        div min_w(0)
           "you."
-        div
+        div min_w(0)
           "Run"
-        div
+        div min_w(0)
           "this"
-        div
+        div min_w(0)
           "in"
-        div
+        div min_w(0)
           "a"
-        div
+        div min_w(0)
           "terminal."
-        div
+        div min_w(0)
           "The"
-        div
+        div min_w(0)
           "panel"
-        div
+        div min_w(0)
           "connects"
-        div
+        div min_w(0)
           "by"
-        div
+        div min_w(0)
           "itself"
-        div
+        div min_w(0)
           "once"
-        div
+        div min_w(0)
           "you"
-        div
+        div min_w(0)
           "are"
-        div
+        div min_w(0)
           "logged"
-        div
+        div min_w(0)
           "in."
       div p(8) rounded(6) bg("#raised") text_size(12) font_family("JetBrains Mono")
         "hc machine login macmini"
@@ -1583,49 +1583,49 @@ exports[`another machine is frozen, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "No answer from macmini since 14:01:06"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "Herdr"
-        div
+        div min_w(0)
           "has"
-        div
+        div min_w(0)
           "a"
-        div
+        div min_w(0)
           "line"
-        div
+        div min_w(0)
           "to"
-        div
+        div min_w(0)
           "it,"
-        div
+        div min_w(0)
           "but"
-        div
+        div min_w(0)
           "collie's"
-        div
+        div min_w(0)
           "program"
-        div
+        div min_w(0)
           "there"
-        div
+        div min_w(0)
           "neither"
-        div
+        div min_w(0)
           "answers"
-        div
+        div min_w(0)
           "nor"
-        div
+        div min_w(0)
           "fails."
-        div
+        div min_w(0)
           "Trying"
-        div
+        div min_w(0)
           "again"
-        div
+        div min_w(0)
           "by"
-        div
+        div min_w(0)
           "itself,"
-        div
+        div min_w(0)
           "less"
-        div
+        div min_w(0)
           "and"
-        div
+        div min_w(0)
           "less"
-        div
+        div min_w(0)
           "often."
       h_flex flex_wrap items_center gap(8) mt(6)
         h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
@@ -1641,57 +1641,57 @@ exports[`no collie there, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "Collie wasn't found on macmini"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "It"
-        div
+        div min_w(0)
           "is"
-        div
+        div min_w(0)
           "neither"
-        div
+        div min_w(0)
           "on"
-        div
+        div min_w(0)
           "the"
-        div
+        div min_w(0)
           "PATH"
-        div
+        div min_w(0)
           "that"
-        div
+        div min_w(0)
           "Herdr"
-        div
+        div min_w(0)
           "has"
-        div
+        div min_w(0)
           "there"
-        div
+        div min_w(0)
           "nor"
-        div
+        div min_w(0)
           "at"
         h_flex
           div px(5) rounded(4) bg("#raised") text_color("#foreground") font_family("JetBrains Mono")
             "~/.local/bin/collie"
           "."
-        div
+        div min_w(0)
           "Install"
-        div
+        div min_w(0)
           "it"
-        div
+        div min_w(0)
           "there"
-        div
+        div min_w(0)
           "by"
-        div
+        div min_w(0)
           "the"
-        div
+        div min_w(0)
           "steps"
-        div
+        div min_w(0)
           "in"
-        div
+        div min_w(0)
           "its"
-        div
+        div min_w(0)
           "README,"
-        div
+        div min_w(0)
           "then"
-        div
+        div min_w(0)
           "try"
-        div
+        div min_w(0)
           "again."
       h_flex flex_wrap items_center gap(8) mt(6)
         h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas") hover(border_color("#foreground"))
@@ -1709,61 +1709,61 @@ exports[`a collie there without collie events, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "Update collie on macmini"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "Version"
-        div
+        div min_w(0)
           "0.4.0"
-        div
+        div min_w(0)
           "has"
-        div
+        div min_w(0)
           "no"
         h_flex
           div px(5) rounded(4) bg("#raised") text_color("#foreground") font_family("JetBrains Mono")
             "collie events"
           ","
-        div
+        div min_w(0)
           "which"
-        div
+        div min_w(0)
           "the"
-        div
+        div min_w(0)
           "panel"
-        div
+        div min_w(0)
           "reads"
-        div
+        div min_w(0)
           "from."
-        div
+        div min_w(0)
           "Update"
-        div
+        div min_w(0)
           "collie"
-        div
+        div min_w(0)
           "there"
-        div
+        div min_w(0)
           "by"
-        div
+        div min_w(0)
           "its"
-        div
+        div min_w(0)
           "install"
-        div
+        div min_w(0)
           "steps,"
-        div
+        div min_w(0)
           "then"
-        div
+        div min_w(0)
           "run"
         h_flex
           div px(5) rounded(4) bg("#raised") text_color("#foreground") font_family("JetBrains Mono")
             "collie daemon stop"
           ""
-        div
+        div min_w(0)
           "there"
-        div
+        div min_w(0)
           "when"
-        div
+        div min_w(0)
           "nothing"
-        div
+        div min_w(0)
           "important"
-        div
+        div min_w(0)
           "is"
-        div
+        div min_w(0)
           "running."
       h_flex flex_wrap items_center gap(8) mt(6)
         h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas") hover(border_color("#foreground"))
@@ -1781,49 +1781,49 @@ exports[`an older collie there, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "Update collie on macmini"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "This"
-        div
+        div min_w(0)
           "panel"
-        div
+        div min_w(0)
           "speaks"
-        div
+        div min_w(0)
           "protocol"
-        div
+        div min_w(0)
           "1"
-        div
+        div min_w(0)
           "and"
-        div
+        div min_w(0)
           "collie"
-        div
+        div min_w(0)
           "on"
-        div
+        div min_w(0)
           "macmini"
-        div
+        div min_w(0)
           "speaks"
-        div
+        div min_w(0)
           "0."
-        div
+        div min_w(0)
           "Update"
-        div
+        div min_w(0)
           "collie,"
-        div
+        div min_w(0)
           "then"
-        div
+        div min_w(0)
           "run"
         h_flex
           div px(5) rounded(4) bg("#raised") text_color("#foreground") font_family("JetBrains Mono")
             "collie daemon stop"
           ""
-        div
+        div min_w(0)
           "when"
-        div
+        div min_w(0)
           "nothing"
-        div
+        div min_w(0)
           "important"
-        div
+        div min_w(0)
           "is"
-        div
+        div min_w(0)
           "running."
       h_flex flex_wrap items_center gap(8) mt(6)
         h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
@@ -1839,41 +1839,41 @@ exports[`a newer collie there, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "Update this panel"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "Collie"
-        div
+        div min_w(0)
           "on"
-        div
+        div min_w(0)
           "macmini"
-        div
+        div min_w(0)
           "speaks"
-        div
+        div min_w(0)
           "protocol"
-        div
+        div min_w(0)
           "2"
-        div
+        div min_w(0)
           "and"
-        div
+        div min_w(0)
           "this"
-        div
+        div min_w(0)
           "panel"
-        div
+        div min_w(0)
           "speaks"
-        div
+        div min_w(0)
           "1."
-        div
+        div min_w(0)
           "Update"
-        div
+        div min_w(0)
           "the"
-        div
+        div min_w(0)
           "panel"
-        div
+        div min_w(0)
           "by"
-        div
+        div min_w(0)
           "its"
-        div
+        div min_w(0)
           "install"
-        div
+        div min_w(0)
           "steps."
       h_flex flex_wrap items_center gap(8) mt(6)
         h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) bg("#accent") border_color("#accent") text_color("#canvas") hover(border_color("#foreground"))
@@ -1891,41 +1891,41 @@ exports[`the daemon there is gone, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "Collie's daemon on macmini is gone"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "Showing"
-        div
+        div min_w(0)
           "nothing"
-        div
+        div min_w(0)
           "from"
-        div
+        div min_w(0)
           "it"
-        div
+        div min_w(0)
           "yet."
-        div
+        div min_w(0)
           "Trying"
-        div
+        div min_w(0)
           "again"
-        div
+        div min_w(0)
           "by"
-        div
+        div min_w(0)
           "itself;"
-        div
+        div min_w(0)
           "last"
-        div
+        div min_w(0)
           "try"
-        div
+        div min_w(0)
           "14:02:11."
         h_flex
           div px(5) rounded(4) bg("#raised") text_color("#foreground") font_family("JetBrains Mono")
             "collie daemon"
           ""
-        div
+        div min_w(0)
           "on"
-        div
+        div min_w(0)
           "macmini"
-        div
+        div min_w(0)
           "starts"
-        div
+        div min_w(0)
           "it."
       h_flex flex_wrap items_center gap(8) mt(6)
         h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
@@ -1941,11 +1941,11 @@ exports[`the daemon there did not start, with nothing to show yet 1`] = `
       div text_size(15) font_weight(650)
         "Collie didn't start on macmini"
       h_flex flex_wrap gap_x(3) text_size(13) line_height("18px") text_color("#muted")
-        div
+        div min_w(0)
           "no"
-        div
+        div min_w(0)
           "space"
-        div
+        div min_w(0)
           "left"
       h_flex flex_wrap items_center gap(8) mt(6)
         h_flex id("collie-state-0") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
@@ -1965,7 +1965,7 @@ exports[`another machine, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -2071,7 +2071,7 @@ exports[`a login that a person must type, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -2175,7 +2175,7 @@ exports[`another machine is frozen, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -2281,7 +2281,7 @@ exports[`no collie there, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -2387,7 +2387,7 @@ exports[`a collie there without collie events, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -2491,7 +2491,7 @@ exports[`an older collie there, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -2597,7 +2597,7 @@ exports[`a newer collie there, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -2701,7 +2701,7 @@ exports[`the daemon there is gone, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -2805,7 +2805,7 @@ exports[`the daemon there did not start, over the last known data 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))
@@ -2902,7 +2902,7 @@ exports[`live, the panel shows the data and nothing else 1`] = `
     h_flex items_stretch flex_1 w_full min_h(0)
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) gap(2)
+          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#accent") gap(2)
             h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) bg("#selected") text_color("#foreground") font_weight(600)
               "Targets"
             h_flex id("collie-tab-tests") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) gap(5) text_color("#muted") hover(bg("#hover"))

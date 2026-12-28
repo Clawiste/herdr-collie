@@ -68,11 +68,16 @@ const START_LIMIT_MS = 30_000;
  * @property {() => ((host: import("./host.js").FlowHost) => Promise<void>) | null} takeRun
  *   What keeps the link up until this subscriber ends, when no other one runs it. Ask again and again, from a timer of the panel's own:
  *   Herdr ends what a panel starts after another one woke it together with that other one.
+ * @property {() => void} wasCut
+ *   To be told when a piece of this panel's code was cut off that may have been the loop's. The connection of a loop that this panel runs
+ *   is dropped, and the next `takeRun` goes on from the last message that is completely stored. What was asked over it and not answered
+ *   gets "closed" for an answer.
  * @property {(logs: string[]) => void} follow  Replaces the runs whose logs this panel shows.
- * @property {(folder: string, names: readonly import("./reads.js").Read[], at: number) => void} want
+ * @property {(folder: string, names: readonly import("./reads.js").Read[], at: number, by: import("./reads.js").WantedBy) => void} want
  *   Has collie asked about this panel's folder, unless it was asked since `at`. The answers are in `SharedLink.reads`. Another folder than
- *   before takes its place.
- * @property {(folder: string, at: number) => void} rescan  Like `want` for the problems, and collie reads the files again for todos.
+ *   before takes its place. On another machine, what the panel wants by itself first waits for a word that the daemon runs.
+ * @property {(folder: string, at: number) => void} rescan
+ *   Like `want` by the person for the problems, and collie reads the files again for todos.
  * @property {(tests: import("./test-reads.js").TestsOf[], at: number) => void} showTests
  *   Replaces the runs and targets whose tests this panel shows. The answers are in `SharedLink.tests`.
  * @property {(method: string, params: Record<string, unknown>, settle: Settle) => void} ask
@@ -161,14 +166,20 @@ export class SharedLink {
   #subscribers = new Set();
   /** @type {import("./tcp-link.js").Link | null} */
   #link = null;
+  /** @type {{ socket: import("./host.js").Socket | null }}  Of the newest connection, also while `#link` does not have it yet. */
+  #held = { socket: null };
   /** @type {Map<string, RunLog>} */
   #runLogs = new Map();
   /** @type {string | null}  The run whose log a panel showed last: its records stay. */
   #lastShown = null;
-  /** @type {ReadonlyMap<string, RunLog>}  The runs `known.cursor` holds a place in, and the log that ends at that place. */
+  /** @type {ReadonlyMap<string, { log: RunLog, end: number }>}  The runs `known.cursor` holds a place in, and up to which record that is. */
   #placed = new Map();
-  /** @type {Subscriber | null}  Whose panel runs the loop. Herdr ends the loop with that panel. */
+  /** @type {{ by: Subscriber } | null}  One run of the loop, and whose panel runs it. Herdr ends the loop with that panel. */
   #runner = null;
+  /** @type {import("./host.js").FlowHost | null}  Of the run that `#link` belongs to. */
+  #host = null;
+  /** @type {Set<{ settle: Settle }>}  Asked over `#link` and not completely dealt with. */
+  #unsettled = new Set();
   #asked = false;
   /** Collie sends the logs of other runs than the panels show. */
   #followsOthers = false;
@@ -291,53 +302,71 @@ export class SharedLink {
         this.#keepReads();
       }
     };
-    this.#subscribers.add(subscriber);
-    showOthers();
-    return {
+    // As `showOthers` does. The subscriber comes last: cut off after it, nobody would have what ends it.
+    for (const run of panel.logs) {
+      if (!this.#runLogs.has(run)) {
+        this.#runLogs.set(run, new RunLog());
+      }
+    }
+    this.#lastShown = panel.logs.at(-1) ?? this.#lastShown;
+    this.#followsOthers = true;
+    /** @type {Subscription} */
+    const subscription = {
       takeRun: () => {
-        if (this.#runner !== null) {
+        if (this.#runner !== null || !this.#subscribers.has(subscriber)) {
           return null;
         }
-        this.#runner = subscriber;
-        return (host) => this.#run(host, () => this.#runner === subscriber);
+        const turn = { by: subscriber };
+        this.#runner = turn;
+        return (host) => this.#run(host, () => this.#runner === turn);
+      },
+      wasCut: () => {
+        if (this.#runner?.by === subscriber) {
+          this.#letGo();
+          if (this.connection.kind === "live") {
+            this.connection = { kind: "connecting", since: this.#host?.now() ?? 0 };
+          }
+          this.#wake();
+          this.#runner = null;
+        }
       },
       follow: (logs) => {
         subscriber.logs = logs;
-        if (this.#runner === subscriber) {
+        if (this.#runner?.by === subscriber) {
           this.#follow();
         } else {
           showOthers();
         }
       },
-      want: (folder, names, at) => {
+      want: (folder, names, at, by) => {
         moveTo(folder);
         for (const name of names) {
-          this.#reads.want(folder, name, at);
+          this.#reads.want(folder, name, at, by);
         }
         if (names.includes("targets")) {
-          this.#tests.wantAll(at);
+          this.#tests.wantAll(at, by);
         }
-        if (this.#runner === subscriber) {
+        if (this.#runner?.by === subscriber) {
           this.#sendReads(at);
         }
       },
       rescan: (folder, at) => {
         moveTo(folder);
-        this.#reads.rescan(folder, at);
-        if (this.#runner === subscriber) {
+        this.#reads.rescan(folder, at, "person");
+        if (this.#runner?.by === subscriber) {
           this.#sendReads(at);
         }
       },
       showTests: (tests, at) => {
         subscriber.tests = tests;
         this.#showTests(at);
-        if (this.#runner === subscriber) {
+        if (this.#runner?.by === subscriber) {
           this.#sendReads(at);
         }
       },
       ask: (method, params, settle) => {
         this.#questions.push({ method, params, settle });
-        if (this.#runner === subscriber || this.connection.kind !== "live") {
+        if (this.#runner?.by === subscriber || this.connection.kind !== "live") {
           this.#send();
         }
       },
@@ -348,21 +377,21 @@ export class SharedLink {
         if (this.#subscribers.size === 0) {
           this.#asked = false;
         }
-        if (this.#runner === subscriber) {
-          this.#runner = null;
-          this.#link?.close();
-          this.#link = null;
-          this.#endWatch();
+        if (this.#runner?.by === subscriber) {
+          this.#letGo();
           const { kind } = this.connection;
           if (this.#subscribers.size === 0 ? !this.#isExplained() : kind === "live" || kind === "connecting") {
             this.connection = { kind: "paused" };
           }
           this.#send();
           this.#wake();
+          this.#runner = null;
         }
         showOthers();
       },
     };
+    this.#subscribers.add(subscriber);
+    return subscription;
   }
 
   /** The person asks not to wait for the next try. */
@@ -370,16 +399,61 @@ export class SharedLink {
     this.#asked = true;
   }
 
+  /**
+   * Ends this run of the loop, also one that was cut off: the next one starts at the last message that is completely stored. This can be
+   * cut off too, and is then done again, so whoever calls it gives `#runner` up as the last thing.
+   */
+  #letGo() {
+    this.#link?.close();
+    this.#held.socket?.close();
+    this.#link = null;
+    this.#endWatch();
+    // Each may have been sent: never twice.
+    this.#questions = this.#questions.filter((question) => !this.#unsettled.has(question));
+    for (const question of [...this.#unsettled]) {
+      this.#settle(question, fail({ code: "closed", message: "The connection to collie closed before the answer came." }));
+    }
+  }
+
+  /**
+   * @param {{ settle: Settle }} question
+   * @param {Parameters<Settle>[0]} answer
+   */
+  #settle(question, answer) {
+    const rest = new Set([...this.#unsettled].filter((each) => each !== question));
+    question.settle(answer);
+    // No call: cut off at one, the question would be answered twice.
+    this.#unsettled = rest;
+  }
+
   /** Without a connection the questions fail. */
   #send() {
     const link = this.connection.kind === "live" ? this.#link : null;
-    for (const { method, params, settle } of this.#questions.splice(0)) {
+    for (let [question] = this.#questions; question !== undefined; [question] = this.#questions) {
       if (link === null) {
-        settle(fail({ code: "closed", message: "There is no connection to collie." }));
+        const rest = this.#questions.slice(1);
+        question.settle(fail({ code: "closed", message: "There is no connection to collie." }));
+        this.#questions = rest;
       } else {
-        void link.request(method, params).then(settle);
+        this.#unsettled.add(question);
+        this.#questions.shift();
+        this.#request(link, question);
       }
     }
+  }
+
+  /**
+   * @param {import("./tcp-link.js").Link} link
+   * @param {{ method: string, params: Record<string, unknown>, settle: Settle }} question
+   */
+  #request(link, question) {
+    this.#unsettled.add(question);
+    void this.#host?.apart(async (own) => {
+      const answer = await own.wait(link.request(question.method, question.params));
+      if (this.#unsettled.has(question)) {
+        this.#settle(question, answer);
+      }
+    });
   }
 
   /** @param {number} at  Unix milliseconds. */
@@ -391,17 +465,22 @@ export class SharedLink {
     );
   }
 
-  /** @param {number} at  Unix milliseconds. Without a connection the reads wait on. */
+  /** @param {number} at  Unix milliseconds. Without a connection the reads wait on, and so do those that a check has to come before. */
   #sendReads(at) {
     const link = this.connection.kind === "live" ? this.#link : null;
     if (link !== null) {
       /** @type {(method: string, params: Record<string, unknown>, settle: Settle) => void} */
-      const ask = (method, params, settle) => void link.request(method, params).then(settle);
+      const ask = (method, params, settle) => {
+        this.#request(link, { method, params, settle });
+      };
       const changed = () => {
         this.#wake();
       };
-      this.#reads.send(ask, changed, at);
-      this.#tests.send(ask, changed, at);
+      const checkedAt = link.checkedAt();
+      const heldBack = Math.max(this.#reads.send(ask, changed, at, checkedAt), this.#tests.send(ask, changed, at, checkedAt));
+      if (heldBack > 0) {
+        link.check(heldBack);
+      }
     }
   }
 
@@ -441,9 +520,8 @@ export class SharedLink {
   }
 
   #endWatch() {
-    const watch = this.#watch;
+    this.#watch?.cancel();
     this.#watch = null;
-    watch?.cancel();
   }
 
   #wake() {
@@ -470,6 +548,7 @@ export class SharedLink {
    * @param {() => boolean} mine  False once the panel that runs this loop has closed.
    */
   async #run(host, mine) {
+    this.#host = host;
     if (this.connection.kind === "paused") {
       this.#set({ kind: "connecting", since: host.now() });
     }
@@ -596,8 +675,9 @@ export class SharedLink {
             this.#set({ kind: "retrying", lastTryAt: host.now(), reason: `Collie refused the panel: ${outcome.error.message}` });
             await this.#wait(host, RETRY_MS);
           } else {
+            const placed = new Map();
             this.known = null;
-            this.#placed = new Map();
+            this.#placed = placed;
             this.#set({ kind: "connecting", since: host.now() });
           }
           break;
@@ -703,8 +783,9 @@ export class SharedLink {
         case "failed": {
           const { outcome: called } = outcome;
           if (called.kind === "failed" && called.error.code === "bad_request" && this.known !== null) {
+            const placed = new Map();
             this.known = null;
-            this.#placed = new Map();
+            this.#placed = placed;
             this.#set({ kind: "connecting", since: host.now() });
             failures = 0;
             break;
@@ -873,7 +954,18 @@ export class SharedLink {
    */
   async #session(host, mine, to) {
     // A run without a place is followed only after the hello, so that collie starts at its newest records.
-    let following = new Map([...this.#placed].filter(([run, log]) => this.#shown().includes(run) && this.#runLogs.get(run) === log));
+    /** @type {Map<string, RunLog>} */
+    let following = new Map();
+    for (const [run, place] of this.#placed) {
+      if (this.#shown().includes(run) && this.#runLogs.get(run) === place.log) {
+        if (place.log.added > place.end) {
+          // Herdr cut the loop off in the middle of a message: collie sends all of it again.
+          place.log = place.log.upTo(place.end);
+          this.#runLogs.set(run, place.log);
+        }
+        following.set(run, place.log);
+      }
+    }
     const from = { since: this.known?.cursor ?? null, logs: [...following.keys()], tail: KEPT_RECORDS };
     /** @type {import("./exec-link.js").Build} */
     const build = {
@@ -886,7 +978,9 @@ export class SharedLink {
         this.heedWarning(warned);
       },
     };
-    const opened = typeof to === "string" ? ok(openExecLink(host, to, this.#calls, from, build)) : await openTcpLink(host, to, from);
+    const held = { socket: null };
+    this.#held = held;
+    const opened = typeof to === "string" ? ok(openExecLink(host, to, this.#calls, from, build)) : await openTcpLink(host, to, from, held);
     if (!opened.ok) {
       return { kind: "dead" };
     }
@@ -899,28 +993,30 @@ export class SharedLink {
     this.#built = null;
     this.#complete = false;
     this.#reads.wantAll(host.now());
-    this.#tests.wantAll(host.now());
+    this.#tests.wantAll(host.now(), "panel");
     this.#follow();
     const openedAt = host.now();
     /** @type {number | null} */
     let heardAt = null;
-    let look = host.sleep(LOOK_MS).then(() => null);
-    let next = link.next();
+    const lookSoon = () => host.apart((own) => own.sleep(LOOK_MS)).then(() => null);
+    const readNext = () => host.apart((own) => link.next(own));
+    let look = lookSoon();
+    let next = readNext();
     for (;;) {
       // The look comes first: in a flood there is always a next message.
-      const event = await Promise.race([look, next]);
+      const event = await host.wait(Promise.race([look, next]));
       if (!mine()) {
         link.close();
         return { kind: "lost" };
       }
       if (event === null) {
-        look = host.sleep(LOOK_MS).then(() => null);
+        look = lookSoon();
         const askedAt = link.askedAt();
         const silent = askedAt !== null && host.now() - Math.max(heardAt ?? openedAt, askedAt) >= SILENCE_MS;
         const asked = heardAt === null && this.#wasAsked();
         if (silent || asked || !host.visible()) {
-          this.#link = null;
           link.close();
+          this.#link = null;
           if (!host.visible()) {
             return { kind: "hidden" };
           }
@@ -937,15 +1033,14 @@ export class SharedLink {
         this.#beat(host);
         continue;
       }
-      next = link.next();
       switch (event.kind) {
         case "closed":
           this.#link = null;
           return { kind: heardAt === null ? "dead" : "lost" };
         case "refused":
         case "failed":
-          this.#link = null;
           link.close();
+          this.#link = null;
           return event;
         case "following":
           following = new Map(event.logs.map((run) => [run, following.get(run) ?? new RunLog()]));
@@ -969,10 +1064,14 @@ export class SharedLink {
               log.caughtUp = true;
             }
           }
-          this.#placed = following;
-          this.#receive(host, event.message);
+          this.#receive(host, event.message, following);
+          if (this.#machine !== null) {
+            this.#sendReads(heardAt);
+          }
           break;
       }
+      // Only now: a check that this event asked for goes with the link's next question.
+      next = readNext();
     }
   }
 
@@ -986,8 +1085,9 @@ export class SharedLink {
   /**
    * @param {import("./host.js").FlowHost} host
    * @param {import("../core/protocol.js").Message} message
+   * @param {ReadonlyMap<string, RunLog>} following  With the records of the message.
    */
-  #receive(host, message) {
+  #receive(host, message, following) {
     const at = host.now();
     const last = this.known?.snapshot.processes;
     const { processes, gone, leases, queue, builds, records, more } = message;
@@ -995,12 +1095,16 @@ export class SharedLink {
     const readsAsked = this.connection.kind === "live";
     if (readsAsked && message.reset) {
       this.#reads.wantAll(at);
-      this.#tests.wantAll(at);
+      this.#tests.wantAll(at, "panel");
     } else if (readsAsked && last !== undefined) {
       this.#reads.heed(last, message, at);
       this.#tests.heed(last, message, at);
     }
-    this.known = { snapshot: applyMessage(this.known?.snapshot ?? null, message), cursor: message.cursor, at };
+    const known = { snapshot: applyMessage(this.known?.snapshot ?? null, message), cursor: message.cursor, at };
+    const placed = new Map([...following].map(([run, log]) => [run, { log, end: log.added }]));
+    // Nothing between these two: Herdr can cut code off only at a call or a loop, and then a place would not be the cursor's.
+    this.known = known;
+    this.#placed = placed;
     this.completeAt = more ? this.completeAt : at;
     this.#complete = !more;
     this.#news ||= message.reset || [processes, gone, leases, queue, builds, records].some((part) => part !== undefined);

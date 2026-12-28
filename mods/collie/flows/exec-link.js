@@ -250,8 +250,11 @@ export function openExecLink(host, machine, calls, from, build) {
   let more = false;
   /** @type {string[] | null}  The runs that `since` has a place in; null before collie's first word. */
   let placed = null;
-  /** @type {{ logs: string[], at: number, done: Promise<void> } | null}  Only this call's answer counts; any other that is out was left behind. */
+  /** @type {{ logs: string[], at: number, isAtOnce: boolean, done: Promise<void> } | null}  Only this call's answer counts; any other that is out was left behind. */
   let current = null;
+  /** The newest `at` of `check`, and when the newest call started that collie answered. */
+  let checkFrom = 0;
+  let checkedAt = 0;
   /** @type {number | null} */
   let unansweredSince = null;
   /** Not before this may a call start: after a choice, and so that a busy machine gets about two a second. */
@@ -260,19 +263,19 @@ export function openExecLink(host, machine, calls, from, build) {
   /** @param {string[]} runs */
   const covers = (runs) => logs.every((run) => runs.includes(run));
 
+  const needsCheck = () => checkFrom > checkedAt;
+
   const close = () => {
-    if (!closed) {
-      closed = true;
-      for (const answer of waiting) {
-        answer(fail({ code: "closed", message: "The connection to collie closed before the answer came." }));
-      }
-      waiting.clear();
-      ring();
+    closed = true;
+    for (const answer of waiting) {
+      answer(fail({ code: "closed", message: "The connection to collie closed before the answer came." }));
     }
+    waiting.clear();
+    ring();
   };
 
   /**
-   * @param {string[]} asked
+   * @param {{ logs: string[], at: number }} asked
    * @param {import("./collie.js").Called} called
    * @param {boolean} tellsBuild
    */
@@ -307,8 +310,12 @@ export function openExecLink(host, machine, calls, from, build) {
       build.tell(null);
     }
     ({ cursor: since, more } = message);
-    placed = asked;
-    events.push({ kind: "following", logs: asked }, { kind: "message", message: /** @type {Page} */ (onOurClock(message, ahead ?? 0)) });
+    placed = asked.logs;
+    checkedAt = asked.at;
+    events.push(
+      { kind: "following", logs: asked.logs },
+      { kind: "message", message: /** @type {Page} */ (onOurClock(message, ahead ?? 0)) },
+    );
   };
 
   const start = () => {
@@ -317,13 +324,13 @@ export function openExecLink(host, machine, calls, from, build) {
     // An older cursor may hold a place in a run whose records are gone. A call that does not name that run drops the place.
     const asked = isFirst && since !== null ? from.logs : logs;
     const tellsBuild = build.isDue();
-    const isAtOnce = isFirst || more || tellsBuild;
+    const isAtOnce = isFirst || more || tellsBuild || needsCheck();
     const wait = isAtOnce ? 0 : [...calls].some(({ until }) => until > now) ? SHORT_MS : HEARTBEAT_MS;
     const timeout = isAtOnce ? PAGE_MS : wait + TRAVEL_MS;
     // Collie's program warns each holder once per build of its daemon, and does not say which build that is. Only a name it never saw
     // gets a sure answer.
     const holder = tellsBuild ? `${HOLDER}-${Math.random().toString(36).slice(2)}` : HOLDER;
-    const mine = { logs: asked, at: now, done: Promise.resolve() };
+    const mine = { logs: asked, at: now, isAtOnce, done: Promise.resolve() };
     current = mine;
     unansweredSince ??= now;
     notBefore = now + GROUP_MS;
@@ -335,7 +342,8 @@ export function openExecLink(host, machine, calls, from, build) {
       `--timeout=${String(wait)}ms`,
       `--group=${String(isAtOnce ? 0 : GROUP_MS)}ms`,
     ];
-    mine.done = callCollie(inTurns(host, calls), args, { on: machine, timeout }, holder).then((called) => {
+    mine.done = host.apart(async (own) => {
+      const called = await callCollie(inTurns(own, calls), args, { on: machine, timeout }, holder);
       const isCurrent = current === mine;
       current = isCurrent ? null : current;
       if (called.kind !== "not-run") {
@@ -345,7 +353,7 @@ export function openExecLink(host, machine, calls, from, build) {
         build.heed(called.outdated);
       }
       if (isCurrent && !closed) {
-        take(asked, called, tellsBuild);
+        take(mine, called, tellsBuild);
       }
     });
   };
@@ -353,7 +361,7 @@ export function openExecLink(host, machine, calls, from, build) {
   /** @returns {number | null}  In how many ms a call may start; null when none is due. */
   const due = () => {
     const now = host.now();
-    if (current !== null && (placed === null || covers(current.logs))) {
+    if (current !== null && (placed === null || (covers(current.logs) && (current.isAtOnce || !needsCheck())))) {
       return null;
     }
     const isUrgent = more && current === null;
@@ -361,11 +369,11 @@ export function openExecLink(host, machine, calls, from, build) {
   };
 
   return {
-    async next() {
+    async next(own) {
       if (ahead === null) {
-        const clock = await inTurn(host, calls, CLOCK_MS, () => {
+        const clock = await inTurn(own, calls, CLOCK_MS, () => {
           unansweredSince = host.now();
-          return clockAhead(host, machine);
+          return clockAhead(own, machine);
         });
         unansweredSince = null;
         ahead = clock.ok ? clock.value : 0;
@@ -387,7 +395,8 @@ export function openExecLink(host, machine, calls, from, build) {
           start();
         }
         const { done } = current ?? { done: null };
-        await Promise.race([rung(), ...(done === null ? [] : [done]), ...(wait !== null && wait > 0 ? [host.sleep(wait)] : [])]);
+        const slept = wait !== null && wait > 0 ? [own.apart((sleeping) => sleeping.sleep(wait))] : [];
+        await own.wait(Promise.race([rung(), ...(done === null ? [] : [done]), ...slept]));
       }
     },
     follow(wanted) {
@@ -408,7 +417,8 @@ export function openExecLink(host, machine, calls, from, build) {
         waiting.add(resolve);
         const { cwd } = params;
         const at = { on: machine, timeout: REQUEST_MS, ...(typeof cwd === "string" ? { cwd } : {}) };
-        void callCollie(host, argsOf(method, params), at).then((called) => {
+        void host.apart(async (own) => {
+          const called = await callCollie(own, argsOf(method, params), at);
           if (called.kind === "done" || called.kind === "failed") {
             build.heed(called.outdated);
           }
@@ -429,6 +439,11 @@ export function openExecLink(host, machine, calls, from, build) {
     // Collie's program does not say it.
     built: () => null,
     askedAt: () => unansweredSince,
+    check(at) {
+      checkFrom = Math.max(checkFrom, at);
+      ring();
+    },
+    checkedAt: () => checkedAt,
     close,
   };
 }

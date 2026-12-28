@@ -8,6 +8,7 @@ import { belongs } from "./core/errand.js";
 import { searchHint } from "./core/layout.js";
 import { valueOf } from "./core/loaded.js";
 import { columnsFrom } from "./core/log-view.js";
+import { Jobs } from "./core/pieces.js";
 import { comparison } from "./core/problems.js";
 import { KEPT_RECORDS, RunLog } from "./core/records.js";
 import { fail } from "./core/result.js";
@@ -19,7 +20,7 @@ import { sharedLink } from "./flows/link.js";
 import { findPlace, readRepo } from "./flows/place.js";
 import { runTarget } from "./flows/run.js";
 import { testsKey } from "./flows/test-reads.js";
-import { isAlone, lastUsed, leave, remember, saveChoices, use } from "./flows/used.js";
+import { isAlone, lastUsed, leave, remember, saveChoices, UNDRAWN_MS, use } from "./flows/used.js";
 import {
   choiceStore,
   closePane,
@@ -31,6 +32,7 @@ import {
   hostNameOf,
   isDocked,
   isDockShown,
+  isReplaced,
   load,
   location,
   openTerminal,
@@ -48,12 +50,9 @@ import { showsChosen } from "./ui/problems.js";
 import { QUIET_CONNECTING_MS, screen } from "./ui/screen.js";
 import { HELP_LINE, simChild } from "./ui/sheets.js";
 
-/**
- * How long a redraw may stay undrawn before the panel counts as hidden. A busy machine draws late too. Longer than `lastUsed` waits: there
- * a person waits for their key, here nobody does, and a panel taken for hidden loses its log.
- */
-const UNDRAWN_MS = 5000;
 const TICK_MS = 500;
+/** How often a panel looks whether Herdr cut some of its code off. It takes two looks to tell. */
+const WATCH_MS = 1000;
 /** How often a docked panel that is not on screen looks what is to be saved. A drawing wakes it. */
 const HIDDEN_TICK_MS = 5000;
 /** The part of a line that may be cut off while the line still counts as in view. */
@@ -64,6 +63,8 @@ const SCROLLED_MS = 60;
 const TYPED_MS = 100;
 const MINUTE_MS = 60_000;
 const MESSAGE_MS = 4000;
+/** For a message that is long and that the person may have to act on. */
+const LONG_MESSAGE_MS = 20_000;
 /** How long a problem must stay the chosen one before its record is read: a held key takes less to repeat. */
 const MOVED_MS = 200;
 /** How often a panel that was never drawn looks whether it is now. */
@@ -162,6 +163,22 @@ async function untilReached(host, link, read) {
 /** @type {ReadonlySet<import("./state/reducer.js").Message["kind"]>}  What happens to a panel while the person may be using another one. */
 const BY_ITSELF = new Set(/** @type {const} */ (["started", "answered", "repo", "tuist", "field-left"]));
 
+/** @type {Set<Collie>}  Those whose `close` has begun and not ended. */
+const closing = new Set();
+
+/** What a copy still held when Herdr cut its `close` off would be held for ever: nothing calls it again. */
+function finishClosing() {
+  for (const copy of closing) {
+    try {
+      copy.close();
+    } catch (error) {
+      // It would fail at each later try too, and with it whatever calls this.
+      closing.delete(copy);
+      console.log(String(error));
+    }
+  }
+}
+
 export default class Collie extends View {
   /** @type {ErrandCopy | null}  Null in a panel. */
   errand = null;
@@ -237,8 +254,8 @@ export default class Collie extends View {
   hidden = false;
   /** @type {{ worktree: string, machine: string | null, key: string | undefined }[]}  The worktrees whose repo is still to be read, and for where (`At.key`). */
   unread = [];
-  /** @type {Set<import("./flows/reads.js").Read>}  What collie is still to be asked for. */
-  unasked = new Set();
+  /** @type {Map<import("./flows/reads.js").Read, import("./flows/reads.js").WantedBy>}  What collie is still to be asked for. */
+  unasked = new Map();
   /** No connection yet to the machine that knows which worktree the folder is in: the state takes keys, but nothing of collie's. */
   unplaced = false;
   /** The files are still to be read again for todos. */
@@ -257,12 +274,28 @@ export default class Collie extends View {
    *   `key`: `At.key` where it was asked. `failed`: what to say instead of collie's own reason.
    */
   answers = [];
+  /** How many of `answers` were taken over. */
+  answered = 0;
   /** When time alone makes what is on screen wrong. */
   redrawAt = Infinity;
-  /** @type {() => void} */
-  wake = () => undefined;
+  waker = wakeUp();
+  wake = this.waker.wake;
+  /** What the panel does in tasks of its own. */
+  jobs = new Jobs();
+  /** @type {"drawing" | "acting" | null}  What Herdr called the panel for. Never anything but null between two pieces of code, unless it was cut off. */
+  underWay = null;
+  /**
+   * Orders the state has as given and that may not be on their way yet, with `At.key`.
+   *
+   * @type {Set<{ effect: import("./state/reducer.js").Effect, key: string | undefined, isOwed: boolean }>}
+   */
+  unsent = new Set();
+  /** @type {Collie["waiting"][number] | null}  Taken from `waiting` and not on its way yet. */
+  leaving = null;
   /** No program runs before the person sees the panel. */
   drawn = false;
+  /** Herdr 0.1.21 may still wake a timer of a panel that has closed. */
+  ended = false;
   /** @type {import("./ui/screen.js").Actions} */
   actions = {
     tryNow: () => {
@@ -284,11 +317,11 @@ export default class Collie extends View {
       this.act(message, cx);
     },
     lookAgain: () => {
-      this.look();
+      this.look("person");
     },
     resized: (size, cx) => {
       this.size = size;
-      const hint = searchHint(this.docked ? size.width / Number(settings()["zoom"] ?? 1) : null);
+      const hint = searchHint(size.width / Number(settings()["zoom"] ?? 1));
       if (this.inputs !== null && hint !== this.hint && this.state?.open?.kind !== "search") {
         const old = this.inputs.search;
         this.hint = hint;
@@ -325,21 +358,23 @@ export default class Collie extends View {
     },
     log: {
       press: (key, cx) => {
-        if (this.outdated) {
-          this.readLog(cx);
-        }
-        const { rows, state } = this;
-        if (rows !== null && state !== null) {
-          const page = this.page();
-          const top = rows.top(this.placeOnScreen(rows, state.log), page);
-          const record = Number.parseFloat(key);
-          use(this);
-          this.dispatch({ kind: "log-pressed", log: rows.pressed(key, top, page) }, cx);
-          if (rows.folds(record)) {
-            this.dispatch({ kind: "fold-pressed", record }, cx);
+        this.during("acting", () => {
+          if (this.outdated) {
+            this.readLog(cx);
           }
-          this.redraw(cx);
-        }
+          const { rows, state } = this;
+          if (rows !== null && state !== null) {
+            const page = this.page();
+            const top = rows.top(this.placeOnScreen(rows, state.log), page);
+            const record = Number.parseFloat(key);
+            use(this);
+            this.dispatch({ kind: "log-pressed", log: rows.pressed(key, top, page) }, cx);
+            if (rows.folds(record)) {
+              this.dispatch({ kind: "fold-pressed", record }, cx);
+            }
+            this.redraw(cx);
+          }
+        });
       },
       level: (level, cx) => {
         this.act({ kind: "level", level }, cx);
@@ -362,15 +397,19 @@ export default class Collie extends View {
       resized: ({ width, height }, cx) => {
         const zoom = Number(settings()["zoom"] ?? 1);
         this.area = { width: width / zoom, height: height / zoom };
-        this.scrolling = true;
-        this.readLog(cx);
-        this.scrollLog();
-        this.redraw(cx);
+        this.during("drawing", () => {
+          this.scrolling = true;
+          this.readLog(cx);
+          this.scrollLog();
+          this.redraw(cx);
+        });
       },
       measured: (width, cx) => {
         this.character = width / Number(settings()["zoom"] ?? 1) / SAMPLE_LENGTH;
-        this.readLog(cx);
-        this.redraw(cx);
+        this.during("drawing", () => {
+          this.readLog(cx);
+          this.redraw(cx);
+        });
       },
     },
     problems: {
@@ -421,7 +460,7 @@ export default class Collie extends View {
       help: ScrollHandle.new(),
     };
     this.docked = isDocked();
-    this.hint = searchHint(this.docked ? 0 : null);
+    this.hint = searchHint(0);
     this.inputs = {
       filter: this.logInput("filter", "level=warn text"),
       search: this.logInput("search", this.hint),
@@ -431,6 +470,7 @@ export default class Collie extends View {
     if (checking()) {
       return;
     }
+    finishClosing();
     const overlay = ownOverlay();
     const errand = ownErrand();
     if (errand !== null && overlay !== null) {
@@ -444,79 +484,290 @@ export default class Collie extends View {
       focus.focus();
     }
     use(this);
-    cx.spawn(async (own) => {
-      const host = new Host(own);
-      for (;;) {
-        const command = await nextCommand();
-        if (command === "focus") {
-          use(this);
-          focus.focus();
-          this.look();
-          continue;
-        }
-        if (isAlone() || actsOutside(command) || this.state?.open) {
-          if (isAlone() || (await lastUsed(host)) === this) {
-            this.act({ kind: "key", keystroke: command }, own);
-          }
-          continue;
-        }
-        this.dispatch({ kind: "key", keystroke: command }, own);
-        this.redraw(own);
-        own.spawn(async (asking) => {
-          if ((await lastUsed(new Host(asking))) === this) {
-            this.used();
-          }
-        });
-      }
+    cx.timer.every(WATCH_MS, (own) => {
+      this.watch(own);
     });
+    this.heed(cx);
     const openedAt = Date.now();
     const opened = new Host(cx);
     opened.takeOver();
     const { machine, folder } = opened.origin();
     const link = this.linkTo(machine);
-    cx.spawn(async (own) => {
-      const host = new Host(own);
+    const show = async (/** @type {Host} */ host, /** @type {import("gpui-kit").AsyncContext} */ own) => {
       // Not a promise that `render` settles: panels drawn together would go on as one panel's code, and end with that panel.
       while (!this.drawn) {
         await host.sleep(UNSEEN_MS);
       }
-      const { wake, next } = wakeUp();
-      let changed = next();
-      this.wake = wake;
+      if (this.ended) {
+        return;
+      }
       if (this.docked) {
-        own.spawn((ticking) => this.tick(ticking));
+        this.goOnTicking(own);
       } else {
         opened.namePanes();
-        this.joined = { link, subscription: link.subscribe({ logs: [], wake }) };
-        own.spawn((ticking) => this.tick(ticking));
-        own.spawn(async (beginning) => {
-          await this.begin(new Host(beginning), null, folder, machine, openedAt);
-          this.wake();
-        });
+        this.joined ??= { link, subscription: link.subscribe({ logs: [], wake: this.wake }) };
+        this.goOnTicking(own);
+        this.settleIn(own, null, folder, machine, openedAt);
       }
+      this.keepUp(own);
+    };
+    this.loop(cx, "show", show);
+  }
+
+  /**
+   * Does work in a task of its own. When Herdr cuts it off, `watch` finds that and calls `whenCut`.
+   *
+   * @param {import("gpui-kit").AsyncContext} cx
+   * @param {(host: Host, own: import("gpui-kit").AsyncContext) => Promise<void>} work
+   * @param {import("./core/pieces.js").WhenCut} whenCut
+   * @param {unknown} [place]  As for `Jobs.begin`.
+   */
+  spawn(cx, work, whenCut, place) {
+    const job = this.jobs.begin(whenCut, place);
+    cx.spawn(async (own) => {
+      if (!this.jobs.has(job)) {
+        return;
+      }
+      try {
+        await work(new Host(own, job), own);
+      } finally {
+        this.jobs.end(job);
+      }
+    });
+  }
+
+  /**
+   * As `spawn`, for work that begins again when it was cut off. There is one in each place.
+   *
+   * @param {import("gpui-kit").AsyncContext} cx
+   * @param {string} place
+   * @param {(host: Host, own: import("gpui-kit").AsyncContext) => Promise<void>} work
+   */
+  loop(cx, place, work) {
+    this.spawn(
+      cx,
+      work,
+      (again) => {
+        this.loop(again, place, work);
+      },
+      place,
+    );
+  }
+
+  /**
+   * Notes what Herdr called the panel for until it is done.
+   *
+   * @template T
+   * @param {NonNullable<Collie["underWay"]>} what
+   * @param {() => T} work
+   */
+  during(what, work) {
+    const before = this.underWay;
+    this.underWay = before === "acting" ? before : what;
+    try {
+      return work();
+    } finally {
+      this.underWay = before;
+    }
+  }
+
+  /**
+   * Looks whether Herdr cut any of the panel's code off, and sets it going again. It can be cut off itself: then the next look does it all
+   * again, so each step is safe to repeat, and what says that one is owed is cleared after it.
+   *
+   * @param {import("gpui-kit").AsyncContext} cx
+   */
+  watch(cx) {
+    if (this.ended || isReplaced()) {
+      return;
+    }
+    finishClosing();
+    const cut = this.jobs.cut();
+    if (cut.length === 0 && this.underWay === null) {
+      return;
+    }
+    this.recover(cx, cut.length === 0 && this.underWay === "drawing");
+    for (const [job, whenCut] of cut) {
+      job.halt();
+      whenCut(cx);
+      this.wake();
+      this.jobs.end(job);
+    }
+    this.wake();
+    this.underWay = null;
+  }
+
+  /**
+   * Keeps nothing that may be half done: what can be read is read again. What the person asked for may have been done, so it is never
+   * sent again: the panel says that its answer was lost.
+   *
+   * @param {import("gpui-kit").AsyncContext} cx
+   * @param {boolean} onlyDrew  Nothing but a drawing was cut off, so the link is as it should be.
+   */
+  recover(cx, onlyDrew) {
+    const wasActing = this.underWay === "acting";
+    this.rows = null;
+    this.scrolling = false;
+    this.looking = false;
+    this.outdated = false;
+    this.editing = false;
+    // Of a hidden panel it says that it is not on screen.
+    this.undrawnSince = this.hidden ? this.undrawnSince : null;
+    this.refill = true;
+    this.testsRead = "";
+    if (this.at !== null) {
+      this.at.entered = false;
+    }
+    if (this.excerpt?.caughtUp === false) {
+      this.excerpt = null;
+      if (this.state !== null) {
+        this.state = { ...this.state, log: FOLLOWING };
+      }
+    }
+    if (!onlyDrew) {
+      this.joined?.subscription.wasCut();
+    }
+    this.subscription?.follow(this.hidden || !this.state?.chosen ? [] : [this.state.chosen.id]);
+    if (this.state !== null) {
+      const { repos, reads } = this.state;
+      this.look("panel");
+      this.seeksTuist ||= reads.targets.kind === "ready" && reads.targets.value.length === 0;
+      for (const [worktree, repo] of repos) {
+        if (repo === null) {
+          this.perform({ kind: "read-repo", worktree }, cx);
+        }
+      }
+    }
+    if (wasActing) {
+      this.sayLost(cx);
+    }
+    const { leaving } = this;
+    if (leaving !== null) {
+      this.lose([leaving], "Herdr interrupted Collie, so it may not have been sent");
+      this.leaving = null;
+    }
+    for (const order of this.unsent) {
+      const { effect, key, isOwed } = order;
+      if (isOwed && effect.kind === "start") {
+        this.loseStart(effect, key, cx);
+      } else if (isOwed && effect.kind === "ask") {
+        const { request } = effect;
+        const result = fail({ code: "closed", message: "Herdr interrupted Collie, so it may not have been sent" });
+        this.reach(key, { kind: "answered", request, result }, cx);
+      }
+      this.unsent.delete(order);
+    }
+    this.redraw(cx);
+  }
+
+  /** @param {import("gpui-kit").AsyncContext} cx */
+  sayLost(cx) {
+    this.say("Herdr interrupted Collie: look whether your last key or click did anything", cx, LONG_MESSAGE_MS);
+  }
+
+  /**
+   * @param {Extract<import("./state/reducer.js").Effect, { kind: "start" }>} effect
+   * @param {string | undefined} key  `At.key` where it was asked for.
+   * @param {import("gpui-kit").AsyncContext} cx
+   */
+  loseStart(effect, key, cx) {
+    const { start, turn } = effect;
+    const text = `Herdr interrupted Collie: look whether ${start.name} started before you start it again`;
+    this.reach(key, { kind: "started", start, turn, ran: { kind: "failed", text }, now: Date.now() }, cx);
+    release(effect);
+  }
+
+  /** @param {import("gpui-kit").AsyncContext} cx  Does what Herdr's commands say. */
+  heed(cx) {
+    let hasBegun = false;
+    this.loop(cx, "heed", async (host, own) => {
+      if (hasBegun) {
+        this.sayLost(own);
+        this.redraw(own);
+      }
+      hasBegun = true;
+      for (;;) {
+        const command = await host.wait(nextCommand());
+        if (command === "focus") {
+          use(this);
+          this.focus?.focus();
+          this.look("panel");
+          continue;
+        }
+        if (isAlone() || actsOutside(command) || this.state?.open) {
+          const used = isAlone() ? null : await lastUsed(host);
+          if (used === null || (used.kind === "panel" && used.panel === this)) {
+            this.act({ kind: "key", keystroke: command }, own);
+          } else if (used.kind === "given-up" && !used.said) {
+            tell({ title: "Herdr's window did not draw in time, so Collie did nothing", body: "Press the key again.", level: "warning" });
+            used.said = true;
+          }
+          continue;
+        }
+        this.dispatch({ kind: "key", keystroke: command }, own);
+        this.redraw(own);
+        const noteUse = async (/** @type {Host} */ asking) => {
+          const used = await lastUsed(asking);
+          if (used.kind === "panel" && used.panel === this) {
+            this.used();
+          }
+        };
+        this.spawn(own, noteUse, () => undefined);
+      }
+    });
+  }
+
+  /** @param {import("gpui-kit").AsyncContext} cx  Takes over what is new, each time the panel is woken. */
+  keepUp(cx) {
+    this.loop(cx, "keepUp", async (host, own) => {
+      const { next } = this.waker;
+      let changed = next();
       // Starts no timer: another panel's code may have woken it, and Herdr would end the timer with that panel.
       for (;;) {
         if (this.refill && this.state !== null) {
-          this.refill = false;
           this.inputs?.filter.set_value(this.state.view.filter);
           this.inputs?.search.set_value(this.state.view.search);
+          this.refill = false;
         }
-        for (const answer of this.answers.splice(0)) {
+        for (let answer = this.answers[this.answered]; answer !== undefined; answer = this.answers[this.answered]) {
           if (answer.kind === "answered") {
             this.reach(answer.key, answer.message, own);
           } else if (this.excerpt === answer.log) {
             this.fillExcerpt(answer, own);
           }
+          // No call: cut off at one, it would take over the same answer again, and send again what follows from it.
+          this.answered += 1;
         }
+        this.answers = [];
+        this.answered = 0;
         if (!this.hidden) {
           const now = Date.now();
           this.read(own);
           this.redraw(own);
           this.redrawAt = now + this.steady(now);
         }
-        await changed;
+        await host.wait(changed);
         changed = next();
       }
+    });
+  }
+
+  /** @param {import("gpui-kit").AsyncContext} cx */
+  goOnTicking(cx) {
+    this.loop(cx, "tick", (host, own) => this.tick(host, own));
+  }
+
+  /**
+   * @param {import("gpui-kit").AsyncContext} cx
+   * @param {At | null} at
+   * @param {string} folder
+   * @param {string | null} machine
+   * @param {number} openedAt  As for `begin`.
+   */
+  settleIn(cx, at, folder, machine, openedAt) {
+    this.loop(cx, "settleIn", async (host) => {
+      await this.begin(host, at, folder, machine, openedAt);
+      this.wake();
     });
   }
 
@@ -592,7 +843,7 @@ export default class Collie extends View {
       } else if (isWanted() && !isCut()) {
         this.state = this.state === null ? start(place) : { ...this.state, place };
         this.unplaced = false;
-        this.look();
+        this.look("panel");
       }
     }
   }
@@ -624,6 +875,28 @@ export default class Collie extends View {
       });
     }
     const back = this.left.get(key) ?? { state: null, rows: null, excerpt: null, seeksTuist: false };
+    if (this.link === null || next.machine !== this.machine) {
+      this.linkTo(next.machine);
+    }
+    const shown = back.state && {
+      ...back.state,
+      sidebar: load(SIDEBAR_KEY) !== "hidden",
+      view: { ...back.state.view, columns: columnsFrom(load(COLUMNS_KEY)) },
+    };
+    const since = Date.now();
+    // No call between these: Herdr can cut code off only at a call or a loop, and the folder and its state must change together.
+    this.at = { key, folder: next.folder, since, entered: false };
+    this.state = shown;
+    this.rows = back.rows;
+    this.excerpt = back.excerpt;
+    this.seeksTuist = back.seeksTuist;
+    this.records += 1;
+    this.rescans = false;
+    this.unplaced = false;
+    this.outdated = false;
+    this.showsLog = false;
+    this.problemsDrawn = null;
+    this.refill = true;
     this.left.delete(key);
     for (const [old, { state: kept }] of [...this.left].slice(0, -LEFT_VIEWS)) {
       if (kept === null || kept.pending.size === 0) {
@@ -632,26 +905,7 @@ export default class Collie extends View {
         this.left.set(old, { state: { ...kept, log: FOLLOWING }, rows: null, excerpt: null, seeksTuist: false });
       }
     }
-    this.at = { key, folder: next.folder, since: Date.now(), entered: false };
-    if (this.link === null || next.machine !== this.machine) {
-      this.linkTo(next.machine);
-    }
-    this.state = back.state && {
-      ...back.state,
-      sidebar: load(SIDEBAR_KEY) !== "hidden",
-      view: { ...back.state.view, columns: columnsFrom(load(COLUMNS_KEY)) },
-    };
-    this.rows = back.rows;
-    this.excerpt = back.excerpt;
-    this.seeksTuist = back.seeksTuist;
-    this.records += 1;
     this.unasked.clear();
-    this.rescans = false;
-    this.unplaced = false;
-    this.outdated = false;
-    this.showsLog = false;
-    this.problemsDrawn = null;
-    this.refill = true;
     this.scrolls?.list.scroll_to_item(0);
     this.scrolls?.report.scroll_to_item(0);
     this.scrolls?.problems.scroll_to_item(back.state?.problems.at ?? 0);
@@ -702,15 +956,12 @@ export default class Collie extends View {
       } else {
         this.joined.subscription.follow(logs);
       }
-      this.look();
+      this.look("panel");
       if (this.state === null) {
         const { machine } = this;
-        cx.spawn(async (own) => {
-          await this.begin(new Host(own), at, at.folder, machine, at.since);
-          this.wake();
-        });
-      } else if (link.reads(this.state.place.folder).sims.kind !== "idle") {
-        this.unasked.add("sims");
+        this.settleIn(cx, at, at.folder, machine, at.since);
+      } else if (link.reads(this.state.place.folder).sims.kind !== "idle" && !this.unasked.has("sims")) {
+        this.unasked.set("sims", "panel");
       }
       this.wake();
     }
@@ -721,17 +972,17 @@ export default class Collie extends View {
    * What the panel does by itself: keeps the link up when no other panel does, reads the repos of new worktrees, notices that it is
    * hidden, and redraws what time alone has changed.
    *
+   * @param {Host} host
    * @param {import("gpui-kit").AsyncContext} cx
    */
-  async tick(cx) {
-    const host = new Host(cx);
+  async tick(host, cx) {
     let wasHidden = this.ticks > 0;
     this.ticks += 1;
     const { ticks } = this;
-    while (this.ticks === ticks) {
+    while (!this.ended && this.ticks === ticks) {
       if (this.hasDropped && host.visible()) {
-        this.hasDropped = false;
         tell({ title: "The window was hidden before Collie had a connection: what you asked for was not sent.", level: "info" });
+        this.hasDropped = false;
       }
       const pause = this.docked ? this.attend(cx) : 0;
       const { subscription, link } = this;
@@ -741,8 +992,12 @@ export default class Collie extends View {
         continue;
       }
       if (!this.isConnecting) {
-        for (const { question } of this.waiting.splice(0)) {
-          subscription.ask(...question);
+        for (let [next] = this.waiting; next !== undefined; [next] = this.waiting) {
+          const rest = this.waiting.slice(1);
+          this.leaving = next;
+          this.waiting = rest;
+          subscription.ask(...next.question);
+          this.leaving = null;
         }
       } else if (!host.visible()) {
         this.hasDropped ||= this.hasOrders;
@@ -750,30 +1005,34 @@ export default class Collie extends View {
       }
       const key = this.at?.key;
       if (wasHidden && !this.hidden) {
-        this.look();
+        this.look("panel");
       }
       wasHidden = this.hidden;
       const folder = this.unplaced ? undefined : this.state?.place.folder;
       const askedAt = Date.now();
       if (this.rescans && folder !== undefined) {
-        this.rescans = false;
         subscription.rescan(folder, askedAt);
+        this.rescans = false;
       }
-      if (this.unasked.size > 0 && folder !== undefined) {
-        subscription.want(folder, [...this.unasked], askedAt);
+      if (folder !== undefined) {
+        const unasked = [...this.unasked];
+        for (const by of /** @type {const} */ (["person", "panel"])) {
+          const names = unasked.flatMap(([name, wantedBy]) => (wantedBy === by ? [name] : []));
+          if (names.length > 0) {
+            subscription.want(folder, names, askedAt, by);
+          }
+        }
         this.unasked.clear();
       }
       const tests = this.state === null ? [] : testsShown(this.state);
       const keys = tests.map(testsKey).join("\n");
       if (!this.hidden && keys !== this.testsRead) {
-        this.testsRead = keys;
         subscription.showTests(tests, Date.now());
+        this.testsRead = keys;
       }
       if (this.seeksTuist && folder !== undefined) {
-        this.seeksTuist = false;
         const { link, machine } = this;
-        cx.spawn(async (own) => {
-          const reader = new Host(own);
+        const seek = async (/** @type {Host} */ reader, /** @type {import("gpui-kit").AsyncContext} */ own) => {
           for (const file of TUIST_FILES) {
             const read = await untilReached(reader, link, async () => {
               const { kind } = await lookupsOn(reader, machine).readFile(`${folder}/${file}`, machine);
@@ -785,23 +1044,34 @@ export default class Collie extends View {
             }
           }
           this.reach(key, { kind: "tuist", file: null }, own);
+        };
+        this.spawn(cx, seek, () => {
+          this.seeksTuist ||= key === this.at?.key;
         });
+        this.seeksTuist = false;
       }
       const run = subscription.takeRun();
       if (run !== null) {
-        cx.spawn((task) => run(new Host(task)));
+        // `recover` has told the link, and the next tick takes the loop over.
+        this.spawn(cx, run, () => undefined);
       }
-      for (const { worktree, machine, key: where } of this.unread.splice(0)) {
+      for (let [unread] = this.unread; unread !== undefined; [unread] = this.unread) {
+        const { worktree, machine, key: where } = unread;
         const { link } = this;
-        cx.spawn(async (own) => {
-          const reader = new Host(own);
+        const find = async (/** @type {Host} */ reader, /** @type {import("gpui-kit").AsyncContext} */ own) => {
           const repo = await untilReached(reader, link, () => readRepo(lookupsOn(reader, machine), worktree, machine));
           this.reach(where, { kind: "repo", worktree, repo }, own);
+        };
+        this.spawn(cx, find, () => {
+          this.unread.push({ worktree, machine, key: where });
         });
+        this.unread.shift();
       }
       const now = Date.now();
       saveChoices(choiceStore, now);
       if (!this.hidden && this.undrawnSince !== null && now - this.undrawnSince >= UNDRAWN_MS) {
+        // Herdr may have cut the drawing off that was asked for: one more shows the panel again, if it is on screen.
+        cx.notify();
         this.hidden = true;
         subscription.follow([]);
       }
@@ -878,18 +1148,24 @@ export default class Collie extends View {
     }
   }
 
-  /** @param {Collie["waiting"]} lost  What waits for a connection and is not to be sent any more. */
-  lose(lost) {
-    this.waiting = this.waiting.filter((each) => !lost.includes(each));
-    for (const { question } of lost) {
-      const [, , settle] = question;
-      settle(fail({ code: "closed", message: "There is no connection to collie." }));
+  /**
+   * @param {Collie["waiting"]} lost  What waits for a connection and is not to be sent any more.
+   * @param {string} [message]
+   */
+  lose(lost, message = "There is no connection to collie.") {
+    for (const each of lost) {
+      const [, , settle] = each.question;
+      const rest = this.waiting.filter((other) => other !== each);
+      settle(fail({ code: "closed", message }));
+      this.waiting = rest;
     }
   }
 
-  /** Has collie say anew what it does not tell by itself. */
-  look() {
-    this.unasked.add("targets").add("history").add("problems");
+  /** @param {import("./flows/reads.js").WantedBy} by  Has collie say anew what it does not tell by itself. */
+  look(by) {
+    for (const name of /** @type {const} */ (["targets", "history", "problems"])) {
+      this.unasked.set(name, this.unasked.get(name) === "person" ? "person" : by);
+    }
   }
 
   /** @param {import("gpui-kit").Context} cx */
@@ -909,8 +1185,8 @@ export default class Collie extends View {
   read(cx) {
     const { link } = this;
     if (link !== null && link.outdatedBuild !== this.keptBuild) {
-      this.keptBuild = link.outdatedBuild;
       save(OUTDATED_KEY, String(link.outdatedBuild));
+      this.keptBuild = link.outdatedBuild;
     }
     if (link !== null && link.known !== null && this.state !== null && !this.unplaced) {
       const { processes, leases } = link.known.snapshot;
@@ -922,6 +1198,14 @@ export default class Collie extends View {
       }
       if (link.tests !== this.state.results) {
         this.dispatch({ kind: "tests", results: link.tests }, cx);
+      }
+      const { connection } = link;
+      const away =
+        connection.kind === "unreachable" || connection.kind === "needs-login" || connection.kind === "no-answer"
+          ? connection.machine
+          : null;
+      if (away !== this.state.away) {
+        this.dispatch({ kind: "away", machine: away }, cx);
       }
     }
     this.readLog(cx);
@@ -1041,6 +1325,16 @@ export default class Collie extends View {
     }
     const { view, open } = this.state;
     const { state, effects } = reduce(this.state, message);
+    const orders = effects.map((effect) => ({
+      effect,
+      key: this.at?.key,
+      isOwed: effect.kind === "start" || effect.kind === "ask",
+    }));
+    for (const order of orders) {
+      if (order.isOwed) {
+        this.unsent.add(order);
+      }
+    }
     this.state = state;
     if (state.open !== open && (state.open?.kind === "runtimes" || state.open?.kind === "devices")) {
       this.scrolls?.sims.scroll_to_item(simChild(simRows(state, subject(state), state.open), state.open.at));
@@ -1057,8 +1351,10 @@ export default class Collie extends View {
         this.readLog(cx);
       }
     }
-    for (const effect of effects) {
-      this.perform(effect, cx);
+    for (const order of orders) {
+      this.perform(order.effect, cx);
+      order.isOwed = false;
+      this.unsent.delete(order);
     }
   }
 
@@ -1069,11 +1365,13 @@ export default class Collie extends View {
    * @param {import("gpui-kit").Context} cx
    */
   act(message, cx) {
-    this.dispatch(message, cx);
-    this.redraw(cx);
-    if (!BY_ITSELF.has(message.kind)) {
-      this.used();
-    }
+    this.during("acting", () => {
+      this.dispatch(message, cx);
+      this.redraw(cx);
+      if (!BY_ITSELF.has(message.kind)) {
+        this.used();
+      }
+    });
   }
 
   /**
@@ -1137,9 +1435,10 @@ export default class Collie extends View {
   /**
    * @param {string} text
    * @param {import("gpui-kit").Context} cx
+   * @param {number} ms  How long it stays.
    */
-  say(text, cx) {
-    const until = Date.now() + MESSAGE_MS;
+  say(text, cx, ms = MESSAGE_MS) {
+    const until = Date.now() + ms;
     this.dispatch({ kind: "said", text, until }, cx);
     this.redrawAt = Math.min(this.redrawAt, until);
   }
@@ -1201,8 +1500,8 @@ export default class Collie extends View {
         this.scrolls?.report.scroll_to_item(0);
         this.records += 1;
         const { records } = this;
-        cx.spawn(async (own) => {
-          await own.sleep(MOVED_MS);
+        const read = async (/** @type {Host} */ host, /** @type {import("gpui-kit").AsyncContext} */ own) => {
+          await host.sleep(MOVED_MS);
           const run = this.state?.chosen ?? null;
           if (this.records !== records || run === null) {
             return;
@@ -1212,24 +1511,25 @@ export default class Collie extends View {
           }
           if (log !== null && this.excerpt === log) {
             this.ask("logs", { since: effect.cursor }, (result) => {
-              this.answers.push({ kind: "excerpt", log, result, failed: "log no longer kept" });
               this.wake();
+              this.answers.push({ kind: "excerpt", log, result, failed: "log no longer kept" });
             });
           }
           this.readLog(own);
           this.redraw(own);
-        });
+        };
+        this.spawn(cx, read, () => undefined);
         break;
       }
       case "want":
         // Not here either: what this writes to collie would end with that panel too.
         for (const name of effect.names) {
-          this.unasked.add(name);
+          this.unasked.set(name, "person");
         }
         break;
       case "want-sims":
         if (this.state !== null && this.link?.reads(this.state.place.folder).sims.kind === "idle") {
-          this.unasked.add("sims");
+          this.unasked.set("sims", effect.by);
         }
         break;
       case "find-tuist":
@@ -1240,17 +1540,20 @@ export default class Collie extends View {
         const { link, machine } = this;
         const key = this.at?.key;
         const claimed = startClaim(machine, start);
-        cx.spawn(async (own) => {
-          if (!claim(claimed, this)) {
+        const begin = async (/** @type {Host} */ host, /** @type {import("gpui-kit").AsyncContext} */ own) => {
+          if (!claim(claimed, effect, this)) {
             const text = `${start.name} is already starting`;
             this.reach(key, { kind: "started", start, turn, ran: { kind: "failed", text }, now: Date.now() }, own);
             return;
           }
-          const { ran, outdated } = await runTarget(new Host(own), machine, start, take);
-          release(this, claimed);
+          const { ran, outdated } = await runTarget(host, machine, start, take);
+          release(effect);
           link?.heedWarning(outdated);
           this.wake();
           this.reach(key, { kind: "started", start, turn, ran, now: Date.now() }, own);
+        };
+        this.spawn(cx, begin, (after) => {
+          this.loseStart(effect, key, after);
         });
         break;
       }
@@ -1259,8 +1562,9 @@ export default class Collie extends View {
         const { method, params } = asked(request);
         const key = this.at?.key;
         this.ask(method, params, (result) => {
-          this.answers.push({ kind: "answered", message: { kind: "answered", request, result }, key });
+          // Last: cut off before it, the question is answered again, and after it, it is not.
           this.wake();
+          this.answers.push({ kind: "answered", message: { kind: "answered", request, result }, key });
         });
         break;
       }
@@ -1296,9 +1600,9 @@ export default class Collie extends View {
         this.editing = true;
         this.say("opening\u2026", cx);
         const key = this.at?.key;
-        cx.spawn(async (own) => {
+        const edit = async (/** @type {Host} */ host, /** @type {import("gpui-kit").AsyncContext} */ own) => {
           try {
-            const said = await openInEditor(new Host(own), machine, effect, (argv, folder) => {
+            const said = await openInEditor(host, machine, effect, (argv, folder) => {
               const left = refusal();
               if (left === null) {
                 openTerminal(argv, folder);
@@ -1316,6 +1620,9 @@ export default class Collie extends View {
             this.editing = false;
           }
           this.redraw(own);
+        };
+        this.spawn(cx, edit, (after) => {
+          this.report(key, `Herdr interrupted Collie: ${effect.path} may not have opened`, after);
         });
         break;
       }
@@ -1333,8 +1640,8 @@ export default class Collie extends View {
         }
         const key = this.at?.key;
         if (opening.kind === "port-there") {
-          cx.spawn(async (own) => {
-            const url = urlThere([await hostNameOf(opening.machine), opening.machine], opening.port);
+          const find = async (/** @type {Host} */ host, /** @type {import("gpui-kit").AsyncContext} */ own) => {
+            const url = urlThere([await hostNameOf(host, opening.machine), opening.machine], opening.port);
             if (url !== null) {
               own.open_url(url);
             }
@@ -1344,13 +1651,19 @@ export default class Collie extends View {
               own,
             );
             this.redraw(own);
+          };
+          this.spawn(cx, find, (after) => {
+            this.report(key, `Herdr interrupted Collie: port ${String(opening.port)} may not have opened`, after);
           });
           break;
         }
-        cx.spawn(async (own) => {
-          const failure = whyFailed(await new Host(own).exec("open", [opening.url], { on: null }));
+        const show = async (/** @type {Host} */ host, /** @type {import("gpui-kit").AsyncContext} */ own) => {
+          const failure = whyFailed(await host.exec("open", [opening.url], { on: null }));
           this.report(key, failure === null ? `opened DeviceHub on ${opening.name}` : `couldn't open ${opening.name}: ${failure}`, own);
           this.redraw(own);
+        };
+        this.spawn(cx, show, (after) => {
+          this.report(key, `Herdr interrupted Collie: ${opening.name} may not have opened`, after);
         });
         break;
       }
@@ -1358,7 +1671,7 @@ export default class Collie extends View {
         focusTerminal(effect.terminal);
         break;
       case "say":
-        this.say(effect.text, cx);
+        this.say(effect.text, cx, effect.isLong === true ? LONG_MESSAGE_MS : MESSAGE_MS);
         break;
       case "move-log": {
         const { rows, state } = this;
@@ -1481,14 +1794,15 @@ export default class Collie extends View {
       return;
     }
     this.looking = true;
-    cx.spawn(async (own) => {
-      await own.sleep(SCROLLED_MS);
+    const look = async (/** @type {Host} */ host, /** @type {import("gpui-kit").AsyncContext} */ own) => {
+      await host.sleep(SCROLLED_MS);
       this.looking = false;
       if (this.rows !== null && this.state !== null) {
         this.dispatch({ kind: "log-scrolled", log: this.placeOnScreen(this.rows, this.state.log) }, own);
       }
       this.redraw(own);
-    });
+    };
+    this.spawn(cx, look, () => undefined);
   }
 
   /**
@@ -1501,23 +1815,34 @@ export default class Collie extends View {
       return;
     }
     this.outdated = true;
-    cx.spawn(async (own) => {
-      await own.sleep(TYPED_MS);
+    const read = async (/** @type {Host} */ host, /** @type {import("gpui-kit").AsyncContext} */ own) => {
+      await host.sleep(TYPED_MS);
       if (this.outdated) {
         this.readLog(own);
         this.redraw(own);
       }
-    });
+    };
+    this.spawn(cx, read, () => undefined);
   }
 
   /** @override */
   close() {
-    if (this.errand !== null) {
+    closing.add(this);
+    if (this.errand === null) {
+      this.leave();
+    } else {
       this.errand.close();
-      return;
     }
-    if (this.hasOrders) {
+    closing.delete(this);
+  }
+
+  /** Gives back what the panel held. */
+  leave() {
+    this.ended = true;
+    if (this.hasOrders || this.hasDropped) {
       tell({ title: "Collie's panel closed before it had a connection: what you asked for was not sent.", level: "info" });
+      this.waiting = [];
+      this.hasDropped = false;
     }
     if (this.overlay !== null) {
       forgetOrigin(this.overlay.id);
@@ -1539,6 +1864,11 @@ export default class Collie extends View {
     if (this.errand !== null) {
       return this.errand.render();
     }
+    return this.during("drawing", () => this.draw(cx));
+  }
+
+  /** @param {import("gpui-kit").Context} cx */
+  draw(cx) {
     this.drawn = true;
     this.undrawnSince = null;
     if (this.docked) {
@@ -1557,10 +1887,10 @@ export default class Collie extends View {
       this.subscription?.follow(this.state?.chosen ? [this.state.chosen.id] : []);
       this.wake();
       if (this.docked) {
-        cx.spawn(async (own) => {
+        this.loop(cx, "tick", async (host, own) => {
           // Herdr refuses a redraw that is asked for while it draws, and the tick may ask at once.
-          await own.sleep(0);
-          await this.tick(own);
+          await host.sleep(0);
+          await this.tick(host, own);
         });
       }
     }

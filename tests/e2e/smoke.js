@@ -7,7 +7,15 @@ import { dirname, join, relative, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { startDaemon } from "../../mods/collie/flows/link.js";
 import { testedCollie } from "../support/collie.js";
-import { problem as sampleProblem, problems as sampleProblems, process as sampleRun } from "../support/samples.js";
+import {
+  SIMULATORS,
+  choice,
+  problem as sampleProblem,
+  problems as sampleProblems,
+  process as sampleRun,
+  result,
+  target as sampleTarget,
+} from "../support/samples.js";
 import { MIXED_TESTS, fakeCargo, manyFailures } from "../support/cargo.js";
 import { fakeXcode } from "../support/xcode.js";
 
@@ -24,7 +32,7 @@ import { fakeXcode } from "../support/xcode.js";
 const REPO = resolve(import.meta.dir, "../..");
 const INSTALL_ONLY = Bun.argv.includes("--install");
 const ROOT = resolve(Bun.env["COLLIE_E2E_ROOT"] ?? join(REPO, ".tmp/e2e"));
-const APP_BUNDLE = Bun.env["COLLIE_E2E_APP"] ?? join(homedir(), "Applications/Herdr.app");
+const APP_BUNDLE = resolve(Bun.env["COLLIE_E2E_APP"] ?? join(homedir(), "Applications/Herdr.app"));
 const HOME = join(ROOT, "home");
 const USER_HOME = join(ROOT, "user");
 const BIN = join(ROOT, "bin");
@@ -54,6 +62,8 @@ const PORT_OFF_MS = 8000;
 /** How long the panel gets to draw a new state. */
 const DRAWN_MS = 5000;
 const SHOT_ATTEMPTS = 5;
+// The gallery shows a mod's picture at 960 by 600, so twice that is sharp on a Retina screen.
+const GALLERY = { width: 1920, height: 1200 };
 /** How long a key gets to start or stop something, and to say so. */
 const KEY_MS = 2000;
 /** What macOS calls the keys that `strike` can press. */
@@ -61,6 +71,8 @@ const KEY_CODES = {
   ...{ r: 15, u: 32, ".": 47, y: 16, n: 45, j: 38, k: 40, v: 9, q: 12, "/": 44, enter: 36, escape: 53 },
   ...{ up: 126, down: 125, pageup: 116, pagedown: 121 },
 };
+/** How late a window's drawings come in `hurried`: longer than it takes to send three commands. */
+const LATE_MS = 2000;
 /** The mod takes the same key within this time for one that is still held. */
 const LET_GO_MS = 3000;
 /** Longer than it takes to reload the mod or to hide the window. */
@@ -101,6 +113,7 @@ const APP = {
   HERDR_APP_NO_SOUND: "1",
   HERDR_TELEMETRY: "0",
   EDITOR: "edit -n",
+  SHELL: "/bin/zsh",
 };
 const THERE = {
   HOME: FAR,
@@ -118,6 +131,8 @@ async function run(command) {
   const [program = "", ...args] = command;
   // Only the test's own environment: nothing of the terminal this script runs in, such as its pane or its collie.
   const child = Bun.spawn([Bun.which(program, { PATH: APP.PATH }) ?? program, ...args], {
+    // Herdr's core keeps the folder it starts in. With one under ~/Documents, macOS can hold up each new terminal for seconds.
+    cwd: ROOT,
     env: environment(),
     stdin: "ignore",
     stdout: "pipe",
@@ -139,7 +154,7 @@ async function succeed(command) {
 function environment() {
   /** @type {Record<string, string>} */
   const env = { ...APP };
-  for (const name of ["USER", "LOGNAME", "SHELL", "TMPDIR", "LANG"]) {
+  for (const name of ["USER", "LOGNAME", "TMPDIR", "LANG"]) {
     const value = Bun.env[name];
     if (value !== undefined) {
       env[name] = value;
@@ -289,7 +304,7 @@ async function daemonStarted() {
 
 /**
  * The install: in an app home that holds nothing but the mod's files, Herdr's
- * own check passes, the window started with the README's keys.json reports no
+ * own check passes, the window started with the repo's keys.json reports no
  * error, and the command the key runs opens the panel, which draws, starts
  * collie's daemon and closes again. Then the panel gets its place on the right.
  */
@@ -297,7 +312,7 @@ async function installed() {
   await cp(join(REPO, "keys.json"), join(HOME, "keys.json"));
   await until("the window", async () => (await run(["herdr-app", "status"])).code === 0);
   await app("do", "app.hide");
-  assert.deepEqual((await status()).errors, [], "Herdr reports an error, such as in the keys.json the README gives.");
+  assert.deepEqual((await status()).errors, [], "Herdr reports an error, such as in the repo's keys.json.");
   await until(
     `Herdr to open a space in ${FOLDER}`,
     async () => (await run(["herdr-app", "do", "space.new", "--folder", FOLDER])).code === 0,
@@ -314,11 +329,11 @@ async function installed() {
   await strike(".");
   await pause(KEY_MS);
   await shot("install-02-key.png", "nothing is running in app", "either");
-  await dockedByReadme();
+  await dockedByDocs();
 }
 
 /**
- * Applies a `diff` block of the README, as a person would by hand.
+ * Applies a `diff` block of docs/right-hand-panel.md, as a person would by hand.
  *
  * @param {string} path
  * @param {string} change
@@ -332,18 +347,22 @@ async function patch(path, change) {
       .map((line) => line.slice(1))
       .join("\n");
   const text = await readFile(path, "utf8");
-  assert.equal(text.split(without("+")).length, 2, `The README changes a line that Herdr's file does not have once:\n${change}`);
+  assert.equal(
+    text.split(without("+")).length,
+    2,
+    `docs/right-hand-panel.md changes a line that Herdr's file does not have once:\n${change}`,
+  );
   await writeFile(
     path,
     text.replace(without("+"), () => without("-")),
   );
 }
 
-/** The README's steps for the right-hand panel, read from the README itself, and what they give: the keys, the button and its memory. */
-async function dockedByReadme() {
-  const [, section = ""] = /\n## In the right-hand panel\n([^]*?)\n## /.exec(await readFile(join(REPO, "README.md"), "utf8")) ?? [];
-  const blocks = [...section.matchAll(/^ *```\w+\n([^]*?)^ *```$/gm)].map(([, block = ""]) => block.replaceAll(/^ {3}/gm, ""));
-  assert.equal(blocks.length, 8, "The README's steps for the right-hand panel have other blocks than this test follows.");
+/** The steps of docs/right-hand-panel.md, read from that page itself, and what they give: the keys, the button and its memory. */
+async function dockedByDocs() {
+  const page = await readFile(join(REPO, "docs/right-hand-panel.md"), "utf8");
+  const blocks = [...page.matchAll(/^ *```\w+\n([^]*?)^ *```$/gm)].map(([, block = ""]) => block.replaceAll(/^ {3}/gm, ""));
+  assert.equal(blocks.length, 8, "docs/right-hand-panel.md has other blocks than this test follows.");
   const [copyLayout = "", block = "", keys = "", copyMod = "", enabled = "", widths = "", button = "", tabRow = ""] = blocks;
   const path = join(HOME, "layouts/with-collie.json");
   /** @param {string} line */
@@ -575,6 +594,101 @@ function type(input, text) {
   await onlyConnection(port, "the restored mod to have the only connection", patched);
 }
 
+/**
+ * Herdr ends a piece of the mod's code that takes longer than about half a second. In the test's copy of the mod, five pieces do so, each
+ * once: 4 s apart, so that the panel has to recover from each by itself.
+ *
+ * @param {number} port
+ */
+async function interrupted(port) {
+  /** @type {string[]} */
+  const said = [];
+  const heard = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: async (request) => {
+      said.push(await request.text());
+      return new Response();
+    },
+  });
+  const pieces = [
+    { name: "lines", file: "flows/link.js", after: "            following.get(record.process)?.append(record);\n" },
+    { name: "news", file: "main.js", after: "          const now = Date.now();\n          this.read(own);\n" },
+    { name: "tick", file: "main.js", after: "    while (!this.ended && this.ticks === ticks) {\n" },
+    { name: "drawing", file: "main.js", after: "  draw(cx) {\n" },
+    { name: "command", file: "main.js", after: "        const command = await host.wait(nextCommand());\n" },
+  ];
+  const paths = ["flows/link.js", "main.js"].map((file) => join(HOME, "mods/collie", file));
+  const originals = await Promise.all(paths.map((path) => readFile(path, "utf8")));
+  const loaded = Date.now();
+  for (const [at, path] of paths.entries()) {
+    let text = originals[at] ?? "";
+    for (const [order, { name, file, after }] of pieces.entries()) {
+      if (path.endsWith(file)) {
+        assert.equal(text.split(after).length, 2, `The mod's code for "${name}" is not what this test expects.`);
+        text = text.replace(after, () => `${after}takeLong("${name}", ${String(loaded + DRAWN_MS + 4000 * (order + 1))});\n`);
+      }
+    }
+    await writeFile(
+      path,
+      `${text}
+function takeLong(name, from) {
+  const taken = (globalThis.taken ??= new Set());
+  if (Date.now() < from || taken.has(name)) return;
+  taken.add(name);
+  const say = (body) => void fetch("http://127.0.0.1:${String(heard.port)}/", { method: "POST", body }).catch(() => {});
+  say(name);
+  const until = Date.now() + 2000;
+  try {
+    while (Date.now() < until);
+    say(name + " went on");
+  } finally {
+    say(name + " was told");
+  }
+}
+`,
+    );
+  }
+  /** The number of the last line, once the log is seen to have as many lines as were printed. */
+  const lastPage = async () => {
+    let last = 0;
+    await until("each line of the log to be there once", async () => {
+      const picture = join(SHOTS, "04-interrupted.png");
+      await app("shot", picture);
+      const { text } = await look(picture, "GET /api/items");
+      last = Math.max(...[...text.matchAll(/page=(\d+) 200/g)].map(([, number]) => Number(number)));
+      return text.includes(`Info ${String(last)} `);
+    });
+    return last;
+  };
+  try {
+    const byItself = pieces.map(({ name }) => name).slice(0, -1);
+    await until("Herdr to interrupt the mod four times", () => said.length >= byItself.length);
+    await pause(DRAWN_MS);
+    assert.deepEqual(said, byItself, "Herdr did not interrupt the mod as expected.");
+    await shot("04-interrupted.png", "GET /api/items", "either", { without: ["could not be re-rendered"] });
+    const first = await lastPage();
+    await pause(DRAWN_MS);
+    assert.ok((await lastPage()) > first, "The log stands still after Herdr interrupted the mod.");
+    const [settled] = await connections(port);
+    await press("pageup");
+    await pause(DRAWN_MS);
+    assert.deepEqual(said, [...byItself, "command"], "Herdr did not interrupt the command.");
+    await shot("04-interrupted-command.png", "interrupted Collie: look whether", "either");
+    await press("pageup");
+    await pause(DRAWN_MS);
+    await shot("04-interrupted-next-command.png", "to follow", "either");
+    assert.equal((await connections(port)).length, 1, `Not one connection after ${String(settled)}.`);
+  } finally {
+    const [patched] = await connections(port);
+    for (const [at, path] of paths.entries()) {
+      await writeFile(path, originals[at] ?? "");
+    }
+    await heard.stop(true);
+    await onlyConnection(port, "the restored mod to have the only connection", patched);
+  }
+}
+
 /** The full log view. */
 async function narrowed() {
   const lines = [
@@ -665,6 +779,20 @@ async function tabbed() {
   await pause(DRAWN_MS);
   await press("y");
   await until("the panel to take the target over", async () => (await holders("server")).join(" ") === "herdr-collie");
+  const framework = join(FOLDER, "Shop.xcodeproj/xcshareddata/xcschemes/ShopKit.xcscheme");
+  await writeFile(framework, "<Scheme><BuildAction><BuildActionEntry/></BuildAction></Scheme>");
+  await writeFile(join(BIN, "xcodebuild"), "#!/bin/sh\necho '** BUILD SUCCEEDED **'\n", { mode: 0o755 });
+  await reloadMod();
+  await pause(DRAWN_MS);
+  await press("1");
+  await bothThemes("04-targets-not-built", "ShopKit", { also: ["build"] });
+  await succeed([...from, "run", "ShopKit"]);
+  await succeed([...from, "wait", "--until", "exited", "ShopKit"]);
+  await bothThemes("04-targets-built", "ShopKit", { also: ["build"] });
+  await rm(framework);
+  await rm(join(BIN, "xcodebuild"));
+  await reloadMod();
+  await pause(DRAWN_MS);
 }
 
 /** The tests tab and the report, from no test target to runs that failed, still run, did not build and gave no results. */
@@ -921,12 +1049,12 @@ async function messages(name, words, act) {
 }
 
 /**
- * @param {string} name  Of a target.
+ * @param {string} name  Of a target in the second project.
  * @param {() => Promise<void>} act
  */
 async function startsOne(name, act) {
   const known = new Set((await runsOf(name)).map(({ id }) => id));
-  const fresh = async () => (await runsOf(name)).filter(({ id }) => !known.has(id));
+  const fresh = async () => (await runsOf(name)).filter(({ id, dir }) => dir === SHOP && !known.has(id));
   await act();
   await until(`a run of ${name}`, async () => (await fresh()).length > 0);
   await pause(DRAWN_MS);
@@ -1098,6 +1226,72 @@ async function fromAnywhere() {
   await pause(DRAWN_MS);
 }
 
+/** What a run started with `r` has: the variables of the person's shell files, and none that they set by hand in one terminal. */
+async function ownVariables() {
+  const folder = join(USER_HOME, "herbs");
+  await mkdir(folder);
+  await writeFile(join(folder, "package.json"), "{}");
+  const said = 'echo "zshrc ${FROM_ZSHRC:-missing}, terminal ${BY_HAND:-missing}"; sleep 9999';
+  await writeFile(join(folder, "collie.toml"), `[tasks.herbs]\ncmd = '${said}'\n`);
+  await app("do", "space.new", "--folder", folder, "--argv", JSON.stringify(["/bin/sh", "-c", `export BY_HAND=given; ${said}`]));
+  await pause(DRAWN_MS);
+  await shot("04-variables-terminal.png", "terminal given", "either");
+  await app("do", "pane.split", "--direction", "right", "--mod", "collie");
+  await pause(DRAWN_MS);
+  await press("1", "1", "up", "r");
+  await until("the panel to start herbs", async () => (await holders("herbs", folder)).join(" ") === "herdr-collie");
+  await bothThemes("04-variables", "zshrc given, terminal missing");
+  await press("s");
+  await until("the panel to stop herbs", async () => (await holders("herbs", folder)).length === 0);
+  await app("do", "space.close", "--confirmed", "true");
+  await pause(DRAWN_MS);
+}
+
+/**
+ * Three commands at once to a window with three panels. In the test's copy of the mod only the first quarter of each `LATE_MS` counts as
+ * drawn, for all panels together, as in a real window. Each command waits for a drawing, so the later ones come while the first still
+ * waits. A lost `escape` leaves the metadata list open, a lost `help` no help.
+ */
+async function hurried() {
+  const LATE = String(LATE_MS);
+  const path = join(HOME, "mods/collie/main.js");
+  const original = await readFile(path, "utf8");
+  await writeFile(
+    path,
+    `${original}
+const { draw, redraw } = Collie.prototype;
+Collie.prototype.redraw = function (cx) {
+  redraw.call(this, cx);
+  if (!this.hidden) {
+    cx.spawn(async (late) => {
+      await late.sleep(${LATE} - (Date.now() % ${LATE}));
+      late.notify();
+    });
+  }
+};
+Collie.prototype.draw = function (cx) {
+  const since = this.undrawnSince;
+  const tree = draw.call(this, cx);
+  if (Date.now() % ${LATE} >= ${LATE} / 4) {
+    this.undrawnSince = since;
+  }
+  return tree;
+};
+`,
+  );
+  await pause(DRAWN_MS);
+  await pause(LATE_MS - (Date.now() % LATE_MS) + LATE_MS / 2);
+  const from = Date.now();
+  await press("v", "escape", "help");
+  assert.ok(Date.now() - from < LATE_MS / 2, "The commands did not all come before the next drawing.");
+  await pause(4 * LATE_MS);
+  await shot("05-hurried.png", "Keys", "either", { without: ["Metadata"] });
+  await press("escape");
+  await pause(LATE_MS);
+  await writeFile(path, original);
+  await pause(DRAWN_MS);
+}
+
 /** Every view in a panel as wide as the tab, half as wide and a quarter. The commands reach every panel, the help only one. */
 async function sized() {
   for (const width of ["full", "half", "quarter"]) {
@@ -1121,6 +1315,7 @@ async function sized() {
     await bothThemes(`05-${width}-help`, "Keys");
     await press("escape");
   }
+  await hurried();
   await app("do", "pane.close");
   await app("do", "pane.close");
   await pause(DRAWN_MS);
@@ -1130,12 +1325,16 @@ async function sized() {
 async function overTheWindow() {
   const isOpen = async () => (await status()).overlays.includes("collie");
   await app("do", "mod.open", "--name", "collie");
-  await bothThemes("05-over-the-window", "GET /api/items", { also: ["RUNNING"], without: ["Metadata"] });
+  await until("the panel over the window to open", isOpen);
   await strike("v", { command: false });
   await bothThemes("05-over-the-window-picker", "Metadata");
   await strike("escape", { command: false });
   await pause(KEY_MS);
   assert.ok(await isOpen(), "The key that closes the picker closed the panel too.");
+  await bothThemes("05-over-the-window", "GET /api/items", { also: ["RUNNING"], without: ["Metadata"] });
+  await strike("escape", { command: false });
+  await pause(KEY_MS);
+  assert.ok(await isOpen(), "The key closed the panel over the window with nothing open in it.");
   const runs = await succeed(["collie", "--json", "status"]);
   for (const key of /** @type {const} */ (["/", "r", "u", "n"])) {
     await strike(key, { command: false });
@@ -1156,7 +1355,7 @@ async function overTheWindow() {
 }
 
 /**
- * The right-hand panel, in the layout that `dockedByReadme` made: Collie in the same place as Files and Changes, for a look at the three side
+ * The right-hand panel, in the layout that `dockedByDocs` made: Collie in the same place as Files and Changes, for a look at the three side
  * by side, then what only a real window shows: the keyboard, the connection and the way along to another folder.
  *
  * @param {number} port
@@ -1196,6 +1395,16 @@ async function docked(port) {
   await choose("collie");
   await until("the panel to connect again", async () => (await connections(port)).length === 1);
 
+  const [shown] = await connections(port);
+  await setHidden("hide");
+  await until(
+    "the docked panel in the hidden window to close its connection",
+    async () => (await connections(port)).length === 0,
+    "macOS may not have hidden the test window. ",
+  );
+  await setHidden("unhide");
+  await onlyConnection(port, "the docked panel in the shown window to connect again", shown);
+
   await app("do", "pane.go", "--direction", "right");
   await strike("v", { command: false });
   await bothThemes("06-dock-keyboard", "Metadata");
@@ -1208,19 +1417,16 @@ async function docked(port) {
   await pause(DRAWN_MS);
   await choose("collie");
   await app("do", "layout.show", column);
-  await bothThemes("06-dock-other-folder", "Collie bookshop", { also: ["server"] });
+  await bothThemes("06-dock-other-folder", "Collie bookshop", { also: ["server"], without: ["Tests \u2717"] });
   // These letters are the panel's keys too: the program in the terminal must be the one that gets them.
   await strike("r", { command: false });
   await strike("q", { command: false });
   await strike("enter", { command: false });
   await until("the terminal to get what is typed beside the panel", async () => (await readFile(TYPED, "utf8")) === "rq\n");
   await succeed(["env", "-C", SHOP, "COLLIE_HOLDER=herdr-collie", "collie", "--json", "run", "server"]);
-  await succeed(["env", "-C", SHOP, "collie", "--json", "stop", "server"]);
-  await strike("r");
-  await until("cmd-r to run the target of the folder on show", async () => (await holders("server", SHOP)).length === 1);
-  await pause(LET_GO_MS);
+  await startsOne("cargo test", () => strike("r"));
   await strike(".");
-  await until("cmd-. to stop it", async () => (await holders("server", SHOP)).length === 0);
+  await until("cmd-. to stop what still runs in the folder on show", async () => (await holders("server", SHOP)).length === 0);
   await app("do", "space.close", "--confirmed", "true");
   await app("do", "layout.hide", column);
   await app("do", "layout.switch", "--name", "main");
@@ -1239,12 +1445,13 @@ async function linked() {
   await until("the panels to connect", async () => (await connections(port)).length > 0);
   await targetless();
   await followed();
+  await interrupted(port);
   await typing(port, { filter: ["K\u016e\u0147 \u72ac", "nowhere", ""], search: ["cart"] }, narrowed);
   await typing(port, { device: ["", "nothing"] }, tabbed);
   await tested();
   await branched();
   await fromAnywhere();
-  // The stand-in was the other folder's until now.
+  await ownVariables();
   await fakeCargo(BIN, FOLDER);
   await sized();
   await overTheWindow();
@@ -1286,7 +1493,7 @@ async function addMachine() {
   await mkdir(FAR_BIN);
   await mkdir(FAR_STATE, { mode: 0o700 });
   await mkdir(dirname(FAR_PROGRAM), { recursive: true });
-  await writeFile(join(FAR, ".zshrc"), "PS1='%# '\n");
+  await writeFile(join(FAR, ".zshrc"), "PS1='%# '\nexport FROM_ZSHRC=there\n");
   await writeFile(join(FAR_STATE, "config.toml"), BUILDS);
   await writeFile(join(FAR_FOLDER, "package.json"), "{}");
   await cp(join(BIN, "collie"), FAR_COLLIE);
@@ -1332,12 +1539,12 @@ async function signalWay(signal) {
   await succeed(["kill", `-${signal}`, pid]);
 }
 
-/** Shows the right-hand panel beside the terminal while the steps run, then the wide panel again. @param {() => Promise<void>} steps */
-async function inDock(steps) {
+/** Shows the right-hand panel beside the terminal while the steps run, then the wide panel again. @param {() => Promise<unknown>} steps */
+async function inDock(steps, px = 368) {
   await app("do", "tab.select", "--index", "1");
   await app("do", "layout.show", JSON.stringify({ id: "panel" }));
   await app("do", "layout.select", JSON.stringify({ stack: "panel-body", child: "collie" }));
-  await app("do", "layout.resize", JSON.stringify({ id: "panel", px: 368 }));
+  await app("do", "layout.resize", JSON.stringify({ id: "panel", px }));
   await steps();
   await app("do", "layout.hide", JSON.stringify({ id: "panel" }));
   await app("do", "tab.select", "--index", "2");
@@ -1411,14 +1618,16 @@ async function elsewhere() {
   const enough = join(FAR_FOLDER, "enough");
   const taken = join(FAR_FOLDER, "taken");
   const total = join(FAR_FOLDER, "total");
+  const variables = join(FAR_FOLDER, "variables");
   const orders =
-    'while [ ! -e enough ]; do echo "warning: order placed"; printf x >> taken; sleep 0.25; done; mv taken total; echo all out; sleep 9999';
+    'echo "$FROM_ZSHRC" > variables; while [ ! -e enough ]; do echo "warning: order placed"; printf x >> taken; sleep 0.25; done; mv taken total; echo all out; sleep 9999';
   await writeFile(join(FAR_FOLDER, "collie.toml"), `[tasks.orders]\ncmd = '${orders}'\n`);
   await press("s");
   await until("the panel to stop the run there", async () => (await holdersThere("flood")).length === 0);
   await pause(DRAWN_MS);
   await press("1", "1", "up", "up", "up", "r");
   await until("the panel to start a target there", async () => (await holdersThere("orders")).join(" ") === "herdr-collie");
+  assert.equal(await readFile(variables, "utf8"), "there\n", "The run there lacks what the person's .zshrc there sets.");
   await wideAndDocked("live", "order", { also: ["orders", MACHINE] });
 
   await writeFile(CLOSED, "");
@@ -1452,7 +1661,7 @@ async function elsewhere() {
   await app("do", "tab.select", "--index", "1");
   const where = join(ROOT, "where");
   await app("do", "terminal.open", JSON.stringify({ argv: ["/bin/sh", "-c", `echo "$HOME" > ${where}`], place: "right" }));
-  await until("a program that the mod opens in a split", () => existsSync(where));
+  await until("a program that the mod opens in a split", async () => existsSync(where) && (await stat(where)).size > 0);
   assert.equal(await readFile(where, "utf8"), `${FAR}\n`, "A split in a space on another machine runs its program on this computer.");
   await strike(".");
   await until("cmd-. to stop the run there", async () => (await holdersThere("orders")).length === 0);
@@ -1503,6 +1712,218 @@ async function elsewhere() {
   await pause(DRAWN_MS);
 }
 
+/** @typedef {Record<string, { result: object, built?: number } | { error: { code: string, message: string } }>} Answers  By method. One without an answer waits for it. */
+/** @typedef {import("../../mods/collie/core/protocol.js").Message} Message */
+
+/**
+ * Every tab, the report, the problems and the sheets with invented data, wide and in the right-hand panel: first while collie has not
+ * answered yet, then with nothing to show, then full. The last picture is the one for Herdr's gallery.
+ *
+ * @param {(message: Partial<Message>, answers: Answers, log?: Message["records"], program?: string) => Promise<void>} scene
+ */
+async function invented(scene) {
+  /** @typedef {[string, string, string[], string[]?]} View  Its name, what it shows, the keys to it and those back. */
+  /** @param {string} name @param {View[]} views @param {number[]} widths */
+  const drawn = async (name, views, widths = [368]) => {
+    /** @param {string} width */
+    const draw = async (width) => {
+      await pause(KEY_MS);
+      for (const appearance of /** @type {const} */ (["dark", "light"])) {
+        await setAppearance(appearance);
+        for (const [view, words, keys, back = []] of views) {
+          await press(...keys);
+          await pause(KEY_MS);
+          await shot(`${name}-${view}-${width}-${appearance}.png`, words, appearance);
+          await press(...back);
+        }
+      }
+      await setAppearance("dark");
+    };
+    await draw("wide");
+    for (const px of widths) {
+      await inDock(() => draw(String(px)), px);
+    }
+  };
+  const now = Date.now();
+  /** @param {string} id @param {Partial<import("../../mods/collie/core/protocol.js").Process>} different */
+  const mine = (id, different = {}) => sampleRun(id, { dir: FOLDER, worktree: FOLDER, since: now - 12 * 60_000, ...different });
+  const shop = sampleRun("bookshop-1", { dir: SHOP, worktree: SHOP, since: now - 40 * 60_000 });
+  const ended = { state: /** @type {const} */ ("crashed"), code: 101, since: now - 4 * 60_000, ended_at: now - 3 * 60_000 };
+  const tested = mine("cargo test-17", { ...ended, kind: "test", tests: { passed: 3, failed: 1, skipped: 1, duration_ms: 1840 } });
+  const app = sampleTarget("Shop", { dir: FOLDER, kind: "app", sim: choice() });
+  const tests = sampleTarget("cargo test", { dir: FOLDER, kind: "test" });
+
+  await scene({ processes: [shop] }, {});
+  await drawn("15-loading", [
+    ["targets", "loading", ["targets"]],
+    ["tests", "loading", ["tests"]],
+    ["history", "loading", ["history"]],
+  ]);
+  await scene({ processes: [shop, tested] }, { targets: { result: { targets: [{ ...app, sim: null }, tests] } } });
+  await drawn("15-loading", [
+    ["simulators", "loading simulators", ["targets", "previous", "previous"]],
+    ["report", "loading", ["next", "next"]],
+  ]);
+
+  await scene(
+    { processes: [shop], leases: [], queue: [] },
+    { targets: { result: { targets: [] } }, history: { result: { runs: [] } }, problems: { result: sampleProblems([]) } },
+  );
+  await drawn("16-empty", [
+    ["log", "no output yet", []],
+    ["targets", "No targets found", ["targets"]],
+    ["tests", "no test targets here", ["tests"]],
+    ["history", "no ended runs", ["history"]],
+    ["dibs", "no dibs", ["dibs"]],
+    ["problems", "no problems", ["problems"], ["problems"]],
+  ]);
+  await scene({ processes: [], leases: [], queue: [] }, { targets: { result: { targets: [] } }, history: { result: { runs: [] } } });
+  await drawn("16-empty", [["panel", "Cargo", []]], [368, 280]);
+  const mistake = `${FOLDER}/collie.toml: TOML parse error at line 1, column 11\n  |\n1 | [tasks.web\n  |           ^\nunclosed table, expected \`]\``;
+  await scene(
+    { processes: [], leases: [], queue: [] },
+    { targets: { error: { code: "error", message: mistake } }, history: { result: { runs: [] } } },
+  );
+  await drawn("16-mistake", [["panel", "tasks.web", []]], [368, 280]);
+
+  await scene(
+    { processes: [shop, tested] },
+    {
+      targets: { result: { targets: [{ ...app, sim: null }, tests] } },
+      sims: { error: { code: "error", message: "no simulators found" } },
+      tests: { error: { code: "error", message: "the results are gone" } },
+      history: { error: { code: "error", message: "cannot open the history" } },
+    },
+  );
+  await drawn("17-failed", [
+    ["simulators", "no simulators found", ["targets", "previous", "previous"]],
+    ["report", "read the results", ["next", "next"]],
+    ["tests", "read the tests of", ["tests"]],
+    ["history", "cannot open the history", ["history"]],
+  ]);
+  await scene({ processes: [shop] }, { targets: { error: { code: "error", message: mistake } } });
+  await drawn("17-failed", [["targets", "has a mistake", ["targets"]]]);
+  const warning = { warning: "the collie daemon runs an older build than this collie; restart it with `collie daemon stop`" };
+  const running = `echo '{"running":true,"socket":"${COLLIE_SOCKET}"}'`;
+  await scene(
+    { processes: [shop] },
+    { follow: { result: {}, built: 7 }, targets: { result: { targets: [app] } } },
+    [],
+    `echo '${JSON.stringify(warning)}' >&2; ${running}`,
+  );
+  await drawn("17-older-daemon", [["banner", "older build", ["targets"]]]);
+
+  const holder = "claude:review";
+  const server = sampleTarget("server", { dir: FOLDER });
+  const refused = JSON.stringify({ error: { code: "held", message: `server is held by ${holder}; pass --take to take it over` } });
+  /** @param {string} id @param {number} port */
+  const lease = (id, port) => ({ id: port, resource: "port", holder, agent: "claude", acquired_at: now - 9 * 60_000, port, process: id });
+  /** @param {string[]} lines @returns {NonNullable<Message["records"]>} */
+  const printed = (lines) =>
+    lines.map((line, at) => ({
+      process: "server-12",
+      ts: now - (lines.length - at) * 1700,
+      source: "stdout",
+      level: line.startsWith("error") ? "error" : line.startsWith("warning") ? "warn" : "info",
+      line,
+    }));
+  await scene(
+    {
+      processes: [
+        mine("server-12", { holder, agent: "claude", port: 3000, output_at: now }),
+        mine("worker-3", { since: now - 5 * 60_000, output_at: now - 60_000 }),
+        shop,
+        tested,
+      ],
+      leases: [lease("server-12", 3000), lease("mail", 8025)],
+      queue: [],
+    },
+    {
+      targets: {
+        result: {
+          targets: [server, app, tests, sampleTarget("worker", { dir: FOLDER }), sampleTarget("lint", { dir: FOLDER, kind: "task" })],
+        },
+      },
+      history: { result: { runs: [tested, mine("lint-9", { ...ended, target: "lint", kind: "task", state: "exited", code: 0 })] } },
+      sims: { result: SIMULATORS },
+      tests: {
+        result: {
+          sep: "::",
+          tests: [
+            result("cart::adds", "passed", { process: tested.id }),
+            result("cart::sum::rounds", "failed", {
+              process: tested.id,
+              failure: { message: "the sum is not rounded", file: "src/cart.rs", line: 41, cursor: "at-1" },
+            }),
+            result("cart::sum::converts", "skipped", { process: tested.id }),
+            result("stock::counts", "passed", { process: tested.id }),
+            result("stock::reserves", "passed", { process: tested.id }),
+          ],
+        },
+      },
+      problems: {
+        result: sampleProblems([
+          sampleProblem("src/cart.rs", 41, { rule: "E0425", message: "cannot find total in scope", new: true }),
+          sampleProblem("src/cart.rs", 58, { kind: "warning", message: "unused variable: rate" }),
+          sampleProblem("src/stock.rs", 12, { kind: "todo", tag: "TODO", message: "count what is reserved" }),
+        ]),
+      },
+    },
+    printed(
+      Array.from({ length: 60 }, (_, at) =>
+        at % 17 === 9
+          ? "warning: slow query, 412 ms: select title, price from books where stock > 0"
+          : at % 29 === 21
+            ? "error: payment 1041 was refused: the card has expired"
+            : at % 3 === 0
+              ? `GET /api/items?page=${String(at)} 200 in ${String(4 + ((at * 7) % 23))} ms`
+              : at % 3 === 1
+                ? `GET /api/books/${String(100 + at)} 200 in ${String(3 + ((at * 5) % 19))} ms`
+                : `POST /api/cart 201 in ${String(9 + ((at * 11) % 31))} ms`,
+      ),
+    ),
+    `case "$*" in *run*) echo '${refused}' >&2; exit 1;; *) ${running};; esac`,
+  );
+  const toFirst = Array.from({ length: 4 }, () => "previous");
+  await press("next");
+  await bothThemes("18-gallery", "GET /api", { also: ["RUNNING", "bookshop"] });
+  await drawn(
+    "18-full",
+    [
+      ["log", "GET /api", ["targets", ...toFirst, "previous-block"]],
+      ["log", "GET /api", ["previous"]],
+      ["metadata", "Metadata", ["metadata"], ["back"]],
+      ["help", "Keys", ["help"], ["back"]],
+      ["problems", "unused variable", ["problems"], ["problems"]],
+      ["targets", "worker", ["targets", ...toFirst]],
+      ["take-over", "Take over server", ["run"], ["back"]],
+      ["runtimes", "OS 18.6", ["next", "runtime"], ["back"]],
+      ["devices", "Phone 17e", ["device"], ["back"]],
+      ["report", "not rounded", ["targets", "next"]],
+      ["tests", "converts", ["tests"]],
+      ["history", "lint", ["history"]],
+      ["dibs", "8025", ["dibs"]],
+      ["dibs-question", "Release", ["enter"], ["back"]],
+    ],
+    [368, 280],
+  );
+
+  const picture = join(SHOTS, "18-gallery-dark.png");
+  const bitmap = join(ROOT, "gallery.bmp");
+  await succeed(["sips", "-s", "format", "bmp", picture, "--out", bitmap]);
+  const bytes = await readFile(bitmap);
+  const [width, height] = [bytes.readInt32LE(18), Math.abs(bytes.readInt32LE(22))];
+  // The first pixel of a row is the same margin in each of them, and BMP writes its colours from blue to red.
+  const step = bytes.readUInt16LE(28) / 8;
+  const at = bytes.readUInt32LE(10) + Math.round(height / 2) * Math.ceil((width * step) / 4) * 4;
+  const margin = [2, 1, 0].map((colour) => (bytes[at + colour] ?? 0).toString(16).padStart(2, "0").toUpperCase()).join("");
+  const shape = GALLERY.width / GALLERY.height;
+  const [high, wide] = width / height < shape ? [height, Math.round(height * shape)] : [Math.round(width / shape), width];
+  const preview = join(SHOTS, "preview.png");
+  await succeed(["sips", "--padToHeightWidth", String(high), String(wide), "--padColor", margin, picture, "--out", preview]);
+  await succeed(["sips", "--resampleHeightWidth", String(GALLERY.height), String(GALLERY.width), preview]);
+}
+
 /**
  * The states a healthy collie does not show, each after a reload, with a
  * stand-in for collie and its port.
@@ -1511,23 +1932,36 @@ async function troubles() {
   /** @type {import("node:net").Socket[]} */
   const open = [];
   let answer = "";
-  /** @type {{ result: object } | { error: { code: string, message: string } }} */
-  let problemsAnswer = { result: sampleProblems([sampleProblem("cart.rs", 41, { message: "read before it failed" })]) };
+  /** @type {Answers} */
+  let answers = { problems: { result: sampleProblems([sampleProblem("cart.rs", 41, { message: "read before it failed" })]) } };
+  /** @type {import("../../mods/collie/core/protocol.js").LogRecord[]} */
+  let log = [];
   const server = createServer((socket) => {
     open.push(socket);
     socket.on("error", () => undefined);
     socket.once("data", () => {
       socket.write(answer);
       let text = "";
+      /** @type {string[]} */
+      let followed = [];
       socket.on("data", (data) => {
         const lines = `${text}${data.toString()}`.split("\n");
         text = lines.pop() ?? "";
+        if (answer === "") {
+          return;
+        }
         for (const line of lines) {
           /** @type {unknown} */
           const asked = JSON.parse(line);
-          const { id, method } = /** @type {{ id: number, method?: string }} */ (asked);
-          if (method === "problems") {
-            socket.write(`${JSON.stringify({ id, ...problemsAnswer })}\n`);
+          const { id, method = "", params } = /** @type {{ id: number, method?: string, params?: { logs?: string[] } }} */ (asked);
+          const given = answers[method];
+          if (given !== undefined) {
+            socket.write(`${JSON.stringify({ id, ...given })}\n`);
+          }
+          if (method === "follow") {
+            const records = log.filter(({ process: run }) => params?.logs?.includes(run) === true && !followed.includes(run));
+            followed = params?.logs ?? [];
+            socket.write(`${JSON.stringify({ cursor: "d", reset: false, more: false, records })}\n`);
           }
         }
       });
@@ -1540,6 +1974,7 @@ async function troubles() {
   });
   const address = server.address();
   assert.ok(typeof address === "object" && address !== null);
+  const shop = sampleRun("bookshop-1", { dir: SHOP, worktree: SHOP, since: Date.now() - 40 * 60_000 });
   const found = `echo '{"running":true,"socket":"${COLLIE_SOCKET}"}'`;
   /** @param {string} body */
   const standIn = (body) => writeFile(join(BIN, "collie"), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
@@ -1549,36 +1984,59 @@ async function troubles() {
     await standIn(found);
     await writeFile(PORT_FILE, JSON.stringify({ protocol: 1, port: address.port, token: "0".repeat(64) }));
   };
-  /** @type {[string, string, () => Promise<unknown>, number, string[]?][]} */
+  /** @type {[string, string, string, () => Promise<unknown>, number, string[]?][]}  The second words are those in the narrow panel. */
   const cases = [
-    ["06-not-installed", "it needs collie on this", () => Promise.resolve(), 0],
-    ["07-connecting", "Connecting to collie", () => standIn("exec /bin/sleep 29"), 0],
+    ["06-not-installed", "it needs collie on this", "README", () => Promise.resolve(), 0],
+    ["07-connecting", "Connecting to collie", "Loading", () => standIn("exec /bin/sleep 29"), 0],
     [
       "08-did-not-start",
       "cannot open the state folder",
+      "folder",
       () => standIn(`echo '{"error":{"code":"error","message":"cannot open the state folder"}}' >&2; exit 1`),
       0,
     ],
     [
       "09-gone-without-data",
       "daemon is gone",
+      "itself",
       () => standIn(`case "$*" in *daemon) ${found};; *) echo '{"error":{"code":"unavailable","message":"no daemon"}}' >&2; exit 1;; esac`),
       10_000,
     ],
-    ["10-older-collie", "This panel speaks protocol 1", () => says({ id: null, error: { code: "protocol", message: "" }, protocol: 0 }), 0],
-    ["11-newer-collie", "Collie speaks protocol 2", () => says({ id: null, error: { code: "protocol", message: "" }, protocol: 2 }), 0],
-    ["12-token-refused", "took neither token", () => says({ id: null, error: { code: "bad_token", message: "" }, protocol: 1 }), 0],
+    ["09-port-off-without-data", PORT_OFF, "config.toml", () => standIn(found), PORT_OFF_MS],
+    [
+      "10-older-collie",
+      "This panel speaks protocol 1",
+      "protocol",
+      () => says({ id: null, error: { code: "protocol", message: "" }, protocol: 0 }),
+      0,
+    ],
+    [
+      "11-newer-collie",
+      "Collie speaks protocol 2",
+      "protocol",
+      () => says({ id: null, error: { code: "protocol", message: "" }, protocol: 2 }),
+      0,
+    ],
+    [
+      "12-token-refused",
+      "took neither token",
+      "neither",
+      () => says({ id: null, error: { code: "bad_token", message: "" }, protocol: 1 }),
+      0,
+    ],
     [
       "13-silent",
       "No word from collie",
-      () => says({ cursor: "c", reset: true, more: false, processes: [sampleRun("bookshop-1")] }),
+      "No word from collie",
+      () => says({ cursor: "c", reset: true, more: false, processes: [shop] }),
       22_000,
       ["RUNNING", "bookshop"],
     ],
   ];
   await rename(join(BIN, "collie"), REAL_COLLIE);
   try {
-    for (const [name, words, prepare, wait, also = []] of cases) {
+    await app("do", "layout.switch", "--name", "with-collie");
+    for (const [name, words, narrow, prepare, wait, also = []] of cases) {
       await rm(PORT_FILE, { force: true });
       await prepare();
       await reloadMod();
@@ -1587,16 +2045,40 @@ async function troubles() {
         answer = "";
       }
       await bothThemes(name, words, { also });
+      const startHasTimeLimit = name === "07-connecting";
+      if (startHasTimeLimit) {
+        await reloadMod();
+      }
+      await inDock(() => bothThemes(`${name}-368`, narrow));
+      const isWholePanel = !startHasTimeLimit && name !== "13-silent";
+      if (isWholePanel) {
+        await inDock(() => bothThemes(`${name}-280`, narrow), 280);
+      }
     }
     await rm(PORT_FILE, { force: true });
-    await says({ cursor: "c", reset: true, more: false, processes: [sampleRun("bookshop-1")] });
+    await says({ cursor: "c", reset: true, more: false, processes: [shop] });
     await reloadMod();
     await pause(DRAWN_MS);
     await press("problems");
     await pause(KEY_MS);
-    problemsAnswer = { error: { code: "error", message: "cannot open the history" } };
+    answers = { problems: { error: { code: "error", message: "cannot open the history" } } };
     await press("rescan");
     await bothThemes("14-problems-failed", "cannot open the history", { also: ["read before it failed"] });
+    await press("problems");
+    await inDock(async () => {
+      await pause(KEY_MS);
+      await press("problems");
+      await bothThemes("14-problems-failed-368", "cannot open the history", { also: ["read before"] });
+      await press("problems");
+    });
+    await invented(async (message, given, records = [], program = found) => {
+      answers = { follow: { result: {} }, ...given };
+      log = records;
+      await says({ cursor: "c", reset: true, more: false, ...message });
+      await standIn(program);
+      await reloadMod();
+      await pause(DRAWN_MS);
+    });
   } finally {
     for (const socket of open) {
       socket.destroy();
@@ -1635,7 +2117,7 @@ await mkdir(FOLDER, { recursive: true });
 // Without one, collie goes up to this repo's own and lists its scripts.
 await writeFile(join(FOLDER, "package.json"), "{}");
 // macOS's /etc/zshrc puts the user's name in the prompt, and a home with no .zshrc starts zsh's questions for new users.
-await writeFile(join(USER_HOME, ".zshrc"), "PS1='%# '\n");
+await writeFile(join(USER_HOME, ".zshrc"), "PS1='%# '\nexport FROM_ZSHRC=given\n");
 // A copy, so a build that replaces the binary does not change it under the test.
 await cp(collie, join(BIN, "collie"));
 // While macOS is short of memory, collie starts no run beside another one. This one says that it never is.
@@ -1678,6 +2160,17 @@ assert.ok(!existsSync(COLLIE_SOCKET), "The mod started collie while Herdr only c
 if (!INSTALL_ONLY) {
   // Herdr's welcome covers the window of a new home, and `overlay.close` leaves it up.
   await writeFile(join(HOME, "shared.json"), JSON.stringify({ "frame.welcomed": "skipped" }));
+  // Its note about an update would lie over a corner of every picture.
+  const version = await succeed([
+    "plutil",
+    "-extract",
+    "CFBundleShortVersionString",
+    "raw",
+    "-o",
+    "-",
+    join(APP_BUNDLE, "Contents/Info.plist"),
+  ]);
+  await writeFile(join(HOME, "update-notes.json"), JSON.stringify({ last_run: version.trim(), presented: [] }));
   // A window that others cover whole counts as hidden, so this one reaches down beside the Dock, where a maximized window ends.
   const script = `ObjC.import("AppKit"); ObjC.import("ColorSync"); const id = $.CGMainDisplayID(); const { width, height } = $.CGDisplayBounds(id).size;
     const display = ObjC.castRefToObject($.CFUUIDCreateString(null, $.CGDisplayCreateUUIDFromDisplayID(id))).js.toLowerCase();
@@ -1689,6 +2182,7 @@ const executable = await succeed(["plutil", "-extract", "CFBundleExecutable", "r
 // Started directly, not through `open`: an app that LaunchServices starts puts the person's login shell PATH, and with it
 // their own collie, before the PATH it is given.
 const launched = Bun.spawn([join(APP_BUNDLE, "Contents/MacOS", executable.trim())], {
+  cwd: ROOT,
   // After a crash, macOS asks the person whether to reopen the app's windows, unless the app's saved state is in a home of its own.
   env: { ...environment(), CFFIXED_USER_HOME: USER_HOME },
   stdin: "ignore",

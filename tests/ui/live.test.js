@@ -80,6 +80,12 @@ const HEADERS = [
   ["one that ended", { ...WEB, state: "exited", code: 0, ended_at: AT - 2 * MINUTE }, ['"exited (0) :8080"', '"you · took 10m"']],
   ["one from elsewhere", { ...WEB, dir: "/code/shop", worktree: "/code/shop" }, ['"/code/shop"']],
   ["one that waits", { ...WEB, state: "queued", port: null, awaits_slot: true }, ['"queued"', '"queued for a build slot"']],
+  [
+    "a build that is a quarter done",
+    { ...WEB, state: "building", port: null, scope: "build-only", progress: { done: 31, total: 124, unit: "crates" } },
+    ['"31/124 crates"', "w(72)", "w(18)", '"build only \u00b7 you \u00b7 up 12m"'],
+  ],
+  ["a build that prints nothing", { ...WEB, state: "building", port: null, output_at: AT - 6 * MINUTE }, ['"quiet 6m"']],
 ];
 
 test.each(HEADERS)("the header of %s", (_name, run, texts) => {

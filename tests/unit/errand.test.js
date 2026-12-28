@@ -12,6 +12,7 @@ import {
   usual,
   withChoice,
 } from "../../mods/collie/core/errand.js";
+import { carryOut, release } from "../../mods/collie/flows/errand.js";
 import { process, target } from "../support/samples.js";
 
 /** @typedef {import("../../mods/collie/core/errand.js").Known} Known */
@@ -191,6 +192,25 @@ test("a start never takes a held target by itself, and what is not live does not
     value: { does: "start", machine: null, place: PLACE, start: WEB, take: false },
   });
   expect(ending(subject, { machine: null, place: PLACE, now: 0 })).toEqual({ ok: false, error: "web is not running" });
+});
+
+test("a run whose name starts with a dash is stopped, not read as an option", async () => {
+  /** @type {string[][]} */
+  const sent = [];
+  const host = /** @type {import("../../mods/collie/flows/host.js").ErrandHost} */ (
+    /** @type {unknown} */ ({
+      exec: (/** @type {string} */ _program, /** @type {string[]} */ args) => {
+        sent.push(args.slice(args.indexOf("collie")));
+        return Promise.resolve({ kind: "exited", code: 0, stdout: "{}", stderr: "" });
+      },
+      notify: () => undefined,
+      began: () => undefined,
+    })
+  );
+  const by = {};
+  await carryOut(host, { does: "end", machine: null, place: PLACE, run: { id: "-x", name: "-x", dir: "/code/app" } }, by);
+  release(by);
+  expect(sent).toEqual([["collie", "--json", "stop", "--", "-x"]]);
 });
 
 test("only what a key hands on is an errand", () => {

@@ -431,8 +431,11 @@ test("how a run started is said even when more than five folders were visited si
 test("the docked panel leaves the keyboard in the terminal until the focus command", async () => {
   const panel = await openLive();
   expect(panel.hasKeyboard).toBe(false);
+  const before = asked().length;
   await command("focus");
   expect(panel.hasKeyboard).toBe(true);
+  await pass(1000);
+  expect(asked().length).toBe(before + 1);
 });
 
 test("q hides the docked panel's column and closes no Collie pane of the tab", async () => {
@@ -461,7 +464,7 @@ test("a key that works anywhere acts on what the docked panel shows, in the fold
   await pass(1000);
   await globalKey("collie-stop");
   await pass(3000);
-  expect(deeds()).toEqual(["stop api-1"]);
+  expect(deeds()).toEqual(["stop -- api-1"]);
 });
 
 test("a key that works anywhere obeys another project's run only once the person has chosen it", async () => {
@@ -484,7 +487,7 @@ test("a key that works anywhere obeys another project's run only once the person
   await panel.does("collie-run-api-1", "on_click", {});
   await globalKey("collie-stop");
   await pass(3000);
-  expect(deeds()).toEqual(["run shop", "stop api-1"]);
+  expect(deeds()).toEqual(["run shop", "stop -- api-1"]);
 });
 
 test("a panel in a split keeps its folder while the docked one goes along and hides, and both use one connection", async () => {
@@ -502,4 +505,15 @@ test("a panel in a split keeps its folder while the docked one goes along and hi
   await hide(docked, { child: "files" });
   expect(connections()).toBe(1);
   expect(yours(split)).toEqual(["web"]);
+});
+
+test("a docked panel that closes just before it would connect leaves the connection to the next one", async () => {
+  const closing = await openPanel();
+  closing.draw();
+  await pass(200);
+  expect(app.peers.length).toBe(0);
+  await closing.closeLate();
+  expect(connections()).toBe(0);
+  await openLive();
+  expect(connections()).toBe(1);
 });

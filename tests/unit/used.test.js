@@ -41,11 +41,11 @@ function draws(at) {
   }
 }
 
-/** A panel that got the command: it looks again only when the test says so. */
-function asker() {
+/** A panel that got the command: it looks again only when the test says so. @param {{ drawn: boolean }} [witness] */
+function asker(witness) {
   /** @type {(() => void)[]} */
   const looks = [];
-  /** @type {{ panel: UsedPanel | null } | null} */
+  /** @type {import("../../mods/collie/flows/used.js").LastUsed | null} */
   let answer = null;
   const host = {
     now: () => now,
@@ -54,8 +54,8 @@ function asker() {
         looks.push(resolve);
       }),
   };
-  void lastUsed(host).then((panel) => {
-    answer = { panel };
+  void lastUsed(host, witness).then((used) => {
+    answer = used;
   });
   return {
     look: async (times = 1) => {
@@ -68,9 +68,67 @@ function asker() {
         });
       }
     },
-    answered: () => (answer === null ? "not yet" : panels.findIndex((each) => each === answer?.panel)),
+    answered: () => {
+      if (answer === null) {
+        return "not yet";
+      }
+      const { panel } = answer.kind === "panel" ? answer : { panel: null };
+      return panel === null ? answer.kind : panels.indexOf(panel);
+    },
+    answer: () => answer,
   };
 }
+
+test("while the window draws nothing, no panel is passed over, however often one looks", async () => {
+  const only = asker();
+  await only.look(40);
+  expect(only.answered()).toBe("not yet");
+  draws(0);
+  draws(2);
+  await only.look();
+  expect(only.answered()).toBe(2);
+});
+
+test("a window that draws nothing for five seconds is given up, and all who asked get that one answer", async () => {
+  const [first, second] = [asker(), asker()];
+  now += 4999;
+  await first.look();
+  expect(first.answered()).toBe("not yet");
+  now += 1;
+  await first.look();
+  await second.look();
+  expect([first.answered(), second.answered()]).toEqual(["given-up", "given-up"]);
+  expect(first.answer()).toBe(second.answer());
+});
+
+test("a frame that came after more than five seconds still counts", async () => {
+  const only = asker();
+  now += 6000;
+  draws(2);
+  await only.look();
+  expect(only.answered()).toBe(2);
+});
+
+test("something else that was drawn tells that no panel is on screen, after the same looks as ever", async () => {
+  const witness = { drawn: false };
+  const only = asker(witness);
+  await only.look(20);
+  expect(only.answered()).toBe("not yet");
+  witness.drawn = true;
+  await only.look(14);
+  expect(only.answered()).toBe("not yet");
+  await only.look();
+  expect(only.answered()).toBe("none");
+});
+
+test("a panel that was drawn and waits for its next drawing counts as on screen", async () => {
+  const only = asker();
+  draws(0);
+  await only.look();
+  panels[0]?.wake();
+  await only.look(14);
+  expect(only.answered()).toBe(0);
+});
 
 test("all that got one command get one answer, also when a panel draws between their looks", async () => {
   const [first, second] = [asker(), asker()];

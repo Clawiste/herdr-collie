@@ -60,9 +60,9 @@ function panel(collie, logs = [], wake = () => undefined) {
   /** @type {import("../../mods/collie/flows/host.js").FlowHost} */
   const host = {
     ...collie.host,
-    connect: (port) => {
+    connect: (port, held) => {
       connections += 1;
-      return collie.host.connect(port);
+      return collie.host.connect(port, held);
     },
     exec: (program, args, options) => {
       ran.push(args.at(-1) ?? "");
@@ -302,7 +302,7 @@ test(
     /** @type {unknown} */
     const written = JSON.parse(await readFile(join(collie.state, "desktop.json"), "utf8"));
     const endpoint = /** @type {{ port: number, token: string }} */ (written);
-    const opened = await openTcpLink(collie.host, endpoint, { since: null, logs: [], tail: 1 });
+    const opened = await openTcpLink(collie.host, endpoint, { since: null, logs: [], tail: 1 }, { socket: null });
     if (!opened.ok) {
       throw new Error(opened.error);
     }
@@ -310,7 +310,7 @@ test(
     let open = true;
     const reading = (async () => {
       while (open) {
-        open = (await link.next()).kind !== "closed";
+        open = (await link.next(collie.host)).kind !== "closed";
       }
     })();
     expect(await link.request("no.such.method", {})).toMatchObject({ ok: false });
@@ -397,7 +397,7 @@ async function project(collie, toml) {
     live: () => [...(link.known?.snapshot.processes.values() ?? [])].filter(({ ended_at }) => ended_at === null),
     /** @param {import("../../mods/collie/flows/reads.js").Read} name */
     read: async (name) => {
-      subscription.want(folder, [name], Date.now());
+      subscription.want(folder, [name], Date.now(), "panel");
       await until(name, () => ["ready", "failed"].includes(reads()[name].kind));
     },
     /** @type {(method: string, params: Record<string, unknown>) => Promise<import("../../mods/collie/core/result.js").Result<unknown, import("../../mods/collie/core/protocol.js").CollieError>>} */
@@ -435,6 +435,35 @@ both("a target runs, runs again and stops, and is then in the history", "run", a
   const ended = history.kind === "ready" ? history.value : [];
   expect(ended.map(({ target, state, code }) => [target, state, code ?? null])).toContainEqual(["once", "crashed", 3]);
   expect(ended.map(({ id }) => id)).toContain(idOf(again));
+});
+
+both("the stop of a run reads the targets again", "stop", async (collie) => {
+  const { folder, reads, live, read, ask } = await project(collie, TASKS);
+  /** @param {string} added */
+  const shows = (added) => {
+    const { targets } = reads();
+    return targets.kind === "ready" && targets.value.some(({ name }) => name === added);
+  };
+  await read("targets");
+  await writeFile(join(folder, "collie.toml"), `${TASKS}\n[tasks.first]\ncmd = "true"\n`);
+  const web = await runTarget(collie.host, collie.machine, { name: "web", dir: folder, only: [] }, false);
+  await until("the targets after the start", () => live().length === 1 && shows("first"));
+  await writeFile(join(folder, "collie.toml"), `${TASKS}\n[tasks.second]\ncmd = "true"\n`);
+  expect(await ask("stop", { target: idOf(web), cwd: folder })).toMatchObject({ ok: true });
+  await until("the targets after the stop", () => shows("second"));
+});
+
+both("a run has the variables of the person's shell, and its name reaches collie as it is", "vars", async (collie) => {
+  const name = `it's "$(x)" now`;
+  const { folder, link, subscription } = await project(
+    collie,
+    `[tasks.${JSON.stringify(name)}]\ncmd = "echo from the shell: $FROM_SHELL"\n`,
+  );
+  const run = idOf(await runTarget(collie.host, collie.machine, { name, dir: folder, only: [] }, false));
+  subscription.follow([run]);
+  const lines = () => (link.log(run)?.records() ?? []).map(({ line }) => line);
+  await until("its line", () => lines().some((line) => line.startsWith("from the shell")));
+  expect(lines()).toContain("from the shell: yes");
 });
 
 /** @param {Awaited<ReturnType<typeof runTarget>>} outcome */
@@ -578,7 +607,7 @@ both("a branch's build says what is new since main, and an exec adds nothing", "
   await git("worktree", "add", "-q", "-b", "fix", branch);
   await build(folder);
 
-  subscription.want(branch, ["problems"], Date.now());
+  subscription.want(branch, ["problems"], Date.now(), "panel");
   await until("the todo of a branch without builds", () => seen().length === 1);
   expect(seen()).toEqual([["todo", "cart.rs", 2, null, false]]);
 
@@ -620,7 +649,7 @@ both("a branch's build says what is new since main, and an exec adds nothing", "
   });
 
   await writeFile(join(branch, "cart.rs"), "one\n");
-  subscription.want(branch, ["problems"], Date.now());
+  subscription.want(branch, ["problems"], Date.now(), "panel");
   await until("an answer that keeps the last scan", () => link.reads(branch).problems.kind === "ready" && known() !== answer);
   expect(seen().filter(([kind]) => kind === "todo")).toHaveLength(2);
   subscription.rescan(branch, Date.now());

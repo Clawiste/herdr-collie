@@ -215,6 +215,9 @@ test("? opens the help and closes it, and so do the clicks; its keys move only t
   expect(on(panel)).toContain('id("collie-help-list")');
   await click(panel, "collie-sheet");
   expect(on(panel)).not.toContain('id("collie-help-list")');
+  await click(panel, "collie-help");
+  await click(panel, "collie-help-close");
+  expect(on(panel)).not.toContain('id("collie-help-list")');
 });
 
 test("a click on a key in the help closes it and does what the key does, also for a key with no other button", async () => {
@@ -320,6 +323,65 @@ test("while a filter is typed, a click hides the lists or opens the help, and th
   expect(panel.input("filter").text).toBe("line 7");
   expect(on(panel)).toContain('"line 7"');
   expect(on(panel)).not.toContain('"line 8"');
+});
+
+test("while a search is typed, a click hides the lists or opens the help, and the text stays", async () => {
+  const panel = await live();
+  await panel.size(1200, 700);
+  await press(panel, "/");
+  await panel.type("line 7");
+  await click(panel, "collie-lists");
+  expect(on(panel)).not.toContain(SIDE);
+  expect(panel.input("search").focused).toBe(true);
+  expect(panel.input("search").text).toBe("line 7");
+  await press(panel, "s");
+  expect(panel.passed).toBe(true);
+  expect(asked("stop")).toEqual([]);
+  await click(panel, "collie-help");
+  expect(on(panel)).toContain('id("collie-help-list")');
+  expect(panel.input("search").focused).toBe(false);
+  await press(panel, "escape");
+  expect(on(panel)).not.toContain('id("collie-help-list")');
+  expect(panel.input("search").text).toBe("line 7");
+  await press(panel, "n");
+  expect(panel.logOffset).toBe(7 * LINE);
+});
+
+test.each(
+  /** @type {const} */ ([
+    ["filter", "f"],
+    ["search", "/"],
+  ]),
+)("while a %s is typed, a click on \u00d7 closes the tab's one Collie pane, and stops nothing", async (_field, key) => {
+  const panel = await live();
+  await panel.size(1200, 700);
+  app.panes = [{ mod: "collie", pane: "p-own", tab: "tab-1", focused: true }];
+  await press(panel, key);
+  await panel.type("line 7");
+  await click(panel, "collie-quit");
+  expect(app.commands).toEqual(['pane.close {"pane":"p-own"}']);
+  expect(asked("stop")).toEqual([]);
+});
+
+test.each(
+  /** @type {const} */ ([
+    ["filter", "f"],
+    ["search", "/"],
+  ]),
+)("while a %s is typed beside another Collie pane, a click on \u00d7 closes none, and the typing goes on", async (field, key) => {
+  const panel = await live();
+  await panel.size(1200, 700);
+  app.panes = ["p-left", "p-right"].map((pane) => ({ mod: "collie", pane, tab: "tab-1", focused: pane === "p-left" }));
+  await press(panel, key);
+  await panel.type("line 7");
+  await click(panel, "collie-quit");
+  expect(on(panel)).toContain("can't tell the Collie panes apart");
+  expect(app.commands).toEqual([]);
+  expect(panel.input(field).focused).toBe(true);
+  expect(panel.input(field).text).toBe("line 7");
+  await press(panel, "q");
+  expect(panel.passed).toBe(true);
+  expect(app.commands).toEqual([]);
 });
 
 test("of two panels the metadata command changes only the one used last", async () => {

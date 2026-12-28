@@ -95,14 +95,17 @@ function nothing({ rows, past, leases, chosen, place, tuist, problemsFrom, reads
 /**
  * Why a list of simulators has no row.
  *
- * @param {PanelState["reads"]["sims"]} sims
+ * @param {PanelState["reads"]} reads
  * @param {Extract<import("../state/reducer.js").Open, { kind: "runtimes" | "devices" }>} open
  * @param {ReturnType<typeof simBar> | null} bar
  */
-function noSims(sims, open, bar) {
+function noSims({ sims, targets }, open, bar) {
   const known = valueOf(sims);
-  if (known === null) {
-    return sims.kind === "failed" ? sims.error : "loading simulators\u2026";
+  if (known === null && sims.kind === "failed") {
+    return sims.error;
+  }
+  if (known === null || valueOf(targets) === null) {
+    return "loading simulators\u2026";
   }
   return open.kind === "runtimes" || known.runtimes.length === 0
     ? "no iOS runtimes installed"
@@ -175,7 +178,7 @@ function sheet(state, { snapshot, chosen, bar, layout, width, helpLine }, action
           at: open.at,
           list: simRows(state, chosen, open),
           input: open.kind === "devices" ? inputs.device : null,
-          empty: noSims(reads.sims, open, bar),
+          empty: noSims(reads, open, bar),
         },
         layout,
         actions.sheet,
@@ -243,7 +246,7 @@ export function screen(
   const waits = dock === "" ? "No folder" : trouble === null || trouble.kind === "connecting" ? "Loading\u2026" : null;
   if (state === null || scrolls === null || inputs === null) {
     return dock !== null && waits !== null
-      ? panel.child(dimLine(waits, null, palette))
+      ? panel.child(dimLine(waits, palette))
       : trouble === null
         ? panel
         : panel.child(fullPane(trouble, machine, actions, palette, mono));
@@ -258,7 +261,7 @@ export function screen(
     return open?.kind === "help" ? drawn.relative().child(helpSheet(width, helpLine, actions.sheet, scrolls.help, palette, mono)) : drawn;
   };
   if (known === null && dock !== null && waits !== null) {
-    return alone([dimLine(waits, null, palette)]);
+    return alone([dimLine(waits, palette)]);
   }
   if (known === null) {
     return alone([trouble === null ? div().flex_1() : fullPane(trouble, machine, actions, palette, mono)]);
@@ -340,7 +343,7 @@ export function screen(
         { rows, chosen: run?.id ?? null, focused: block === "runs", now, view: listView },
         layout,
         actions,
-        tabs(state, { snapshot, focused: block === tab, now }, layout, actions, scrolls.tabs[tab], palette),
+        tabs(state, { snapshot, focused: block === tab, now }, layout, actions, scrolls.tabs[tab], palette, mono),
         scrolls.list,
         palette,
       )

@@ -11,7 +11,7 @@ import { targetKey } from "../core/test-tree.js";
  * @typedef {{ kind: "run", id: string } | { kind: "target", name: string, dir: string }} TestsOf
  */
 
-/** @typedef {{ of: TestsOf, wantedAt: number, askedAt: number }} Entry */
+/** @typedef {{ of: TestsOf, wantedAt: number, pressedAt: number, askedAt: number }} Entry  `pressedAt`: when the person asked for it last. */
 
 /** @param {TestsOf} of */
 export function testsKey(of) {
@@ -40,7 +40,7 @@ export class TestReads {
     const entries = new Map();
     for (const of of shown) {
       const key = testsKey(of);
-      const entry = this.#entries.get(key) ?? { of, wantedAt: at, askedAt: 0 };
+      const entry = this.#entries.get(key) ?? { of, wantedAt: at, pressedAt: 0, askedAt: 0 };
       entry.wantedAt = this.results.get(key)?.kind === "failed" ? Math.max(entry.wantedAt, at) : entry.wantedAt;
       entries.set(key, entry);
     }
@@ -64,11 +64,15 @@ export class TestReads {
     }
   }
 
-  /** @param {number} at  What the targets' tests gave may have changed by then. An ended run's results stay as they are. */
-  wantAll(at) {
+  /**
+   * @param {number} at  What the targets' tests gave may have changed by then. An ended run's results stay as they are.
+   * @param {import("./reads.js").WantedBy} by
+   */
+  wantAll(at, by) {
     for (const [key, entry] of this.#entries) {
       if (entry.of.kind === "target" || this.results.get(key)?.kind === "failed") {
         entry.wantedAt = Math.max(entry.wantedAt, at);
+        entry.pressedAt = by === "person" ? Math.max(entry.pressedAt, at) : entry.pressedAt;
       }
     }
   }
@@ -94,11 +98,20 @@ export class TestReads {
    * @param {(method: "tests", params: Record<string, unknown>, settle: import("./reads.js").Settle) => void} ask
    * @param {() => void} changed
    * @param {number} at  Unix milliseconds.
+   * @param {number} checkedAt  Up to when collie's daemon is known to run. What the panel wants since then stays back, since asking starts a
+   *   daemon that somebody stopped. What the person asks for does not.
+   * @returns {number}  Since when the newest of what stays back is wanted; 0 for none.
    */
-  send(ask, changed, at) {
+  send(ask, changed, at, checkedAt) {
+    let heldBack = 0;
     for (const [key, entry] of this.#entries) {
       const before = this.results.get(key) ?? { kind: "idle" };
-      if (before.kind !== "loading" && entry.wantedAt > entry.askedAt) {
+      if (before.kind === "loading" || entry.wantedAt <= entry.askedAt) {
+        continue;
+      }
+      if (entry.wantedAt > checkedAt && entry.pressedAt <= entry.askedAt) {
+        heldBack = Math.max(heldBack, entry.wantedAt);
+      } else {
         entry.askedAt = Math.max(at, entry.wantedAt);
         /** @param {Results} loaded */
         const set = (loaded) => {
@@ -108,21 +121,24 @@ export class TestReads {
           }
         };
         const last = valueOf(before);
-        set({ kind: "loading", last });
+        // First, as in `Reads`.
         ask("tests", paramsOf(entry.of), (answer) => {
           if (answer.ok) {
             set({ kind: "ready", value: /** @type {import("../core/protocol.js").TestResults} */ (answer.value) });
           } else if (answer.error.code === "not_found") {
             set({ kind: "ready", value: null });
           } else if (answer.error.code === "closed") {
-            // The connection ended first: the next one asks again.
+            // The connection ended first: the next one asks again, by itself and not for the person.
             entry.askedAt = 0;
+            entry.pressedAt = 0;
             set(before);
           } else {
             set({ kind: "failed", last, error: answer.error.message });
           }
         });
+        set({ kind: "loading", last });
       }
     }
+    return heldBack;
   }
 }

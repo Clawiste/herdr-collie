@@ -38,6 +38,8 @@
     "clippy",
     "nvim",
     "codium",
-    "subl"
+    "subl",
+    "setsid",
+    "MPOSIX"
   ]
 }

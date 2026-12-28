@@ -11,6 +11,9 @@ import {
   subjectOf,
   takeOver,
   unanswered,
+  unreachable,
+  withoutShell,
+  withReason,
 } from "../core/actions.js";
 import { commandOf } from "../core/commands.js";
 import { historyRows } from "../core/history.js";
@@ -19,6 +22,7 @@ import { FOLLOWING } from "../core/log-rows.js";
 import { COLUMNS } from "../core/log-view.js";
 import { PROBLEM_KINDS, problemRows } from "../core/problems.js";
 import { isTestRun, reportOf, showsReport } from "../core/report.js";
+import { fail } from "../core/result.js";
 import { inside, runningRows } from "../core/sections.js";
 import { chosenText, deviceRows, runtimeRows } from "../core/sims.js";
 import { targetRows } from "../core/targets.js";
@@ -46,6 +50,7 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *
  * @typedef {object} PanelState
  * @property {string | null} machine  Where collie runs; null for this computer.
+ * @property {string | null} away  That other machine while it cannot be reached.
  * @property {import("../core/sections.js").Place} place
  * @property {number} opened  When the panel was opened.
  * @property {ReadonlyMap<string, string | null>} repos  By worktree; null while it is being read.
@@ -114,6 +119,7 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
 
 /**
  * @typedef {{ kind: "processes", processes: ReadonlyMap<string, Process>, leases: Lease[], terminals: ReadonlySet<string>, completeAt: number }
+ *   | { kind: "away", machine: string | null }
  *   | { kind: "reads", reads: import("../flows/reads.js").FolderReads }
  *   | { kind: "tests", results: PanelState["results"] }
  *   | { kind: "test-pressed", key: string }
@@ -170,13 +176,13 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "edit", root: string, path: string, line: number }
  *   | { kind: "read-from" | "read-record", cursor: string | null }
  *   | { kind: "want", names: import("../flows/reads.js").Read[] }
- *   | { kind: "want-sims" }
+ *   | { kind: "want-sims", by: import("../flows/reads.js").WantedBy }
  *   | { kind: "start", start: import("../core/actions.js").Start, take: boolean, turn: number }
  *   | { kind: "ask", request: Request }
  *   | { kind: "store-sim", target: { name: string, dir: string }, sim: SimChoice }
  *   | { kind: "browse", opening: import("../core/actions.js").Opening }
  *   | { kind: "focus-terminal", terminal: string }
- *   | { kind: "say", text: string }
+ *   | { kind: "say", text: string, isLong?: boolean }
  *   | { kind: "move-log", move: import("../core/log-rows.js").LogMove }
  *   | { kind: "fold" | "mark" | "clear" | "copy" | "show-cursor" }
  *   | { kind: "type", field: Field }
@@ -204,6 +210,7 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
 export function initialState(place, opened, columns, sidebar, machine) {
   return {
     machine,
+    away: null,
     place,
     opened,
     repos: new Map(),
@@ -541,7 +548,7 @@ function ask(state, request) {
 export function simRows(state, chosen, opened) {
   const simulators = valueOf(state.reads.sims);
   const sim = chosen?.target?.sim ?? null;
-  if (simulators === null) {
+  if (simulators === null || valueOf(state.reads.targets) === null) {
     return { rows: [], split: 0, total: 0 };
   }
   if (opened.kind === "runtimes") {
@@ -641,7 +648,10 @@ function keyIn(state, opened, keystroke) {
       return word === "enter" ? close(state) : { state, effects: [] };
     case "take":
       if (word === "y") {
-        return then(close(state), (closed) => start(closed, opened.question.start, true));
+        const { start: asked } = opened.question;
+        return then(close(state), (closed) =>
+          closed.away === null ? start(closed, asked, true) : say(closed, unreachable(asked.name, closed.away)),
+        );
       }
       return word === "n" ? close(state) : { state, effects: [] };
     case "lease":
@@ -737,7 +747,7 @@ function isOfLog(open) {
 function withSims(step) {
   return then(step, (next) => ({
     state: next,
-    effects: next.reads.sims.kind === "idle" && subject(next)?.target?.sim !== undefined ? [{ kind: "want-sims" }] : [],
+    effects: next.reads.sims.kind === "idle" && subject(next)?.target?.sim !== undefined ? [{ kind: "want-sims", by: "panel" }] : [],
   }));
 }
 
@@ -1302,6 +1312,26 @@ function stepSection(state, by) {
 }
 
 /**
+ * Whether the simulator of what is on show can be chosen.
+ *
+ * @param {PanelState} state
+ * @param {NonNullable<ReturnType<typeof subject>>} chosen
+ * @param {Parameters<typeof choosing>[1]} what
+ * @returns {ReturnType<typeof choosing> | null}  Null while the targets are not read yet: they say it.
+ */
+function choosingOf({ reads: { targets } }, chosen, what) {
+  if (valueOf(targets) !== null) {
+    return choosing(chosen, what);
+  }
+  return targets.kind === "failed" ? fail(`couldn't read the targets: ${targets.error}`) : null;
+}
+
+/** @param {"runtimes" | "devices"} list */
+function chosenFrom(list) {
+  return list === "runtimes" ? "destination" : "simulator";
+}
+
+/**
  * @param {PanelState} state
  * @param {"runtimes" | "devices"} what
  * @returns {Step}
@@ -1311,16 +1341,17 @@ function openSims(state, what) {
   if (chosen === null) {
     return { state, effects: [] };
   }
-  const allowed = choosing(chosen, what === "runtimes" ? "destination" : "simulator");
-  if (!allowed.ok) {
+  const allowed = choosingOf(state, chosen, chosenFrom(what));
+  if (allowed?.ok === false) {
     return say(state, allowed.error);
   }
   const { sims } = state.reads;
   /** @type {Effect[]} */
-  const again = sims.kind === "failed" ? [{ kind: "want", names: ["sims"] }] : sims.kind === "idle" ? [{ kind: "want-sims" }] : [];
+  const again =
+    sims.kind === "failed" ? [{ kind: "want", names: ["sims"] }] : sims.kind === "idle" ? [{ kind: "want-sims", by: "person" }] : [];
   const opened = what === "runtimes" ? { kind: what, at: 0 } : { kind: what, at: 0, text: "" };
-  // Opened before the simulators are known too: the letters typed for it would else start or stop something.
-  const isEmpty = valueOf(sims)?.runtimes.length === 0 && simRows(state, chosen, opened).rows.length === 0;
+  // Opened before the targets and the simulators are known too: the letters typed for it would else start or stop something.
+  const isEmpty = allowed !== null && valueOf(sims)?.runtimes.length === 0 && simRows(state, chosen, opened).rows.length === 0;
   return then(isEmpty ? say(state, "no iOS runtimes installed") : open(state, atCurrent(state, opened)), (next) => ({
     state: next,
     effects: again,
@@ -1343,6 +1374,28 @@ function atCurrent(state, opened) {
 }
 
 /**
+ * Puts an open simulator list at the current row once its rows are known, or closes it when the targets say that there is nothing to pick.
+ *
+ * @param {import("../flows/reads.js").FolderReads} before
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function withSimList(before, state) {
+  const { open: opened, reads } = state;
+  const chosen = subject(state);
+  if ((opened?.kind !== "runtimes" && opened?.kind !== "devices") || chosen === null) {
+    return { state, effects: [] };
+  }
+  const allowed = valueOf(before.targets) === null ? choosingOf(state, chosen, chosenFrom(opened.kind)) : null;
+  if (allowed?.ok === false) {
+    return then(close(state), (closed) => say(closed, allowed.error));
+  }
+  /** @param {import("../flows/reads.js").FolderReads} read */
+  const isKnown = ({ sims, targets }) => valueOf(sims) !== null && valueOf(targets) !== null;
+  return { state: !isKnown(before) && isKnown(reads) ? { ...state, open: atCurrent(state, opened) } : state, effects: [] };
+}
+
+/**
  * @param {PanelState} state
  * @param {"head" | "slim"} wanted
  * @returns {Step}
@@ -1352,9 +1405,9 @@ function flipSim(state, wanted) {
   if (chosen === null) {
     return { state, effects: [] };
   }
-  const allowed = choosing(chosen, "simulator");
-  if (!allowed.ok) {
-    return say(state, allowed.error);
+  const allowed = choosingOf(state, chosen, "simulator");
+  if (!allowed?.ok) {
+    return say(state, allowed?.error ?? "still reading the targets");
   }
   const { target, sim } = allowed.value;
   if (sim === null) {
@@ -1374,7 +1427,7 @@ function begin(state, only) {
   if (chosen === null) {
     return { state, effects: [] };
   }
-  const allowed = starting(chosen, only);
+  const allowed = starting(chosen, only, state.away);
   return allowed.ok ? start(state, allowed.value, false) : say(state, allowed.error);
 }
 
@@ -1780,15 +1833,19 @@ function started(state, { start, turn, ran, now, left = false }) {
   const late = turn !== state.turn;
   switch (ran.kind) {
     case "started": {
+      const { run, without } = ran;
+      const what = `started ${start.name}${only.length === 0 ? "" : ` (${String(only.length)} of its tests)`}`;
+      /** @type {Step} */
+      const told =
+        without === undefined
+          ? say(after, what)
+          : { state: after, effects: [{ kind: "say", text: `${what} ${withoutShell(without)}`, isLong: true }] };
       if (late) {
-        return { state: after, effects: [] };
+        return without === undefined ? { state: after, effects: [] } : told;
       }
-      const { run } = ran;
       const { aim, chosen } = state;
       const waits = run !== null && aim === null && chosen !== null && isOf(chosen, start);
-      return then(say(after, `started ${start.name}${only.length === 0 ? "" : ` (${String(only.length)} of its tests)`}`), (next) =>
-        waits ? show(next, state.processes.get(run.id) ?? run, chosen.chosenBy) : { state: next, effects: [] },
-      );
+      return then(told, (next) => (waits ? show(next, state.processes.get(run.id) ?? run, chosen.chosenBy) : { state: next, effects: [] }));
     }
     case "held":
       // Not over something else that is open: a key meant for that could take the target.
@@ -1796,14 +1853,24 @@ function started(state, { start, turn, ran, now, left = false }) {
         ? open(after, { kind: "take", question: takeOver(start, ran.refusal, state.processes.values(), { root: state.place.root, now }) })
         : say(after, `${heldBy(ran.refusal)}: run it again to take it over`);
     case "timeout": {
-      if (late) {
+      if (late && ran.without === undefined) {
         return { state: after, effects: [] };
       }
-      return say(after, unanswered(start.name, newestRun(state.processes.values(), start)));
+      return sayWithReason(after, unanswered(start.name, newestRun(state.processes.values(), start)), ran.without);
     }
     case "failed":
-      return say(after, ran.text);
+      return sayWithReason(after, ran.text, ran.without);
   }
+}
+
+/**
+ * @param {PanelState} state
+ * @param {string} text
+ * @param {import("../core/actions.js").SkippedShell | undefined} without
+ * @returns {Step}
+ */
+function sayWithReason(state, text, without) {
+  return without === undefined ? say(state, text) : { state, effects: [{ kind: "say", text: withReason(text, without), isLong: true }] };
 }
 
 /**
@@ -1879,6 +1946,8 @@ export function reduce(state, message) {
         chooses && first !== undefined ? choose(listed, first, "panel") : track(listed),
       );
     }
+    case "away":
+      return { state: { ...state, away: message.machine }, effects: [] };
     case "reads": {
       const { reads } = message;
       const { repos, effects } =
@@ -1891,10 +1960,7 @@ export function reduce(state, message) {
       if (state.problemsFrom !== null && read.problems.at !== state.problems.at) {
         effects.push({ kind: "keep-problem", at: read.problems.at });
       }
-      const { open: opened } = read;
-      const arrived =
-        (opened?.kind === "runtimes" || opened?.kind === "devices") && valueOf(state.reads.sims) === null && valueOf(reads.sims) !== null;
-      return then({ state: arrived ? { ...read, open: atCurrent(read, opened) } : read, effects }, track);
+      return then(then({ state: read, effects }, track), (next) => withSimList(state.reads, next));
     }
     case "tests":
       return { state: withResults(state, message.results), effects: [] };

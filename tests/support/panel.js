@@ -102,7 +102,7 @@ export function drawPanel({ dock = null, ...shown }) {
       },
       {
         filter: InputState.new({ placeholder: "level=warn text" }),
-        search: InputState.new({ placeholder: searchHint(dock === null ? null : (shown.width ?? 0)) }),
+        search: InputState.new({ placeholder: searchHint(shown.width ?? 0) }),
         device: InputState.new({ placeholder: "type to filter" }),
       },
       paletteOf(THEME, dock !== null),

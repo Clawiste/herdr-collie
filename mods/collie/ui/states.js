@@ -224,14 +224,12 @@ function codeOf(connection) {
 }
 
 /**
- * How a docked panel says that it has nothing to show: one line, as Files and Changes do.
+ * How a docked panel says that it has nothing to show: small and dim at the top, as Files and Changes do.
  *
  * @param {string} title
- * @param {string | null} text  For the tooltip.
  * @param {Palette} palette
  */
-export function dimLine(title, text, palette) {
-  const line = div().id("collie-dim-line").w_full().truncate().child(title);
+export function dimLine(title, palette) {
   return v_flex()
     .flex_1()
     .w_full()
@@ -241,7 +239,7 @@ export function dimLine(title, text, palette) {
     .gap(8)
     .text_size(12)
     .text_color(palette.dim)
-    .child(text === null ? line : line.tooltip(text.replaceAll("`", "")));
+    .child(div().w_full().child(title));
 }
 
 /**
@@ -257,8 +255,8 @@ export function fullPane(connection, machine, actions, palette, mono) {
   const { icon, tint, title, text, actions: buttons } = notice(connection, machine, actions);
   const code = codeOf(connection);
   if (palette.docked) {
-    const said = connection.kind === "not-started" ? `${title}: ${connection.reason}` : title;
-    return dimLine(said, text, palette)
+    return dimLine(title, palette)
+      .children(text === null ? [] : [prose(text, palette, mono)])
       .children(code.map((lines) => div().p(8).rounded(6).bg(palette.raised).text_color(palette.foreground).font_family(mono).child(lines)))
       .children(
         buttons.length === 0
@@ -336,9 +334,9 @@ export function outdatedBanner(palette) {
  */
 export function emptyPane({ title, text, isError }, lookAgain, palette, mono) {
   if (palette.docked) {
-    return dimLine(title, text, palette).child(
-      h_flex().child(secondaryButton("collie-empty-look-again", "\u21bb Look again", palette, lookAgain)),
-    );
+    return dimLine(title, palette)
+      .child(prose(text, palette, mono))
+      .child(h_flex().child(secondaryButton("collie-empty-look-again", "\u21bb Look again", palette, lookAgain)));
   }
   return h_flex()
     .flex_1()

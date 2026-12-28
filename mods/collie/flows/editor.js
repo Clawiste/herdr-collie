@@ -68,12 +68,24 @@ async function editorOf(host, machine) {
   if (known.kind === "exited" && known.stdout.trim() !== "") {
     return known.stdout;
   }
-  const asked = await host.exec("printenv", ["SHELL"], { on: machine });
-  const shell = asked.kind === "exited" ? asked.stdout.trim() : "";
-  if (shell === "") {
+  const shell = await shellOf(host, machine);
+  if (shell === null || shell === "") {
     return "";
   }
   // zsh reads .zshrc only when interactive, and bash reads .bash_profile only for a login.
   const said = await host.exec(shell, ["-l", "-i", "-c", ASK], { on: machine, timeout: SHELL_MS });
   return said.kind === "exited" ? ([...said.stdout.matchAll(ANSWER)].at(-1)?.[1] ?? "") : "";
+}
+
+/**
+ * The path of the person's login shell, empty when `$SHELL` is not set there.
+ *
+ * @param {Pick<import("./host.js").FlowHost, "exec">} host
+ * @param {string | null} machine
+ * @returns {Promise<string | null>}  Null when the question got no answer.
+ */
+export async function shellOf(host, machine) {
+  const asked = await host.exec("printenv", ["SHELL"], { on: machine });
+  // printenv exits with 1 for a variable that is not set.
+  return asked.kind === "exited" && asked.code <= 1 ? asked.stdout.trim() : null;
 }

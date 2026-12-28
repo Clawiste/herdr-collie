@@ -101,7 +101,8 @@ export function sectionRow(name, palette) {
 }
 
 /**
- * Text that wraps, a paragraph for each of its lines. What stands in backticks is drawn as code.
+ * Text that wraps, a paragraph for each of its lines. What stands in backticks is drawn as code, and so are the lines of a file that a
+ * TOML error quotes, such as `1 | [tasks.web`. Those do not wrap, since the `^` under one points at a place in it.
  *
  * @param {string} text
  * @param {Palette} palette
@@ -109,22 +110,25 @@ export function sectionRow(name, palette) {
  */
 export function prose(text, palette, mono) {
   const paragraphs = text.split("\n").map((line) =>
-    h_flex()
-      .flex_wrap()
-      .gap_x(3)
-      .text_size(13)
+    (/^\s*\d*\s*\|/.test(line)
+      ? div().w_full().truncate().font_family(mono).child(line)
+      : h_flex()
+          .flex_wrap()
+          .gap_x(3)
+          .children(
+            (line.match(/`[^`]+`\S*|\S+/g) ?? []).map((word) => {
+              const [, code, after] = /^`([^`]+)`(.*)$/.exec(word) ?? [];
+              return code === undefined || after === undefined
+                ? div().min_w(0).child(word)
+                : h_flex()
+                    .child(div().px(5).rounded(4).bg(palette.raised).text_color(palette.foreground).font_family(mono).child(code))
+                    .child(after);
+            }),
+          )
+    )
+      .text_size(palette.docked ? 12 : 13)
       .line_height("18px")
-      .text_color(palette.muted)
-      .children(
-        (line.match(/`[^`]+`\S*|\S+/g) ?? []).map((word) => {
-          const [, code, after] = /^`([^`]+)`(.*)$/.exec(word) ?? [];
-          return code === undefined || after === undefined
-            ? div().child(word)
-            : h_flex()
-                .child(div().px(5).rounded(4).bg(palette.raised).text_color(palette.foreground).font_family(mono).child(code))
-                .child(after);
-        }),
-      ),
+      .text_color(palette.docked ? palette.dim : palette.muted),
   );
   const [only] = paragraphs;
   return paragraphs.length === 1 && only !== undefined ? only : v_flex().children(paragraphs);

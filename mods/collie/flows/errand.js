@@ -1,4 +1,4 @@
-import { startKey, takeOver, newestRun, unanswered } from "../core/actions.js";
+import { startKey, takeOver, newestRun, unanswered, withoutShell, withReason } from "../core/actions.js";
 import { beginning, called, choiceFor, ending, meant, pickRows, usual } from "../core/errand.js";
 import { fail, ok } from "../core/result.js";
 import { noTargets } from "../core/targets.js";
@@ -20,39 +20,37 @@ const PAST_RUNS = 50;
 /** Taken from the key until it is clear what to do, a question or list to the person included. */
 const CHOOSING = "choosing";
 
-/** @type {Map<string, object>}  What is being done, by whom: nothing is done twice at once, whichever copy was asked. */
+/** @type {Map<string, { order: object, by: object }>}  What is being done, by whom: nothing is done twice at once, whichever copy was asked. */
 const doing = new Map();
 /** @type {Map<string, number>}  The targets found missing, and when. A run started later says otherwise. */
 const gone = new Map();
 
 /**
  * @param {string} what
- * @param {object} by
+ * @param {object} order
+ * @param {object} [by]  Who gave the order, which may give several at once.
  * @returns {boolean}  False while it is already being done.
  */
-export function claim(what, by) {
+export function claim(what, order, by = order) {
   if (doing.has(what)) {
     return false;
   }
-  doing.set(what, by);
+  doing.set(what, { order, by });
   return true;
 }
 
-/**
- * @param {object} by  Ended with whatever it was doing.
- * @param {string} [what]  Only this.
- */
-export function release(by, what) {
-  for (const [each, owner] of doing) {
-    if (owner === by && (what === undefined || what === each)) {
-      doing.delete(each);
+/** @param {object} ended  An order, or who gave some. Repeated, it takes nothing from a newer one. */
+export function release(ended) {
+  for (const [what, { order, by }] of doing) {
+    if (order === ended || by === ended) {
+      doing.delete(what);
     }
   }
 }
 
 /** @param {object} by  The question or list that a key led to: until it is answered, other presses do nothing. */
 export function claimChoosing(by) {
-  doing.set(CHOOSING, by);
+  doing.set(CHOOSING, { order: by, by });
 }
 
 /**
@@ -64,7 +62,7 @@ export function startClaim(machine, target) {
 }
 
 /**
- * @param {ErrandHost} host
+ * @param {import("./host.js").FlowHost} host
  * @param {string[]} args
  * @param {{ on: string | null, cwd?: string }} at
  * @returns {Promise<import("../core/result.js").Result<Record<string, unknown>, string>>}
@@ -98,7 +96,10 @@ async function ask(host, args, at) {
  * @returns {Promise<import("../core/result.js").Result<Process[], string>>}
  */
 async function runsIn(host, args, at) {
-  const [answer, clock] = await Promise.all([ask(host, args, at), at.on === null ? ok(0) : clockAhead(host, at.on)]);
+  const { on } = at;
+  const [answer, clock] = await host.wait(
+    Promise.all([host.apart((own) => ask(own, args, at)), on === null ? ok(0) : host.apart((own) => clockAhead(own, on))]),
+  );
   const runs = answer.ok ? (answer.value["processes"] ?? answer.value["runs"] ?? []) : [];
   return answer.ok ? ok(/** @type {Process[]} */ (onOurClock(runs, clock.ok ? clock.value : 0))) : answer;
 }
@@ -115,16 +116,20 @@ async function start(host, { machine, place, start, take }, by) {
     return;
   }
   host.began(`starting ${name}`);
-  const running = runTarget(host, machine, { ...start, only: [] }, take);
-  const quick = await Promise.race([running.then(() => true), host.sleep(SLOW_MS).then(() => false)]);
+  const running = host.apart((own) => runTarget(own, machine, { ...start, only: [] }, take));
+  const quick = await host.wait(Promise.race([running.then(() => true), host.apart((own) => own.sleep(SLOW_MS)).then(() => false)]));
   if (!quick) {
     host.notify({ title: `starting ${name}`, level: "info" });
   }
-  const { ran, outdated } = await running;
+  const { ran, outdated } = await host.wait(running);
   sharedLink(machine).heedWarning(outdated);
   switch (ran.kind) {
     case "started":
-      host.notify({ title: `started ${name}`, level: "success" });
+      host.notify(
+        ran.without === undefined
+          ? { title: `started ${name}`, level: "success" }
+          : { title: `started ${name}`, body: withoutShell(ran.without), level: "warning" },
+      );
       break;
     case "held": {
       const live = await runsIn(host, ["status"], { on: machine });
@@ -143,8 +148,12 @@ async function start(host, { machine, place, start, take }, by) {
       const live = await runsIn(host, ["status"], { on: machine });
       host.notify(
         live.ok
-          ? { title: unanswered(name, newestRun(live.value, start)), level: "warning" }
-          : { title: `collie does not say whether ${name} started`, body: live.error, level: "warning" },
+          ? {
+              title: unanswered(name, newestRun(live.value, start)),
+              ...(ran.without === undefined ? {} : { body: withoutShell(ran.without) }),
+              level: "warning",
+            }
+          : { title: `collie does not say whether ${name} started`, body: withReason(live.error, ran.without), level: "warning" },
       );
       break;
     }
@@ -155,7 +164,11 @@ async function start(host, { machine, place, start, take }, by) {
       if (folderGone || ran.text.startsWith(`no target ${start.name} in `)) {
         gone.set(startClaim(machine, start), host.now());
       }
-      host.notify({ title: `couldn't start ${name}`, body: folderGone ? `its folder is gone: ${start.dir}` : ran.text, level: "error" });
+      host.notify({
+        title: `couldn't start ${name}`,
+        body: folderGone ? `its folder is gone: ${start.dir}` : withReason(ran.text, ran.without),
+        level: "error",
+      });
     }
   }
 }
@@ -179,7 +192,7 @@ export async function carryOut(host, job, by) {
     return;
   }
   host.began(`stopping ${name}`);
-  const stopped = await ask(host, ["stop", run.id], { on: machine, cwd: run.dir });
+  const stopped = await ask(host, ["stop", "--", run.id], { on: machine, cwd: run.dir });
   host.notify(
     stopped.ok ? { title: `stopped ${name}`, level: "success" } : { title: `couldn't stop ${name}`, body: stopped.error, level: "error" },
   );
@@ -266,7 +279,7 @@ export async function press(host, does, from, by) {
   } else if (next.value.does === "ask") {
     host.open(next.value);
   } else {
-    release(by, CHOOSING);
+    release(by);
     await carryOut(host, next.value, by);
   }
 }

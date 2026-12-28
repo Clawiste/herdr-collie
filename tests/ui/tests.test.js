@@ -87,6 +87,10 @@ test("marked tests change the buttons", () => {
   const drawing = drawPanel(tested([ran("unit-1")], READY, key("j"), key("j"), key("space")));
   expect(drawing).toContain("Run 1 marked");
   expect(drawing).toContain('"Unmark all"');
+  const lines = drawing.split("\n");
+  const button = lines.findIndex((line) => line.includes("collie-mark-test"));
+  const row = lines.slice(0, button).filter((line) => line.includes("px(12)"));
+  expect(row.at(-1)).toContain("py(6)");
   expect(drawing).toMatchSnapshot();
 });
 

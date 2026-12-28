@@ -1,4 +1,6 @@
+import { drainMicrotasks } from "bun:jsc";
 import { mock, setSystemTime } from "bun:test";
+import vm from "node:vm";
 import { handler, InputStand } from "./kit.js";
 import { THEME } from "./samples.js";
 
@@ -20,6 +22,8 @@ import { THEME } from "./samples.js";
 /** @typedef {ReturnType<typeof openCopy> & { id: string, mod: string, kind: string }} Overlay */
 
 const START = 1_800_000_000_000;
+/** How long a piece runs before it is cut off, in a test that cuts. */
+const CUT_MS = 30;
 
 export const app = {
   now: START,
@@ -120,6 +124,158 @@ const undrawn = new Set();
 let commanded = [];
 /** @type {object | null}  The panel that has the keyboard. As seen in Herdr 0.1.21, taking it leaves the mark in `app.panes` where it is. */
 let keyboard = null;
+
+/** How many cuts are still to come. */
+let cuts = 0;
+let inPiece = false;
+/** @type {typeof globalThis & { __piece?: () => void }} */
+const forScript = globalThis;
+const script = new vm.Script("globalThis.__piece()");
+
+/**
+ * Runs a piece of the mod's code as Herdr does: one that takes too long ends there, and neither `catch` nor `finally` runs.
+ *
+ * @param {() => void} work
+ */
+function piece(work) {
+  if (cuts === 0) {
+    work();
+    return;
+  }
+  forScript.__piece = work;
+  inPiece = true;
+  try {
+    script.runInThisContext({ timeout: CUT_MS });
+  } catch (error) {
+    if (!(error instanceof Error && "code" in error && error.code === "ERR_SCRIPT_EXECUTION_TIMEOUT")) {
+      throw error;
+    }
+  } finally {
+    inPiece = false;
+  }
+}
+
+/**
+ * Lets the piece of code be cut off that makes the next fitting call of a method, before that call does anything.
+ *
+ * @template {object} T
+ * @param {T} object
+ * @param {keyof T & string} method
+ * @param {(...args: any[]) => boolean} [fits]
+ * @returns {{ done: boolean }}  Whether it has been cut off.
+ */
+export function cutAt(object, method, fits = () => true) {
+  const cut = { done: false };
+  const own = Object.getOwnPropertyDescriptor(object, method);
+  const real = /** @type {(...args: unknown[]) => unknown} */ (object[method]);
+  cuts += 1;
+  Object.defineProperty(object, method, {
+    configurable: true,
+    writable: true,
+    /** @this {unknown} @param {unknown[]} args */
+    value(...args) {
+      if (cut.done || !inPiece || !fits(...args)) {
+        return real.apply(this, args);
+      }
+      if (own === undefined) {
+        Reflect.deleteProperty(object, method);
+      } else {
+        Object.defineProperty(object, method, own);
+      }
+      cut.done = true;
+      cuts -= 1;
+      // The app goes on with the other pieces that were due.
+      drainMicrotasks();
+      for (;;) {
+        // Until the piece's time is over.
+      }
+    },
+  });
+  return cut;
+}
+
+/** What the mod calls all the time. Herdr can cut its code off at each of these calls. */
+const CALLED = /** @type {const} */ ([
+  [Map.prototype, ["get", "set", "delete"]],
+  [Set.prototype, ["add", "has", "delete"]],
+  [Array.prototype, ["push", "shift", "filter", "map", "flatMap", "find", "includes"]],
+  [Promise.prototype, ["then"]],
+  [Date, ["now"]],
+]);
+
+/**
+ * Lets the mod's code be cut off at each place in turn where a function calls something, itself or through others: a test calls this with
+ * the places it has had until none is left.
+ *
+ * @param {string} name  Of the function.
+ * @param {Set<string>} had  The places where it was cut off before. The new one is added.
+ * @returns {{ readonly place: string | null, end: () => void }}  Where it was cut off; null when it was not. `end` is to be called.
+ */
+export function cutInside(name, had) {
+  /** @type {string | null} */
+  let place = null;
+  let isLooking = false;
+  const inside = new RegExp(`at (async )?${name} \\(`);
+  const limit = Error.stackTraceLimit;
+  Error.stackTraceLimit = 60;
+  cuts += 1;
+  const look = () => {
+    if (place !== null || isLooking || !inPiece) {
+      return false;
+    }
+    isLooking = true;
+    const [, , caller = "", ...rest] = (new Error().stack ?? "").split("\n").slice(1);
+    const at = /mods\/collie\/((main|host|errand|core\/pieces|flows\/[a-z-]+)\.js:\d+:\d+)/.exec(caller)?.[1];
+    const isNew = at !== undefined && inside.test([caller, ...rest].join("\n")) && !had.has(at);
+    if (isNew) {
+      had.add(at);
+      place = at;
+      cuts -= 1;
+    }
+    isLooking = false;
+    return isNew;
+  };
+  const undo = [
+    ...CALLED,
+    ...[Collie.prototype, Host.prototype, Job.prototype, Reflect.getPrototypeOf(new Job().begin()) ?? {}].map(
+      (object) => /** @type {const} */ ([object, Object.getOwnPropertyNames(object)]),
+    ),
+  ].flatMap(([object, methods]) =>
+    methods.flatMap((method) => {
+      const own = Object.getOwnPropertyDescriptor(object, method);
+      const real = /** @type {unknown} */ (own?.value);
+      if (own === undefined || typeof real !== "function" || method === "constructor") {
+        return [];
+      }
+      void Object.defineProperty(object, method, {
+        ...own,
+        /** @this {unknown} @param {unknown[]} args */
+        value(...args) {
+          if (look()) {
+            drainMicrotasks();
+            for (;;) {
+              // Until the piece's time is over.
+            }
+          }
+          return /** @type {unknown} */ (Reflect.apply(real, this, args));
+        },
+      });
+      return [() => void Object.defineProperty(object, method, own)];
+    }),
+  );
+  return {
+    get place() {
+      return place;
+    },
+    end: () => {
+      cuts -= place === null ? 1 : 0;
+      Error.stackTraceLimit = limit;
+      for (const each of undo) {
+        each();
+      }
+    },
+  };
+}
 
 /** @param {object} frame  Printed as collie prints it: with a code for every sign that is not ASCII. */
 function ascii(frame) {
@@ -378,7 +534,9 @@ Object.assign(globalThis, {
   },
 });
 
-const { default: Collie } = await import("../../mods/collie/main.js");
+export const { default: Collie } = await import("../../mods/collie/main.js");
+const { Job } = await import("../../mods/collie/core/pieces.js");
+const { Host } = await import("../../mods/collie/host.js");
 const { default: Run } = await import("../../mods/collie-run/main.js");
 const { default: Test } = await import("../../mods/collie-test/main.js");
 const { default: Stop } = await import("../../mods/collie-stop/main.js");
@@ -396,6 +554,9 @@ const mods = new Map(
 
 /** Lets every promise that can settle without the outside world settle. */
 async function settled() {
+  if (cuts > 0) {
+    piece(drainMicrotasks);
+  }
   for (let turn = 0; turn < 300; turn += 1) {
     await Promise.resolve();
   }
@@ -577,7 +738,13 @@ function openCopy(view, given) {
     start: (as) => {
       setSystemTime(app.now);
       running = as ?? panel;
-      view.init({}, cx);
+      if (view instanceof Collie) {
+        piece(() => {
+          view.init({}, cx);
+        });
+      } else {
+        view.init({}, cx);
+      }
       if (view.inputs) {
         panel.input("filter").cx = cx;
         panel.input("search").cx = cx;
@@ -608,7 +775,9 @@ function openCopy(view, given) {
     /** @param {string | null} id @param {string} name @param {unknown[]} args  Without the context, which the app adds. */
     does: async (id, name, ...args) => {
       running = panel;
-      handler(tree, id, name)(...args, cx);
+      piece(() => {
+        handler(tree, id, name)(...args, cx);
+      });
       await pass(0);
     },
     /** Whether the last key press went on to the app after the panel. */
@@ -680,7 +849,9 @@ function openCopy(view, given) {
         undrawn.delete(panel.draw);
         panel.drawings += 1;
         running = panel;
-        tree = view.render(/** @type {import("gpui-kit").Context} */ (/** @type {unknown} */ (cx)));
+        piece(() => {
+          tree = view.render(/** @type {import("gpui-kit").Context} */ (/** @type {unknown} */ (cx)));
+        });
       }
     },
     /** Ends its tasks, without a word to the mod. */
@@ -692,7 +863,22 @@ function openCopy(view, given) {
     close: () => {
       panel.drop();
       running = panel;
+      piece(() => {
+        view.close?.();
+      });
+    },
+    /** As `close`, but its timers go off once more before its tasks end, as seen in Herdr 0.1.21. */
+    closeLate: async () => {
+      running = panel;
       view.close?.();
+      const late = timers.filter(({ owner }) => owner === panel);
+      timers = timers.filter(({ owner }) => owner !== panel);
+      for (const { wake } of late) {
+        running = panel;
+        wake();
+        await settled();
+      }
+      panel.drop();
     },
   };
   const cx = /** @type {import("gpui-kit").AsyncContext} */ (
@@ -719,6 +905,34 @@ function openCopy(view, given) {
         undrawn.add(panel.draw);
       },
       sleep,
+      timer: {
+        /** @param {number} ms @param {(cx: unknown) => void} work */
+        every: (ms, work) => {
+          const owner = running.copy ?? running;
+          let isOn = true;
+          const wait = () => {
+            if (isOn && !closed.has(owner)) {
+              timers.push({
+                at: app.now + ms,
+                owner,
+                wake: () => {
+                  // As seen in Herdr 0.1.21, a call that is cut off does not end the timer.
+                  piece(() => {
+                    work(cx);
+                  });
+                  wait();
+                },
+              });
+            }
+          };
+          wait();
+          return {
+            cancel: () => {
+              isOn = false;
+            },
+          };
+        },
+      },
       /** @param {(cx: unknown) => Promise<void>} work */
       spawn: (work) => {
         void work(cx);

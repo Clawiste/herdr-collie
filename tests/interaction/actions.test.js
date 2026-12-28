@@ -21,6 +21,7 @@ let past = [];
 beforeEach(() => {
   app.given = { cwd: "/code/app", machine: null };
   app.checked = false;
+  app.visible = true;
   app.listening = true;
   app.connectTakes = 0;
   app.readTakes = 0;
@@ -144,6 +145,55 @@ test("r runs the chosen target; the new run is on show, and the message goes aft
   expect(on(panel)).toContain('"running :8080"');
   await pass(4000);
   expect(on(panel)).not.toContain('"started web"');
+});
+
+const HUNG = { code: 1, stderr: "\n<collie-shell 137>\n" };
+
+/** The person has zsh, and it hangs in its files. @param {() => Printout | Promise<Printout>} start  What a start without it gives. */
+function hungShell(start = () => printed("web-1")) {
+  app.programs.set("printenv SHELL", () => ({ code: 0, stdout: "/bin/zsh\n" }));
+  app.programs.set("run web", (/** @type {string[]} */ args) => (args[0] === "-c" ? HUNG : start()));
+}
+
+test("a start goes through the person's shell, and takes over the same way", async () => {
+  const panel = await live();
+  app.programs.set("printenv SHELL", () => ({ code: 0, stdout: "/bin/zsh\n" }));
+  app.programs.set("run web", () => ({ code: 1, stderr: HELD }));
+  app.programs.set("run --take web", () => printed("web-2"));
+  await press(panel, "r");
+  await press(panel, "y");
+  const starts = app.started.filter(({ line }) => line.includes("--json run "));
+  expect(starts).toHaveLength(2);
+  expect(starts.every(({ line }) => line.startsWith("/bin/sh -c ") && line.includes(" /bin/zsh "))).toBeTrue();
+  expect(on(panel)).toContain('"started web"');
+});
+
+test("a start without the shell's variables says which are missing and why, for 20 s", async () => {
+  const panel = await live();
+  hungShell();
+  await press(panel, "r");
+  expect(runs()).toEqual(["run web", "run web"]);
+  const text = "started web without the variables from your shell's startup files: zsh did not finish them in 10 s";
+  expect(on(panel)).toContain(text);
+  await pass(15_000);
+  expect(on(panel)).toContain(text);
+  await pass(6000);
+  expect(on(panel)).not.toContain(text);
+});
+
+test("a start that fails without the shell's variables says both reasons", async () => {
+  const panel = await live();
+  hungShell(() => ({ code: 1, stderr: '{"error":{"code":"error","message":"PORT is not set"}}' }));
+  await press(panel, "r");
+  expect(on(panel)).toContain("PORT is not set (without the variables from your shell's startup files: zsh did not finish them in 10 s)");
+});
+
+test("nothing but a start goes through the person's shell", async () => {
+  const panel = await live([process("web-1", { port: 80 })]);
+  hungShell();
+  await press(panel, "2", "3", "4", "1", "s");
+  await pass(60_000);
+  expect(app.started.filter(({ line }) => line.includes("SHELL") || line.startsWith("/bin/sh"))).toEqual([]);
 });
 
 test("R does the same as r", async () => {
@@ -362,6 +412,23 @@ test("a stop that waits for the connection when its panel closes says that it wa
   ]);
 });
 
+test("a stop dropped while the window was hidden is told when the panel closes before the window is back", async () => {
+  const panel = await live([process("web-7")]);
+  app.visible = false;
+  panel.shown = false;
+  await pass(10_000);
+  panel.shown = true;
+  panel.draw();
+  await panel.press("s");
+  panel.shown = false;
+  await pass(10_000);
+  expect(app.messages).toEqual([]);
+  panel.close();
+  expect(app.messages.map(({ title }) => title)).toEqual([
+    "Collie's panel closed before it had a connection: what you asked for was not sent.",
+  ]);
+});
+
 test("o opens the port in the browser, or the simulator", async () => {
   const panel = await live([process("web-1", { port: 8080 })]);
   await press(panel, "o");
@@ -456,6 +523,18 @@ test("enter opens a lease; x releases, n renews and esc only closes, by key and 
   expect(on(panel)).toContain('"released dibs 5"');
 });
 
+test("x releases a lease by key, and a click on the other button renews it", async () => {
+  const panel = await live([], { leases: [LEASE] });
+  app.answers.set("lease.release", () => ({ result: {} }));
+  app.answers.set("lease.renew", () => ({ result: {} }));
+  await press(panel, "4", "enter");
+  await click(panel, "collie-answer-n");
+  expect(asked("lease.renew")).toEqual([{ id: 5 }]);
+  expect(asked("lease.release")).toEqual([]);
+  await press(panel, "enter", "x");
+  expect(asked("lease.release")).toEqual([{ id: 5 }]);
+});
+
 test("the open question of a lease goes with the lease", async () => {
   const panel = await live([], { leases: [LEASE] });
   await press(panel, "4", "enter");
@@ -543,14 +622,17 @@ test("h and the slim button flip their mode, and a double press asks once", asyn
   await press(panel, "down", "h");
   expect(on(panel)).toContain('"iPhone 17 Pro \u00b7 iOS 26.5 \u00b7 head on"');
   expect(on(panel)).toContain('"Head on"');
+  await press(panel, "h");
+  expect(on(panel)).toContain('"Head off"');
   await click(panel, "collie-slim");
   expect(asked("sim.set")).toEqual([
     { cwd: "/code/app", target: "ios", head: true },
+    { cwd: "/code/app", target: "ios", head: false },
     { cwd: "/code/app", target: "ios", slim: "on" },
   ]);
   app.answers.set("sim.set", () => null);
   await press(panel, "h", "h");
-  expect(asked("sim.set")).toHaveLength(3);
+  expect(asked("sim.set")).toHaveLength(4);
 });
 
 test("d, i and h say when a target has no simulator", async () => {
@@ -602,6 +684,9 @@ test("targets are read when the panel is shown and when a run here starts or end
   panel.draw();
   await pass(2000);
   expect(asked("targets").length).toBe(hidden + 1);
+  await press(panel, "1");
+  await click(panel, "collie-look-again");
+  expect(asked("targets").length).toBe(hidden + 2);
 });
 
 test("two panels on one folder read its targets once", async () => {

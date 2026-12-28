@@ -71,6 +71,8 @@ function machine({ since = null, logs = [], calls = new Set(), clockAhead = 0, c
   const host = /** @type {import("../../mods/collie/flows/host.js").FlowHost} */ (
     /** @type {unknown} */ ({
       now: () => around.now,
+      wait: (/** @type {Promise<unknown>} */ promise) => promise,
+      apart: (/** @type {(own: unknown) => Promise<unknown>} */ work) => work(host),
       sleep: (/** @type {number} */ ms) =>
         new Promise((resolve) => {
           timers.push({
@@ -129,7 +131,7 @@ function machine({ since = null, logs = [], calls = new Set(), clockAhead = 0, c
   const events = [];
   void (async () => {
     for (;;) {
-      const event = await link.next();
+      const event = await link.next(host);
       events.push(event);
       if (event.kind === "closed" || event.kind === "failed" || event.kind === "refused") {
         return;
@@ -196,6 +198,36 @@ test("quiet machine, and a run is chosen: it is asked for after 150 ms, and what
   expect(there.cursors()).toEqual(["c1", "c2"]);
   expect(flag(there.last, "since")).toEqual(["c2"]);
   expect(flag(there.last, "timeout")).toEqual(["20000ms"]);
+});
+
+test("a check asks at once beside the call that waits there, however many want one, and what it proves is up to its own start", async () => {
+  const there = machine();
+  await there.pass(0);
+  there.last.answer(said({ cursor: "c1" }));
+  await there.pass(500);
+  there.link.check(there.now);
+  there.link.check(there.now - 200);
+  await there.pass(499);
+  expect(there.asked).toHaveLength(2);
+  await there.pass(1);
+  expect(there.asked).toHaveLength(3);
+  const check = there.last;
+  expect([flag(check, "since"), flag(check, "timeout"), flag(check, "group")]).toEqual([["c1"], ["0ms"], ["0ms"]]);
+  await there.pass(800);
+  const later = there.now;
+  there.link.check(later);
+  await there.pass(1000);
+  expect(there.asked).toHaveLength(3);
+  check.answer(said({ cursor: "c2" }));
+  await there.pass(0);
+  expect(there.link.checkedAt()).toBe(check.at);
+  expect(there.asked).toHaveLength(4);
+  expect(flag(there.last, "timeout")).toEqual(["0ms"]);
+  there.last.answer(said({ cursor: "c3" }));
+  await there.pass(500);
+  expect(there.link.checkedAt()).toBeGreaterThanOrEqual(later);
+  expect(flag(there.last, "timeout")).toEqual(["3000ms"]);
+  expect(there.mostOut).toBe(2);
 });
 
 test("three choices in a row: never more than two calls at once, and the last choice waits 3 s at most", async () => {

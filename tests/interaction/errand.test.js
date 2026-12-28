@@ -186,7 +186,7 @@ test("cmd-. stops the last own run by its id; with none running it says so", asy
   await pressed("collie-stop");
   live = [process("web-1", { since: 1 }), process("lint-2", { since: 2, ...ENDED })];
   await pressed("collie-stop");
-  expect(deeds()).toEqual(["stop web-1"]);
+  expect(deeds()).toEqual(["stop -- web-1"]);
   expect(said()).toEqual(["nothing is running in app", "stopped web"]);
 });
 
@@ -194,7 +194,7 @@ test("cmd-. passes over the target last chosen once its run has ended", async ()
   remembered("unit");
   live = [process("unit-2", { kind: "test", since: 2, ...ENDED }), process("web-1", { since: 1 })];
   await pressed("collie-stop");
-  expect(deeds()).toEqual(["stop web-1"]);
+  expect(deeds()).toEqual(["stop -- web-1"]);
   live = [process("unit-2", { kind: "test", since: 2, ...ENDED })];
   await pressed("collie-stop");
   expect(said()).toEqual(["stopped web", "nothing is running in app"]);
@@ -211,7 +211,7 @@ test("someone else's run is stopped only after y", async () => {
   await pressed("collie-stop");
   await shown().press("y");
   await pass(2000);
-  expect(deeds()).toEqual(["stop web-1"]);
+  expect(deeds()).toEqual(["stop -- web-1"]);
 });
 
 test("a held target is taken over only after y", async () => {
@@ -230,6 +230,34 @@ test("a held target is taken over only after y", async () => {
   await pass(2000);
   expect(deeds()).toEqual(["run web", "run web", "run --take web"]);
   expect(said()).toEqual(["started web"]);
+});
+
+test("a key too starts through the person's shell, and says when their variables are missing", async () => {
+  app.programs.set("printenv SHELL", () => ({ code: 0, stdout: "/opt/bin/fish\n" }));
+  remembered("web");
+  await pressed("collie-run");
+  expect(app.started.filter(({ line }) => line.startsWith("/bin/sh -c ") && line.includes(" /opt/bin/fish "))).toHaveLength(1);
+  app.programs.set("--json run ", (/** @type {string[]} */ args) =>
+    args[0] === "-c" ? { code: 1, stderr: "\n<collie-shell 0>\n" } : { code: 0, stdout: JSON.stringify(process("web-2")) },
+  );
+  await pressed("collie-run");
+  expect(deeds()).toEqual(["run web", "run web", "run web"]);
+  expect(app.messages.at(0)).toMatchObject({ title: "started web", level: "success" });
+  expect(app.messages.at(1)).toEqual({
+    title: "started web",
+    body: "without the variables from your shell's startup files: fish ended before collie started",
+    level: "warning",
+  });
+  app.programs.set("--json run ", (/** @type {string[]} */ args) => ({
+    code: 1,
+    stderr: args[0] === "-c" ? "\n<collie-shell 0>\n" : '{"error":{"code":"error","message":"PORT is not set"}}',
+  }));
+  await pressed("collie-run");
+  expect(app.messages.at(2)).toEqual({
+    title: "couldn't start web",
+    body: "PORT is not set (without the variables from your shell's startup files: fish ended before collie started)",
+    level: "error",
+  });
 });
 
 test("a key pressed while the question is open does nothing", async () => {
@@ -329,7 +357,7 @@ test("of two panels, the one used last says the target", async () => {
   await pressed("collie-stop");
   await second.does("collie-run-web-1", "on_click", {});
   await pressed("collie-stop");
-  expect(deeds()).toEqual(["stop lint-2", "stop web-1"]);
+  expect(deeds()).toEqual(["stop -- lint-2", "stop -- web-1"]);
 });
 
 test("a panel behind another tab does not say the target", async () => {
@@ -343,7 +371,7 @@ test("a panel behind another tab does not say the target", async () => {
   await second.does("collie-run-web-1", "on_click", {});
   second.shown = false;
   await pressed("collie-stop");
-  expect(deeds()).toEqual(["stop lint-2"]);
+  expect(deeds()).toEqual(["stop -- lint-2"]);
 });
 
 test("one press of Collie's own command starts, stops and asks once, however many panels are on screen", async () => {
@@ -475,10 +503,10 @@ test("a held key does its work once, and the next press after it was let go does
   for (let repeat = 0; repeat < 5; repeat += 1) {
     await pressed("collie-stop", 1800);
   }
-  expect(deeds()).toEqual(["stop lint-2"]);
+  expect(deeds()).toEqual(["stop -- lint-2"]);
   await pass(1000);
   await pressed("collie-stop");
-  expect(deeds()).toEqual(["stop lint-2", "stop web-1"]);
+  expect(deeds()).toEqual(["stop -- lint-2", "stop -- web-1"]);
 });
 
 test("a run key held past the start starts one run", async () => {
@@ -538,14 +566,14 @@ test("an answered question or list ends the wait for the key to be let go", asyn
     await shown().press(answer);
     await pass(500);
   }
-  expect(deeds()).toEqual(["stop web-1"]);
+  expect(deeds()).toEqual(["stop -- web-1"]);
   live = [];
   for (const answer of ["escape", "enter"]) {
     await pressed("collie-run", 500);
     await shown().press(answer);
     await pass(500);
   }
-  expect(deeds()).toEqual(["stop web-1", "run web"]);
+  expect(deeds()).toEqual(["stop -- web-1", "run web"]);
 });
 
 test("collie that does not answer is said, not taken for nothing running or a list", async () => {
@@ -687,14 +715,54 @@ test.each([false, true])(
     third.shown = false;
     app.draws = false;
     await command("stop", newestFirst);
-    await pass(290);
+    await pass(2000);
     app.draws = true;
     await pass(3000);
     const stops = app.peers.flatMap(({ sent }) => sent).filter(({ method }) => method === "stop");
     expect(stops).toHaveLength(1);
     expect(JSON.stringify(stops)).toContain("lint-2");
+    expect(app.messages).toEqual([]);
   },
 );
+
+test("a command that no panel could draw for in five seconds does nothing, and that is said once", async () => {
+  live = [process("web-1")];
+  await openLive();
+  await openLive();
+  app.draws = false;
+  await command("stop");
+  await pass(6000);
+  expect(said()).toEqual(["Herdr's window did not draw in time, so Collie did nothing: Press the key again."]);
+  app.draws = true;
+  await pass(3000);
+  expect(app.peers.flatMap(({ sent }) => sent).filter(({ method }) => method === "stop")).toEqual([]);
+  await command("stop");
+  await pass(3000);
+  expect(app.peers.flatMap(({ sent }) => sent).filter(({ method }) => method === "stop")).toHaveLength(1);
+});
+
+test("cmd-r in a window that is late to draw waits for what is selected in Collie, and never takes another target", async () => {
+  remembered("lint", "/code/other");
+  app.focused = { space: "s-here", cwd: "/code/other" };
+  live = [process("web-1")];
+  await openLive();
+  app.draws = false;
+  await globalKey("collie-run");
+  await pass(3000);
+  expect(deeds()).toEqual([]);
+  app.draws = true;
+  await pass(3000);
+  expect(deeds()).toEqual(["run web"]);
+  app.messages.length = 0;
+  app.draws = false;
+  await globalKey("collie-run");
+  await pass(6000);
+  expect(deeds()).toEqual(["run web"]);
+  expect(said()).toEqual(["Herdr's window did not draw in time, so nothing was done: Press the key again."]);
+  expect(app.overlays).toEqual([]);
+  app.draws = true;
+  await pass(1000);
+});
 
 test("a command that moves is remembered by the panel on screen, though another was used last", async () => {
   await openLive([]);

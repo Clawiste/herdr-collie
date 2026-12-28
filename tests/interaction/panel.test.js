@@ -577,6 +577,31 @@ test("the chips narrow by level and source, and count what the log has", async (
   expect(rowsIn(panel).length).toBe(8);
 });
 
+test("each chip shows its source, or its level and worse", async () => {
+  const kinds = /** @type {const} */ ([
+    ["error", "build"],
+    ["warn", "stdout"],
+    ["info", "stderr"],
+    ["debug", "stdout"],
+  ]);
+  const panel = await live(
+    [process("web-1")],
+    kinds.map(([level, source], ts) => ({ process: "web-1", ts, line: `line ${String(ts)}`, level, source })),
+  );
+  for (const label of ["Err 1", "Warn 1", "Info 1"]) {
+    expect(drawn(panel.tree)).toContain(`"${label}"`);
+  }
+  await panel.does("collie-level-error", "on_click", {});
+  expect(rowsIn(panel)).toEqual(["line 0"]);
+  await panel.does("collie-level-info", "on_click", {});
+  expect(rowsIn(panel)).toEqual(["line 0", "line 1", "line 2"]);
+  await panel.does("collie-all", "on_click", {});
+  await panel.does("collie-source-build", "on_click", {});
+  expect(rowsIn(panel)).toEqual(["line 0"]);
+  await panel.does("collie-source-stdout", "on_click", {});
+  expect(rowsIn(panel)).toEqual(["line 1", "line 3"]);
+});
+
 test("a click unfolds a record and folds it again; enter does it at the cursor, e for all", async () => {
   const panel = await live([process("web-1")], [...lines(3), { process: "web-1", ts: 3, line: STACK }, ...lines(2, 4)]);
   const folded = ["line 0", "line 1", "line 2", "\u25b8", "crash", " +2 lines", "line 4", "line 5"];

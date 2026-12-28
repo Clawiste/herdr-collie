@@ -211,6 +211,8 @@ function world() {
       }),
     now: () => world.now,
     visible: () => world.visible,
+    wait: (promise) => promise,
+    apart: (work) => work(host),
   };
   return Object.assign(world, { host });
 }
@@ -246,7 +248,7 @@ async function open(around, link, logs = []) {
     /** @param {import("../../mods/collie/flows/reads.js").Read[]} names */
     want: (names) => {
       around.as(counted, () => {
-        subscription.want("/code/app", names, around.now);
+        subscription.want("/code/app", names, around.now, "panel");
       });
     },
     tryNow: () => {
@@ -968,6 +970,19 @@ test("the panel that keeps the link up closes: the other one goes on, one connec
   expect(around.ran).toEqual(["daemon"]);
   second.end();
   expect(link.connection).toEqual({ kind: "paused" });
+});
+
+test("a closed panel does not take the connection over, and the other one connects again", async () => {
+  const around = world();
+  const link = new SharedLink(null);
+  const closing = link.subscribe({ logs: [], wake: () => undefined });
+  void closing.takeRun()?.(around.host);
+  await open(around, link);
+  expect(around.peers.length).toBe(1);
+  closing.end();
+  expect(closing.takeRun()).toBeNull();
+  await around.pass(500);
+  expect(around.peers.length).toBe(2);
 });
 
 test("the panel that starts collie closes before the answer: the other one asks again", async () => {

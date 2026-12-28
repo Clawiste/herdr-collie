@@ -188,6 +188,8 @@ function world(machine = "mini") {
       }),
     now: () => world.now,
     visible: () => world.visible,
+    wait: (promise) => promise,
+    apart: (work) => work(host),
   };
   return Object.assign(world, { host });
 }
@@ -205,6 +207,12 @@ async function open(around, link, logs = ["a-1"]) {
   around.as(panel, () => void tick());
   await settled();
   return {
+    /** @param {import("../../mods/collie/flows/reads.js").WantedBy} by */
+    want: (by) => {
+      around.as(panel, () => {
+        subscription.want("/code/app", ["targets"], around.now, by);
+      });
+    },
     /** As at a reload of the mod: its code stops, and nothing is told. */
     leave: () => {
       around.close(panel);
@@ -534,6 +542,51 @@ test("the panel that keeps the link up closes: the other one goes on from the sa
   expect(link.connection.kind).toBe("live");
   expect(linesOf(link)).toEqual(["one", "two"]);
   expect(around.count("daemon")).toBe(1);
+});
+
+test("what the panel reads by itself waits for one check for all, which comes at once and not after 20 s", async () => {
+  const { around, panel } = await live();
+  await around.pass(2 * SECOND);
+  const since = around.now;
+  panel.want("panel");
+  panel.want("panel");
+  expect(around.count("targets", since)).toBe(0);
+  await around.pass(200);
+  const asked = around.ran.filter(({ at }) => at >= since).map(({ args }) => args);
+  expect(asked.map((args) => args.includes("events"))).toEqual([true, false]);
+  expect(asked[0]).toContain("--timeout=0ms");
+  expect(asked[1]).toContain("targets");
+  await around.pass(MINUTE);
+  expect(around.count("targets", since)).toBe(1);
+  expect(around.count("--timeout=0ms", since)).toBe(1);
+});
+
+test("somebody stopped collie there: the check says so and the panel's read stays back, so nothing starts it again", async () => {
+  const { around, link, panel } = await live();
+  await around.pass(2 * SECOND);
+  const since = around.now;
+  around.events = GONE;
+  panel.want("panel");
+  await around.pass(200);
+  expect(link.connection.kind).toBe("gone");
+  await around.pass(MINUTE);
+  const others = around.ran.filter(({ at, args }) => at >= since && args.includes("--json") && !args.includes("events"));
+  expect(others).toEqual([]);
+  around.events = null;
+  await around.pass(31 * SECOND);
+  expect(link.connection.kind).toBe("live");
+  expect(around.count("targets", since)).toBeGreaterThan(0);
+  expect(around.count("daemon")).toBe(1);
+});
+
+test("what the person's key reads waits for no check", async () => {
+  const { around, panel } = await live();
+  await around.pass(2 * SECOND);
+  const since = around.now;
+  panel.want("person");
+  await around.pass(0);
+  expect(around.count("targets", since)).toBe(1);
+  expect(around.count("events", since)).toBe(0);
 });
 
 test("with the last panel closed nothing is asked any more", async () => {

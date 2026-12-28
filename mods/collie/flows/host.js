@@ -13,7 +13,8 @@
 /**
  * @typedef {object} Socket
  * @property {(text: string) => Promise<void>} write
- * @property {() => Promise<string | null>} read  The next bytes, one character each; null once it is closed.
+ * @property {(host: Pick<FlowHost, "wait">) => Promise<string | null>} read
+ *   The next bytes, one character each; null once it is closed. `host` is that of the code that waits for them.
  * @property {() => void} close
  */
 
@@ -24,11 +25,17 @@
  * @typedef {object} FlowHost
  * @property {(program: string, args: string[], options: { on: string | null, cwd?: string, timeout?: number }) => Promise<ExecOutcome>} exec
  *   Runs a program on a machine, null for this computer, with an argument list and no shell. `timeout` is in milliseconds.
- * @property {(port: number) => Promise<Socket>} connect  To this computer only. Rejects when nothing listens there.
+ * @property {(port: number, held: { socket: Socket | null }) => Promise<Socket>} connect
+ *   To this computer only. Rejects when nothing listens there. `held` has the socket as soon as it is open: who waits for it may be cut off.
  * @property {(path: string, on: string | null) => Promise<FileRead>} readFile
  * @property {(path: string) => Promise<string[]> & { cancel: () => void }} watchFolder
  *   On this computer only. Settles once, at the first changes under the folder or when it is cancelled. Rejects when it cannot watch.
  * @property {(ms: number) => Promise<void>} sleep
+ * @property {<T extends Promise<unknown>>(promise: T) => T} wait
+ *   Goes around whatever else is awaited: something that other code settles, a race, or work `apart`. What this host itself gives needs
+ *   none. Code that waits without it counts as cut off by Herdr (`core/pieces.js`).
+ * @property {<T>(work: (own: FlowHost) => Promise<T>) => Promise<T>} apart
+ *   Work that goes on beside this code, such as one side of a race. It uses only its own host.
  * @property {() => number} now  Unix milliseconds.
  * @property {() => boolean} visible  Whether any of the window is on screen.
  */

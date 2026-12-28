@@ -1,14 +1,16 @@
-import { callCollie, notInstalled } from "./collie.js";
+import { callCollie, callInShell, notInstalled, objectIn } from "./collie.js";
+import { shellOf } from "./editor.js";
 
 // The most Herdr lets a program run. A run that collie queues or builds for longer goes on without the panel's program.
 const RUN_LIMIT_MS = 600_000;
 
 /**
- * @typedef {{ kind: "started", run: import("../core/protocol.js").Process | null }
+ * @typedef {{ kind: "started", run: import("../core/protocol.js").Process | null, without?: import("../core/actions.js").SkippedShell }
  *   | { kind: "held", refusal: string }
- *   | { kind: "timeout" }
- *   | { kind: "failed", text: string }} Ran
- *   `run` is null when collie started it and printed something this version does not know. `refusal` says who holds the target.
+ *   | { kind: "timeout", without?: import("../core/actions.js").SkippedShell }
+ *   | { kind: "failed", text: string, without?: import("../core/actions.js").SkippedShell }} Ran
+ *   `run` is null when collie started it and printed something this version does not know. `without`: collie was
+ *   asked without what the person's shell sets. `refusal` says who holds the target.
  */
 
 /**
@@ -16,18 +18,18 @@ const RUN_LIMIT_MS = 600_000;
  * @returns {import("../core/protocol.js").Process | null}
  */
 function processIn(stdout) {
-  try {
-    /** @type {unknown} */
-    const value = JSON.parse(stdout);
-    const run = /** @type {import("../core/protocol.js").Process | null} */ (value);
-    return typeof run?.id === "string" && typeof run.target === "string" ? run : null;
-  } catch {
-    return null;
+  for (const line of stdout.split("\n")) {
+    const run = /** @type {Partial<import("../core/protocol.js").Process> | null} */ (objectIn(line));
+    if (typeof run?.id === "string" && typeof run.target === "string") {
+      return /** @type {import("../core/protocol.js").Process} */ (run);
+    }
   }
+  return null;
 }
 
 /**
- * `collie run`, in the target's own folder.
+ * `collie run`, in the target's own folder and with the variables of the person's shell. When that shell does not come so far, the target
+ * is started without them.
  *
  * @param {Pick<import("./host.js").FlowHost, "exec">} host
  * @param {string | null} machine
@@ -37,17 +39,34 @@ function processIn(stdout) {
  */
 export async function runTarget(host, machine, { name, dir, only }, take) {
   const args = ["run", ...(take ? ["--take"] : []), name, ...only.map((id) => `--only=${id}`)];
-  const called = await callCollie(host, args, { on: machine, cwd: dir, timeout: RUN_LIMIT_MS });
+  const options = { on: machine, cwd: dir, timeout: RUN_LIMIT_MS };
+  const path = await shellOf(host, machine);
+  const shell = path?.split("/").at(-1) ?? "";
+  const inShell =
+    path === null ? /** @type {const} */ ({ kind: "not-ready", why: "unasked" }) : await callInShell(host, args, options, path);
+  const why = inShell.kind === "not-ready" ? inShell.why : null;
+  if (why === "stuck") {
+    return { ran: { kind: "failed", text: `did not start ${name}: ${shell} hangs and could not be ended` }, outdated: false };
+  }
+  const called = inShell.kind === "not-ready" ? await callCollie(host, args, options) : inShell;
+  /** @type {{ without?: import("../core/actions.js").SkippedShell }} */
+  const skipped = why === "late" || why === "ended" ? { without: { why, shell } } : why === "unasked" ? { without: { why } } : {};
   switch (called.kind) {
     case "done":
-      return { ran: { kind: "started", run: processIn(called.stdout) }, outdated: called.outdated };
+      return { ran: { kind: "started", run: processIn(called.stdout), ...skipped }, outdated: called.outdated };
     case "failed": {
       const { code, message } = called.error;
-      return { ran: code === "held" ? { kind: "held", refusal: message } : { kind: "failed", text: message }, outdated: called.outdated };
+      return {
+        ran: code === "held" ? { kind: "held", refusal: message } : { kind: "failed", text: message, ...skipped },
+        outdated: called.outdated,
+      };
     }
     case "not-installed":
-      return { ran: { kind: "failed", text: notInstalled(machine) }, outdated: false };
+      return { ran: { kind: "failed", text: notInstalled(machine), ...skipped }, outdated: false };
     case "not-run":
-      return { ran: called.reason === "timeout" ? { kind: "timeout" } : { kind: "failed", text: called.text }, outdated: false };
+      return {
+        ran: called.reason === "timeout" ? { kind: "timeout", ...skipped } : { kind: "failed", text: called.text },
+        outdated: false,
+      };
   }
 }

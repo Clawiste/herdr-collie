@@ -135,10 +135,17 @@ test("who waits for what, then the slots of the other machine", () => {
     { ...you, resource: "build", process: "web-1", name: "ios" },
     { ...you, resource: "port", preferred: 3000 },
     { ...you, resource: "port" },
+    { ...you, resource: "device", process: "ios-2", device: { name: "Test phone" } },
   ];
-  expect(waitingLines(snapshot({ queue }))).toEqual([
+  const builds = { cap: 2, running: [], short_of: null };
+  expect(waitingLines(snapshot({ queue, builds: { ...builds, remote: { host: "macmini", cap: 2, running: 1, queued: 3 } } }))).toEqual([
     "\u2026 you (web-1) waits for a build slot (ios)",
     "\u2026 you waits for port 3000",
     "\u2026 you waits for any port",
+    "\u2026 you (ios-2) waits for Test phone",
+    "\u21c4 macmini: 1 of 2 slots free, 3 queued",
+  ]);
+  expect(waitingLines(snapshot({ builds: { ...builds, remote: { host: "macmini", error: "no answer" } } }))).toEqual([
+    "\u21c4 macmini: no answer",
   ]);
 });

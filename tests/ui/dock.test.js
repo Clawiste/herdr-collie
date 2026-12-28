@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { withoutShell } from "../../mods/collie/core/actions.js";
 import { reduce } from "../../mods/collie/state/reducer.js";
 import { AT, drawPanel, knowing } from "../support/panel.js";
 import { problem, problems, process, target } from "../support/samples.js";
@@ -47,6 +48,32 @@ test.each(WIDTHS)("docked at %d, every view has the header of Files and none has
     expect(rest.slice(0, 4).join("\n")).toMatch(/"Collie"[^]*"app"/);
     expect(rest.join("\n")).not.toContain("collie-quit");
   }
+});
+
+test.each([280, 368])("docked at %d, why the shell's variables are missing is whole in the message's tooltip", (width) => {
+  const text = `started web ${withoutShell({ shell: "zsh", why: "late" })}`;
+  const { state } = reduce(KNOWN.state, { kind: "said", text, until: AT + 1000 });
+  expect(docked(width, { ...KNOWN, state })).toContain(`tooltip("${text}")`);
+});
+
+test("docked, a panel with nothing else to show explains why, as the full pane does", () => {
+  for (const [connection, code] of /** @type {const} */ ([
+    [{ kind: "port-off" }, "~/.config/collie/config.toml"],
+    [{ kind: "wrong-protocol", daemon: 0 }, "collie daemon stop"],
+    [{ kind: "refused-token" }, "desktop.json"],
+    [{ kind: "gone", lastTryAt: AT }, "collie daemon"],
+  ])) {
+    expect(docked(280, { connection })).toContain(`"${code}"`);
+  }
+  expect(docked(280, knowing([]))).toContain('"collie.toml"');
+  const failed = docked(280, { connection: { kind: "not-started", reason: "no space left" } });
+  expect(failed.match(/"space"|space left/g)).toHaveLength(1);
+});
+
+test("docked, a state over data that is still shown stays a short banner", () => {
+  const drawn = docked(280, { ...KNOWN, connection: { kind: "port-off" } });
+  expect(drawn).toContain("Collie's port was turned off in its config.");
+  expect(drawn).not.toContain("config.toml");
 });
 
 test.each(WIDTHS)("docked at %d, the rows of a list are those of Files", (width) => {
