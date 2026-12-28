@@ -1362,13 +1362,117 @@ async function sized() {
   await pause(DRAWN_MS);
 }
 
+/**
+ * Presses `v` in the panel over the window as soon as that is open. Temporary: on GitHub's Mac that key was lost once. So the test's copy of
+ * the mod notes when each panel was made, first drawn and could take keys, and which one got a key. The notes come only with the error, and
+ * so does whether a second press works.
+ *
+ * @param {() => Promise<void>} steps  What follows in that panel, until it is closed.
+ */
+async function notingKeys(steps) {
+  /** @type {unknown[]} */
+  const notes = [];
+  const heard = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: async (request) => {
+      notes.push(...(await request.text()).split("\n"));
+      return new Response();
+    },
+  });
+  const path = join(HOME, "mods/collie/main.js");
+  const original = await readFile(path, "utf8");
+  await writeFile(
+    path,
+    `${original}
+const { init, draw, begin } = Collie.prototype;
+const noted = [];
+function note(panel, what, ran) {
+  const at = Date.now();
+  const { early, state } = panel;
+  let focused;
+  try {
+    focused = panel.focus?.is_focused();
+  } catch (error) {
+    focused = String(error);
+  }
+  const now = { early: early.length, state: state !== null, run: state?.chosen?.id, open: state?.open?.kind, focused };
+  noted.push(JSON.stringify({ at, panel: panel.number, over: panel.overlay !== null, what, ran, ...now }));
+}
+Collie.prototype.init = function (props, cx) {
+  const at = Date.now();
+  this.number = globalThis.panelsMade = (globalThis.panelsMade ?? 0) + 1;
+  const { keyPressed } = this;
+  this.keyPressed = (event, own) => {
+    const key = event.keystroke === "v" ? "v" : "another key";
+    note(this, key + " came");
+    keyPressed(event, own);
+    note(this, key + " was handled");
+  };
+  init.call(this, props, cx);
+  note(this, "made", Date.now() - at);
+  cx.timer.every(1000, () => {
+    if (noted.length > 0) {
+      const body = noted.splice(0).join("\\n");
+      void fetch("http://127.0.0.1:${String(heard.port)}/", { method: "POST", body }).catch(() => {});
+    }
+  });
+};
+Collie.prototype.draw = function (cx) {
+  const at = Date.now();
+  const isFirst = !this.drawn;
+  const tree = draw.call(this, cx);
+  if (isFirst) note(this, "first drawn", Date.now() - at);
+  return tree;
+};
+Collie.prototype.begin = async function (...args) {
+  note(this, "looks for its folder");
+  await begin.apply(this, args);
+  note(this, "has its folder");
+};
+`,
+  );
+  await pause(2 * DRAWN_MS);
+  /** @param {string} what */
+  const strikeV = async (what) => {
+    const from = Date.now();
+    await strike("v", { command: false });
+    notes.push({ what, from, to: Date.now(), pressed: "about 0.2 s before `to`" });
+    const front = 'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier';
+    const active = await succeed(["osascript", "-l", "JavaScript", "-e", front]).catch(String);
+    notes.push({ at: Date.now(), active: active.trim(), window: launched.pid });
+  };
+  try {
+    await app("do", "mod.open", "--name", "collie");
+    notes.push({ at: Date.now(), what: "mod.open is done" });
+    await until("the panel over the window to open", async () => (await status()).overlays.includes("collie"));
+    await strikeV("first v");
+    try {
+      await bothThemes("05-over-the-window-picker", "Metadata");
+    } catch (error) {
+      if (stop.signal.aborted) {
+        throw error;
+      }
+      console.error(error);
+      await pause(DRAWN_MS);
+      const second = await strikeV("second v")
+        .then(() => shot("05-over-the-window-second.png", "Metadata", "either"))
+        .then(() => "opened the metadata", String);
+      throw new Error(`The picture after the first v over the window failed. The second v: ${second}\n${JSON.stringify(notes, null, 1)}`, {
+        cause: error,
+      });
+    }
+    await steps();
+  } finally {
+    await heard.stop(true);
+    await writeFile(path, original);
+  }
+  await pause(DRAWN_MS);
+}
+
 /** Real keys in the panel over the window: it has the keyboard from the start, and what is open in it takes `esc`, not the window. */
 async function overTheWindow() {
   const isOpen = async () => (await status()).overlays.includes("collie");
-  await app("do", "mod.open", "--name", "collie");
-  await until("the panel over the window to open", isOpen);
-  await strike("v", { command: false });
-  await bothThemes("05-over-the-window-picker", "Metadata");
   await strike("escape", { command: false });
   await pause(KEY_MS);
   assert.ok(await isOpen(), "The key that closes the picker closed the panel too.");
@@ -1495,7 +1599,7 @@ async function linked() {
   await ownVariables();
   await fakeCargo(BIN, FOLDER);
   await sized();
-  await overTheWindow();
+  await notingKeys(overTheWindow);
   await docked(port);
   await app("do", "pane.split", "--direction", "right", "--mod", "collie");
   await pause(DRAWN_MS);
