@@ -65,6 +65,8 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   the lists, and a new panel opens as you left the last one.
 - `q` or the × closes the panel, and the runs go on. With two or more Collie panes in a tab it closes none, and names Herdr's key for it.
   Over the window the panel has the keyboard at once, and `esc` closes only what is open in it.
+- A key that shows something, such as `4`, also works when you press it before the panel shows anything. One that acts, such as `r` or
+  `s`, does nothing until then.
 - All panels of a window share one connection to collie. It closes while the window is hidden, and catches up when it is back.
   When the panel that keeps it up closes, another one takes over.
 - The panel says what is wrong and what to do when collie is not installed, does not start, has its port off, speaks another protocol,

@@ -161,6 +161,25 @@ for (const [name, where, method] of /** @type {const} */ ([
   });
 }
 
+test("the keys pressed before a panel had anything to show: the one that was cut off is lost, the others are done once", async () => {
+  await live();
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  await panel.press("z");
+  await panel.press("v");
+  const cut = cutAt(Collie.prototype, "read", within("pressEarly"));
+  await pass(500);
+  expect(cut.done).toBe(true);
+  // Behind the others: before them it would open the help, and that takes no v.
+  await panel.press("?");
+  const key = cutAt(Collie.prototype, "act", (/** @type {{ kind: string }} */ { kind }) => kind === "key");
+  await pass(2 * SOON_MS);
+  expect(key.done).toBe(true);
+  expect(drawn(panel.tree)).toContain('"Dibs"');
+  expect(drawn(panel.tree)).toContain('"Metadata"');
+});
+
 test("a drawing: Herdr shows the last one that worked, and the next comes by itself", async () => {
   // Nothing about an ended run asks for a drawing later.
   const panel = await live([process("web-1", { state: "exited", code: 0, ended_at: 200_000 })]);

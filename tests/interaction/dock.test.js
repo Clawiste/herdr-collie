@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { app, command, globalKey, openPanel, pass, print } from "../support/app.js";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { app, Collie, command, globalKey, openPanel, pass, print } from "../support/app.js";
 import { drawn } from "../support/kit.js";
 import { process, target } from "../support/samples.js";
 
@@ -241,6 +241,45 @@ test("a shell that moves takes no search away that is being typed", async () => 
   await panel.press("enter");
   await pass(1000);
   expect(yours(panel)).toEqual(["api"]);
+});
+
+test("a key pressed right after the way to another folder waits for that folder, and is forgotten on the way to the next one", async () => {
+  const panel = await openLive();
+  goTo(OTHER);
+  panel.draw();
+  await panel.press("v");
+  goTo(THIRD);
+  panel.draw();
+  await pass(1500);
+  expect(yours(panel)).toEqual(["doc"]);
+  expect(text(panel)).not.toContain('"Metadata"');
+  goTo(OTHER);
+  panel.draw();
+  await panel.press("v");
+  await pass(1500);
+  expect(yours(panel)).toEqual(["api"]);
+  expect(text(panel)).toContain('"Metadata"');
+});
+
+test.each([0, 3000])("a docked panel that goes off screen before it has anything to show forgets its keys (%i ms)", async (slow) => {
+  const panel = await openLive();
+  const real = Reflect.get(Collie.prototype, "begin");
+  const begin = spyOn(Collie.prototype, "begin").mockImplementation(
+    /** @this {Collie} @param {Parameters<typeof real>} args */
+    async function (...args) {
+      await args[0].sleep(slow);
+      await real.apply(this, args);
+    },
+  );
+  goTo(OTHER);
+  panel.draw();
+  await panel.press("v");
+  await hide(panel, { child: "files" });
+  show(panel);
+  await pass(5000);
+  begin.mockRestore();
+  expect(yours(panel)).toEqual(["api"]);
+  expect(text(panel)).not.toContain('"Metadata"');
 });
 
 test("a tab without a folder keeps the last one", async () => {

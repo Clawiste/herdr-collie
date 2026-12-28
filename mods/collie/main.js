@@ -3,7 +3,7 @@ import { InputState, ScrollHandle, VirtualListScrollHandle } from "gpui-base";
 import { checking, nextCommand, settings, theme } from "herdr";
 import { urlThere } from "./core/actions.js";
 import { FOLLOWING, LogRows } from "./core/log-rows.js";
-import { actsOutside } from "./core/commands.js";
+import { actsOutside, canWait, commandOf, opensField } from "./core/commands.js";
 import { belongs } from "./core/errand.js";
 import { searchHint } from "./core/layout.js";
 import { valueOf } from "./core/loaded.js";
@@ -224,6 +224,8 @@ export default class Collie extends View {
   hint = "";
   /** @type {import("./state/reducer.js").PanelState | null} */
   state = null;
+  /** @type {string[]}  Keys that wait until the panel can do what they ask for, in order. */
+  early = [];
   /** @type {LogRows | null}  The chosen run's log, as lines. */
   rows = null;
   /** @type {RunLog | null}  The chosen run's log from a failed test on, in place of its newest records. */
@@ -442,9 +444,21 @@ export default class Collie extends View {
   };
   /** @type {(event: { keystroke: string }, cx: import("gpui-kit").Context) => void} */
   keyPressed = ({ keystroke }, cx) => {
-    const opened = this.state?.open;
+    const kind = commandOf(keystroke)?.kind;
+    if (kind === "quit" || kind === "back") {
+      this.early = [];
+    }
+    if (this.state === null || this.early.length > 0) {
+      if (canWait(keystroke, this.early)) {
+        this.early.push(keystroke);
+        cx.stop_propagation();
+      }
+      this.used();
+      return;
+    }
+    const opened = this.state.open;
     this.act({ kind: "key", keystroke }, cx);
-    if (this.state?.open !== opened) {
+    if (this.state.open !== opened) {
       // Herdr types a key that nobody took into the focused input, and that may be the one the key just opened.
       cx.stop_propagation();
     }
@@ -778,10 +792,35 @@ export default class Collie extends View {
    * @param {number} openedAt  As for `begin`.
    */
   settleIn(cx, at, folder, machine, openedAt) {
-    this.loop(cx, "settleIn", async (host) => {
-      await this.begin(host, at, folder, machine, openedAt);
+    this.loop(cx, "settleIn", async (host, own) => {
+      await this.begin(host, own, at, folder, machine, openedAt);
+      this.pressEarly(own);
       this.wake();
+      while (this.early.length > 0) {
+        await host.sleep(UNSEEN_MS);
+        this.pressEarly(own);
+      }
     });
+  }
+
+  /** @param {import("gpui-kit").AsyncContext} cx  Does what the waiting keys ask for, once there is a state and what they need. */
+  pressEarly(cx) {
+    const { link } = this;
+    if (this.hidden || this.isAway || !this.focus?.is_focused()) {
+      this.early = [];
+    }
+    if (this.state === null || link === null || this.early.length === 0) {
+      return;
+    }
+    const isAnswering = this.isConnecting || link.connection.kind === "live";
+    if (isAnswering && !link.current && this.early.some(opensField)) {
+      return;
+    }
+    this.read(cx);
+    for (let [keystroke] = this.early; keystroke !== undefined; [keystroke] = this.early) {
+      this.early = this.early.slice(1);
+      this.act({ kind: "key", keystroke }, cx);
+    }
   }
 
   /**
@@ -830,12 +869,13 @@ export default class Collie extends View {
    * Starts afresh in a folder. One on another machine waits for the connection: without it nobody tells which worktree the folder is in.
    *
    * @param {Host} host
+   * @param {import("gpui-kit").AsyncContext} cx
    * @param {At | null} at  Where a docked panel was then: it may have gone on since.
    * @param {string} folder
    * @param {string | null} machine
    * @param {number} openedAt  Unix milliseconds.
    */
-  async begin(host, at, folder, machine, openedAt) {
+  async begin(host, cx, at, folder, machine, openedAt) {
     const isCut = () => machine !== null && this.link?.connection.kind !== "live";
     const isWanted = () => this.at === at && (this.state === null || this.unplaced);
     /** @param {import("./core/sections.js").Place} place */
@@ -847,6 +887,7 @@ export default class Collie extends View {
           this.unplaced = true;
           this.wake();
         }
+        this.pressEarly(cx);
         await host.sleep(TICK_MS);
         continue;
       }
@@ -900,6 +941,7 @@ export default class Collie extends View {
     // No call between these: Herdr can cut code off only at a call or a loop, and the folder and its state must change together.
     this.at = { key, folder: next.folder, since, entered: false };
     this.state = shown;
+    this.early = [];
     this.rows = back.rows;
     this.excerpt = back.excerpt;
     this.seeksTuist = back.seeksTuist;
@@ -956,6 +998,7 @@ export default class Collie extends View {
       this.lose(this.waiting.filter((each) => this.hidden || each.link !== link));
     }
     if (this.hidden || at === null || link === null) {
+      this.early = [];
       if (at !== null) {
         at.entered = false;
       }
@@ -1089,6 +1132,7 @@ export default class Collie extends View {
         // Herdr may have cut the drawing off that was asked for: one more shows the panel again, if it is on screen.
         cx.notify();
         this.hidden = true;
+        this.early = [];
         subscription.follow([]);
       }
       if (!this.hidden && now >= this.redrawAt) {
@@ -1871,6 +1915,7 @@ export default class Collie extends View {
   /** Gives back what the panel held. */
   leave() {
     this.ended = true;
+    this.early = [];
     if (this.hasOrders || this.hasDropped) {
       tell({ title: "Collie's panel closed before it had a connection: what you asked for was not sent.", level: "info" });
       this.waiting = [];

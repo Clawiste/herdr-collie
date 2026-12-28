@@ -482,6 +482,21 @@ test("over the window the panel takes the keyboard, esc closes only what is open
   expect(app.overlays).toHaveLength(0);
 });
 
+test("q closes the panel over the window also while a search asked for too early waits for a collie that says nothing", async () => {
+  await globalKey("collie");
+  const panel = app.overlays[0];
+  if (panel === undefined) {
+    throw new Error("No overlay is open.");
+  }
+  panel.draw();
+  await press(panel, "/");
+  await press(panel, "?");
+  expect(on(panel)).not.toContain('id("collie-help-sheet")');
+  expect(app.overlays).toHaveLength(1);
+  await press(panel, "q");
+  expect(app.overlays).toHaveLength(0);
+});
+
 test("a panel in a pane leaves the keyboard where it is", async () => {
   const panel = await live();
   expect(panel.hasKeyboard).toBe(false);

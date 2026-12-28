@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { app, command, openPanel, pass, print } from "../support/app.js";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { app, Collie, command, openPanel, pass, print } from "../support/app.js";
 import { drawn } from "../support/kit.js";
 import { process } from "../support/samples.js";
 
@@ -10,6 +10,8 @@ const LINE = 20;
 
 /** @type {Panel[]} */
 let panels = [];
+/** @type {(() => void)[]} */
+const restores = [];
 
 beforeEach(() => {
   app.given = { cwd: "/code/app", machine: null };
@@ -28,6 +30,9 @@ beforeEach(() => {
   app.files.set("/code/app/.git/HEAD", "ref: refs/heads/main\n");
 });
 afterEach(async () => {
+  for (const restore of restores.splice(0)) {
+    restore();
+  }
   app.peer.say({ ...QUIET, cursor: "end", reset: true });
   await pass(1000);
   for (const panel of panels.splice(0)) {
@@ -453,6 +458,185 @@ test("keys typed into an input run no command, and go on to the input", async ()
   expect(drawn(panel.tree)).toBe(before);
   expect(panel.input("search").focused).toBe(true);
   expect(followed()).toEqual(["web-1"]);
+});
+
+/** A panel that has just had its first drawing, while another one has had collie's runs for a while. @param {number} slow  How much longer it takes to find its folder's repo. */
+async function openSecond(slow = 0) {
+  await live([process("web-1", { since: 1 }), process("api-2", { since: 2 })], lines(60));
+  const real = Reflect.get(Collie.prototype, "begin");
+  const begin = spyOn(Collie.prototype, "begin").mockImplementation(
+    /** @this {Collie} @param {Parameters<typeof real>} args */
+    async function (...args) {
+      await args[0].sleep(slow);
+      await real.apply(this, args);
+    },
+  );
+  restores.push(() => {
+    begin.mockRestore();
+  });
+  app.started.length = 0;
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  return panel;
+}
+
+/** What a panel started or stopped. */
+function ordered() {
+  return [
+    ...app.started.filter(({ line }) => / (run|stop|failed) /.test(line)),
+    ...app.peer.sent.filter(({ method }) => method === "stop" || method === "stop_target"),
+  ];
+}
+
+test.each([
+  [0, 0],
+  [50, 0],
+  [99, 0],
+  [0, 400],
+  [300, 400],
+  [480, 400],
+])("v pressed %i ms after the first drawing opens the metadata, also when the folder takes %i ms longer", async (after, slow) => {
+  const panel = await openSecond(slow);
+  await pass(after);
+  await panel.press("v");
+  expect(panel.passed).toBe(false);
+  await pass(1000);
+  expect(drawn(panel.tree)).toContain('"Metadata"');
+  await panel.press("v");
+  expect(drawn(panel.tree)).not.toContain('"Metadata"');
+});
+
+test("keys pressed before the panel has anything to show are done in order, each once", async () => {
+  const panel = await openSecond();
+  const keys = ["4", "1", "z", "v", "j"];
+  for (const key of keys) {
+    await panel.press(key);
+  }
+  await pass(1000);
+  const later = await openPanel();
+  panels.push(later);
+  later.draw();
+  await pass(1000);
+  expect(drawn(later.tree)).not.toBe(drawn(panel.tree));
+  for (const key of keys) {
+    await later.press(key);
+  }
+  await pass(1000);
+  expect(drawn(later.tree)).toBe(drawn(panel.tree));
+});
+
+test("a key that starts or stops something does nothing before the panel has anything to show, and goes on to the app", async () => {
+  const panel = await openSecond();
+  for (const key of ["r", "shift-r", "shift-f", "s", "m", "c", "u", "enter", "q", "escape"]) {
+    await panel.press(key);
+    expect([key, panel.passed]).toEqual([key, true]);
+  }
+  await panel.press("z");
+  await pass(5000);
+  expect(ordered()).toEqual([]);
+  expect(drawn(panel.tree)).not.toContain('"Dibs"');
+});
+
+test("/run typed at once opens the search and runs no command", async () => {
+  const panel = await openSecond();
+  for (const key of ["/", "r", "u", "n", "z"]) {
+    await panel.press(key);
+  }
+  await pass(5000);
+  expect(ordered()).toEqual([]);
+  expect(panel.input("search").focused).toBe(true);
+  expect(panel.input("search").value()).toBe("");
+  expect(drawn(panel.tree)).toContain('"Dibs"');
+});
+
+test("/run typed at once in the first panel waits for collie's runs, and runs no command", async () => {
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  app.started.length = 0;
+  for (const key of ["/", "r", "u"]) {
+    await panel.press(key);
+    await pass(300);
+  }
+  await pass(1000);
+  app.peer.say({ ...QUIET, cursor: "c1", reset: true, processes: [process("web-1")] });
+  await pass(50);
+  await panel.press("r");
+  await pass(1000);
+  expect(ordered()).toEqual([]);
+  expect(panel.input("search").focused).toBe(true);
+});
+
+test("esc forgets a search asked for before the panel has anything to show, and later keys work", async () => {
+  const panel = await openSecond(400);
+  await panel.press("/");
+  await panel.press("escape");
+  await pass(1000);
+  expect(panel.input("search").focused).toBe(false);
+  await panel.press("v");
+  expect(drawn(panel.tree)).toContain('"Metadata"');
+});
+
+test("esc forgets a search that waits for collie's runs, and later keys work", async () => {
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  await panel.press("/");
+  await pass(1000);
+  await panel.press("escape");
+  app.peer.say({ ...QUIET, cursor: "c1", reset: true, processes: [process("web-1")] });
+  await pass(1000);
+  expect(panel.input("search").focused).toBe(false);
+  await panel.press("v");
+  expect(drawn(panel.tree)).toContain('"Metadata"');
+});
+
+test("keys pressed too early do nothing once the person works in another panel", async () => {
+  const panel = await openSecond(400);
+  const [first] = panels;
+  await panel.press("/");
+  await first?.press("f");
+  await pass(1000);
+  expect(first?.input("filter").focused).toBe(true);
+  expect(panel.input("search").focused).toBe(false);
+});
+
+test("a key pressed too early does not make its panel the one used last again", async () => {
+  const panel = await openSecond(400);
+  const [first] = panels;
+  await panel.press("j");
+  await first?.press("1");
+  await pass(1000);
+  await command("help");
+  await pass(1000);
+  expect(drawn(first?.tree)).toContain("collie-help-sheet");
+  expect(drawn(panel.tree)).not.toContain("collie-help-sheet");
+});
+
+test("a panel that is hidden before it has anything to show forgets its keys", async () => {
+  const panel = await openSecond(20_000);
+  await panel.press("v");
+  panel.shown = false;
+  await pass(12_000);
+  panel.shown = true;
+  panel.draw();
+  await pass(12_000);
+  expect(drawn(panel.tree)).toContain('"web"');
+  expect(drawn(panel.tree)).not.toContain('"Metadata"');
+});
+
+test("a panel that closes before it has anything to show forgets its keys", async () => {
+  const panel = await openSecond(400);
+  await panel.press("v");
+  await pass(200);
+  const act = spyOn(Collie.prototype, "act");
+  restores.push(() => {
+    act.mockRestore();
+  });
+  await panel.closeLate();
+  await pass(1000);
+  expect(act).not.toHaveBeenCalled();
 });
 
 test("while the person types, the rows are made once, for the newest text", async () => {
