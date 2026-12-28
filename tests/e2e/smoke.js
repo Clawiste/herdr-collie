@@ -226,8 +226,8 @@ async function attempt(what, work) {
 }
 
 /**
- * The text in a picture, and whether the words stand on a light or a dark ground in it. macOS 15 misreads small letters at times, and
- * each size loses words that the other one gives. So the text is read twice, as it is and at twice the size, one reading after the other.
+ * The text in a picture, and whether the words stand on a light or a dark ground in it. macOS 15 misreads small letters at times, but
+ * less in a smaller picture. So four parts are read first, which overlap so that a word on an edge is whole in one, then the whole.
  *
  * @param {string} picture  Its path.
  * @param {string} words
@@ -240,19 +240,28 @@ async function look(picture, words) {
       const request = $.VNRecognizeTextRequest.alloc.init;
       request.usesLanguageCorrection = false;
       const picture = $.CIImage.imageWithContentsOfURL($.NSURL.fileURLWithPath(path));
-      const twice = picture.imageByApplyingTransform($.CGAffineTransformMakeScale(2, 2));
-      const lines = [picture, twice].flatMap((image) => {
-        const handler = $.VNImageRequestHandler.alloc.initWithCIImageOptions(image, $());
+      const { width, height } = picture.extent.size;
+      const [wide, high] = [Math.ceil(width / 1.7), Math.ceil(height / 1.9)];
+      const quarters = [height - high, 0].flatMap((y) => [0, width - wide].map((x) => $.CGRectMake(x, y, wide, high)));
+      const lines = [...quarters, picture.extent].flatMap((part) => {
+        const handler = $.VNImageRequestHandler.alloc.initWithCIImageOptions(picture.imageByCroppingToRect(part), $());
         if (!handler.performRequestsError($([request]), null)) throw new Error("macOS could not read the picture.");
-        return ObjC.unwrap(request.results).map((line) => ({ text: ObjC.unwrap(line.topCandidates(1))[0].string.js, box: line.boundingBox }));
+        return ObjC.unwrap(request.results).map((line) => {
+          const { origin, size } = line.boundingBox;
+          return {
+            text: ObjC.unwrap(line.topCandidates(1))[0].string.js,
+            left: part.origin.x + origin.x * part.size.width,
+            middle: part.origin.y + (origin.y + size.height / 2) * part.size.height,
+          };
+        });
       });
       const text = lines.map((line) => line.text).join(" ");
       const at = text.indexOf(words);
       if (at === -1) return JSON.stringify({ text, ground: null });
       let end = 0;
-      const { origin, size } = lines.find((line) => (end += line.text.length + 1) > at).box;
+      const { left, middle } = lines.find((line) => (end += line.text.length + 1) > at);
       const pixels = $.NSBitmapImageRep.imageRepWithContentsOfFile(path);
-      const beside = pixels.colorAtXY(Math.max(0, origin.x * pixels.pixelsWide - 4), (1 - origin.y - size.height / 2) * pixels.pixelsHigh);
+      const beside = pixels.colorAtXY(Math.max(0, left - 4), pixels.pixelsHigh - middle);
       return JSON.stringify({ text, ground: beside.brightnessComponent > 0.5 ? "light" : "dark" });
     }`;
   /** @type {unknown} */
