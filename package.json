@@ -16,7 +16,7 @@
     "workflows": "actionlint",
     "licences": "bun scripts/check-licences.js",
     "types:fetch": "bun scripts/fetch-app-types.js",
-    "test": "bun test tests/unit tests/interaction tests/integration tests/ui",
+    "test": "bun test tests/unit tests/interaction tests/integration tests/ui --isolate",
     "test:install": "bun tests/e2e/smoke.js --install",
     "test:e2e": "bun tests/e2e/smoke.js"
   },
