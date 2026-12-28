@@ -226,20 +226,26 @@ async function attempt(what, work) {
 }
 
 /**
- * The text in a picture, and whether the words stand on a light or a dark ground in it.
+ * The text in a picture, and whether the words stand on a light or a dark ground in it. macOS 15 misreads small letters at times, and
+ * each size loses words that the other one gives. So the text is read twice, as it is and at twice the size, one reading after the other.
  *
  * @param {string} picture  Its path.
  * @param {string} words
  */
 async function look(picture, words) {
   const script = `ObjC.import("AppKit");
+    ObjC.import("CoreImage");
     ObjC.import("Vision");
     function run([path, words]) {
       const request = $.VNRecognizeTextRequest.alloc.init;
       request.usesLanguageCorrection = false;
-      const picture = $.VNImageRequestHandler.alloc.initWithURLOptions($.NSURL.fileURLWithPath(path), $());
-      if (!picture.performRequestsError($([request]), null)) throw new Error("macOS could not read the picture.");
-      const lines = ObjC.unwrap(request.results).map((line) => ({ text: ObjC.unwrap(line.topCandidates(1))[0].string.js, box: line.boundingBox }));
+      const picture = $.CIImage.imageWithContentsOfURL($.NSURL.fileURLWithPath(path));
+      const twice = picture.imageByApplyingTransform($.CGAffineTransformMakeScale(2, 2));
+      const lines = [picture, twice].flatMap((image) => {
+        const handler = $.VNImageRequestHandler.alloc.initWithCIImageOptions(image, $());
+        if (!handler.performRequestsError($([request]), null)) throw new Error("macOS could not read the picture.");
+        return ObjC.unwrap(request.results).map((line) => ({ text: ObjC.unwrap(line.topCandidates(1))[0].string.js, box: line.boundingBox }));
+      });
       const text = lines.map((line) => line.text).join(" ");
       const at = text.indexOf(words);
       if (at === -1) return JSON.stringify({ text, ground: null });
