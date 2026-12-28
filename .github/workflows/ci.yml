@@ -84,6 +84,13 @@ jobs:
           HC_SESSION: check
           HERDR_APP_NO_UPDATE: "1"
           HERDR_TELEMETRY: "0"
+      # The runner's screen is 1024 x 768, but the end-to-end test is written for a window of 1280 x 820.
+      - name: Enlarge the screen
+        run: |
+          brew install displayplacer
+          screen="$(displayplacer list | grep -o 'id:[0-9A-F-]*' | tail -1)"
+          displayplacer "${screen} res:1920x1080 hz:60 color_depth:7 enabled:true scaling:off origin:(0,0) degree:0"
+          displayplacer list | grep -Fx 'Resolution: 1920x1080'
       - name: Install from an empty home
         run: bun run test:install
         env:
