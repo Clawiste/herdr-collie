@@ -116,6 +116,10 @@ const PROGRESSES = [
     { done: 210, total: 323, unit: "steps", estimated: true, targets: { started: 2, total: 4 } },
     { text: "target 2/4 \u00b7 ~210/323 steps", share: null },
   ],
+  [
+    { done: 838, total: 867, unit: "crates", estimated: false, targets: null },
+    { text: "838/867 crates", share: 838 / 867 },
+  ],
 ];
 
 test.each(PROGRESSES)("the progress of %j", (made, expected) => {

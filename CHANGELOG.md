@@ -76,3 +76,5 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   so with the next step, and after an outage the log goes on without a missing line. While it cannot be reached, needs a login or does not
   answer, nothing is started there: the buttons are dim, and a press says why. When somebody stops collie's daemon there,
   the panel leaves it stopped, but for [two rare moments](docs/other-machines.md#when-the-daemon-there-was-stopped).
+- A build whose number of targets collie does not know, such as a cargo build, shows its progress, as in `838/867 crates`, instead of
+  an error.
