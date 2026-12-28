@@ -231,6 +231,22 @@ for (const { name, file, path, watcher, id } of CASES) {
   );
 
   test.concurrent(
+    `${id}: a shell whose time is over runs no further line, however long its end takes`,
+    async () => {
+      const { line, sleep, left } = hanging();
+      const startup = [exported("FROM_SHELL", "yes"), `${OWN_SESSION} ${sleep} &`, line, "echo further >>~/further"].join("\n");
+      const kill = 'kill -s KILL -- "$2" "-$2"';
+      const scratch = await home(`${id}-further`, { shell: path, watcher, file, startup, slowed: [kill, `sleep 2\n  ${kill}`] });
+      expect((await scratch.run()).ran).toEqual({ kind: "started", run: RUN, without: { shell: name, why: "late" } });
+      expect(left()).toBe(0);
+      expect(existsSync(join(scratch.folder, "../further"))).toBe(false);
+      expect(await scratch.calls()).toMatchObject([{ cwd: scratch.folder, fromShell: "", holder: "herdr-collie", dropped: "" }]);
+      await scratch.end();
+    },
+    SLOW_MS,
+  );
+
+  test.concurrent(
     `${id}: a collie that takes longer than the shell may is waited for, asked once, and keeps what it started`,
     async () => {
       const daemon = hanging();
@@ -294,6 +310,10 @@ const SLOWED = [
   [
     "before the time limit has a session of its own",
     ['$own /bin/sh -c "$stop"', `/bin/sh -c 'sleep 1; exec "$@"' sh $own /bin/sh -c "$stop"`],
+  ],
+  [
+    "just as the time limit stops it",
+    ['kill -s USR1 "$watcher" 2>/dev/null || exit', '(kill -s STOP "$$"; sleep 1; kill -s USR1 "$watcher") 2>/dev/null || exit'],
   ],
 ];
 

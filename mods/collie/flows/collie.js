@@ -22,6 +22,8 @@ const NOT_READY = /\n<collie-shell (none|stuck|\d+)>\n$/;
 // For `/bin/sh -c`, on macOS and Linux. It starts the person's shell, which becomes a small sh once its startup files are read. That one
 // signals that it is ready and becomes collie, so the shell ran before this signal and collie runs only after it. A shell that does not
 // come so far is ended with all that it started. The time limit is a program of its own, since Herdr may end this one first.
+// A shell reads on in its files once the program that it waits for is killed, so it is stopped before that. One that got ready just then
+// goes on, after the time limit has ended and can stop it no more.
 // A shell of its own process group stops at once in a terminal, so there it gets a session, as setsid gives on Linux.
 // What the startup files print comes before READY. The outputs cannot go around the shell: as a login shell, the bash of macOS closes the
 // descriptors 3 to 19, and dash knows none above 9.
@@ -49,6 +51,7 @@ start='
 '
 stop='
   sleep "$1"
+  kill -s STOP -- "$2"
   kill -s KILL $(ps -A -o pid= -o ppid= | awk -v top="$2" "
     { above[\$1] = \$2 }
     END { for (pid in above) { up = above[pid]; while (up in above && up != top) up = above[up]; if (up == top) print pid } }
@@ -56,7 +59,12 @@ stop='
   kill -s KILL -- "$2" "-$2"
 '
 ready= job=
-cancel() { [ -z "$job" ] || [ "$!" = "$job" ] || kill -s KILL -- "$!" "-$!"; }
+cancel() {
+  [ -n "$job" ] && [ "$!" != "$job" ] || return
+  kill -s KILL -- "$!" "-$!"
+  wait "$!"
+  [ -z "$ready" ] || kill -s CONT -- "$job"
+}
 end() {
   [ -n "$job" ] || job=$!
   cancel
