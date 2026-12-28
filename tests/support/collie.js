@@ -137,7 +137,8 @@ export async function scratchCollie(name, { port = false, machine = null } = {})
     },
     /** Ends the daemon as a crash would. */
     async kill() {
-      const found = await host.exec("/usr/sbin/lsof", ["-t", join(state, "collie.sock")], { on: null });
+      // On macOS it is in /usr/sbin, which is not on the test's PATH.
+      const found = await host.exec(Bun.which("lsof") ?? "lsof", ["-t", join(state, "collie.sock")], { on: null });
       const pid = found.kind === "exited" ? Number(found.stdout.trim()) : NaN;
       assert.ok(Number.isInteger(pid) && pid > 1, `The daemon's process was not found: ${JSON.stringify(found)}`);
       await host.exec("/bin/kill", ["-KILL", String(pid)], { on: null });

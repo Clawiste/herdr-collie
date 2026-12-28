@@ -2157,10 +2157,10 @@ for (const folder of folders) {
 }
 assert.ok(!existsSync(COLLIE_SOCKET), "The mod started collie while Herdr only checked it.");
 
+// Herdr's welcome covers the window of a new home, and `overlay.close` leaves it up.
+await writeFile(join(HOME, "shared.json"), JSON.stringify({ "frame.welcomed": "skipped" }));
 if (!INSTALL_ONLY) {
-  // Herdr's welcome covers the window of a new home, and `overlay.close` leaves it up.
-  await writeFile(join(HOME, "shared.json"), JSON.stringify({ "frame.welcomed": "skipped" }));
-  // Its note about an update would lie over a corner of every picture.
+  // Herdr's note about an update would lie over a corner of every picture.
   const version = await succeed([
     "plutil",
     "-extract",
