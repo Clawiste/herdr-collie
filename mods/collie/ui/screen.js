@@ -42,6 +42,7 @@ const DOCK_HEADER = 32;
  * @property {{ offset: number, height: number }} listView  Which part of the running list is in view.
  * @property {number} page  How many whole lines of the log fit in view.
  * @property {number} below  How many lines of the log are below the view.
+ * @property {number | null} hovered  The record or mark under the pointer, in the log.
  * @property {number} width  Of the panel, in points; 0 until it is laid out.
  * @property {number} height  The same.
  * @property {number} helpLine  Where in the help the line is that the keys brought into view, in points.
@@ -203,7 +204,7 @@ function sheet(state, { snapshot, chosen, bar, layout, width, helpLine }, action
  * @param {string} mono  The font for code.
  */
 export function screen(
-  { connection, machine, outdated, known, state, log, listView, page, below, width, height, helpLine, cells, dock, now },
+  { connection, machine, outdated, known, state, log, listView, page, below, hovered, width, height, helpLine, cells, dock, now },
   actions,
   scrolls,
   inputs,
@@ -327,6 +328,7 @@ export function screen(
               rows: log,
               page,
               cursor,
+              hovered,
               cleared: view.cleared > 0,
               printed: run.output_at !== null && log?.log.caughtUp !== true,
               ended: run.ended_at !== null,

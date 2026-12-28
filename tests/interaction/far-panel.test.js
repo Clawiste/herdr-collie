@@ -111,6 +111,20 @@ test("a run there is on show with its log, and the header names the machine", as
   expect(app.started.filter(({ on: where, line }) => where !== machine && !line.startsWith("hc "))).toEqual([]);
 });
 
+test("a key pressed right after the first drawing is done while the machine has not answered yet, and not again once it has", async () => {
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  await panel.press("?");
+  await pass(300);
+  expect(on(panel)).toContain("collie-help-sheet");
+  await press(panel, "?");
+  await collie.say({ reset: true, processes: [process("web-1")] });
+  await pass(1000);
+  expect(on(panel)).toContain('"web"');
+  expect(on(panel)).not.toContain("collie-help-sheet");
+});
+
 test("o opens the port under the host that Herdr knows, else under the machine's own name", async () => {
   const panel = await live([process("web-1", { port: 8080 })]);
   await press(panel, "o");

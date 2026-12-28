@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { app, command, globalKey, openPanel, pass } from "../support/app.js";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { app, Collie, command, globalKey, openPanel, pass, print } from "../support/app.js";
 import { drawn } from "../support/kit.js";
 import { process, target } from "../support/samples.js";
 
@@ -243,6 +243,45 @@ test("a shell that moves takes no search away that is being typed", async () => 
   expect(yours(panel)).toEqual(["api"]);
 });
 
+test("a key pressed right after the way to another folder waits for that folder, and is forgotten on the way to the next one", async () => {
+  const panel = await openLive();
+  goTo(OTHER);
+  panel.draw();
+  await panel.press("v");
+  goTo(THIRD);
+  panel.draw();
+  await pass(1500);
+  expect(yours(panel)).toEqual(["doc"]);
+  expect(text(panel)).not.toContain('"Metadata"');
+  goTo(OTHER);
+  panel.draw();
+  await panel.press("v");
+  await pass(1500);
+  expect(yours(panel)).toEqual(["api"]);
+  expect(text(panel)).toContain('"Metadata"');
+});
+
+test.each([0, 3000])("a docked panel that goes off screen before it has anything to show forgets its keys (%i ms)", async (slow) => {
+  const panel = await openLive();
+  const real = Reflect.get(Collie.prototype, "begin");
+  const begin = spyOn(Collie.prototype, "begin").mockImplementation(
+    /** @this {Collie} @param {Parameters<typeof real>} args */
+    async function (...args) {
+      await args[0].sleep(slow);
+      await real.apply(this, args);
+    },
+  );
+  goTo(OTHER);
+  panel.draw();
+  await panel.press("v");
+  await hide(panel, { child: "files" });
+  show(panel);
+  await pass(5000);
+  begin.mockRestore();
+  expect(yours(panel)).toEqual(["api"]);
+  expect(text(panel)).not.toContain('"Metadata"');
+});
+
 test("a tab without a folder keeps the last one", async () => {
   const panel = await openLive();
   app.focused = { space: "s-here", pane: "p2", cwd: null };
@@ -285,6 +324,25 @@ test("a target chosen just before the panel goes off screen is still saved", asy
   await pass(8000);
   expect(connections()).toBe(0);
   expect(app.shared.get("collie.targets")).toMatchObject([{ folder: APP, target: { name: "web" } }]);
+});
+
+test("a panel that was off screen while its log was quiet comes back with no record lit up", async () => {
+  app.saved.set("columns", "[]");
+  const panel = await openLive();
+  await panel.layOut(602, 200);
+  print([{ process: "web-1", ts: 0, line: "crash\nat cart.js:41\nat shop.js:7" }]);
+  await pass(1000);
+  await panel.press("e");
+  const lit = () => text(panel).split(' bg("#hover")').length - 1;
+  const before = lit();
+  await panel.does("collie-log-area", "on_mouse_move", { local_position: { x: 50, y: 25 } });
+  await pass(0);
+  expect(lit()).toBe(before + 3);
+  app.layout = layout({ hidden: true });
+  panel.shown = false;
+  await pass(600);
+  show(panel);
+  expect(lit()).toBe(before);
 });
 
 test("a stop pressed before the panel is connected again is sent once it is", async () => {

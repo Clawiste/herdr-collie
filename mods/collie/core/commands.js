@@ -97,6 +97,41 @@ export function actsOutside(word) {
   return action !== null && (OUTSIDE.has(action.kind) || (action.kind === "open" && !["filter", "search"].includes(action.what)));
 }
 
+/** @type {ReadonlySet<CommandAction["kind"]>} */
+const SHOWS = new Set([
+  "step",
+  "section",
+  "block",
+  "tab",
+  "open",
+  "content",
+  "problems",
+  "only-new",
+  "next-kind",
+  "help",
+  "sidebar",
+  "log",
+  "fold-all",
+]);
+
+/** @param {string} key */
+export function opensField(key) {
+  const action = commandOf(key);
+  return action?.kind === "open" && ["filter", "search", "devices"].includes(action.what);
+}
+
+/**
+ * Whether a key pressed before the panel can do what it asks for may wait for that: only one that shows or moves something, and none behind
+ * one that opens a text field, since what follows was meant as text.
+ *
+ * @param {string} key
+ * @param {readonly string[]} before  The keys that wait already.
+ */
+export function canWait(key, before) {
+  const action = commandOf(key);
+  return action !== null && SHOWS.has(action.kind) && !before.some(opensField);
+}
+
 /**
  * The keys that work anywhere in the app, also while the panel is closed. Each opens a small mod, since the app hands a mod's commands
  * only to its copies on screen. The repo's `keys.json` binds them.

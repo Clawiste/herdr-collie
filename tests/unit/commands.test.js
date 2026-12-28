@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { actsOutside, COMMANDS, commandOf, EVERYWHERE, HELP, hintsIn, keystrokeOf } from "../../mods/collie/core/commands.js";
+import { actsOutside, canWait, COMMANDS, commandOf, EVERYWHERE, HELP, hintsIn, keystrokeOf } from "../../mods/collie/core/commands.js";
 
 test("no name and no key means two things", () => {
   const words = COMMANDS.flatMap(({ name, keys }) => [...new Set([name, ...keys])]);
@@ -101,6 +101,27 @@ test("the repo's keys.json binds every key that works everywhere, and nothing el
   expect(bound).toEqual({
     global: { "cmd-j": "mod.open:collie", ...Object.fromEntries(EVERYWHERE.map(({ key, mod }) => [key, `mod.open:${mod}`])) },
   });
+});
+
+test("a key that starts, stops, marks or opens something never waits for the panel, and none waits behind one that opens a text field", () => {
+  expect(COMMANDS.map(({ name }) => name).filter((name) => !canWait(name, []))).toEqual([
+    "quit",
+    "run",
+    "failed",
+    "stop",
+    "open",
+    "terminal",
+    "mark-test",
+    "head",
+    "rescan",
+    "enter",
+    "back",
+    "mark",
+    "clear",
+    "copy",
+  ]);
+  expect(canWait("x", [])).toBe(false);
+  expect(["f", "/", "d", "i", "v", "?", "j"].filter((before) => !canWait("j", [before]))).toEqual(["f", "/", "d"]);
 });
 
 test("only a command that closes or covers the panel, or can start, stop or open something outside it, is one panel's alone", () => {
