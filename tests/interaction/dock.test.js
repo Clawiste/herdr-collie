@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { app, command, globalKey, openPanel, pass } from "../support/app.js";
+import { app, command, globalKey, openPanel, pass, print } from "../support/app.js";
 import { drawn } from "../support/kit.js";
 import { process, target } from "../support/samples.js";
 
@@ -285,6 +285,25 @@ test("a target chosen just before the panel goes off screen is still saved", asy
   await pass(8000);
   expect(connections()).toBe(0);
   expect(app.shared.get("collie.targets")).toMatchObject([{ folder: APP, target: { name: "web" } }]);
+});
+
+test("a panel that was off screen while its log was quiet comes back with no record lit up", async () => {
+  app.saved.set("columns", "[]");
+  const panel = await openLive();
+  await panel.layOut(602, 200);
+  print([{ process: "web-1", ts: 0, line: "crash\nat cart.js:41\nat shop.js:7" }]);
+  await pass(1000);
+  await panel.press("e");
+  const lit = () => text(panel).split(' bg("#hover")').length - 1;
+  const before = lit();
+  await panel.does("collie-log-area", "on_mouse_move", { local_position: { x: 50, y: 25 } });
+  await pass(0);
+  expect(lit()).toBe(before + 3);
+  app.layout = layout({ hidden: true });
+  panel.shown = false;
+  await pass(600);
+  show(panel);
+  expect(lit()).toBe(before);
 });
 
 test("a stop pressed before the panel is connected again is sent once it is", async () => {

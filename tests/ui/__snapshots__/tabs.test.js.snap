@@ -255,7 +255,7 @@ exports[`targets: what each does now, build-only last, and the first one chosen 
               "Filter"
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) items_center justify_center
+        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) items_center justify_center
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           div text_color("#muted")
@@ -542,7 +542,7 @@ exports[`dibs: who holds what, and who waits 1`] = `
               "Filter"
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) items_center justify_center
+        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) items_center justify_center
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           div text_color("#muted")
@@ -686,7 +686,7 @@ exports[`an open lease asks what to do with it 1`] = `
               "Filter"
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) items_center justify_center
+        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) items_center justify_center
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           div text_color("#muted")
@@ -997,7 +997,7 @@ exports[`with runs to show, a mistake in collie.toml stays in its tab 1`] = `
               "Filter"
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) items_center justify_center
+        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) items_center justify_center
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           div text_color("#muted")
@@ -1741,7 +1741,7 @@ exports[`the question before a target is taken over 1`] = `
               "Filter"
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) items_center justify_center
+        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) items_center justify_center
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           div text_color("#muted")

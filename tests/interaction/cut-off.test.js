@@ -267,6 +267,16 @@ test("a key that was cut off, and the next drawing too: the panel still says wha
   expect(drawn(panel.tree)).not.toContain(INTERRUPTED);
 });
 
+test("a move of the pointer that was cut off: the panel does not speak of a lost key or click", async () => {
+  const panel = await live();
+  const cut = cutAt(Collie.prototype, "hovered");
+  await panel.does("collie-log-area", "on_mouse_move", { local_position: { x: 50, y: 85 } });
+  expect(cut.done).toBe(true);
+  await pass(SOON_MS);
+  expect(drawn(panel.tree)).not.toContain(INTERRUPTED);
+  await expectWell(panel, 5);
+});
+
 test("a start that collie takes ten minutes for is never taken for cut off", async () => {
   /** @type {(printout: { code: number, stdout: string }) => void} */
   let end = () => undefined;

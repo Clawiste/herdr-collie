@@ -231,6 +231,10 @@ export default class Collie extends View {
   /** The log's area and the width of one character, in points; 0 until they are laid out. */
   area = { width: 0, height: 0 };
   character = 0;
+  /** @type {number | null}  How far down the log's area the pointer is, in points; null while it is not there. */
+  pointer = null;
+  /** @type {number | null}  The record or mark that the last redraw lit up. */
+  lit = null;
   /** Of the problems' list, in points; 0 until it is laid out. */
   listWidth = 0;
   /** The panel's, in the window's pixels, since a change of the zoom alone tells no new size; 0 until it is laid out. */
@@ -397,6 +401,7 @@ export default class Collie extends View {
       resized: ({ width, height }, cx) => {
         const zoom = Number(settings()["zoom"] ?? 1);
         this.area = { width: width / zoom, height: height / zoom };
+        this.pointer = null;
         this.during("drawing", () => {
           this.scrolling = true;
           this.readLog(cx);
@@ -409,6 +414,14 @@ export default class Collie extends View {
         this.during("drawing", () => {
           this.readLog(cx);
           this.redraw(cx);
+        });
+      },
+      pointed: (y, mayScroll, cx) => {
+        this.during("drawing", () => {
+          this.pointer = y === null ? null : y / Number(settings()["zoom"] ?? 1);
+          if (mayScroll || this.hovered() !== this.lit) {
+            this.redraw(cx);
+          }
         });
       },
     },
@@ -924,6 +937,9 @@ export default class Collie extends View {
    */
   attend(cx) {
     const now = Date.now();
+    if (this.pointer !== null && !isDockShown()) {
+      this.pointer = null;
+    }
     if (!this.hidden && this.undrawnSince !== null && now - this.undrawnSince >= TICK_MS && !isDockShown()) {
       this.hidden = true;
       this.undrawnSince = now;
@@ -1233,6 +1249,22 @@ export default class Collie extends View {
     return this.scrolling || resizing || top === rows.top(place, this.page()) ? place : rows.scrolledTo(place, top, this.page());
   }
 
+  /** The record or mark under the pointer. */
+  hovered() {
+    const { rows, state, pointer, scrolls } = this;
+    if (rows === null || state === null || pointer === null || scrolls === null) {
+      return null;
+    }
+    if (state.open !== null && state.open.kind !== "filter" && state.open.kind !== "search") {
+      return null;
+    }
+    const page = this.page();
+    const offset = this.scrolling ? rows.top(state.log, page) * LINE_HEIGHT : scrolls.log.offset().y;
+    const inList = pointer - (this.area.height - page * LINE_HEIGHT);
+    const index = inList < 0 ? -1 : Math.floor((offset + inList) / LINE_HEIGHT);
+    return rows.at(index)?.record ?? null;
+  }
+
   /** @param {import("gpui-kit").Context} cx */
   readLog(cx) {
     const { state, link, area, character } = this;
@@ -1270,7 +1302,7 @@ export default class Collie extends View {
     }
     const wasEmpty = shown.count === 0;
     const { added, dropped } = shown.update(state.view);
-    if (place.kind === "following" || wasEmpty ? added > 0 : dropped > 0) {
+    if (dropped > 0 || (added > 0 && (place.kind === "following" || wasEmpty))) {
       this.scrollLog();
     }
   }
@@ -1880,6 +1912,10 @@ export default class Collie extends View {
     if (this.showsLog && !showedLog) {
       this.scrollLog();
     }
+    if (!this.showsLog || this.hidden) {
+      this.pointer = null;
+    }
+    this.lit = this.hovered();
     this.scrolling = false;
     this.problemsDrawn = this.state?.problems ?? null;
     if (this.hidden) {
@@ -1912,6 +1948,7 @@ export default class Collie extends View {
         listView: { offset: scrolls?.list.offset().y ?? 0, height: scrolls?.list.viewport_size().height ?? 0 },
         page: this.page(),
         below: rows === null || state === null ? 0 : rows.below(state.log, this.page()),
+        hovered: this.lit,
         width: this.size.width / zoom,
         height: this.size.height / zoom,
         helpLine: this.helpLine,
