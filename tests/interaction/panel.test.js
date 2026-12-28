@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { app, command, openPanel, pass, print } from "../support/app.js";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { app, Collie, command, openPanel, pass, print } from "../support/app.js";
 import { drawn } from "../support/kit.js";
 import { process } from "../support/samples.js";
 
@@ -10,6 +10,8 @@ const LINE = 20;
 
 /** @type {Panel[]} */
 let panels = [];
+/** @type {(() => void)[]} */
+const restores = [];
 
 beforeEach(() => {
   app.given = { cwd: "/code/app", machine: null };
@@ -17,6 +19,7 @@ beforeEach(() => {
   app.listening = true;
   app.connectTakes = 0;
   app.readTakes = 0;
+  app.zoom = 1;
   app.printed.clear();
   app.saved.clear();
   app.saved.set("columns", "[]");
@@ -27,6 +30,9 @@ beforeEach(() => {
   app.files.set("/code/app/.git/HEAD", "ref: refs/heads/main\n");
 });
 afterEach(async () => {
+  for (const restore of restores.splice(0)) {
+    restore();
+  }
   app.peer.say({ ...QUIET, cursor: "end", reset: true });
   await pass(1000);
   for (const panel of panels.splice(0)) {
@@ -454,6 +460,185 @@ test("keys typed into an input run no command, and go on to the input", async ()
   expect(followed()).toEqual(["web-1"]);
 });
 
+/** A panel that has just had its first drawing, while another one has had collie's runs for a while. @param {number} slow  How much longer it takes to find its folder's repo. */
+async function openSecond(slow = 0) {
+  await live([process("web-1", { since: 1 }), process("api-2", { since: 2 })], lines(60));
+  const real = Reflect.get(Collie.prototype, "begin");
+  const begin = spyOn(Collie.prototype, "begin").mockImplementation(
+    /** @this {Collie} @param {Parameters<typeof real>} args */
+    async function (...args) {
+      await args[0].sleep(slow);
+      await real.apply(this, args);
+    },
+  );
+  restores.push(() => {
+    begin.mockRestore();
+  });
+  app.started.length = 0;
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  return panel;
+}
+
+/** What a panel started or stopped. */
+function ordered() {
+  return [
+    ...app.started.filter(({ line }) => / (run|stop|failed) /.test(line)),
+    ...app.peer.sent.filter(({ method }) => method === "stop" || method === "stop_target"),
+  ];
+}
+
+test.each([
+  [0, 0],
+  [50, 0],
+  [99, 0],
+  [0, 400],
+  [300, 400],
+  [480, 400],
+])("v pressed %i ms after the first drawing opens the metadata, also when the folder takes %i ms longer", async (after, slow) => {
+  const panel = await openSecond(slow);
+  await pass(after);
+  await panel.press("v");
+  expect(panel.passed).toBe(false);
+  await pass(1000);
+  expect(drawn(panel.tree)).toContain('"Metadata"');
+  await panel.press("v");
+  expect(drawn(panel.tree)).not.toContain('"Metadata"');
+});
+
+test("keys pressed before the panel has anything to show are done in order, each once", async () => {
+  const panel = await openSecond();
+  const keys = ["4", "1", "z", "v", "j"];
+  for (const key of keys) {
+    await panel.press(key);
+  }
+  await pass(1000);
+  const later = await openPanel();
+  panels.push(later);
+  later.draw();
+  await pass(1000);
+  expect(drawn(later.tree)).not.toBe(drawn(panel.tree));
+  for (const key of keys) {
+    await later.press(key);
+  }
+  await pass(1000);
+  expect(drawn(later.tree)).toBe(drawn(panel.tree));
+});
+
+test("a key that starts or stops something does nothing before the panel has anything to show, and goes on to the app", async () => {
+  const panel = await openSecond();
+  for (const key of ["r", "shift-r", "shift-f", "s", "m", "c", "u", "enter", "q", "escape"]) {
+    await panel.press(key);
+    expect([key, panel.passed]).toEqual([key, true]);
+  }
+  await panel.press("z");
+  await pass(5000);
+  expect(ordered()).toEqual([]);
+  expect(drawn(panel.tree)).not.toContain('"Dibs"');
+});
+
+test("/run typed at once opens the search and runs no command", async () => {
+  const panel = await openSecond();
+  for (const key of ["/", "r", "u", "n", "z"]) {
+    await panel.press(key);
+  }
+  await pass(5000);
+  expect(ordered()).toEqual([]);
+  expect(panel.input("search").focused).toBe(true);
+  expect(panel.input("search").value()).toBe("");
+  expect(drawn(panel.tree)).toContain('"Dibs"');
+});
+
+test("/run typed at once in the first panel waits for collie's runs, and runs no command", async () => {
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  app.started.length = 0;
+  for (const key of ["/", "r", "u"]) {
+    await panel.press(key);
+    await pass(300);
+  }
+  await pass(1000);
+  app.peer.say({ ...QUIET, cursor: "c1", reset: true, processes: [process("web-1")] });
+  await pass(50);
+  await panel.press("r");
+  await pass(1000);
+  expect(ordered()).toEqual([]);
+  expect(panel.input("search").focused).toBe(true);
+});
+
+test("esc forgets a search asked for before the panel has anything to show, and later keys work", async () => {
+  const panel = await openSecond(400);
+  await panel.press("/");
+  await panel.press("escape");
+  await pass(1000);
+  expect(panel.input("search").focused).toBe(false);
+  await panel.press("v");
+  expect(drawn(panel.tree)).toContain('"Metadata"');
+});
+
+test("esc forgets a search that waits for collie's runs, and later keys work", async () => {
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  await panel.press("/");
+  await pass(1000);
+  await panel.press("escape");
+  app.peer.say({ ...QUIET, cursor: "c1", reset: true, processes: [process("web-1")] });
+  await pass(1000);
+  expect(panel.input("search").focused).toBe(false);
+  await panel.press("v");
+  expect(drawn(panel.tree)).toContain('"Metadata"');
+});
+
+test("keys pressed too early do nothing once the person works in another panel", async () => {
+  const panel = await openSecond(400);
+  const [first] = panels;
+  await panel.press("/");
+  await first?.press("f");
+  await pass(1000);
+  expect(first?.input("filter").focused).toBe(true);
+  expect(panel.input("search").focused).toBe(false);
+});
+
+test("a key pressed too early does not make its panel the one used last again", async () => {
+  const panel = await openSecond(400);
+  const [first] = panels;
+  await panel.press("j");
+  await first?.press("1");
+  await pass(1000);
+  await command("help");
+  await pass(1000);
+  expect(drawn(first?.tree)).toContain("collie-help-sheet");
+  expect(drawn(panel.tree)).not.toContain("collie-help-sheet");
+});
+
+test("a panel that is hidden before it has anything to show forgets its keys", async () => {
+  const panel = await openSecond(20_000);
+  await panel.press("v");
+  panel.shown = false;
+  await pass(12_000);
+  panel.shown = true;
+  panel.draw();
+  await pass(12_000);
+  expect(drawn(panel.tree)).toContain('"web"');
+  expect(drawn(panel.tree)).not.toContain('"Metadata"');
+});
+
+test("a panel that closes before it has anything to show forgets its keys", async () => {
+  const panel = await openSecond(400);
+  await panel.press("v");
+  await pass(200);
+  const act = spyOn(Collie.prototype, "act");
+  restores.push(() => {
+    act.mockRestore();
+  });
+  await panel.closeLate();
+  await pass(1000);
+  expect(act).not.toHaveBeenCalled();
+});
+
 test("while the person types, the rows are made once, for the newest text", async () => {
   const panel = await live([process("web-1")], lines(60));
   await panel.press("f");
@@ -619,6 +804,200 @@ test("a click unfolds a record and folds it again; enter does it at the cursor, 
   expect(rowsIn(panel)).toEqual(open);
   await panel.press("e");
   expect(rowsIn(panel)).toEqual(folded);
+});
+
+/** @param {Panel} panel @param {number | null} y  In the window's pixels, from the top of the log's area; null when the pointer leaves it. */
+async function pointAt(panel, y) {
+  await (y === null
+    ? panel.does("collie-log-area", "on_hover", false)
+    : panel.does("collie-log-area", "on_mouse_move", { local_position: { x: 50, y } }));
+  await pass(0);
+}
+
+/** @param {Panel} panel @returns {string[]}  The texts of the rows that the panel itself lights up. */
+function litIn(panel) {
+  const list = drawn(panel.tree).split("v_virtual_list")[1]?.split("Scrollbar(")[0] ?? "";
+  return [...list.matchAll(/ bg\("#hover"\).*\n(?: +div .*\n +"[\u25b8\u25be]"\n)? *"(.*)"$/gm)].map(([, text = ""]) => text);
+}
+
+const UNFOLDED = ["crash", "at cart.js:41", "at shop.js:7"];
+
+/** A log whose rows 3 to 5 are one record, at 60 to 120 points. */
+async function withStack() {
+  const panel = await live([process("web-1")], [...lines(3), { process: "web-1", ts: 3, line: STACK }, ...lines(14, 4)]);
+  await panel.press("e");
+  await panel.press("g");
+  await panel.press("escape");
+  await pass(1000);
+  return panel;
+}
+
+test.each([65, 85, 119])("the pointer on any row of a record lights up all of them: at %d points", async (y) => {
+  const panel = await withStack();
+  expect(litIn(panel)).toEqual([]);
+  await pointAt(panel, y);
+  expect(litIn(panel)).toEqual(UNFOLDED);
+  await pointAt(panel, null);
+  expect(litIn(panel)).toEqual([]);
+});
+
+test("a wrapped line lights up whole, a folded record on its one line", async () => {
+  const wrapped = "x".repeat(200);
+  const panel = await live(
+    [process("web-1")],
+    [{ process: "web-1", ts: 0, line: wrapped }, { process: "web-1", ts: 1, line: STACK }, ...lines(8, 2)],
+  );
+  await panel.press("g");
+  await pointAt(panel, 25);
+  expect(litIn(panel).join("")).toBe(wrapped);
+  expect(litIn(panel).length).toBeGreaterThan(1);
+  await pointAt(panel, 20 * litIn(panel).length + 5);
+  expect(litIn(panel)).toEqual(["crash"]);
+});
+
+test("the pointer asks for a drawing only when another record is to light up", async () => {
+  const panel = await withStack();
+  /** @param {number} y */
+  const askedAt = async (y) => {
+    const before = panel.asked;
+    await pointAt(panel, y);
+    return panel.asked - before;
+  };
+  expect(await askedAt(65)).toBe(1);
+  expect([await askedAt(70), await askedAt(85), await askedAt(119)]).toEqual([0, 0, 0]);
+  expect(await askedAt(125)).toBe(1);
+  expect(litIn(panel)).toEqual(["line 4"]);
+  expect([await askedAt(130), await askedAt(139)]).toEqual([0, 0]);
+  expect(await askedAt(145)).toBe(1);
+  expect(litIn(panel)).toEqual(["line 5"]);
+});
+
+test("a mark lights up under the pointer, and an empty place below the last line lights up nothing", async () => {
+  const panel = await live([process("web-1")], lines(3));
+  await panel.press("m");
+  await pointAt(panel, 65);
+  expect(drawn(panel.tree).split("v_virtual_list")[1]).toMatch(/ bg\("#hover"\).*\n(?: +.*\n)*? +"\u2691 /);
+  await pointAt(panel, 85);
+  expect(drawn(panel.tree).split("v_virtual_list")[1]?.split("Scrollbar(")[0]).not.toContain(' bg("#hover")');
+});
+
+test("a turn of the wheel lights up at once what is under the pointer, also when nothing was", async () => {
+  const panel = await withStack();
+  expect(litIn(panel)).toEqual([]);
+  await panel.does("collie-log-area", "on_scroll_wheel", { local_position: { x: 50, y: 85 } });
+  await pass(0);
+  expect(litIn(panel)).toEqual(UNFOLDED);
+});
+
+test("the wheel and a drag of the scroll bar ask for a drawing even on the same record, since the list may move after them", async () => {
+  const panel = await withStack();
+  await pointAt(panel, 85);
+  let before = panel.asked;
+  await panel.does("collie-log-area", "on_scroll_wheel", { local_position: { x: 50, y: 85 } });
+  expect(panel.asked - before).toBe(1);
+  await pass(1000);
+  before = panel.asked;
+  await panel.does("collie-log-area", "on_mouse_move", { local_position: { x: 50, y: 85 }, pressed_button: "left" });
+  expect(panel.asked - before).toBe(1);
+});
+
+test("the record under the cursor keeps its own colour under the pointer", async () => {
+  const panel = await live([process("web-1")], [...lines(3), { process: "web-1", ts: 3, line: STACK }, ...lines(14, 4)]);
+  await panel.press("g");
+  await panel.does("collie-log", "on_item_click", "3:0");
+  await pointAt(panel, 85);
+  expect(litIn(panel)).toEqual([]);
+  expect(drawn(panel.tree).split(' bg("#selected")').length - 1).toBeGreaterThanOrEqual(3);
+});
+
+test("under a pointer that stands still, the record that new lines or the wheel bring there lights up", async () => {
+  const panel = await live([process("web-1")], lines(20));
+  await panel.press("e");
+  await pointAt(panel, 185);
+  expect(litIn(panel)).toEqual(["line 19"]);
+  app.peer.say({ ...QUIET, cursor: "c3", records: [{ process: "web-1", ts: 20, line: STACK }] });
+  await pass(1000);
+  expect(litIn(panel)).toEqual(UNFOLDED);
+  app.peer.say({ ...QUIET, cursor: "c4", records: lines(3, 21) });
+  await pass(1000);
+  expect(litIn(panel)).toEqual(["line 23"]);
+  await panel.wheelTo(13 * LINE);
+  expect(litIn(panel)).toEqual(UNFOLDED);
+  await panel.wheelTo(5 * LINE);
+  expect(litIn(panel)).toEqual(["line 14"]);
+});
+
+test("at another zoom, and in an area with a part of a line above the log, the pointer lights up what is under it", async () => {
+  const panel = await withStack();
+  app.zoom = 1.5;
+  await panel.layOut(602 * 1.5, 207 * 1.5);
+  await pass(1000);
+  await panel.press("g");
+  await pointAt(panel, 5 * 1.5);
+  expect(litIn(panel)).toEqual([]);
+  await pointAt(panel, 66 * 1.5);
+  expect(litIn(panel)).toEqual(["line 2"]);
+  await pointAt(panel, 68 * 1.5);
+  expect(litIn(panel)).toEqual(UNFOLDED);
+  await pointAt(panel, 126 * 1.5);
+  expect(litIn(panel)).toEqual(UNFOLDED);
+  await pointAt(panel, 128 * 1.5);
+  expect(litIn(panel)).toEqual(["line 4"]);
+});
+
+test.each([
+  ["a taller area", 1, 400],
+  ["a lower area, as under a banner", 1, 160],
+  ["another zoom", 1.5, 200],
+])("with %s, nothing lights up under a pointer that stands still until it moves", async (_, zoom, height) => {
+  const panel = await withStack();
+  await pointAt(panel, 85);
+  expect(litIn(panel)).toEqual(UNFOLDED);
+  app.zoom = zoom;
+  await panel.layOut(602 * zoom, height * zoom);
+  await pass(1000);
+  expect(litIn(panel)).toEqual([]);
+  await panel.press("g");
+  await pointAt(panel, 85 * zoom);
+  expect(litIn(panel)).toEqual(UNFOLDED);
+});
+
+test("in a filtered log that only loses lines, the same record stays lit under the pointer", async () => {
+  const errors = [
+    { process: "web-1", ts: 0, line: "old\nx1\nx2" },
+    ...lines(29, 1),
+    { process: "web-1", ts: 30, line: STACK },
+    ...lines(3, 31),
+  ];
+  const panel = await live(
+    [process("web-1")],
+    [...errors.map((record) => ({ ...record, level: /** @type {const} */ ("error") })), ...lines(4966, 34)],
+  );
+  await panel.press("e");
+  await panel.press("f");
+  await panel.type("level=error");
+  await panel.press("enter");
+  await panel.press("shift-g");
+  await pass(1000);
+  await pointAt(panel, 85);
+  expect(litIn(panel)).toEqual(UNFOLDED);
+  app.peer.say({ ...QUIET, cursor: "c3", records: lines(1, 5000) });
+  await pass(1000);
+  expect(rowsIn(panel)).not.toContain("old");
+  expect(litIn(panel)).toEqual(UNFOLDED);
+});
+
+test("no record lights up behind a sheet, but one does beside the filter's field", async () => {
+  const panel = await withStack();
+  await pointAt(panel, 85);
+  await panel.press("?");
+  expect(drawn(panel.tree)).toContain("collie-help-sheet");
+  expect(rowsIn(panel)).toContain("crash");
+  expect(litIn(panel)).toEqual([]);
+  await panel.press("escape");
+  expect(litIn(panel)).toEqual(UNFOLDED);
+  await panel.press("f");
+  expect(litIn(panel)).toEqual(UNFOLDED);
 });
 
 test("a view that was scrolled up stays when a record above it is unfolded, while more drop out", async () => {

@@ -101,7 +101,7 @@ exports[`the header names the machine that the panel is on, and none on this com
               "Filter"
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn)
+        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn)
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
@@ -252,7 +252,7 @@ exports[`the right-hand panel names the machine before its folder 1`] = `
               "Filter"
             h_flex id("collie-clear") flex_none px(10) py(4) items_center rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn)
+        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn)
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")

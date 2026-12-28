@@ -3,7 +3,7 @@ import { InputState, ScrollHandle, VirtualListScrollHandle } from "gpui-base";
 import { checking, nextCommand, settings, theme } from "herdr";
 import { urlThere } from "./core/actions.js";
 import { FOLLOWING, LogRows } from "./core/log-rows.js";
-import { actsOutside } from "./core/commands.js";
+import { actsOutside, canWait, commandOf, opensField } from "./core/commands.js";
 import { belongs } from "./core/errand.js";
 import { searchHint } from "./core/layout.js";
 import { valueOf } from "./core/loaded.js";
@@ -224,6 +224,8 @@ export default class Collie extends View {
   hint = "";
   /** @type {import("./state/reducer.js").PanelState | null} */
   state = null;
+  /** @type {string[]}  Keys that wait until the panel can do what they ask for, in order. */
+  early = [];
   /** @type {LogRows | null}  The chosen run's log, as lines. */
   rows = null;
   /** @type {RunLog | null}  The chosen run's log from a failed test on, in place of its newest records. */
@@ -231,6 +233,10 @@ export default class Collie extends View {
   /** The log's area and the width of one character, in points; 0 until they are laid out. */
   area = { width: 0, height: 0 };
   character = 0;
+  /** @type {number | null}  How far down the log's area the pointer is, in points; null while it is not there. */
+  pointer = null;
+  /** @type {number | null}  The record or mark that the last redraw lit up. */
+  lit = null;
   /** Of the problems' list, in points; 0 until it is laid out. */
   listWidth = 0;
   /** The panel's, in the window's pixels, since a change of the zoom alone tells no new size; 0 until it is laid out. */
@@ -397,6 +403,7 @@ export default class Collie extends View {
       resized: ({ width, height }, cx) => {
         const zoom = Number(settings()["zoom"] ?? 1);
         this.area = { width: width / zoom, height: height / zoom };
+        this.pointer = null;
         this.during("drawing", () => {
           this.scrolling = true;
           this.readLog(cx);
@@ -409,6 +416,14 @@ export default class Collie extends View {
         this.during("drawing", () => {
           this.readLog(cx);
           this.redraw(cx);
+        });
+      },
+      pointed: (y, mayScroll, cx) => {
+        this.during("drawing", () => {
+          this.pointer = y === null ? null : y / Number(settings()["zoom"] ?? 1);
+          if (mayScroll || this.hovered() !== this.lit) {
+            this.redraw(cx);
+          }
         });
       },
     },
@@ -429,9 +444,21 @@ export default class Collie extends View {
   };
   /** @type {(event: { keystroke: string }, cx: import("gpui-kit").Context) => void} */
   keyPressed = ({ keystroke }, cx) => {
-    const opened = this.state?.open;
+    const kind = commandOf(keystroke)?.kind;
+    if (kind === "quit" || kind === "back") {
+      this.early = [];
+    }
+    if (this.state === null || this.early.length > 0) {
+      if (canWait(keystroke, this.early)) {
+        this.early.push(keystroke);
+        cx.stop_propagation();
+      }
+      this.used();
+      return;
+    }
+    const opened = this.state.open;
     this.act({ kind: "key", keystroke }, cx);
-    if (this.state?.open !== opened) {
+    if (this.state.open !== opened) {
       // Herdr types a key that nobody took into the focused input, and that may be the one the key just opened.
       cx.stop_propagation();
     }
@@ -765,10 +792,35 @@ export default class Collie extends View {
    * @param {number} openedAt  As for `begin`.
    */
   settleIn(cx, at, folder, machine, openedAt) {
-    this.loop(cx, "settleIn", async (host) => {
-      await this.begin(host, at, folder, machine, openedAt);
+    this.loop(cx, "settleIn", async (host, own) => {
+      await this.begin(host, own, at, folder, machine, openedAt);
+      this.pressEarly(own);
       this.wake();
+      while (this.early.length > 0) {
+        await host.sleep(UNSEEN_MS);
+        this.pressEarly(own);
+      }
     });
+  }
+
+  /** @param {import("gpui-kit").AsyncContext} cx  Does what the waiting keys ask for, once there is a state and what they need. */
+  pressEarly(cx) {
+    const { link } = this;
+    if (this.hidden || this.isAway || !this.focus?.is_focused()) {
+      this.early = [];
+    }
+    if (this.state === null || link === null || this.early.length === 0) {
+      return;
+    }
+    const isAnswering = this.isConnecting || link.connection.kind === "live";
+    if (isAnswering && !link.current && this.early.some(opensField)) {
+      return;
+    }
+    this.read(cx);
+    for (let [keystroke] = this.early; keystroke !== undefined; [keystroke] = this.early) {
+      this.early = this.early.slice(1);
+      this.act({ kind: "key", keystroke }, cx);
+    }
   }
 
   /**
@@ -817,12 +869,13 @@ export default class Collie extends View {
    * Starts afresh in a folder. One on another machine waits for the connection: without it nobody tells which worktree the folder is in.
    *
    * @param {Host} host
+   * @param {import("gpui-kit").AsyncContext} cx
    * @param {At | null} at  Where a docked panel was then: it may have gone on since.
    * @param {string} folder
    * @param {string | null} machine
    * @param {number} openedAt  Unix milliseconds.
    */
-  async begin(host, at, folder, machine, openedAt) {
+  async begin(host, cx, at, folder, machine, openedAt) {
     const isCut = () => machine !== null && this.link?.connection.kind !== "live";
     const isWanted = () => this.at === at && (this.state === null || this.unplaced);
     /** @param {import("./core/sections.js").Place} place */
@@ -834,6 +887,7 @@ export default class Collie extends View {
           this.unplaced = true;
           this.wake();
         }
+        this.pressEarly(cx);
         await host.sleep(TICK_MS);
         continue;
       }
@@ -887,6 +941,7 @@ export default class Collie extends View {
     // No call between these: Herdr can cut code off only at a call or a loop, and the folder and its state must change together.
     this.at = { key, folder: next.folder, since, entered: false };
     this.state = shown;
+    this.early = [];
     this.rows = back.rows;
     this.excerpt = back.excerpt;
     this.seeksTuist = back.seeksTuist;
@@ -924,6 +979,9 @@ export default class Collie extends View {
    */
   attend(cx) {
     const now = Date.now();
+    if (this.pointer !== null && !isDockShown()) {
+      this.pointer = null;
+    }
     if (!this.hidden && this.undrawnSince !== null && now - this.undrawnSince >= TICK_MS && !isDockShown()) {
       this.hidden = true;
       this.undrawnSince = now;
@@ -940,6 +998,7 @@ export default class Collie extends View {
       this.lose(this.waiting.filter((each) => this.hidden || each.link !== link));
     }
     if (this.hidden || at === null || link === null) {
+      this.early = [];
       if (at !== null) {
         at.entered = false;
       }
@@ -1073,6 +1132,7 @@ export default class Collie extends View {
         // Herdr may have cut the drawing off that was asked for: one more shows the panel again, if it is on screen.
         cx.notify();
         this.hidden = true;
+        this.early = [];
         subscription.follow([]);
       }
       if (!this.hidden && now >= this.redrawAt) {
@@ -1233,6 +1293,22 @@ export default class Collie extends View {
     return this.scrolling || resizing || top === rows.top(place, this.page()) ? place : rows.scrolledTo(place, top, this.page());
   }
 
+  /** The record or mark under the pointer. */
+  hovered() {
+    const { rows, state, pointer, scrolls } = this;
+    if (rows === null || state === null || pointer === null || scrolls === null) {
+      return null;
+    }
+    if (state.open !== null && state.open.kind !== "filter" && state.open.kind !== "search") {
+      return null;
+    }
+    const page = this.page();
+    const offset = this.scrolling ? rows.top(state.log, page) * LINE_HEIGHT : scrolls.log.offset().y;
+    const inList = pointer - (this.area.height - page * LINE_HEIGHT);
+    const index = inList < 0 ? -1 : Math.floor((offset + inList) / LINE_HEIGHT);
+    return rows.at(index)?.record ?? null;
+  }
+
   /** @param {import("gpui-kit").Context} cx */
   readLog(cx) {
     const { state, link, area, character } = this;
@@ -1270,7 +1346,7 @@ export default class Collie extends View {
     }
     const wasEmpty = shown.count === 0;
     const { added, dropped } = shown.update(state.view);
-    if (place.kind === "following" || wasEmpty ? added > 0 : dropped > 0) {
+    if (dropped > 0 || (added > 0 && (place.kind === "following" || wasEmpty))) {
       this.scrollLog();
     }
   }
@@ -1839,6 +1915,7 @@ export default class Collie extends View {
   /** Gives back what the panel held. */
   leave() {
     this.ended = true;
+    this.early = [];
     if (this.hasOrders || this.hasDropped) {
       tell({ title: "Collie's panel closed before it had a connection: what you asked for was not sent.", level: "info" });
       this.waiting = [];
@@ -1880,6 +1957,10 @@ export default class Collie extends View {
     if (this.showsLog && !showedLog) {
       this.scrollLog();
     }
+    if (!this.showsLog || this.hidden) {
+      this.pointer = null;
+    }
+    this.lit = this.hovered();
     this.scrolling = false;
     this.problemsDrawn = this.state?.problems ?? null;
     if (this.hidden) {
@@ -1912,6 +1993,7 @@ export default class Collie extends View {
         listView: { offset: scrolls?.list.offset().y ?? 0, height: scrolls?.list.viewport_size().height ?? 0 },
         page: this.page(),
         below: rows === null || state === null ? 0 : rows.below(state.log, this.page()),
+        hovered: this.lit,
         width: this.size.width / zoom,
         height: this.size.height / zoom,
         helpLine: this.helpLine,

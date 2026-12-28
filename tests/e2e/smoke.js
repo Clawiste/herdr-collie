@@ -48,6 +48,7 @@ const PORT_FILE = join(STATE, "desktop.json");
 const REAL_COLLIE = join(ROOT, "collie");
 // Written into the test folder so a later run knows the folder is its own to delete.
 const OWNED = join(ROOT, ".collie-e2e");
+const ON_GITHUB = Bun.env["GITHUB_ACTIONS"] === "true";
 const DEADLINE_MS = 60_000;
 // Herdr's first check of a mod can take minutes on a busy machine.
 const RUN_LIMIT_MS = 300_000;
@@ -226,27 +227,42 @@ async function attempt(what, work) {
 }
 
 /**
- * The text in a picture, and whether the words stand on a light or a dark ground in it.
+ * The text in a picture, and whether the words stand on a light or a dark ground in it. macOS 15 misreads small letters at times, but
+ * less in a smaller picture. So four parts are read first, which overlap so that a word on an edge is whole in one, then the whole.
  *
  * @param {string} picture  Its path.
  * @param {string} words
  */
 async function look(picture, words) {
   const script = `ObjC.import("AppKit");
+    ObjC.import("CoreImage");
     ObjC.import("Vision");
     function run([path, words]) {
       const request = $.VNRecognizeTextRequest.alloc.init;
       request.usesLanguageCorrection = false;
-      const picture = $.VNImageRequestHandler.alloc.initWithURLOptions($.NSURL.fileURLWithPath(path), $());
-      if (!picture.performRequestsError($([request]), null)) throw new Error("macOS could not read the picture.");
-      const lines = ObjC.unwrap(request.results).map((line) => ({ text: ObjC.unwrap(line.topCandidates(1))[0].string.js, box: line.boundingBox }));
+      const picture = $.CIImage.imageWithContentsOfURL($.NSURL.fileURLWithPath(path));
+      const { width, height } = picture.extent.size;
+      const [wide, high] = [Math.ceil(width / 1.7), Math.ceil(height / 1.9)];
+      const quarters = [height - high, 0].flatMap((y) => [0, width - wide].map((x) => $.CGRectMake(x, y, wide, high)));
+      const lines = [...quarters, picture.extent].flatMap((part) => {
+        const handler = $.VNImageRequestHandler.alloc.initWithCIImageOptions(picture.imageByCroppingToRect(part), $());
+        if (!handler.performRequestsError($([request]), null)) throw new Error("macOS could not read the picture.");
+        return ObjC.unwrap(request.results).map((line) => {
+          const { origin, size } = line.boundingBox;
+          return {
+            text: ObjC.unwrap(line.topCandidates(1))[0].string.js,
+            left: part.origin.x + origin.x * part.size.width,
+            middle: part.origin.y + (origin.y + size.height / 2) * part.size.height,
+          };
+        });
+      });
       const text = lines.map((line) => line.text).join(" ");
       const at = text.indexOf(words);
       if (at === -1) return JSON.stringify({ text, ground: null });
       let end = 0;
-      const { origin, size } = lines.find((line) => (end += line.text.length + 1) > at).box;
+      const { left, middle } = lines.find((line) => (end += line.text.length + 1) > at);
       const pixels = $.NSBitmapImageRep.imageRepWithContentsOfFile(path);
-      const beside = pixels.colorAtXY(Math.max(0, origin.x * pixels.pixelsWide - 4), (1 - origin.y - size.height / 2) * pixels.pixelsHigh);
+      const beside = pixels.colorAtXY(Math.max(0, left - 4), pixels.pixelsHigh - middle);
       return JSON.stringify({ text, ground: beside.brightnessComponent > 0.5 ? "light" : "dark" });
     }`;
   /** @type {unknown} */
@@ -478,11 +494,30 @@ async function reloadMod() {
   await appendFile(join(HOME, "mods/collie/main.js"), "\n");
 }
 
+/** @param {string} member  Of macOS's NSRunningApplication for the test window. */
+async function runningApplication(member) {
+  const script = `ObjC.import("AppKit"); $.NSRunningApplication.runningApplicationWithProcessIdentifier(${String(launched.pid)}).${member}`;
+  return (await succeed(["osascript", "-l", "JavaScript", "-e", script])).trim();
+}
+
 /** @param {"hide" | "unhide"} action */
 async function setHidden(action) {
   // Herdr's own commands hide a window but do not bring it back, and `app.show_all` shows the person's other apps too.
-  const script = `ObjC.import("AppKit"); $.NSRunningApplication.runningApplicationWithProcessIdentifier(${String(launched.pid)}).${action}`;
-  await succeed(["osascript", "-l", "JavaScript", "-e", script]);
+  await runningApplication(action);
+}
+
+/** Shows the hidden window. On GitHub it becomes the active app too; elsewhere that would take the person's keyboard. */
+async function showAgain() {
+  await setHidden("unhide");
+  if (ON_GITHUB) {
+    // On GitHub's Mac, Herdr took no cmd-. after a hide and unhide until it was the active app.
+    await runningApplication("activateWithOptions($.NSApplicationActivateIgnoringOtherApps)");
+    await until(
+      "the test window to be the active app",
+      async () => (await runningApplication("active")) === "true",
+      "macOS may have refused to activate it. ",
+    );
+  }
 }
 
 /**
@@ -1116,10 +1151,11 @@ async function slowly(steps) {
 /** A start that collie takes long over: the mod is reloaded meanwhile, then the window is hidden meanwhile. */
 async function slowStarts() {
   const running = async () => (await holders("server", SHOP)).length === 1;
-  const stopped = async () => {
+  /** @param {string} when */
+  const stopped = async (when) => {
     await pause(LET_GO_MS);
     await strike(".");
-    await until("the stop of the slow server", async () => (await holders("server", SHOP)).length === 0);
+    await until(`the stop of the slow server ${when}`, async () => (await holders("server", SHOP)).length === 0);
     await pause(LET_GO_MS);
   };
   await slowly(async () => {
@@ -1131,7 +1167,12 @@ async function slowStarts() {
     await until("the start that was under way at the reload", running);
     await pause(DRAWN_MS);
     assert.equal(await readFile(STARTS, "utf8"), "start\n", "The reload started the target again.");
-    await stopped();
+    await stopped("after the reload");
+
+    if (!ON_GITHUB) {
+      console.log("Skipped outside GitHub: a start in a hidden window. It makes Herdr the active app, which takes your keyboard.");
+      return;
+    }
 
     await strike("r");
     await pause(KEY_MS);
@@ -1140,9 +1181,9 @@ async function slowStarts() {
     await until("a start in the hidden window", running, "");
     await until("the unseen copy to close in the hidden window", async () => (await status()).overlays.length === 0, "");
     assert.equal(await readFile(STARTS, "utf8"), "start\nstart\n", "The key in the window that was then hidden did not start once.");
-    await setHidden("unhide");
+    await showAgain();
     await pause(DRAWN_MS);
-    await stopped();
+    await stopped("after the hidden start");
   });
 }
 
@@ -1321,13 +1362,117 @@ async function sized() {
   await pause(DRAWN_MS);
 }
 
+/**
+ * Presses `v` in the panel over the window as soon as that is open. Temporary: on GitHub's Mac that key was lost once. So the test's copy of
+ * the mod notes when each panel was made, first drawn and could take keys, and which one got a key. The notes come only with the error, and
+ * so does whether a second press works.
+ *
+ * @param {() => Promise<void>} steps  What follows in that panel, until it is closed.
+ */
+async function notingKeys(steps) {
+  /** @type {unknown[]} */
+  const notes = [];
+  const heard = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    fetch: async (request) => {
+      notes.push(...(await request.text()).split("\n"));
+      return new Response();
+    },
+  });
+  const path = join(HOME, "mods/collie/main.js");
+  const original = await readFile(path, "utf8");
+  await writeFile(
+    path,
+    `${original}
+const { init, draw, begin } = Collie.prototype;
+const noted = [];
+function note(panel, what, ran) {
+  const at = Date.now();
+  const { early, state } = panel;
+  let focused;
+  try {
+    focused = panel.focus?.is_focused();
+  } catch (error) {
+    focused = String(error);
+  }
+  const now = { early: early.length, state: state !== null, run: state?.chosen?.id, open: state?.open?.kind, focused };
+  noted.push(JSON.stringify({ at, panel: panel.number, over: panel.overlay !== null, what, ran, ...now }));
+}
+Collie.prototype.init = function (props, cx) {
+  const at = Date.now();
+  this.number = globalThis.panelsMade = (globalThis.panelsMade ?? 0) + 1;
+  const { keyPressed } = this;
+  this.keyPressed = (event, own) => {
+    const key = event.keystroke === "v" ? "v" : "another key";
+    note(this, key + " came");
+    keyPressed(event, own);
+    note(this, key + " was handled");
+  };
+  init.call(this, props, cx);
+  note(this, "made", Date.now() - at);
+  cx.timer.every(1000, () => {
+    if (noted.length > 0) {
+      const body = noted.splice(0).join("\\n");
+      void fetch("http://127.0.0.1:${String(heard.port)}/", { method: "POST", body }).catch(() => {});
+    }
+  });
+};
+Collie.prototype.draw = function (cx) {
+  const at = Date.now();
+  const isFirst = !this.drawn;
+  const tree = draw.call(this, cx);
+  if (isFirst) note(this, "first drawn", Date.now() - at);
+  return tree;
+};
+Collie.prototype.begin = async function (...args) {
+  note(this, "looks for its folder");
+  await begin.apply(this, args);
+  note(this, "has its folder");
+};
+`,
+  );
+  await pause(2 * DRAWN_MS);
+  /** @param {string} what */
+  const strikeV = async (what) => {
+    const from = Date.now();
+    await strike("v", { command: false });
+    notes.push({ what, from, to: Date.now(), pressed: "about 0.2 s before `to`" });
+    const front = 'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier';
+    const active = await succeed(["osascript", "-l", "JavaScript", "-e", front]).catch(String);
+    notes.push({ at: Date.now(), active: active.trim(), window: launched.pid });
+  };
+  try {
+    await app("do", "mod.open", "--name", "collie");
+    notes.push({ at: Date.now(), what: "mod.open is done" });
+    await until("the panel over the window to open", async () => (await status()).overlays.includes("collie"));
+    await strikeV("first v");
+    try {
+      await bothThemes("05-over-the-window-picker", "Metadata");
+    } catch (error) {
+      if (stop.signal.aborted) {
+        throw error;
+      }
+      console.error(error);
+      await pause(DRAWN_MS);
+      const second = await strikeV("second v")
+        .then(() => shot("05-over-the-window-second.png", "Metadata", "either"))
+        .then(() => "opened the metadata", String);
+      throw new Error(`The picture after the first v over the window failed. The second v: ${second}\n${JSON.stringify(notes, null, 1)}`, {
+        cause: error,
+      });
+    }
+    await steps();
+  } finally {
+    await heard.stop(true);
+    await writeFile(path, original);
+  }
+  await pause(DRAWN_MS);
+}
+
 /** Real keys in the panel over the window: it has the keyboard from the start, and what is open in it takes `esc`, not the window. */
 async function overTheWindow() {
   const isOpen = async () => (await status()).overlays.includes("collie");
-  await app("do", "mod.open", "--name", "collie");
-  await until("the panel over the window to open", isOpen);
-  await strike("v", { command: false });
-  await bothThemes("05-over-the-window-picker", "Metadata");
   await strike("escape", { command: false });
   await pause(KEY_MS);
   assert.ok(await isOpen(), "The key that closes the picker closed the panel too.");
@@ -1402,7 +1547,7 @@ async function docked(port) {
     async () => (await connections(port)).length === 0,
     "macOS may not have hidden the test window. ",
   );
-  await setHidden("unhide");
+  await showAgain();
   await onlyConnection(port, "the docked panel in the shown window to connect again", shown);
 
   await app("do", "pane.go", "--direction", "right");
@@ -1454,7 +1599,7 @@ async function linked() {
   await ownVariables();
   await fakeCargo(BIN, FOLDER);
   await sized();
-  await overTheWindow();
+  await notingKeys(overTheWindow);
   await docked(port);
   await app("do", "pane.split", "--direction", "right", "--mod", "collie");
   await pause(DRAWN_MS);
@@ -1467,7 +1612,7 @@ async function linked() {
 
   await setHidden("hide");
   await until("the hidden window to close its connection", async () => (await connections(port)).length === 0);
-  await setHidden("unhide");
+  await showAgain();
   await until("the shown window to connect again", async () => (await connections(port)).length === 1);
 
   const [before] = await connections(port);
@@ -2157,10 +2302,10 @@ for (const folder of folders) {
 }
 assert.ok(!existsSync(COLLIE_SOCKET), "The mod started collie while Herdr only checked it.");
 
+// Herdr's welcome covers the window of a new home, and `overlay.close` leaves it up.
+await writeFile(join(HOME, "shared.json"), JSON.stringify({ "frame.welcomed": "skipped" }));
 if (!INSTALL_ONLY) {
-  // Herdr's welcome covers the window of a new home, and `overlay.close` leaves it up.
-  await writeFile(join(HOME, "shared.json"), JSON.stringify({ "frame.welcomed": "skipped" }));
-  // Its note about an update would lie over a corner of every picture.
+  // Herdr's note about an update would lie over a corner of every picture.
   const version = await succeed([
     "plutil",
     "-extract",

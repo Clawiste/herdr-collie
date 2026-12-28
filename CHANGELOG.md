@@ -58,12 +58,15 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   lost or doubled log line. What you asked for at that moment is never done twice: a message asks you to look.
 - Keys: `j` `k` and the arrows move in the focused list or log, `g` `G` go to the log's ends, `pgup` `pgdn` move it by a page, `tab`
   goes to the next part, and `←` `→` to the next section. A click chooses a run or a line, and the wheel scrolls.
+  Under the pointer, a log record lights up whole, on however many lines it stands, and the highlight follows the pointer without a delay.
 - `?` shows all keys. Everything a key does can be clicked too: what has no button of its own is a key to click in that list.
 - The panel fits any width from 280 px, such as two or three side by side: the lists stand beside the log from 860 px, else above it, and
   a low panel still shows log lines. A header fact, message or note that is cut is whole in its tooltip. `z` or ☰ hides
   the lists, and a new panel opens as you left the last one.
 - `q` or the × closes the panel, and the runs go on. With two or more Collie panes in a tab it closes none, and names Herdr's key for it.
   Over the window the panel has the keyboard at once, and `esc` closes only what is open in it.
+- A key that shows something, such as `4`, also works when you press it before the panel shows anything. One that acts, such as `r` or
+  `s`, does nothing until then.
 - All panels of a window share one connection to collie. It closes while the window is hidden, and catches up when it is back.
   When the panel that keeps it up closes, another one takes over.
 - The panel says what is wrong and what to do when collie is not installed, does not start, has its port off, speaks another protocol,

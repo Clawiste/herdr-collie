@@ -127,19 +127,19 @@ exports[`the runs in their sections, the chosen one with its header and its log 
               "Filter"
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) justify_end
+        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           v_virtual_list(5 x 20) id("collie-log") flex_none w_full h(200) track_scroll(handle) on_item_click(fn)
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) text_color("#foreground")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#foreground")
               "listening on 8080"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) text_color("#dim")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#dim")
               "GET /a/very/long/pat"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) text_color("#dim")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#dim")
               "h 200"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) text_color("#working")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#working")
               "slow query"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) text_color("#blocked")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#blocked")
               "žluťoučký 犬 🐕"
           Scrollbar(collie-log) absolute inset_0
     h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
@@ -287,19 +287,19 @@ exports[`scrolled up, with the log focused: the cursor's record is marked, and h
               "Filter"
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) justify_end
+        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           v_virtual_list(5 x 20) id("collie-log") flex_none w_full h(200) track_scroll(handle) on_item_click(fn)
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) text_color("#foreground")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#foreground")
               "listening on 8080"
             h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap bg("#selected") text_color("#dim")
               "GET /a/very/long/pat"
             h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap bg("#selected") text_color("#dim")
               "h 200"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) text_color("#working")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#working")
               "slow query"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) text_color("#blocked")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#blocked")
               "žluťoučký 犬 🐕"
           Scrollbar(collie-log) absolute inset_0
     h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
@@ -497,20 +497,20 @@ exports[`the log with a search 1`] = `
               "Filter"
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) justify_end
+        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           v_virtual_list(3 x 20) id("collie-log") flex_none w_full h(200) track_scroll(handle) on_item_click(fn)
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) relative text_color("#foreground")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap relative text_color("#foreground")
               div absolute inset_0 bg("#working") opacity(0.3)
               "žluťoučký kůň"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) relative text_color("#foreground")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap relative text_color("#foreground")
               div absolute left(14) text_color("#muted")
                 "▸"
               "stack trace"
               div text_color("#muted")
                 " +2 lines"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) relative text_color("#foreground")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap relative text_color("#foreground")
               div absolute left(14) text_color("#muted")
                 "▸"
               "GET /cart"
@@ -660,13 +660,13 @@ exports[`the log with a filter, chips and metadata 1`] = `
               Input({"handlers":{},"text":"","cx":null,"placeholder":"level=warn text"}) flex_1 h_full text_color("#foreground")
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) justify_end
+        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           v_virtual_list(2 x 20) id("collie-log") flex_none w_full h(200) track_scroll(handle) on_item_click(fn)
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) text_color("#blocked")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#blocked")
               "žluťoučký kůň"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) text_size(11) text_color("#muted")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_size(11) text_color("#muted")
               "E · err · pid 48213"
           Scrollbar(collie-log) absolute inset_0
     h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
@@ -812,27 +812,27 @@ exports[`the log with a mark, one record unfolded and one folded 1`] = `
               "Filter"
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) justify_end
+        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           v_virtual_list(5 x 20) id("collie-log") flex_none w_full h(200) track_scroll(handle) on_item_click(fn)
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) text_color("#blocked")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#blocked")
               "žluťoučký kůň"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) pl(14) gap(8) items_center text_size(11) text_color("#accent")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap pl(14) gap(8) items_center text_size(11) text_color("#accent")
               div flex_1 h(1) bg("#accent")
               "⚑ 14:02"
               div flex_1 h(1) bg("#accent")
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) relative text_color("#foreground")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap relative text_color("#foreground")
               div absolute left(14) text_color("#muted")
                 "▸"
               "stack trace"
               div text_color("#muted")
                 " +2 lines"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) relative text_color("#foreground")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap relative text_color("#foreground")
               div absolute left(14) text_color("#muted")
                 "▾"
               "GET /cart"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) relative text_color("#foreground")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap relative text_color("#foreground")
               "Host: shop"
           Scrollbar(collie-log) absolute inset_0
     h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
@@ -978,19 +978,19 @@ exports[`the metadata list lies over the panel, and the bottom line names its ke
               "Filter"
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) justify_end
+        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           v_virtual_list(5 x 20) id("collie-log") flex_none w_full h(200) track_scroll(handle) on_item_click(fn)
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) text_color("#foreground")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#foreground")
               "listening on 8080"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) text_color("#dim")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#dim")
               "GET /a/very/long/pat"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) text_color("#dim")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#dim")
               "h 200"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) text_color("#working")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#working")
               "slow query"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap hover(bg("#hover")) text_color("#blocked")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#blocked")
               "žluťoučký 犬 🐕"
           Scrollbar(collie-log) absolute inset_0
     h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")

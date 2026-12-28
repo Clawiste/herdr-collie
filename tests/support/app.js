@@ -124,6 +124,8 @@ const undrawn = new Set();
 let commanded = [];
 /** @type {object | null}  The panel that has the keyboard. As seen in Herdr 0.1.21, taking it leaves the mark in `app.panes` where it is. */
 let keyboard = null;
+/** @type {object | null}  The panel that took the keyboard or got a key last: the person may have clicked into it. */
+let typedIn = null;
 
 /** How many cuts are still to come. */
 let cuts = 0;
@@ -785,6 +787,7 @@ function openCopy(view, given) {
     /** @param {string} keystroke */
     press: (keystroke) => {
       panel.passed = true;
+      typedIn = panel;
       return panel.does(null, "on_key_down", { keystroke });
     },
     /** The row that the mod last asked to bring into view, of a tab's list. @param {"targets" | "history" | "dibs"} tab */
@@ -886,8 +889,10 @@ function openCopy(view, given) {
       focus_handle: () => ({
         focus: () => {
           keyboard = panel;
+          typedIn = panel;
           InputStand.leave();
         },
+        is_focused: () => typedIn === panel,
       }),
       stop_propagation: () => {
         panel.passed = false;

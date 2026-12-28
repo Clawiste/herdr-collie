@@ -396,23 +396,28 @@ function emptyText({ hidesAll, cleared, printed, ended }) {
  *   rows: import("../core/log-rows.js").LogRows | null,
  *   page: number,
  *   cursor: number | null,
+ *   hovered: number | null,
  *   cleared: boolean,
  *   printed: boolean,
  *   ended: boolean,
  * }} log
  *   `page` is how many whole lines fit in view. `cursor` is the record or mark under the cursor, null while the log is not focused.
+ *   `hovered` is the record or mark under the pointer.
  *   `printed` says that the run has output, `ended` that no more will come.
  * @param {{
  *   press: (key: string, cx: Context) => void,
  *   scrolled: (cx: Context) => void,
  *   resized: (size: { width: number, height: number }, cx: Context) => void,
  *   measured: (width: number, cx: Context) => void,
- * }} actions  `measured` is told the width of the hidden sample.
+ *   pointed: (y: number | null, mayScroll: boolean, cx: Context) => void,
+ * }} actions
+ *   `measured` is told the width of the hidden sample, `pointed` how far down the area the pointer is, in the window's pixels: null once
+ *   it left. `mayScroll` says that the wheel or a held button may move the list too, by the next drawing.
  * @param {import("gpui-base").VirtualListScrollHandle} scroll
  * @param {Palette} palette
  * @param {string} mono
  */
-export function logView({ rows, page, cursor, cleared, printed, ended }, actions, scroll, palette, mono) {
+export function logView({ rows, page, cursor, hovered, cleared, printed, ended }, actions, scroll, palette, mono) {
   const colors = { error: palette.blocked, warn: palette.working, info: palette.foreground, debug: palette.dim };
   const area = v_flex()
     .id("collie-log-area")
@@ -425,8 +430,19 @@ export function logView({ rows, page, cursor, cleared, printed, ended }, actions
     .text_size(12)
     .line_height("18px")
     .on_size_change(actions.resized)
-    .on_scroll_wheel((_event, cx) => {
+    .on_scroll_wheel(({ local_position }, cx) => {
+      if (local_position !== undefined) {
+        actions.pointed(local_position.y, true, cx);
+      }
       actions.scrolled(cx);
+    })
+    .on_mouse_move(({ local_position, pressed_button }, cx) => {
+      actions.pointed(local_position.y, pressed_button !== undefined, cx);
+    })
+    .on_hover((isOver, cx) => {
+      if (!isOver) {
+        actions.pointed(null, false, cx);
+      }
     })
     .child(
       h_flex()
@@ -462,7 +478,8 @@ export function logView({ rows, page, cursor, cleared, printed, ended }, actions
             if (row === undefined) {
               return line;
             }
-            const placed = row.record === cursor ? line.bg(palette.selected) : line.hover((style) => style.bg(palette.hover));
+            // No `.hover` here: Herdr 0.1.21 shows it late, unless something else redraws the window.
+            const placed = row.record === cursor ? line.bg(palette.selected) : row.record === hovered ? line.bg(palette.hover) : line;
             switch (row.kind) {
               case "metadata":
                 return placed.text_size(11).text_color(palette.muted).child(rows.metadata(row.of));
