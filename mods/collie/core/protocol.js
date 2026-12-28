@@ -9,7 +9,7 @@ export const PROTOCOL = 1;
  * @property {number | null} [total]
  * @property {string} [unit]
  * @property {boolean} [estimated]
- * @property {{ started: number, total: number }} [targets]
+ * @property {{ started: number, total: number } | null} [targets]
  */
 
 /**

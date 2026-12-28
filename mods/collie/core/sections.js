@@ -107,7 +107,7 @@ export function progress({ progress: made }) {
   const total = made.total ?? null;
   const known = total !== null && (!estimated || done <= total) ? total : null;
   const count = known === null ? `${String(done)} ${unit}` : `${estimated ? "~" : ""}${String(done)}/${String(known)} ${unit}`;
-  return targets === undefined
+  return targets === undefined || targets === null
     ? { text: count, share: known === null || known === 0 || estimated ? null : Math.min(1, done / known) }
     : { text: `target ${String(targets.started)}/${String(targets.total)} · ${count}`, share: null };
 }
