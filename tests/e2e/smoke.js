@@ -77,6 +77,8 @@ const LATE_MS = 2000;
 const LET_GO_MS = 3000;
 /** Longer than it takes to reload the mod or to hide the window. */
 const SLOW_START_S = 15;
+/** How long each other way to stop the slow server gets, once the key failed. */
+const OTHER_WAY_MS = 10_000;
 /** Each start of `server` that `slowly` saw. */
 const STARTS = join(ROOT, "starts");
 const MACHINE = "macmini";
@@ -493,11 +495,16 @@ async function reloadMod() {
   await appendFile(join(HOME, "mods/collie/main.js"), "\n");
 }
 
+/** @param {string} member  Of macOS's NSRunningApplication for the test window. */
+async function runningApplication(member) {
+  const script = `ObjC.import("AppKit"); $.NSRunningApplication.runningApplicationWithProcessIdentifier(${String(launched.pid)}).${member}`;
+  return (await succeed(["osascript", "-l", "JavaScript", "-e", script])).trim();
+}
+
 /** @param {"hide" | "unhide"} action */
 async function setHidden(action) {
   // Herdr's own commands hide a window but do not bring it back, and `app.show_all` shows the person's other apps too.
-  const script = `ObjC.import("AppKit"); $.NSRunningApplication.runningApplicationWithProcessIdentifier(${String(launched.pid)}).${action}`;
-  await succeed(["osascript", "-l", "JavaScript", "-e", script]);
+  await runningApplication(action);
 }
 
 /**
@@ -1128,15 +1135,88 @@ async function slowly(steps) {
   }
 }
 
+/**
+ * Stops the slow server with cmd-. alone. In CI the window once did not take that key, so a stop that times out brings what there was to
+ * see, and whether the server stops without the key, at another press, and at one in the active app.
+ *
+ * @param {string} when  Worded when the wait times out.
+ * @param {string} picture  The name of the one taken after the press.
+ */
+async function stopsSlow(when, picture) {
+  /** @type {{ what: string, saw: unknown }[]} */
+  const notes = [];
+  /** An error in here is a note too, so it never hides the first one. @param {string} what @param {() => Promise<unknown>} work */
+  const note = async (what, work) => {
+    if (stop.signal.aborted) {
+      return undefined;
+    }
+    const saw = await work().catch(String);
+    notes.push({ what, saw });
+    return saw;
+  };
+  const seen = async () => ({ active: await runningApplication("active"), status: await status() });
+  const gone = async () => (await holders("server", SHOP)).length === 0;
+  /** @param {() => Promise<boolean>} look */
+  const soon = async (look) => {
+    const deadline = Date.now() + OTHER_WAY_MS;
+    while (!(await look())) {
+      if (Date.now() >= deadline) {
+        return false;
+      }
+      await pause(POLL_MS);
+    }
+    return true;
+  };
+  /** Without a server there is nothing to stop, so one is started first. @param {string} what @param {() => Promise<unknown>} act */
+  const stopsBy = async (what, act) => {
+    if ((await note(`stopped before ${what}`, gone)) === true) {
+      await note("start again", () => succeed(["env", "-C", SHOP, "COLLIE_HOLDER=herdr-collie", "collie", "--json", "run", "server"]));
+    }
+    if ((await note(`running before ${what}`, () => soon(async () => !(await gone())))) !== true) {
+      return false;
+    }
+    await note(what, act);
+    const isGone = await note(`stopped by ${what}`, () => soon(gone));
+    await note(`after ${what}`, seen);
+    return isGone === true;
+  };
+
+  await pause(LET_GO_MS);
+  await note("before the press", seen);
+  await strike(".");
+  try {
+    await Promise.all([
+      until(`the stop of the slow server ${when}`, gone),
+      pause(KEY_MS).then(async () => {
+        await note("after the press", seen);
+        await note("picture after the press", () => app("shot", join(SHOTS, picture)));
+      }),
+    ]);
+  } catch (error) {
+    if (!String(error).includes("Timed out waiting for")) {
+      throw error;
+    }
+    // Shown at once too, in case the run is ended during the notes.
+    console.error(error);
+    await stopsBy("mod.open", () => app("do", "mod.open", "--name", "collie-stop"));
+    const isStopped = await stopsBy("another press", () => strike("."));
+    // This takes the focus from whoever uses the computer.
+    if (!isStopped && Bun.env["GITHUB_ACTIONS"] === "true") {
+      await stopsBy("a press in the active app", async () => {
+        await runningApplication("activateWithOptions($.NSApplicationActivateIgnoringOtherApps)");
+        await pause(KEY_MS);
+        await note("before the press in the active app", seen);
+        await strike(".");
+      });
+    }
+    throw new Error(`The stop of the slow server ${when}: ${JSON.stringify(notes, null, 2)}`, { cause: error });
+  }
+  await pause(LET_GO_MS);
+}
+
 /** A start that collie takes long over: the mod is reloaded meanwhile, then the window is hidden meanwhile. */
 async function slowStarts() {
   const running = async () => (await holders("server", SHOP)).length === 1;
-  const stopped = async () => {
-    await pause(LET_GO_MS);
-    await strike(".");
-    await until("the stop of the slow server", async () => (await holders("server", SHOP)).length === 0);
-    await pause(LET_GO_MS);
-  };
   await slowly(async () => {
     await strike("r");
     await pause(KEY_MS);
@@ -1146,7 +1226,7 @@ async function slowStarts() {
     await until("the start that was under way at the reload", running);
     await pause(DRAWN_MS);
     assert.equal(await readFile(STARTS, "utf8"), "start\n", "The reload started the target again.");
-    await stopped();
+    await stopsSlow("after the reload", "04-key-stop-after-reload.png");
 
     await strike("r");
     await pause(KEY_MS);
@@ -1157,7 +1237,7 @@ async function slowStarts() {
     assert.equal(await readFile(STARTS, "utf8"), "start\nstart\n", "The key in the window that was then hidden did not start once.");
     await setHidden("unhide");
     await pause(DRAWN_MS);
-    await stopped();
+    await stopsSlow("after the hidden start", "04-key-stop-after-hidden.png");
   });
 }
 
