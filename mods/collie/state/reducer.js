@@ -20,8 +20,8 @@ import { historyRows } from "../core/history.js";
 import { valueOf } from "../core/loaded.js";
 import { FOLLOWING } from "../core/log-rows.js";
 import { COLUMNS } from "../core/log-view.js";
-import { PROBLEM_KINDS, problemRows } from "../core/problems.js";
-import { isTestRun, reportOf, showsReport } from "../core/report.js";
+import { PROBLEM_KINDS, problemRows, problemText } from "../core/problems.js";
+import { failureText, isTestRun, reportOf, showsReport } from "../core/report.js";
 import { fail } from "../core/result.js";
 import { inside, runningRows } from "../core/sections.js";
 import { chosenText, deviceRows, runtimeRows } from "../core/sims.js";
@@ -42,6 +42,8 @@ import { testsKey } from "../flows/test-reads.js";
 
 /** How many rows of a list a page key moves. */
 const LIST_PAGE = 10;
+/** @type {Effect[]} */
+const NOTHING_TO_COPY = [{ kind: "say", text: "nothing to copy" }];
 /** @type {import("../core/log-rows.js").LogPlace}  A log that is read from a record on has that record first. */
 const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
 
@@ -126,6 +128,7 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "failure-pressed", at: number }
  *   | { kind: "content-pressed", content: Content["kind"] }
  *   | { kind: "problem-pressed", key: string }
+ *   | { kind: "problem-dragged" }
  *   | { kind: "only-new-pressed", on: boolean }
  *   | { kind: "problem-kind-pressed", of: import("../core/protocol.js").ProblemKind }
  *   | { kind: "button-pressed", does: "run" | "failed" | "mark" | "unmark" | "open-failure" | "rerun-failure" | "rescan" }
@@ -185,6 +188,7 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "say", text: string, isLong?: boolean }
  *   | { kind: "move-log", move: import("../core/log-rows.js").LogMove }
  *   | { kind: "fold" | "mark" | "clear" | "copy" | "show-cursor" }
+ *   | { kind: "copy-text", text: string, said: string }
  *   | { kind: "type", field: Field }
  *   | { kind: "stop-typing" | "empty-fields" }
  *   | { kind: "scroll-help", by: 1 | -1 }
@@ -195,6 +199,7 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   where a move ends, which record the cursor is on and how many there are. `want-sims` reads them only if nobody has yet. `read-from`
  *   shows the chosen run's log from the cursor on, or its whole log again. `read-record` does the same for a run that may have just been
  *   chosen, and asks collie only for the last one of many in a row. `keep-problem` leaves a list alone that the person scrolled.
+ *   Text that the person selected by dragging goes before what `copy` and `copy-text` name.
  */
 
 /** @typedef {{ state: PanelState, effects: Effect[] }} Step */
@@ -1607,6 +1612,8 @@ function press(state, keystroke) {
       return blockOf(state) === "tests" ? check(state) : { state, effects: [] };
     case "enter":
       return enter(state);
+    case "copy":
+      return { state, effects: copying(state) };
     case "open":
       if (action.what === "devices" || action.what === "runtimes") {
         return openSims(state, action.what);
@@ -1616,7 +1623,6 @@ function press(state, keystroke) {
     case "fold-all":
     case "mark":
     case "clear":
-    case "copy":
       if (state.problemsFrom !== null && action.kind === "log") {
         const { rows, at } = state.problems;
         /** @type {Partial<Record<import("../core/log-rows.js").LogMove, number>>} */
@@ -1720,8 +1726,37 @@ function pressInLog(state, action) {
     case "mark":
     case "clear":
       return { state: settled, effects: [{ kind: action.kind }] };
-    case "copy":
-      return { state, effects: state.open === null && contentOf(state)?.kind === "logs" ? [{ kind: "copy" }] : [] };
+  }
+}
+
+/**
+ * What `cmd-c` copies when nothing is selected by dragging. Which record of a log that is, only its rows can tell.
+ *
+ * @param {PanelState} state
+ * @returns {Effect[]}
+ */
+function copying(state) {
+  const content = state.open === null ? contentOf(state) : null;
+  switch (content?.kind) {
+    case undefined:
+      return [];
+    case "logs":
+      return [{ kind: "copy" }];
+    case "report": {
+      const failure = failuresOf(state)[content.at];
+      const { sep } = valueOf(state.results.get(testsKey({ kind: "run", id: content.run.id })) ?? { kind: "idle" }) ?? { sep: "" };
+      return failure === undefined ? NOTHING_TO_COPY : [{ kind: "copy-text", text: failureText(failure, sep), said: "copied the failure" }];
+    }
+    case "problems": {
+      const row = state.problems.rows[state.problems.at];
+      if (row === undefined) {
+        return NOTHING_TO_COPY;
+      }
+      const problems = row.kind === "file" ? row.problems : [row.problem];
+      const count = problems.length === 1 ? "1 problem" : `${String(problems.length)} problems`;
+      const text = problems.map(problemText).join("\n");
+      return [{ kind: "copy-text", text, said: row.kind === "file" ? `copied ${count}` : "copied the problem" }];
+    }
   }
 }
 
@@ -1995,6 +2030,8 @@ export function reduce(state, message) {
         rows[pressed]?.kind === "file" ? enterProblem(next) : { state: next, effects: [] },
       );
     }
+    case "problem-dragged":
+      return { state: { ...state, focus: "log", settled: true }, effects: [] };
     case "only-new-pressed":
       return filterProblems(state, { onlyNew: message.on });
     case "problem-kind-pressed":

@@ -87,6 +87,7 @@ const NEEDS_NO_HELP = [
   "opened <>",
   "opened DeviceHub on <>",
   "copied the record",
+  "copied the selection",
   "nothing to copy",
   "choose <>: <>",
 ];

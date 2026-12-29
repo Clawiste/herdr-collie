@@ -3,23 +3,27 @@ import { h_flex, Scrollbar, v_flex, v_virtual_list } from "gpui-base";
 import { ago } from "../core/age.js";
 import { firstFit, rowWidth } from "../core/layout.js";
 import { valueOf } from "../core/loaded.js";
-import { printable } from "../core/log-rows.js";
+import { columnAt, cut, printable } from "../core/log-rows.js";
 import { comparison, elide, noProblems, PROBLEM_KINDS, problemFacts, wrapWords } from "../core/problems.js";
 import { choiceButton, secondaryButton } from "./buttons.js";
-import { rowBox } from "./drawing.js";
-import { SAMPLE_LENGTH } from "./log.js";
+import { rowBox, selectedPart } from "./drawing.js";
+import { SAMPLE_LENGTH, selectable } from "./log.js";
 
 /** @typedef {import("./palette.js").Palette} Palette */
 /** @typedef {import("gpui-kit").Context} Context */
 /** @typedef {import("../core/problems.js").ProblemRow} ProblemRow */
 /** @typedef {import("../core/protocol.js").ProblemKind} ProblemKind */
 /** @typedef {Extract<import("../state/reducer.js").Content, { kind: "problems" }>} Shown */
-/** @typedef {{ message: string[], rule: string[], beside: boolean, facts: string[] }} Details  `beside`: the rule fits after the message. */
+/** @typedef {{ text: string, start: number }} MessageLine  `start`: where it begins in the shown message. */
+/** @typedef {{ message: MessageLine[], rule: string[], beside: boolean, facts: string[] }} Details  `beside`: the rule fits after the message. */
+/** @typedef {{ line: number, column: number }} MessageEnd  One end of a selection: after `column` cells of that line. */
 
 const LIST = "collie-problems-rows";
 const LINE = 18;
 /** What a row's box takes beside its lines, and beside its text. */
 const BOX = { height: 10, width: 28 };
+/** What `rowBox` has above the text of a row, its border included. */
+const BOX_TOP = { pane: 5, docked: 4 };
 const GAP = 6;
 const CHIP_GAP = 4;
 const TOOL_GAP = 10;
@@ -55,6 +59,76 @@ function indent(kind) {
 }
 
 /**
+ * A problem's message as the chosen row shows it.
+ *
+ * @param {import("../core/protocol.js").Problem} problem
+ * @param {number} width  Of the list, in points.
+ * @param {number} character  The width of one, in points; more than 0.
+ */
+export function messageOf({ kind, message }, width, character) {
+  const columns = Math.max(8, Math.floor((width - BOX.width - indent(kind)) / character));
+  const text = printable(message);
+  /** @type {MessageLine[]} */
+  const lines = [];
+  let start = 0;
+  for (const line of text.split("\n")) {
+    for (const piece of wrapWords(line, columns)) {
+      lines.push({ text: piece, start });
+      const end = start + piece.length;
+      const leftOutSpace = piece.trim() !== "" && text[end] === " ";
+      start = leftOutSpace ? end + 1 : end;
+    }
+    start += 1;
+  }
+  return { columns, text, lines };
+}
+
+/**
+ * The end of a selection that the pointer names, in the chosen problem's message.
+ *
+ * @param {Shown["problems"]} problems
+ * @param {MessageLine[]} lines
+ * @param {{ x: number, y: number }} at  From the list's corner, in points.
+ * @param {number} character
+ * @param {import("gpui-base").VirtualListScrollHandle} scroll
+ * @param {boolean} docked
+ * @returns {{ end: MessageEnd, isOver: boolean }}  `isOver`: the pointer is on a line of the message, not above or below it.
+ */
+export function messageEnd({ rows, at }, lines, { x, y }, character, scroll, docked) {
+  const row = rows[at];
+  const last = lines.length - 1;
+  const rowTop = at * (BOX.height + LINE);
+  const line = Math.floor((y + scroll.offset().y - rowTop - (docked ? BOX_TOP.docked : BOX_TOP.pane)) / LINE);
+  const isOver = line >= 0 && line <= last;
+  if (row?.kind !== "problem" || line < 0) {
+    return { end: { line: 0, column: 0 }, isOver };
+  }
+  const text = lines[Math.min(last, line)]?.text ?? "";
+  const column = columnAt(text, isOver ? (x - BOX.width / 2 - indent(row.problem.kind)) / character : Infinity);
+  return { end: { line: Math.min(last, line), column }, isOver };
+}
+
+/** @param {{ from: MessageEnd, to: MessageEnd }} selection  Its ends in either order. */
+function inOrder({ from, to }) {
+  return (from.line - to.line || from.column - to.column) <= 0 ? { first: from, last: to } : { first: to, last: from };
+}
+
+/**
+ * @param {ReturnType<typeof messageOf>} message
+ * @param {{ from: MessageEnd, to: MessageEnd }} selection
+ * @returns {string}  The selected text as it is shown, but without the breaks that only the width made.
+ */
+export function selectedText({ text, lines }, selection) {
+  const { first, last } = inOrder(selection);
+  /** @param {MessageEnd} end */
+  const offset = ({ line, column }) => {
+    const { text: shown, start } = lines[line] ?? { text: "", start: text.length };
+    return start + cut(shown, 0, column).length;
+  };
+  return text.slice(offset(first), offset(last));
+}
+
+/**
  * The rows' heights and what the chosen one shows on top. Made once for the same rows, place, width and facts.
  *
  * @param {Shown["problems"]} problems
@@ -73,11 +147,10 @@ function listOf({ rows, at }, width, character, facts) {
   /** @type {Details | null} */
   let details = null;
   if (row?.kind === "problem" && character > 0) {
-    const { kind, message, rule } = row.problem;
-    const columns = Math.max(8, Math.floor((width - BOX.width - indent(kind)) / character));
-    const lines = message.split("\n").flatMap((line) => wrapWords(printable(line), columns));
+    const { rule } = row.problem;
+    const { columns, lines } = messageOf(row.problem, width, character);
     const named = rule === null ? [] : wrapWords(`(${printable(rule)})`, columns);
-    const beside = named.length === 1 && wrapWords(`${lines.at(-1) ?? ""} ${named[0] ?? ""}`, columns).length === 1;
+    const beside = named.length === 1 && wrapWords(`${lines.at(-1)?.text ?? ""} ${named[0] ?? ""}`, columns).length === 1;
     details = { message: lines, rule: named, beside, facts: wrapWords(facts, columns) };
     heights[at] = BOX.height + LINE * (lines.length + (beside ? 0 : named.length) + details.facts.length);
   }
@@ -142,10 +215,22 @@ function fileRow({ path, counts, targets, unfolded }, look, columns, palette) {
  * @param {{ selected: boolean, focused: boolean, dim: boolean }} look
  * @param {number} height
  * @param {Details | null} details  Null for a row that is not the chosen one.
+ * @param {{ from: MessageEnd, to: MessageEnd } | null} selected  What of its message is.
+ * @param {number} character
  * @param {Palette} palette
  */
-function problemRow({ problem, label }, look, height, details, palette) {
+function problemRow({ problem, label }, look, height, details, selected, character, palette) {
   const { kind, line, rule, tag } = problem;
+  const span = selected === null ? null : inOrder(selected);
+  /** @param {string} text @param {number} index */
+  const marked = (text, index) => {
+    if (span === null || index < span.first.line || index > span.last.line) {
+      return [];
+    }
+    const from = index === span.first.line ? span.first.column : 0;
+    const to = index === span.last.line ? span.last.column : columnAt(text, Infinity);
+    return from < to ? [selectedPart({ from, to }, 0, character, LINE, palette)] : [];
+  };
   /** @param {string} text */
   const muted = (text) => div().h(LINE).text_color(palette.muted).child(text);
   const text =
@@ -160,12 +245,14 @@ function problemRow({ problem, label }, look, height, details, palette) {
           .flex_1()
           .min_w(0)
           .children(
-            details.message.map((text, index) =>
-              h_flex()
+            details.message.map(({ text }, index) => {
+              const part = marked(text, index);
+              return (part.length === 0 ? h_flex() : h_flex().relative())
                 .h(LINE)
+                .children(part)
                 .child(text)
-                .children(details.beside && index === details.message.length - 1 ? [muted(`\u00a0${details.rule.join("")}`)] : []),
-            ),
+                .children(details.beside && index === details.message.length - 1 ? [muted(`\u00a0${details.rule.join("")}`)] : []);
+            }),
           )
           .children(details.beside ? [] : details.rule.map(muted))
           .children(details.facts.map(muted));
@@ -243,18 +330,22 @@ function notes(answer, onlyNew, now, palette) {
 /**
  * The errors, warnings, lints and todos of the panel's worktree.
  *
- * @param {Shown & { focused: boolean, now: number, room: number, width: number, character: number }} shown
+ * @param {Shown & { focused: boolean, now: number, room: number, width: number, character: number,
+ *   selected: { from: MessageEnd, to: MessageEnd } | null }} shown
  *   `room` is the content's width; `width` that of the list, and `character` that of one, in points, 0 until they are laid out.
+ *   `selected` is a part of the chosen problem's message.
  * @param {{
  *   tell: (message: import("../state/reducer.js").Message, cx: Context) => void,
- *   problems: { resized: (size: { width: number, height: number }, cx: Context) => void },
+ *   problems: { press: (key: string, cx: Context) => void, resized: (size: { width: number, height: number }, cx: Context) => void },
+ *   drag: import("./log.js").DragActions,
  *   log: { measured: (width: number, cx: Context) => void },
  * }} actions  `measured` is told the width of the hidden sample.
  * @param {import("gpui-base").VirtualListScrollHandle} scroll
  * @param {Palette} palette
  * @param {string} mono
  */
-export function problemsView({ read, problems, rebuilding, focused, now, room, width, character }, actions, scroll, palette, mono) {
+export function problemsView(shown, actions, scroll, palette, mono) {
+  const { read, problems, rebuilding, focused, now, room, width, character, selected } = shown;
   const { view, rows, at } = problems;
   const answer = valueOf(read);
   const colors = colorsOf(palette);
@@ -343,7 +434,7 @@ export function problemsView({ read, problems, rebuilding, focused, now, room, w
     );
   const said = read.kind === "failed" ? [div().text_color(palette.blocked).child(`couldn't read the problems: ${read.error}`)] : [];
   const lines = [...said, ...notes(answer, view.onlyNew, now, palette)];
-  const area = v_flex()
+  const area = selectable(v_flex(), "problem", actions.drag)
     .id("collie-problems-area")
     .relative()
     .w_full()
@@ -403,14 +494,22 @@ export function problemsView({ read, problems, rebuilding, focused, now, room, w
                     }
                     const { sources } = row.problem;
                     const dim = sources !== "scan" && sources[0] !== undefined && rebuilding.has(sources[0].target);
-                    return problemRow(row, { ...look, dim }, heights[index] ?? 0, index === at ? details : null, palette);
+                    const isChosen = index === at;
+                    const height = heights[index] ?? 0;
+                    return problemRow(
+                      row,
+                      { ...look, dim },
+                      height,
+                      isChosen ? details : null,
+                      isChosen ? selected : null,
+                      character,
+                      palette,
+                    );
                   }),
               )
                 .size_full()
                 .track_scroll(scroll)
-                .on_item_click((key, cx) => {
-                  actions.tell({ kind: "problem-pressed", key }, cx);
-                }),
+                .on_item_click(actions.problems.press),
             )
             .child(Scrollbar.vertical(LIST).absolute().inset_0()),
     );

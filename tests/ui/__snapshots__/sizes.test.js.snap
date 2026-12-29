@@ -4524,12 +4524,12 @@ exports[`the problems at 519 by 800 1`] = `
           id("collie-hint-enter")
             "enter"
             "edit"
+          id("collie-hint-cmd-c")
+            "cmd-c"
+            "copy"
           id("collie-hint-b")
             "b"
             "new only"
-          id("collie-hint-w")
-            "w"
-            "next kind"
       id("collie-help")
           "?"
         "keys"
@@ -4657,12 +4657,12 @@ exports[`the problems at 520 by 800 1`] = `
           id("collie-hint-enter")
             "enter"
             "edit"
+          id("collie-hint-cmd-c")
+            "cmd-c"
+            "copy"
           id("collie-hint-b")
             "b"
             "new only"
-          id("collie-hint-w")
-            "w"
-            "next kind"
       id("collie-help")
           "?"
         "keys"
@@ -4790,6 +4790,9 @@ exports[`the problems at 859 by 800 1`] = `
           id("collie-hint-enter")
             "enter"
             "edit"
+          id("collie-hint-cmd-c")
+            "cmd-c"
+            "copy"
           id("collie-hint-b")
             "b"
             "new only"
@@ -4799,11 +4802,6 @@ exports[`the problems at 859 by 800 1`] = `
           id("collie-hint-u")
             "u"
             "rescan"
-          id("collie-hint-←")
-            "←"
-          id("collie-hint-→")
-            "→"
-            "fold"
       id("collie-help")
           "?"
         "keys"
@@ -4931,6 +4929,9 @@ exports[`the problems at 860 by 800 1`] = `
           id("collie-hint-enter")
             "enter"
             "edit"
+          id("collie-hint-cmd-c")
+            "cmd-c"
+            "copy"
           id("collie-hint-b")
             "b"
             "new only"
@@ -4940,11 +4941,6 @@ exports[`the problems at 860 by 800 1`] = `
           id("collie-hint-u")
             "u"
             "rescan"
-          id("collie-hint-←")
-            "←"
-          id("collie-hint-→")
-            "→"
-            "fold"
       id("collie-help")
           "?"
         "keys"
@@ -5072,6 +5068,9 @@ exports[`the problems at 1400 by 800 1`] = `
           id("collie-hint-enter")
             "enter"
             "edit"
+          id("collie-hint-cmd-c")
+            "cmd-c"
+            "copy"
           id("collie-hint-b")
             "b"
             "new only"
@@ -5081,11 +5080,6 @@ exports[`the problems at 1400 by 800 1`] = `
           id("collie-hint-u")
             "u"
             "rescan"
-          id("collie-hint-←")
-            "←"
-          id("collie-hint-→")
-            "→"
-            "fold"
       id("collie-help")
           "?"
         "keys"
@@ -5333,12 +5327,12 @@ exports[`the problems at 520 by 240 1`] = `
           id("collie-hint-enter")
             "enter"
             "edit"
+          id("collie-hint-cmd-c")
+            "cmd-c"
+            "copy"
           id("collie-hint-b")
             "b"
             "new only"
-          id("collie-hint-w")
-            "w"
-            "next kind"
       id("collie-help")
           "?"
         "keys"
@@ -5464,6 +5458,9 @@ exports[`the problems at 1400 by 200 1`] = `
           id("collie-hint-enter")
             "enter"
             "edit"
+          id("collie-hint-cmd-c")
+            "cmd-c"
+            "copy"
           id("collie-hint-b")
             "b"
             "new only"
@@ -5473,11 +5470,6 @@ exports[`the problems at 1400 by 200 1`] = `
           id("collie-hint-u")
             "u"
             "rescan"
-          id("collie-hint-←")
-            "←"
-          id("collie-hint-→")
-            "→"
-            "fold"
       id("collie-help")
           "?"
         "keys"
@@ -5713,7 +5705,7 @@ exports[`the help at 280 by 800 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the chosen record, also while the keys are in the lists"
+                    "copy the selection, else the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -5771,6 +5763,10 @@ exports[`the help at 280 by 800 1`] = `
                       "r"
                     "rerun it"
                       "only the chosen failure; the whole target when none is chosen"
+                  w(88)
+                    id("collie-help-report-cmd-c")
+                      "cmd-c"
+                    "copy the failure"
                   "TESTS TAB"
                   w(88)
                     id("collie-help-tests tab-enter")
@@ -5817,6 +5813,10 @@ exports[`the help at 280 by 800 1`] = `
                     id("collie-help-problems-u")
                       "u"
                     "rescan"
+                  w(88)
+                    id("collie-help-problems-cmd-c")
+                      "cmd-c"
+                    "copy the selection or the problem, or all of a file"
                   "DIBS TAB"
                   w(88)
                     id("collie-help-dibs tab-enter")
@@ -6107,7 +6107,7 @@ exports[`the help at 368 by 800 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the chosen record, also while the keys are in the lists"
+                    "copy the selection, else the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -6165,6 +6165,10 @@ exports[`the help at 368 by 800 1`] = `
                       "r"
                     "rerun it"
                       "only the chosen failure; the whole target when none is chosen"
+                  w(88)
+                    id("collie-help-report-cmd-c")
+                      "cmd-c"
+                    "copy the failure"
                   "TESTS TAB"
                   w(88)
                     id("collie-help-tests tab-enter")
@@ -6211,6 +6215,10 @@ exports[`the help at 368 by 800 1`] = `
                     id("collie-help-problems-u")
                       "u"
                     "rescan"
+                  w(88)
+                    id("collie-help-problems-cmd-c")
+                      "cmd-c"
+                    "copy the selection or the problem, or all of a file"
                   "DIBS TAB"
                   w(88)
                     id("collie-help-dibs tab-enter")
@@ -6501,7 +6509,7 @@ exports[`the help at 519 by 800 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the chosen record, also while the keys are in the lists"
+                    "copy the selection, else the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -6559,6 +6567,10 @@ exports[`the help at 519 by 800 1`] = `
                       "r"
                     "rerun it"
                       "only the chosen failure; the whole target when none is chosen"
+                  w(88)
+                    id("collie-help-report-cmd-c")
+                      "cmd-c"
+                    "copy the failure"
                   "TESTS TAB"
                   w(88)
                     id("collie-help-tests tab-enter")
@@ -6605,6 +6617,10 @@ exports[`the help at 519 by 800 1`] = `
                     id("collie-help-problems-u")
                       "u"
                     "rescan"
+                  w(88)
+                    id("collie-help-problems-cmd-c")
+                      "cmd-c"
+                    "copy the selection or the problem, or all of a file"
                   "DIBS TAB"
                   w(88)
                     id("collie-help-dibs tab-enter")
@@ -6895,7 +6911,7 @@ exports[`the help at 520 by 800 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the chosen record, also while the keys are in the lists"
+                    "copy the selection, else the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -6953,6 +6969,10 @@ exports[`the help at 520 by 800 1`] = `
                       "r"
                     "rerun it"
                       "only the chosen failure; the whole target when none is chosen"
+                  w(88)
+                    id("collie-help-report-cmd-c")
+                      "cmd-c"
+                    "copy the failure"
                   "TESTS TAB"
                   w(88)
                     id("collie-help-tests tab-enter")
@@ -6999,6 +7019,10 @@ exports[`the help at 520 by 800 1`] = `
                     id("collie-help-problems-u")
                       "u"
                     "rescan"
+                  w(88)
+                    id("collie-help-problems-cmd-c")
+                      "cmd-c"
+                    "copy the selection or the problem, or all of a file"
                   "DIBS TAB"
                   w(88)
                     id("collie-help-dibs tab-enter")
@@ -7289,7 +7313,7 @@ exports[`the help at 859 by 800 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the chosen record, also while the keys are in the lists"
+                    "copy the selection, else the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -7347,6 +7371,10 @@ exports[`the help at 859 by 800 1`] = `
                       "r"
                     "rerun it"
                       "only the chosen failure; the whole target when none is chosen"
+                  w(88)
+                    id("collie-help-report-cmd-c")
+                      "cmd-c"
+                    "copy the failure"
                   "TESTS TAB"
                   w(88)
                     id("collie-help-tests tab-enter")
@@ -7393,6 +7421,10 @@ exports[`the help at 859 by 800 1`] = `
                     id("collie-help-problems-u")
                       "u"
                     "rescan"
+                  w(88)
+                    id("collie-help-problems-cmd-c")
+                      "cmd-c"
+                    "copy the selection or the problem, or all of a file"
                   "DIBS TAB"
                   w(88)
                     id("collie-help-dibs tab-enter")
@@ -7683,7 +7715,7 @@ exports[`the help at 860 by 800 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the chosen record, also while the keys are in the lists"
+                    "copy the selection, else the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -7741,6 +7773,10 @@ exports[`the help at 860 by 800 1`] = `
                       "r"
                     "rerun it"
                       "only the chosen failure; the whole target when none is chosen"
+                  w(88)
+                    id("collie-help-report-cmd-c")
+                      "cmd-c"
+                    "copy the failure"
                   "TESTS TAB"
                   w(88)
                     id("collie-help-tests tab-enter")
@@ -7787,6 +7823,10 @@ exports[`the help at 860 by 800 1`] = `
                     id("collie-help-problems-u")
                       "u"
                     "rescan"
+                  w(88)
+                    id("collie-help-problems-cmd-c")
+                      "cmd-c"
+                    "copy the selection or the problem, or all of a file"
                   "DIBS TAB"
                   w(88)
                     id("collie-help-dibs tab-enter")
@@ -8077,7 +8117,7 @@ exports[`the help at 1400 by 800 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the chosen record, also while the keys are in the lists"
+                    "copy the selection, else the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -8135,6 +8175,10 @@ exports[`the help at 1400 by 800 1`] = `
                       "r"
                     "rerun it"
                       "only the chosen failure; the whole target when none is chosen"
+                  w(88)
+                    id("collie-help-report-cmd-c")
+                      "cmd-c"
+                    "copy the failure"
                   "TESTS TAB"
                   w(88)
                     id("collie-help-tests tab-enter")
@@ -8181,6 +8225,10 @@ exports[`the help at 1400 by 800 1`] = `
                     id("collie-help-problems-u")
                       "u"
                     "rescan"
+                  w(88)
+                    id("collie-help-problems-cmd-c")
+                      "cmd-c"
+                    "copy the selection or the problem, or all of a file"
                   "DIBS TAB"
                   w(88)
                     id("collie-help-dibs tab-enter")
@@ -8445,7 +8493,7 @@ exports[`the help at 280 by 300 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the chosen record, also while the keys are in the lists"
+                    "copy the selection, else the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -8503,6 +8551,10 @@ exports[`the help at 280 by 300 1`] = `
                       "r"
                     "rerun it"
                       "only the chosen failure; the whole target when none is chosen"
+                  w(88)
+                    id("collie-help-report-cmd-c")
+                      "cmd-c"
+                    "copy the failure"
                   "TESTS TAB"
                   w(88)
                     id("collie-help-tests tab-enter")
@@ -8549,6 +8601,10 @@ exports[`the help at 280 by 300 1`] = `
                     id("collie-help-problems-u")
                       "u"
                     "rescan"
+                  w(88)
+                    id("collie-help-problems-cmd-c")
+                      "cmd-c"
+                    "copy the selection or the problem, or all of a file"
                   "DIBS TAB"
                   w(88)
                     id("collie-help-dibs tab-enter")
@@ -8816,7 +8872,7 @@ exports[`the help at 520 by 240 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the chosen record, also while the keys are in the lists"
+                    "copy the selection, else the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -8874,6 +8930,10 @@ exports[`the help at 520 by 240 1`] = `
                       "r"
                     "rerun it"
                       "only the chosen failure; the whole target when none is chosen"
+                  w(88)
+                    id("collie-help-report-cmd-c")
+                      "cmd-c"
+                    "copy the failure"
                   "TESTS TAB"
                   w(88)
                     id("collie-help-tests tab-enter")
@@ -8920,6 +8980,10 @@ exports[`the help at 520 by 240 1`] = `
                     id("collie-help-problems-u")
                       "u"
                     "rescan"
+                  w(88)
+                    id("collie-help-problems-cmd-c")
+                      "cmd-c"
+                    "copy the selection or the problem, or all of a file"
                   "DIBS TAB"
                   w(88)
                     id("collie-help-dibs tab-enter")
@@ -9187,7 +9251,7 @@ exports[`the help at 1400 by 200 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the chosen record, also while the keys are in the lists"
+                    "copy the selection, else the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -9245,6 +9309,10 @@ exports[`the help at 1400 by 200 1`] = `
                       "r"
                     "rerun it"
                       "only the chosen failure; the whole target when none is chosen"
+                  w(88)
+                    id("collie-help-report-cmd-c")
+                      "cmd-c"
+                    "copy the failure"
                   "TESTS TAB"
                   w(88)
                     id("collie-help-tests tab-enter")
@@ -9291,6 +9359,10 @@ exports[`the help at 1400 by 200 1`] = `
                     id("collie-help-problems-u")
                       "u"
                     "rescan"
+                  w(88)
+                    id("collie-help-problems-cmd-c")
+                      "cmd-c"
+                    "copy the selection or the problem, or all of a file"
                   "DIBS TAB"
                   w(88)
                     id("collie-help-dibs tab-enter")

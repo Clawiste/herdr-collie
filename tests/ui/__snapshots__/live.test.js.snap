@@ -127,7 +127,7 @@ exports[`the runs in their sections, the chosen one with its header and its log 
               "Filter"
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
+        v_flex on_mouse_down("left", fn) on_window_mouse_move(fn) on_window_mouse_up("left", fn) id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           v_virtual_list(5 x 20) id("collie-log") flex_none w_full h(200) track_scroll(handle) on_item_click(fn)
@@ -287,7 +287,7 @@ exports[`scrolled up, with the log focused: the cursor's record is marked, and h
               "Filter"
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
+        v_flex on_mouse_down("left", fn) on_window_mouse_move(fn) on_window_mouse_up("left", fn) id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           v_virtual_list(5 x 20) id("collie-log") flex_none w_full h(200) track_scroll(handle) on_item_click(fn)
@@ -499,7 +499,7 @@ exports[`the log with a search 1`] = `
               "Filter"
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
+        v_flex on_mouse_down("left", fn) on_window_mouse_move(fn) on_window_mouse_up("left", fn) id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           v_virtual_list(3 x 20) id("collie-log") flex_none w_full h(200) track_scroll(handle) on_item_click(fn)
@@ -662,7 +662,7 @@ exports[`the log with a filter, chips and metadata 1`] = `
               Input({"handlers":{},"text":"","cx":null,"placeholder":"level=warn text"}) flex_1 h_full text_color("#foreground")
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
+        v_flex on_mouse_down("left", fn) on_window_mouse_move(fn) on_window_mouse_up("left", fn) id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           v_virtual_list(2 x 20) id("collie-log") flex_none w_full h(200) track_scroll(handle) on_item_click(fn)
@@ -814,7 +814,7 @@ exports[`the log with a mark, one record unfolded and one folded 1`] = `
               "Filter"
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
+        v_flex on_mouse_down("left", fn) on_window_mouse_move(fn) on_window_mouse_up("left", fn) id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           v_virtual_list(5 x 20) id("collie-log") flex_none w_full h(200) track_scroll(handle) on_item_click(fn)
@@ -980,7 +980,7 @@ exports[`the metadata list lies over the panel, and the bottom line names its ke
               "Filter"
             h_flex id("collie-clear") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
+        v_flex on_mouse_down("left", fn) on_window_mouse_move(fn) on_window_mouse_up("left", fn) id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn) justify_end
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           v_virtual_list(5 x 20) id("collie-log") flex_none w_full h(200) track_scroll(handle) on_item_click(fn)

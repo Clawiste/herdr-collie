@@ -118,7 +118,7 @@ exports[`docked, the log at 280 1`] = `
               "Filter"
             h_flex id("collie-clear") flex_none px(10) py(4) items_center rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn)
+        v_flex on_mouse_down("left", fn) on_window_mouse_move(fn) on_window_mouse_up("left", fn) id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn)
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
@@ -254,7 +254,7 @@ exports[`docked, the log at 368 1`] = `
               "Filter"
             h_flex id("collie-clear") flex_none px(10) py(4) items_center rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn)
+        v_flex on_mouse_down("left", fn) on_window_mouse_move(fn) on_window_mouse_up("left", fn) id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn)
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
@@ -397,7 +397,7 @@ exports[`docked, the log at 900 1`] = `
               "Filter"
             h_flex id("collie-clear") flex_none px(10) py(4) items_center rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#foreground") hover(bg("#hover"))
               "Clear"
-        v_flex id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn)
+        v_flex on_mouse_down("left", fn) on_window_mouse_move(fn) on_window_mouse_up("left", fn) id("collie-log-area") relative flex_1 w_full min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") on_size_change(fn) on_scroll_wheel(fn) on_mouse_move(fn) on_hover(fn)
           h_flex id("collie-log-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
             "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
     h_flex id("collie-bottom-line") flex_none w_full overflow_hidden gap(14) px(14) py(6) border_t(1) border_color("#border") text_size(12) line_height("18px") text_color("#muted")
@@ -553,7 +553,7 @@ exports[`docked, the problems at 280 1`] = `
                   "Lint 0"
                 h_flex id("collie-problems-todo") flex_none px(10) py(4) items_center rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#foreground") hover(bg("#hover")) text_color("#ansi4") px(9)
                   "Todo 0"
-          v_flex id("collie-problems-area") relative w_full flex_1 min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") opacity(1) on_size_change(fn)
+          v_flex on_mouse_down("left", fn) on_window_mouse_move(fn) on_window_mouse_up("left", fn) id("collie-problems-area") relative w_full flex_1 min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") opacity(1) on_size_change(fn)
             h_flex id("collie-problems-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
               "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
             v_virtual_list([28 28]) id("collie-problems-rows") size_full track_scroll(handle) on_item_click(fn)
@@ -703,7 +703,7 @@ exports[`docked, the problems at 368 1`] = `
                   "Lint 0"
                 h_flex id("collie-problems-todo") flex_none px(10) py(4) items_center rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#foreground") hover(bg("#hover")) text_color("#ansi4") px(9)
                   "Todo 0"
-          v_flex id("collie-problems-area") relative w_full flex_1 min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") opacity(1) on_size_change(fn)
+          v_flex on_mouse_down("left", fn) on_window_mouse_move(fn) on_window_mouse_up("left", fn) id("collie-problems-area") relative w_full flex_1 min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") opacity(1) on_size_change(fn)
             h_flex id("collie-problems-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
               "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
             v_virtual_list([28 28]) id("collie-problems-rows") size_full track_scroll(handle) on_item_click(fn)
@@ -857,7 +857,7 @@ exports[`docked, the problems at 900 1`] = `
               div flex_1
               h_flex id("collie-rescan") flex_none px(10) py(4) items_center rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#foreground") hover(bg("#hover")) tooltip("Rescan (u)")
                 "↻ Rescan"
-          v_flex id("collie-problems-area") relative w_full flex_1 min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") opacity(1) on_size_change(fn)
+          v_flex on_mouse_down("left", fn) on_window_mouse_move(fn) on_window_mouse_up("left", fn) id("collie-problems-area") relative w_full flex_1 min_h(0) overflow_hidden font_family("JetBrains Mono") text_size(12) line_height("18px") opacity(1) on_size_change(fn)
             h_flex id("collie-problems-sample") absolute opacity(0) whitespace_nowrap on_size_change(fn)
               "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
             v_virtual_list([28 28]) id("collie-problems-rows") size_full track_scroll(handle) on_item_click(fn)
@@ -896,6 +896,11 @@ exports[`docked, the problems at 900 1`] = `
           div pl(3)
             "edit"
         h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-cmd-c") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "cmd-c"
+          div pl(3)
+            "copy"
+        h_flex flex_none gap(3) items_center
           div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-b") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
             "b"
           div pl(3)
@@ -910,13 +915,6 @@ exports[`docked, the problems at 900 1`] = `
             "u"
           div pl(3)
             "rescan"
-        h_flex flex_none gap(3) items_center
-          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-←") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
-            "←"
-          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-→") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
-            "→"
-          div pl(3)
-            "fold"
       h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
         div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "?"

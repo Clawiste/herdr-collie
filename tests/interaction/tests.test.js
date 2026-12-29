@@ -569,6 +569,17 @@ test("results are read at a run's end only: no timer and no line of a live run a
   expect(app.started).toHaveLength(started);
 });
 
+test("cmd-c in the report copies the whole failure, with its file only where collie names one", async () => {
+  const panel = await live();
+  app.copied = "";
+  await press(panel, "2", "j");
+  await press(panel, "tab", "cmd-c");
+  expect(app.copied).toBe("a::one\n/code/app/a.rs:7\nleft is not right");
+  expect(on(panel)).toContain('"copied the failure"');
+  await press(panel, "j", "cmd-c");
+  expect(app.copied).toBe("three\ntimed out");
+});
+
 test("cmd-u: the run it starts is on show, and ends in its report like any other", async () => {
   const panel = await live([]);
   app.programs.set("run unit", () => printed("unit-1"));

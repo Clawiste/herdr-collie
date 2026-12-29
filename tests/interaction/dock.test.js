@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { app, Collie, command, globalKey, openPanel, pass, print } from "../support/app.js";
 import { drawn } from "../support/kit.js";
-import { process, target } from "../support/samples.js";
+import { problem, problems, process, target } from "../support/samples.js";
 
 /** @typedef {Awaited<ReturnType<typeof openPanel>>} Panel */
 
@@ -607,6 +607,26 @@ test("a panel in a split keeps its folder while the docked one goes along and hi
   await hide(docked, { child: "files" });
   expect(connections()).toBe(1);
   expect(yours(split)).toEqual(["web"]);
+});
+
+test("a drag in the chosen problem of a docked panel starts one point higher than in a pane", async () => {
+  app.answers.set("problems", () => ({ result: problems([problem("a.rs", 5, { message: "one\ntwo" })]) }));
+  app.copied = "";
+  const panel = await openLive();
+  await panel.press("p");
+  await panel.press("j");
+  await panel.does("collie-problems-sample", "on_size_change", { width: 700, height: 18 });
+  await panel.does("collie-problems-area", "on_size_change", { width: 400, height: 400 });
+  await pass(600);
+  const second = 28 + 4 + 18;
+  await panel.does("collie-problems-area", "on_mouse_down", { button: "left", local_position: { x: 90, y: second } });
+  await panel.does("collie-problems-area", "on_window_mouse_move", {
+    local_position: { x: 90 + 2 * 7, y: second },
+    pressed_button: "left",
+  });
+  await panel.does("collie-problems-area", "on_window_mouse_up", { button: "left" });
+  await panel.press("cmd-c");
+  expect(app.copied).toBe("tw");
 });
 
 test("a docked panel that closes just before it would connect leaves the connection to the next one", async () => {

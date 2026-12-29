@@ -44,9 +44,9 @@ import {
   terminalNames,
 } from "./host.js";
 import { contentOf, initialState, isTyped, reduce, simRows, subject, testsShown } from "./state/reducer.js";
-import { columnsIn, LINE_HEIGHT, SAMPLE_LENGTH } from "./ui/log.js";
+import { columnsIn, LEFT, LINE_HEIGHT, RIGHT, SAMPLE_LENGTH } from "./ui/log.js";
 import { paletteOf } from "./ui/palette.js";
-import { showsChosen } from "./ui/problems.js";
+import { messageEnd, messageOf, selectedText, showsChosen } from "./ui/problems.js";
 import { QUIET_CONNECTING_MS, screen } from "./ui/screen.js";
 import { HELP_LINE, simChild } from "./ui/sheets.js";
 
@@ -59,6 +59,8 @@ const HIDDEN_TICK_MS = 5000;
 const SLIVER = 0.05;
 /** A wheel's turn has moved the view by then. */
 const SCROLLED_MS = 60;
+/** How often the log scrolls on while text is dragged past its edge. */
+const PAST_EDGE_MS = 50;
 /** How long typed text waits for its rows: making them takes 40 to 60 ms in a full log, longer than a held key takes to repeat. */
 const TYPED_MS = 100;
 const MINUTE_MS = 60_000;
@@ -114,6 +116,18 @@ function wakeUp() {
         };
       }),
   };
+}
+
+/** @typedef {import("./ui/screen.js").Selection} Selection */
+
+/**
+ * @param {Selection["from"]} one
+ * @param {Selection["from"]} other
+ */
+function isSameEnd(one, other) {
+  return "record" in one && "record" in other
+    ? one.record === other.record && one.part === other.part && one.column === other.column
+    : "line" in one && "line" in other && one.line === other.line && one.column === other.column;
 }
 
 /**
@@ -239,6 +253,20 @@ export default class Collie extends View {
   pointedIn = undefined;
   /** @type {number | null}  The record or mark that the last redraw lit up. */
   lit = null;
+  /** @type {Selection | null} */
+  selection = null;
+  /**
+   * What the last left press in the log or the problems became. `clear`: it took the selection off the problem with that key.
+   *
+   * @type {{ kind: "click" } | { kind: "clear", key: string } | { kind: "drag" }}
+   */
+  pressed = { kind: "click" };
+  /**
+   * Where that press began while the button is down on text that can be selected. `at`: where the pointer is in the area, in points.
+   *
+   * @type {{ start: Selection, at: { x: number, y: number }, scrolls: boolean, pane: string | undefined } | null}
+   */
+  held = null;
   /** Of the problems' list, in points; 0 until it is laid out. */
   listWidth = 0;
   /** The panel's, in the window's pixels, since a change of the zoom alone tells no new size; 0 until it is laid out. */
@@ -367,6 +395,9 @@ export default class Collie extends View {
     },
     log: {
       press: (key, cx) => {
+        if (this.pressed.kind === "drag") {
+          return;
+        }
         this.during("acting", () => {
           if (this.outdated) {
             this.readLog(cx);
@@ -427,16 +458,95 @@ export default class Collie extends View {
             this.pointedIn = panelPanes()[0]?.pane;
           }
           this.pointer = y === null ? null : y / Number(settings()["zoom"] ?? 1);
-          if (mayScroll || this.hovered() !== this.lit) {
+          if (!this.isDragging() && (mayScroll || this.hovered() !== this.lit)) {
             this.redraw(cx);
           }
         });
       },
     },
     problems: {
+      press: (key, cx) => {
+        const { pressed } = this;
+        if (pressed.kind === "click" || (pressed.kind === "clear" && pressed.key !== key)) {
+          this.act({ kind: "problem-pressed", key }, cx);
+        } else if (pressed.kind === "clear" && this.selection !== null) {
+          this.selection = null;
+          use(this);
+          this.redraw(cx);
+        }
+      },
       resized: ({ width }, cx) => {
         this.listWidth = width / Number(settings()["zoom"] ?? 1);
         this.redraw(cx);
+      },
+    },
+    drag: {
+      press: (kind, at, cx) => {
+        this.during("drawing", () => {
+          const zoom = Number(settings()["zoom"] ?? 1);
+          const { x, y } = { x: at.x / zoom, y: at.y / zoom };
+          if (kind === "log" && this.outdated) {
+            this.readLog(cx);
+          }
+          this.dropSelection();
+          const { selection } = this;
+          this.held = null;
+          this.pressed =
+            selection?.kind === "problem" && !isSameEnd(selection.from, selection.to)
+              ? { kind: "clear", key: selection.key }
+              : { kind: "click" };
+          if (x >= (kind === "log" ? this.area.width : this.listWidth) - RIGHT) {
+            return;
+          }
+          if (selection !== null) {
+            this.selection = null;
+            use(this);
+            this.redraw(cx);
+          }
+          const pointed = this.selectionAt(kind, { x, y });
+          if (pointed?.isOver === true) {
+            this.held = { start: pointed.selection, at: { x, y }, scrolls: false, pane: panelPanes()[0]?.pane };
+          }
+        });
+      },
+      move: ({ x, y }, cx) => {
+        const { held } = this;
+        if (held !== null) {
+          const zoom = Number(settings()["zoom"] ?? 1);
+          held.at = { x: x / zoom, y: y / zoom };
+          this.during("drawing", () => {
+            this.dragTo(held, cx);
+            const { start } = held;
+            const past = () => (held.at.y < 0 ? held.at.y : Math.max(0, held.at.y - this.area.height));
+            if (held.scrolls || start.kind !== "log" || !this.isDragging() || past() === 0) {
+              return;
+            }
+            held.scrolls = true;
+            const scroll = async (/** @type {Host} */ host, /** @type {import("gpui-kit").AsyncContext} */ own) => {
+              while (this.held === held && this.rows === start.rows && past() !== 0) {
+                this.during("drawing", () => {
+                  if (this.holdLog(start.rows, Math.sign(past()) * Math.ceil(Math.abs(past()) / (2 * LINE_HEIGHT)), own)) {
+                    this.scrollLog();
+                    this.dragTo(held, own);
+                    this.redraw(own);
+                  }
+                });
+                await host.sleep(PAST_EDGE_MS);
+              }
+              held.scrolls = false;
+            };
+            const endDrag = () => {
+              this.held = null;
+            };
+            this.spawn(cx, scroll, endDrag, "past-edge");
+          });
+        }
+      },
+      release: (cx) => {
+        if (this.held !== null) {
+          this.held = null;
+          this.redraw(cx);
+        }
       },
     },
     columns: {
@@ -641,6 +751,7 @@ export default class Collie extends View {
     const wasActing = this.underWay === "acting";
     this.rows = null;
     this.pointer = null;
+    this.held = null;
     this.scrolling = false;
     this.looking = false;
     this.outdated = false;
@@ -986,8 +1097,9 @@ export default class Collie extends View {
    */
   attend(cx) {
     const now = Date.now();
-    if (this.pointer !== null && !isDockShown()) {
+    if ((this.pointer !== null || this.held !== null) && !isDockShown()) {
       this.pointer = null;
+      this.held = null;
     }
     if (!this.hidden && this.undrawnSince !== null && now - this.undrawnSince >= TICK_MS && !isDockShown()) {
       this.hidden = true;
@@ -1052,6 +1164,9 @@ export default class Collie extends View {
       }
       if (!this.docked && this.pointer !== null && panelPanes()[0]?.pane !== this.pointedIn) {
         this.pointer = null;
+      }
+      if (!this.docked && this.held !== null && panelPanes()[0]?.pane !== this.held.pane) {
+        this.held = null;
       }
       const pause = this.docked ? this.attend(cx) : 0;
       const { subscription, link } = this;
@@ -1306,7 +1421,7 @@ export default class Collie extends View {
   /** The record or mark under the pointer. */
   hovered() {
     const { rows, state, pointer, scrolls } = this;
-    if (rows === null || state === null || pointer === null || scrolls === null) {
+    if (rows === null || state === null || pointer === null || scrolls === null || this.isDragging()) {
       return null;
     }
     if (state.open !== null && state.open.kind !== "filter" && state.open.kind !== "search") {
@@ -1317,6 +1432,123 @@ export default class Collie extends View {
     const inList = pointer - (this.area.height - page * LINE_HEIGHT);
     const index = inList < 0 ? -1 : Math.floor((offset + inList) / LINE_HEIGHT);
     return rows.at(index)?.record ?? null;
+  }
+
+  /** The button is down and what it was pressed on became a drag. */
+  isDragging() {
+    return this.held !== null && this.pressed.kind === "drag";
+  }
+
+  /** The chosen problem's message, while it is on show. */
+  chosenMessage() {
+    const { state, listWidth, character } = this;
+    if (state === null || contentOf(state)?.kind !== "problems" || listWidth === 0 || character === 0) {
+      return null;
+    }
+    const { rows, at } = state.problems;
+    const row = rows[at];
+    return row?.kind === "problem" ? { key: row.key, message: messageOf(row.problem, listWidth, character) } : null;
+  }
+
+  /**
+   * @param {import("./ui/log.js").Selectable} kind
+   * @param {{ x: number, y: number }} at  In the area, in points.
+   * @returns {{ selection: Selection, isOver: boolean } | null}  With both ends there, or at the nearest text when that is over none.
+   */
+  selectionAt(kind, { x, y }) {
+    const { rows, state, scrolls, character } = this;
+    if (state === null || scrolls === null || character === 0) {
+      return null;
+    }
+    if (kind === "problem") {
+      const chosen = this.chosenMessage();
+      if (chosen === null) {
+        return null;
+      }
+      const { key, message } = chosen;
+      const { end, isOver } = messageEnd(state.problems, message.lines, { x, y }, character, scrolls.problems, this.docked);
+      return { selection: { kind, key, columns: message.columns, from: end, to: end }, isOver };
+    }
+    if (rows === null) {
+      return null;
+    }
+    const height = this.page() * LINE_HEIGHT;
+    const offset = this.scrolling ? rows.top(state.log, this.page()) * LINE_HEIGHT : scrolls.log.offset().y;
+    const inList = Math.max(0, Math.min(height - 1, y - (this.area.height - height)));
+    const end = rows.endAt(Math.floor((offset + inList) / LINE_HEIGHT), (x - LEFT) / character);
+    return end === null ? null : { selection: { kind, rows, from: end, to: end }, isOver: true };
+  }
+
+  /**
+   * Takes the selection to where the pointer is. The press is a drag from the first other cell on.
+   *
+   * @param {NonNullable<Collie["held"]>} held
+   * @param {import("gpui-kit").Context} cx
+   */
+  dragTo(held, cx) {
+    const { start } = held;
+    const now = this.selectionAt(start.kind, held.at)?.selection;
+    const isSameText =
+      start.kind === "log"
+        ? now?.kind === "log" && now.rows === start.rows
+        : now?.kind === "problem" && now.key === start.key && now.columns === start.columns;
+    if (now === undefined || !isSameText) {
+      this.held = null;
+      this.redraw(cx);
+      return;
+    }
+    const isDrag = this.pressed.kind === "drag";
+    if (isSameEnd(now.to, (isDrag && this.selection !== null ? this.selection : start).to)) {
+      return;
+    }
+    if (!isDrag) {
+      this.pressed = { kind: "drag" };
+      use(this);
+      if (start.kind === "problem") {
+        this.dispatch({ kind: "problem-dragged" }, cx);
+      } else {
+        this.holdLog(start.rows, 0, cx);
+      }
+    }
+    this.selection = /** @type {Selection} */ ({ ...now, from: start.from });
+    this.redraw(cx);
+  }
+
+  /**
+   * Keeps the log's view where it is, or so many lines on, also at the very end: new lines would move the text away from the pointer.
+   *
+   * @param {LogRows} rows
+   * @param {number} lines
+   * @param {import("gpui-kit").Context} cx
+   * @returns {boolean}  Whether the view moves.
+   */
+  holdLog(rows, lines, cx) {
+    if (this.state === null) {
+      return false;
+    }
+    const page = this.page();
+    const from = rows.top(this.placeOnScreen(rows, this.state.log), page);
+    const top = Math.max(0, Math.min(rows.count - page, from + lines));
+    const row = rows.at(top);
+    if (row === undefined || (lines !== 0 && top === from)) {
+      return false;
+    }
+    const { record, part } = row;
+    this.dispatch({ kind: "log-pressed", log: { kind: "held", cursor: null, top: { record, part } } }, cx);
+    return top !== from;
+  }
+
+  /** Drops a selection when its text was replaced or a record was chosen. That of the log is kept while something else is on show. */
+  dropSelection() {
+    const { selection } = this;
+    if (selection?.kind === "problem") {
+      const chosen = this.chosenMessage();
+      if (chosen?.key !== selection.key || chosen.message.columns !== selection.columns) {
+        this.selection = null;
+      }
+    } else if (selection !== null && (selection.rows !== this.rows || this.state?.log.cursor !== null)) {
+      this.selection = null;
+    }
   }
 
   /** @param {import("gpui-kit").Context} cx */
@@ -1437,6 +1669,7 @@ export default class Collie extends View {
         this.readLog(cx);
       }
     }
+    this.dropSelection();
     for (const order of orders) {
       this.perform(order.effect, cx);
       order.isOwed = false;
@@ -1766,6 +1999,8 @@ export default class Collie extends View {
           if (log === null) {
             this.say("no further match", cx);
           } else {
+            this.selection = null;
+            this.held = null;
             this.dispatch({ kind: "log-moved", log }, cx);
             this.scrollLog();
           }
@@ -1800,15 +2035,25 @@ export default class Collie extends View {
         }
         break;
       }
-      case "copy": {
-        const { rows, state } = this;
+      case "copy":
+      case "copy-text": {
+        this.dropSelection();
+        const { rows, state, selection } = this;
+        const message = this.chosenMessage()?.message;
+        const selected =
+          selection?.kind === "problem"
+            ? message && selectedText(message, selection)
+            : effect.kind === "copy" && selection?.rows.copied(selection);
         const record = rows === null || state === null ? null : rows.cursor(state.log);
-        const line = record === null ? undefined : rows?.log.at(record)?.line;
-        if (line === undefined) {
+        const line = effect.kind === "copy-text" ? effect.text : record === null ? undefined : rows?.log.at(record)?.line;
+        if (selected) {
+          cx.write_to_clipboard(selected);
+          this.say("copied the selection", cx);
+        } else if (line === undefined) {
           this.say("nothing to copy", cx);
         } else {
           cx.write_to_clipboard(line);
-          this.say("copied the record", cx);
+          this.say(effect.kind === "copy-text" ? effect.said : "copied the record", cx);
         }
         break;
       }
@@ -1933,6 +2178,7 @@ export default class Collie extends View {
   /** Gives back what the panel held. */
   leave() {
     this.ended = true;
+    this.held = null;
     this.early = [];
     if (this.hasOrders || this.hasDropped) {
       tell({ title: "Collie's panel closed before it had a connection: what you asked for was not sent.", level: "info" });
@@ -1978,6 +2224,10 @@ export default class Collie extends View {
     if (!this.showsLog || this.hidden) {
       this.pointer = null;
     }
+    this.dropSelection();
+    if (this.hidden || (this.held !== null && (this.held.start.kind === "log") !== this.showsLog)) {
+      this.held = null;
+    }
     this.lit = this.hovered();
     this.scrolling = false;
     this.problemsDrawn = this.state?.problems ?? null;
@@ -2012,6 +2262,7 @@ export default class Collie extends View {
         page: this.page(),
         below: rows === null || state === null ? 0 : rows.below(state.log, this.page()),
         hovered: this.lit,
+        selection: this.selection,
         width: this.size.width / zoom,
         height: this.size.height / zoom,
         helpLine: this.helpLine,
@@ -2029,7 +2280,7 @@ export default class Collie extends View {
     panel
       .on_mouse_move((_event, cx) => {
         this.during("drawing", () => {
-          if (this.hovered() === null) {
+          if (this.hovered() === null && !this.isDragging()) {
             this.redraw(cx);
           }
         });

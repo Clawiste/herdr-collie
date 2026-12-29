@@ -518,3 +518,70 @@ test("records that collie sent anew: a mark set before the first line is still b
   expect(rows.viewOf({ ...PLAIN, marks }, logOf(numbered(3))).marks).toEqual(marks);
   expect(rows.viewOf({ ...PLAIN, marks }, new RunLog()).marks).toEqual(marks);
 });
+
+/** @param {number} record @param {number} column @returns {import("../../mods/collie/core/log-rows.js").LogEnd} */
+function end(record, column, part = 0) {
+  return { record, part, column };
+}
+
+/** What a drag between two ends copies, whichever way it went. @param {LogRows} rows @param {ReturnType<typeof end>} from @param {ReturnType<typeof end>} to */
+function copied(rows, from, to) {
+  const text = rows.copied({ from, to });
+  expect(rows.copied({ from: to, to: from })).toBe(text);
+  return text;
+}
+
+test("a selection copies no newline where only the width broke the line, and one at a real newline and between records", () => {
+  const rows = rowsOf(logOf(["codebases", "ab\ncd", "last"]), 4);
+  expect(texts(rows)).toEqual(["code", "base", "s", "ab", "cd", "last"]);
+  expect(copied(rows, end(0, 2), end(0, 1, 2))).toBe("debases");
+  expect(copied(rows, end(0, 0, 2), end(2, 2))).toBe("s\nab\ncd\nla");
+});
+
+test("a selection copies characters whole, and a tab as the spaces it is shown as", () => {
+  const rows = rowsOf(logOf(["\ta", "\u72ac\u72acb", "\u{1f468}\u200d\u{1f469}e\u0301z"]), 80);
+  expect(copied(rows, end(0, 2), end(0, 5))).toBe("  a");
+  expect(copied(rows, end(1, 2), end(1, 5))).toBe("\u72acb");
+  expect(copied(rows, end(2, 0), end(2, 2))).toBe("\u{1f468}\u200d\u{1f469}");
+  expect(copied(rows, end(2, 2), end(2, 3))).toBe("e\u0301");
+});
+
+test("a selection leaves out metadata, marks and what a fold hides", () => {
+  const log = logOf(["first", "head\n  hidden", "last"]);
+  const rows = rowsOf(log, 80, { columns: ["pid"], marks: [{ place: 0.5, ts: 1 }], expanded: { kind: "some", records: new Set() } });
+  expect(texts(rows)).toEqual(["first", "pid 48213", "mark 1", "head", "last", "pid 48213"]);
+  expect(copied(rows, end(0, 0), end(2, 4))).toBe("first\nhead\nlast");
+  const whole = { from: end(0, 0), to: end(2, 4) };
+  expect(Array.from({ length: rows.count }, (_, index) => rows.marked(whole, index))).toEqual([
+    { from: 0, to: 5 },
+    null,
+    null,
+    { from: 0, to: 4 },
+    { from: 0, to: 4 },
+    null,
+  ]);
+  expect(rows.endAt(1, 3)).toEqual(end(0, 5));
+  expect(rows.endAt(2, 3)).toEqual(end(0, 5));
+  expect(rows.endAt(99, 3)).toEqual(end(2, 4));
+});
+
+test("the pointer names the nearest gap between two characters, and never the middle of one", () => {
+  const rows = rowsOf(logOf(["a\u72acb"]), 80);
+  expect([-3, 0.4, 0.6, 1.9, 2.1, 3.4, 3.6, 50].map((x) => rows.endAt(0, x)?.column)).toEqual([0, 0, 1, 1, 3, 3, 4, 4]);
+  expect(rowsOf(new RunLog(), 80).endAt(0, 1)).toBeNull();
+});
+
+test("a selection outlives new lines and the loss of its start, and is gone with its last record", () => {
+  const log = logOf(numbered(KEPT_RECORDS));
+  const rows = rowsOf(log, 80);
+  const both = { from: end(1, 5), to: end(3, 4) };
+  expect(rows.copied(both)).toBe("1\nline 2\nline");
+  add(log, numbered(2, KEPT_RECORDS), KEPT_RECORDS);
+  rows.update(PLAIN);
+  expect(rows.copied(both)).toBe("line 2\nline");
+  expect(rows.marked(both, 0)).toEqual({ from: 0, to: 6 });
+  add(log, numbered(2, KEPT_RECORDS + 2), KEPT_RECORDS + 2);
+  rows.update(PLAIN);
+  expect(rows.copied(both)).toBe("");
+  expect(rows.marked(both, 0)).toBeNull();
+});

@@ -10,13 +10,13 @@ import { rowWidth, widthOf } from "./layout.js";
  *   | { kind: "block", by: 1 | -1 }
  *   | { kind: "tab", tab: Tab }
  *   | { kind: "open", what: "filter" | "search" | "columns" | "devices" | "runtimes" }
- *   | { kind: "run" | "failed" | "stop" | "browse" | "jump" | "content" | "problems" | "only-new" | "next-kind" | "rescan" | "head" | "enter" | "check" | "back" | "quit" | "help" | "sidebar" }
+ *   | { kind: "run" | "failed" | "stop" | "browse" | "jump" | "content" | "problems" | "only-new" | "next-kind" | "rescan" | "head" | "enter" | "copy" | "check" | "back" | "quit" | "help" | "sidebar" }
  *   | LogAction} CommandAction
  */
 /**
  * What only does something once there is a log.
  *
- * @typedef {{ kind: "log", move: import("./log-rows.js").LogMove } | { kind: "fold-all" | "mark" | "clear" | "copy" }} LogAction
+ * @typedef {{ kind: "log", move: import("./log-rows.js").LogMove } | { kind: "fold-all" | "mark" | "clear" }} LogAction
  */
 
 /** @typedef {{ name: string, keys: string[], does: CommandAction }} Command */
@@ -181,7 +181,7 @@ export const HELP = [
       { keys: ["j", "k", "\u2191", "\u2193"], words: "move the cursor a record" },
       { keys: ["enter"], words: "expand / fold the record" },
       { keys: ["esc"], words: "back to the sidebar" },
-      { keys: ["cmd-c"], words: "copy the chosen record, also while the keys are in the lists" },
+      { keys: ["cmd-c"], words: "copy the selection, else the chosen record, also while the keys are in the lists" },
     ],
   },
   {
@@ -202,6 +202,7 @@ export const HELP = [
       { keys: ["j", "k", "\u2191", "\u2193"], words: "select a failure" },
       { keys: ["enter"], words: "open it in the logs" },
       { keys: ["r"], words: "rerun it", note: "only the chosen failure; the whole target when none is chosen" },
+      { keys: ["cmd-c"], words: "copy the failure" },
     ],
   },
   {
@@ -222,6 +223,7 @@ export const HELP = [
       { keys: ["b"], words: "new only / all" },
       { keys: ["w"], words: "next kind" },
       { keys: ["u"], words: "rescan" },
+      { keys: ["cmd-c"], words: "copy the selection or the problem, or all of a file" },
     ],
   },
   { place: "dibs tab", keys: [{ keys: ["enter"], words: "release (x) / renew (n)" }] },
@@ -313,6 +315,7 @@ const HINTS = {
   report: [
     MOVE,
     ["enter", "open in logs"],
+    ["cmd-c", "copy"],
     ["r", "rerun it"],
     ["F", "rerun failed"],
     ["t", "logs"],
@@ -323,6 +326,7 @@ const HINTS = {
   problems: [
     MOVE,
     ["enter", "edit"],
+    ["cmd-c", "copy"],
     ["b", "new only"],
     ["w", "next kind"],
     ["u", "rescan"],

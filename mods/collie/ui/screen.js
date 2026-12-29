@@ -30,6 +30,14 @@ const BANNER = 44;
 const DOCK_HEADER = 32;
 
 /**
+ * What the person selected by dragging, from where the drag began to where it ended.
+ *
+ * @typedef {{ kind: "log", rows: import("../core/log-rows.js").LogRows, from: import("../core/log-rows.js").LogEnd, to: import("../core/log-rows.js").LogEnd }
+ *   | { kind: "problem", key: string, columns: number, from: import("./problems.js").MessageEnd, to: import("./problems.js").MessageEnd }} Selection
+ *   Its ends count only in those `rows`, and in the message of the problem with that `key` while it is wrapped at so many `columns`.
+ */
+
+/**
  * What the panel draws.
  *
  * @typedef {object} Shown
@@ -43,6 +51,7 @@ const DOCK_HEADER = 32;
  * @property {number} page  How many whole lines of the log fit in view.
  * @property {number} below  How many lines of the log are below the view.
  * @property {number | null} hovered  The record or mark under the pointer, in the log.
+ * @property {Selection | null} selection
  * @property {number} width  Of the panel, in points; 0 until it is laid out.
  * @property {number} height  The same.
  * @property {number} helpLine  Where in the help the line is that the keys brought into view, in points.
@@ -54,6 +63,7 @@ const DOCK_HEADER = 32;
 /**
  * @typedef {import("./states.js").StateActions & Parameters<typeof sidebar>[2] & Parameters<typeof tabs>[3] & {
  *   problems: Parameters<typeof problemsView>[1]["problems"],
+ *   drag: import("./log.js").DragActions,
  *   log: Parameters<typeof logView>[1] & Parameters<typeof logTools>[3] & { toEnd: import("./buttons.js").Press },
  *   header: import("./header.js").HeaderActions,
  *   columns: Parameters<typeof columnsSheet>[1],
@@ -204,7 +214,25 @@ function sheet(state, { snapshot, chosen, bar, layout, width, helpLine }, action
  * @param {string} mono  The font for code.
  */
 export function screen(
-  { connection, machine, outdated, known, state, log, listView, page, below, hovered, width, height, helpLine, cells, dock, now },
+  {
+    connection,
+    machine,
+    outdated,
+    known,
+    state,
+    log,
+    listView,
+    page,
+    below,
+    hovered,
+    selection,
+    width,
+    height,
+    helpLine,
+    cells,
+    dock,
+    now,
+  },
   actions,
   scrolls,
   inputs,
@@ -312,7 +340,15 @@ export function screen(
       palette,
     ),
     ...(shown?.kind === "problems"
-      ? [problemsView({ ...shown, focused, now, room: layout.room, ...cells }, actions, scrolls.problems, palette, mono)]
+      ? [
+          problemsView(
+            { ...shown, focused, now, room: layout.room, ...cells, selected: selection?.kind === "problem" ? selection : null },
+            actions,
+            scrolls.problems,
+            palette,
+            mono,
+          ),
+        ]
       : []),
     ...(shown?.kind === "report"
       ? [reportView({ ...shown, focused, now, isNarrow: layout.kind === "narrow" }, actions, scrolls.report, palette, mono)]
@@ -328,6 +364,8 @@ export function screen(
               rows: log,
               page,
               cursor,
+              selected: selection?.kind === "log" ? selection : null,
+              character: cells.character,
               focused,
               hovered,
               cleared: view.cleared > 0,
@@ -335,6 +373,7 @@ export function screen(
               ended: run.ended_at !== null,
             },
             actions.log,
+            actions.drag,
             scrolls.log,
             palette,
             mono,

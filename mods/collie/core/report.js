@@ -94,3 +94,16 @@ export function failureOf({ failure }) {
     message: oneLine(failure?.message ?? "").trim(),
   };
 }
+
+/**
+ * A failure as text to copy: the test with its groups, the place and the whole message, each on lines of its own.
+ *
+ * @param {TestResult} test
+ * @param {string} sep  What stands between the parts of its path.
+ */
+export function failureText({ path, failure }, sep) {
+  const file = failure?.file ?? null;
+  return [path.join(sep), file === null ? "" : placeOf(file, failure?.line ?? null), failure?.message ?? ""]
+    .filter((part) => part !== "")
+    .join("\n");
+}
