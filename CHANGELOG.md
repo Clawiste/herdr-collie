@@ -26,12 +26,13 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   selection as it is shown, without the breaks that only the panel's width made. With nothing selected it copies the chosen record,
   problem or failure, or all the problems of a file.
 - `v` picks which of time, level, source and pid are shown under the records that share them. The choice is remembered.
-- `2` shows the tests of this folder as a tree, with `✗n` on the tab. `←` `→` or a click fold it, and groups with a new failure open by
-  themselves. `space` or its button marks tests and groups, `r` runs the marked ones or the chosen line, `esc` takes the marks away.
-  `enter` or a second click on a failed test shows the log from its message on.
-- A test run that ends with failures shows a report: the totals, each failure with its place and message, and the slowest tests. While
-  it runs, the report counts. `t` or a click on the two tabs switches between report and log, and the choice is kept. In the report,
-  `enter` opens a failure in the log and `r` reruns it; `F` or the header's button reruns all that failed.
+- A target with tests has a Tests tab beside its log, with `✗n` on it: the totals, each failed test with its place and message, all tests
+  as a tree, and the slowest ones. `2` or a click opens it, `t` switches between tests and log, and the choice is kept. By itself it
+  opens when a run ends with failures. While a run is live, it counts.
+- In the tests, `enter` or a second click on a failed one shows the log from its message on, and `←` `→` or a click fold a group. `space`
+  or its button marks tests and groups. `r` runs the marked ones, else the chosen line, else the whole target, and the header's button
+  names which. `F` reruns all that failed, and `esc` takes the marks away. Moving, folding and marking leave the run on
+  show as it is.
 - `p` or the Problems tab shows the errors, warnings, lint and TODOs of this worktree by file, and goes back to the log. The tab counts
   them, as in `✗1 ⚠3 (+2)`. A `+` marks what this branch added. `b` shows only those, compared with the last build of main, `w` goes
   through the kinds, and `u` scans again; chips and a button do the same. `←` `→` or a click fold a file. Moving to a problem puts the

@@ -18,15 +18,16 @@ the right-hand panel it has a 32 px header, "Collie" and the folder in `dim`, an
   rounded, with a 1 px `input` border; the main one is `accent` with `canvas` text; one that can't act now is `dim`. × closes the panel.
 - **Banner**, only when something is wrong, on `raised` with a `working` line under it: "Collie's daemon is gone", "last update 14:02:11"
   and a button "Try now". What was known stays below it.
-- **Sidebar**: four tabs, "Targets", "Tests", "History" and "Dibs", which the keys `1` to `4` open, with rows 18 px high, then the running list in the sections yours,
+- **Sidebar**: three tabs, "Targets", "History" and "Dibs", which the keys `1`, `3` and `4` open, with rows 18 px high, then the running list in the sections yours,
   agents, other worktrees and other projects. A run is a state mark, the name, its port or progress, who holds it and its age. The chosen
   row has the `selected` fill, a hovered one the `hover` fill.
 - **Content**, one of three behind two or three tabs:
   - _Logs_: a filter and a search field, 26 px high, chips that count errors, warnings and each source, and buttons. Then the lines in the
     12 px mono font, wrapped, with time, level, source and pid in 11 px `muted` under the records that share them. A record of many lines
     shows its first and `+12 lines`. Errors are in `blocked`, warnings in `working`, and a hit of the search colours its whole line.
-  - _Report_ of a test run: failed and passed in 20 px bold numbers, skipped and the time beside them, each failure with its place and message, the slowest tests.
   - _Problems_: chips for errors, warnings, lint, TODOs and New, then the files, each with its problems. `+` marks what the branch added.
+  - _Tests_, for a target that has some: failed and passed in 20 px bold numbers, skipped and the time beside them, each failure with its
+    place and message, then "ALL TESTS", a tree in the mono font that folds, and "SLOWEST".
 - **Simulator bar** for an iOS target: the runtime, the device, and whether its window shows.
 - **Bottom line**, 12 px: the keys of the focused part and "? all keys", or for 4 seconds what an action did or why it could not.
 - **Sheets** lie over the dimmed panel, one at a time: all keys, a picker with a filter, "Take over web?" with who holds it.
@@ -40,7 +41,7 @@ the right-hand panel it has a 32 px header, "Collie" and the folder in `dim`, an
 - **The log follows its end.** Scrolled up, it stays on the same record while new lines come, and counts them: `↑12 (G to follow)`. It
   keeps the last 5,000 records and draws only the rows on screen, so a flood of lines does not slow Herdr down.
 - **Keys**: `j` `k` move, `tab` goes to the next part, `r` runs or restarts, `s` stops, `o` opens the port or simulator, `a` goes to the
-  terminal that started the run, `f` filters, `/` searches, `t` switches report and log, `p` shows the problems, `z` hides the
+  terminal that started the run, `f` filters, `/` searches, `t` switches tests and log, `p` shows the problems, `z` hides the
   lists, `?` lists every key, `q` closes the panel and leaves the runs alone. Every action is also a `collie.<command>`.
 - **Mouse**: everything a key does can be clicked. A click on a key in the list of keys does what that key does.
 - **Keys from anywhere**: `cmd-r` runs, `cmd-u` tests and `cmd-.` stops the target selected in the panel, else the folder's last

@@ -830,52 +830,60 @@ async function tabbed() {
   await pause(DRAWN_MS);
 }
 
-/** The tests tab and the report, from no test target to runs that failed, still run, did not build and gave no results. */
+/** Chooses `cargo test`, the first of the folder's targets, and opens its tests. */
+async function openTests() {
+  await press("1", ...Array.from({ length: 10 }, () => "up"), "2");
+}
+
+/** The tests of the target on show, from a target without any to runs that failed, still run, did not build and gave no results. */
 async function tested() {
   await press("2");
-  await bothThemes("04-tests-empty", "no test targets here");
+  await pause(KEY_MS);
+  await shot("04-tests-empty.png", "has no tests", "either");
   await fakeCargo(BIN, FOLDER, { tests: MIXED_TESTS });
   await reloadMod();
   await pause(DRAWN_MS);
-  await press("2");
+  await openTests();
   await bothThemes("04-tests-not-run", "not run", { also: ["cargo test"] });
-  await press("down", "r");
-  await bothThemes("04-tests-report", "not rounded", { also: ["cart.rs:41", "converts", "Rerun"] });
-  await press("down", "left");
-  await bothThemes("04-tests-folded", "stock", { without: ["converts"] });
-  await press("right", "space");
-  await bothThemes("04-tests-marked", "Unmark all", { also: ["Run 1 marked", "converts"] });
-  await press("escape", "down", "down", "down", "down", "enter");
-  await bothThemes("04-tests-failure", "panicked at", { also: ["converts"], without: ["marked"] });
+  await press("r");
+  await bothThemes("04-tests-report", "not rounded", { also: ["cart.rs:41", "ALL TESTS", "stock"], without: ["adds"] });
+  await press("down", "down", "right");
+  await bothThemes("04-tests-unfolded", "adds", { also: ["stock"] });
+  await press("space");
+  await bothThemes("04-tests-marked", "Unmark all", { also: ["Run 1 marked", "adds"] });
+  await press("escape", "up", "enter");
+  await bothThemes("04-tests-failure", "panicked at", { without: ["marked", "ALL TESTS"] });
   const paused = join(FOLDER, "paused");
   await writeFile(paused, "");
   await press("r");
-  await bothThemes("04-tests-running", "running 5 tests", { also: ["converts"], without: ["panicked at"] });
-  await press("t");
   await bothThemes("04-tests-report-running", "failed so far", { also: ["4 done"] });
+  await press("t");
+  await bothThemes("04-tests-running", "running 5 tests", { without: ["panicked at"] });
+  await press("t");
   await rm(paused);
   await bothThemes("04-tests-report-kept", "not rounded", { without: ["so far"] });
   await fakeCargo(BIN, FOLDER, { tests: manyFailures("first") });
-  await press("r");
+  await press("t", "r", "t");
   await pause(DRAWN_MS);
-  await press(...Array.from({ length: 39 }, () => "down"));
+  await press(...Array.from({ length: 40 }, () => "down"));
   await bothThemes("04-tests-report-scrolled", "first 60 is wrong", { without: ["first 21 is wrong"] });
   await fakeCargo(BIN, FOLDER, { tests: manyFailures("second") });
   await succeed(["env", "-C", FOLDER, "COLLIE_HOLDER=herdr-collie", "collie", "--json", "run", "cargo test"]);
-  await bothThemes("04-tests-report-next", "second 21 is wrong", { also: ["40/40"], without: ["second 60 is wrong"] });
-  await press("2", ...Array.from({ length: 50 }, () => "down"));
-  await bothThemes("04-tests-tree-scrolled", "t60", { without: ["40/40"] });
-  await press("shift-tab");
-  await press("t");
-  await bothThemes("04-tests-log-end", "40 failed", { also: ["second 60 is wrong"], without: ["second 21 is wrong"] });
-  await press("t", "enter");
+  await bothThemes("04-tests-report-next", "second 21 is wrong", { without: ["second 60 is wrong"] });
+  await press(...Array.from({ length: 40 }, () => "up"), "enter");
   await bothThemes("04-tests-failure-long", "second 21 is wrong", { without: ["second 60 is wrong"] });
+  await press("t", ...Array.from({ length: 45 }, () => "down"), "right", ...Array.from({ length: 40 }, () => "down"));
+  await bothThemes("04-tests-tree-scrolled", "t60", { without: ["40/40"] });
+  await press("t", "end");
+  await bothThemes("04-tests-log-end", "40 failed", { also: ["second 60 is wrong"], without: ["second 21 is wrong"] });
   await fakeCargo(BIN, FOLDER, { tests: MIXED_TESTS });
   await press("r");
-  await bothThemes("04-tests-report-again", "not rounded", { also: ["converts"] });
+  await pause(DRAWN_MS);
+  await press("t");
+  await bothThemes("04-tests-report-again", "not rounded", { also: ["ALL TESTS"] });
   await fakeCargo(BIN, FOLDER, { build: "echo 'error: no such crate' >&2; exit 101" });
   await press("r");
-  await bothThemes("04-tests-not-built", "build failed", { also: ["(stale)", "converts"] });
+  await bothThemes("04-tests-not-built", "build failed", { also: ["from another run", "ALL TESTS"] });
   await fakeCargo(BIN, FOLDER, { tests: "echo 'nothing to test'" });
   await press("r");
   await bothThemes("04-tests-no-results", "no test results", { without: ["build failed"] });
@@ -1344,8 +1352,9 @@ async function sized() {
     await bothThemes(`05-${width}-log`, "GET /api/items", { also: ["Dibs", "RUNNING"] });
     await press("z");
     await bothThemes(`05-${width}-hidden`, "GET /api/items", { without: ["Dibs", "RUNNING"] });
-    await press("z", "2");
-    await bothThemes(`05-${width}-tests`, "cargo test", { also: ["Dibs"] });
+    await press("z");
+    await openTests();
+    await bothThemes(`05-${width}-tests`, "ALL TESTS", { also: ["Dibs"] });
     await press("3");
     await bothThemes(`05-${width}-history`, "once", { also: ["Dibs"] });
     await press("4");
@@ -1620,6 +1629,8 @@ async function linked() {
   await reloadMod();
   await onlyConnection(port, "the reloaded mod to have the only connection", before);
 
+  await openTests();
+  await pause(DRAWN_MS);
   await press("problems", "home", "right");
   await pause(DRAWN_MS);
   await succeed(["collie", "daemon", "stop"]);
@@ -1628,7 +1639,7 @@ async function linked() {
   await press("problems");
   await bothThemes("05-gone-with-data", "daemon is gone. Reconnecting", { without: ["unused variable"] });
   await press("2");
-  await bothThemes("05-gone-with-tests", "converts", { also: ["daemon is gone"] });
+  await bothThemes("05-gone-with-tests", "ALL TESTS", { also: ["daemon is gone"] });
   assert.ok(!existsSync(COLLIE_SOCKET), "The panel started a daemon again.");
 }
 
@@ -1901,7 +1912,6 @@ async function invented(scene) {
   await scene({ processes: [shop] }, {});
   await drawn("15-loading", [
     ["targets", "loading", ["targets"]],
-    ["tests", "loading", ["tests"]],
     ["history", "loading", ["history"]],
   ]);
   await scene({ processes: [shop, tested] }, { targets: { result: { targets: [{ ...app, sim: null }, tests] } } });
@@ -1917,7 +1927,7 @@ async function invented(scene) {
   await drawn("16-empty", [
     ["log", "no output yet", []],
     ["targets", "No targets found", ["targets"]],
-    ["tests", "no test targets here", ["tests"]],
+    ["tests", "has no tests", ["tests"]],
     ["history", "no ended runs", ["history"]],
     ["dibs", "no dibs", ["dibs"]],
     ["problems", "no problems", ["problems"], ["problems"]],
@@ -1943,7 +1953,6 @@ async function invented(scene) {
   await drawn("17-failed", [
     ["simulators", "no simulators found", ["targets", "previous", "previous"]],
     ["report", "read the results", ["next", "next"]],
-    ["tests", "read the tests of", ["tests"]],
     ["history", "cannot open the history", ["history"]],
   ]);
   await scene({ processes: [shop] }, { targets: { error: { code: "error", message: mistake } } });
@@ -2045,7 +2054,7 @@ async function invented(scene) {
       ["runtimes", "OS 18.6", ["next", "runtime"], ["back"]],
       ["devices", "Phone 17e", ["device"], ["back"]],
       ["report", "not rounded", ["targets", "next"]],
-      ["tests", "converts", ["tests"]],
+      ["tests", "adds", ["tests", "next", "next", "next-section"]],
       ["history", "lint", ["history"]],
       ["dibs", "8025", ["dibs"]],
       ["dibs-question", "Release", ["enter"], ["back"]],

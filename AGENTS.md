@@ -111,7 +111,7 @@ Three separate stores, so a log line never passes through the reducer.
    derived, never stored: `known` is there and the connection is not `live`.
 2. Records: one bounded store per followed run, shared: `SharedLink.log(run)`.
 3. The panel's, one per copy: `PanelState` in the reducer. `contentOf` gives what is beside the sidebar, as a union whose members carry
-   their data: the log, the report or the problems.
+   their data: the log, the tests or the problems.
 
 What is selected by dragging is in none of them, but in `selection` of `main.js`: only drawing and `cmd-c` need it. It counts only for the
 text it was made on, so a new `LogRows` or another wrap of the problem's message ends it.
@@ -130,8 +130,12 @@ for the record only 0.2 s after the last move, so a held `down` asks once.
 `flows/editor.js` looks for `$EDITOR` in Herdr's environment, then in the person's login shell, since Herdr started from the Dock has none.
 The shell gets 3 s. Then `open` takes the file, as text if it can be run: `open` alone would run it.
 
-Whether a run shows its report or its log is `showsReport` in `core/report.js`: by itself only an ended run with failures shows its
-report, but once the person switched, that choice holds for later runs too.
+Whether a target shows its tests or its log is `showsReport` in `core/report.js`: by itself only an ended run with failures shows its
+tests, but once the person switched, that choice holds for later runs too.
+
+The lines of the Tests tab are made in the reducer (`withTests`), and only when the target, its results or an unfolded group changes.
+Drawing, moving, marking and the live counts only read them. Moving, folding and marking there leave the run on show
+as it is.
 
 A reopened panel first chooses from what the link still knows. If that run had ended before the panel was opened, it chooses the first
 live one at collie's first whole answer (`completeAt`), unless the person chose a run or moved in the log before that.

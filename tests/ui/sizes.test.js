@@ -67,7 +67,10 @@ const RESULTS = {
           kind: "ready",
           value: {
             sep: "::",
-            tests: [result("a::one"), result("a::two", "failed", { failure: { message: "timed out", cursor: "at-1" } })],
+            tests: [
+              result("a::one", "passed", { process: "unit-3" }),
+              result("a::two", "failed", { process: "unit-3", failure: { message: "timed out", cursor: "at-1" } }),
+            ],
           },
         },
       ],
@@ -80,7 +83,7 @@ const VIEWS = [
   ["the log", []],
   ["the log with a filter being typed", [key("f")]],
   ["the lists hidden", [key("z")]],
-  ["the tests tab and a report", [RESULTS, key("2"), key("j")]],
+  ["the tests", [RESULTS, { kind: "target-pressed", target: { name: "unit", dir: "/code/app" } }, key("2"), key("j")]],
   ["the problems", [key("p")]],
   ["the help", [key("?")]],
 ];

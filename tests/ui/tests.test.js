@@ -45,8 +45,11 @@ function key(keystroke) {
   return { kind: "key", keystroke };
 }
 
+/** @type {Message} */
+const UNIT_CHOSEN = { kind: "target-pressed", target: { name: "unit", dir: "/code/app" } };
+
 /**
- * The panel with the target's newest run on show.
+ * The panel with the target `unit` and its tests on show.
  *
  * @param {Process[]} runs
  * @param {Results} read  Of the target `unit` and of the run `unit-1`.
@@ -59,83 +62,135 @@ function tested(runs, read, ...messages) {
     kind: "tests",
     results: new Map([
       [testsKey({ kind: "target", name: "unit", dir: "/code/app" }), read],
-      [testsKey({ kind: "target", name: "e2e", dir: "/code/app" }), { kind: "ready", value: null }],
       [testsKey({ kind: "run", id: "unit-1" }), read],
     ]),
   };
-  return { known, state: [results, key("2"), ...messages].reduce((last, message) => reduce(last, message).state, state) };
+  return { known, state: [results, UNIT_CHOSEN, key("2"), ...messages].reduce((last, message) => reduce(last, message).state, state) };
 }
 
 /** @type {Results} */
 const READY = { kind: "ready", value: UNIT };
 /** @type {Results} */
-const REFUSED = { kind: "failed", last: UNIT, error: "the database is locked" };
+const NONE = { kind: "ready", value: null };
 
-test("the tree, open where a test failed, with the target that never ran", () => {
-  const drawing = drawPanel(tested([ran("unit-1")], READY, key("j")));
-  expect(drawing).toContain('"not run \u00b7 r to run all"');
+test("the totals, the failures, the folded tree and the slowest tests", () => {
+  const drawing = drawPanel(tested([ran("unit-1")], READY));
+  expect(drawing).toContain('"ALL TESTS"');
+  expect(drawing).toContain('"SLOWEST"');
+  expect(drawing).toContain("parser::numbers::reads \u017elu\u0165ou\u010dk\u00fd k\u016f\u0148");
+  expect(drawing).toContain("src/parser.rs:42");
+  expect(drawing).not.toContain('"numbers"');
+  expect(drawing).not.toContain("collie-open-failure");
+  expect(drawing).not.toContain('"Unmark all"');
   expect(drawing).toMatchSnapshot();
 });
 
-test("the tree with a folded group", () => {
-  const drawing = drawPanel(tested([ran("unit-1")], READY, key("j"), key("j"), key("left")));
-  expect(drawing).not.toContain('"numbers"');
+test("a chosen failure has its buttons, and the first button and the key r name it", () => {
+  const drawing = drawPanel(tested([ran("unit-1")], READY, key("j")));
+  const name = "parser::numbers::reads \u017elu\u0165ou\u010dk\u00fd k\u016f\u0148";
+  expect(drawing).toContain(`Open ${name} in the logs (enter)`);
+  expect(drawing).toContain(`Run only ${name} again`);
+  expect(drawing).toContain(`Mark ${name} for the next run (space)`);
+  expect(drawing).toContain("Rerun it");
+  expect(drawing).toMatchSnapshot();
+});
+
+test("an unfolded group shows what is in it", () => {
+  const drawing = drawPanel(tested([ran("unit-1")], READY, key("j"), key("j"), key("j"), key("right")));
+  expect(drawing).toContain('"numbers"');
+  expect(drawing).not.toContain("collie-open-failure");
   expect(drawing).toMatchSnapshot();
 });
 
 test("marked tests change the buttons", () => {
-  const drawing = drawPanel(tested([ran("unit-1")], READY, key("j"), key("j"), key("space")));
+  const drawing = drawPanel(tested([ran("unit-1")], READY, key("j"), key("space")));
   expect(drawing).toContain("Run 1 marked");
   expect(drawing).toContain('"Unmark all"');
-  const lines = drawing.split("\n");
-  const button = lines.findIndex((line) => line.includes("collie-mark-test"));
-  const row = lines.slice(0, button).filter((line) => line.includes("px(12)"));
-  expect(row.at(-1)).toContain("py(6)");
   expect(drawing).toMatchSnapshot();
 });
 
-test("while tests run, the old results are dim and the report counts", () => {
+test("the buttons beside the totals go to the next line together", () => {
+  /** What holds each button that is shown. @param {...string} keystrokes */
+  const holders = (...keystrokes) => {
+    const lines = drawPanel(tested([ran("unit-1")], READY, ...keystrokes.map(key))).split("\n");
+    return ["collie-open-failure", "collie-rerun-failure", "collie-mark-test", "collie-unmark-tests"].flatMap((id) => {
+      const at = lines.findIndex((line) => line.includes(`id("${id}")`));
+      const depth = lines[at]?.search(/\S/) ?? 0;
+      return at < 0
+        ? []
+        : [
+            lines
+              .slice(0, at)
+              .filter((line) => line.search(/\S/) < depth)
+              .at(-1)
+              ?.trim(),
+          ];
+    });
+  };
+  const group = "h_flex flex_wrap items_center gap(10)";
+  expect(holders("j", "space")).toEqual([group, group, group, group]);
+  expect(holders("j", "j", "j")).toEqual([group, group]);
+  expect(holders()).toEqual([]);
+});
+
+test("while tests run, their count is over the dim results of the run before", () => {
   const live = process("unit-2", {
     kind: "test",
     since: AT - MINUTE,
     tests: { passed: 11, failed: 1, skipped: 0, duration_ms: null },
   });
-  const drawing = drawPanel(tested([ran("unit-1"), live], READY, key("j"), { kind: "content-pressed", content: "report" }));
-  expect(drawing).toContain("12 done");
-  expect(drawing).toContain("1 failed so far");
+  const drawing = drawPanel(tested([ran("unit-1"), live], READY));
+  expect(drawing).toContain("12 done \u00b7 1 failed so far");
+  expect(drawing).toContain('"from another run:"');
   expect(drawing).toMatchSnapshot();
+  const picked = drawPanel(tested([ran("unit-1"), live], READY, key("j")));
+  expect(picked).not.toContain("collie-open-failure");
+  expect(picked).toContain('"\u21bb Restart with it"');
 });
 
-test("results from before a run that did not build are stale, and its report leads to the errors", () => {
+test("a run that did not build leads to the errors, over the results of the run before", () => {
   const unbuilt = ran("unit-2", { since: AT - 2 * MINUTE, ended_at: AT - MINUTE, stage: "unbuilt", tests: null });
-  const drawing = drawPanel(tested([ran("unit-1"), unbuilt], READY, key("j"), { kind: "content-pressed", content: "report" }));
-  expect(drawing).toContain("(stale)");
+  const drawing = drawPanel(tested([ran("unit-1"), unbuilt], READY));
   expect(drawing).toContain("build failed \u2014 enter for its errors");
+  expect(drawing).toContain('"from another run:"');
+  expect(drawing).toContain("collie-run-failed");
   expect(drawing).toMatchSnapshot();
+  const picked = drawPanel(tested([ran("unit-1"), unbuilt], READY, key("j")));
+  expect(picked).toContain("build failed: see the logs (t)");
+  expect(picked).not.toContain("collie-open-failure");
 });
 
-test("a failed read keeps the tree and the report, and says why in both", () => {
-  const drawing = drawPanel(tested([ran("unit-1")], REFUSED, key("j")));
-  expect(drawing).toContain("couldn't read the tests of unit");
+test("a failed read keeps the results and says why", () => {
+  const drawing = drawPanel(tested([ran("unit-1")], { kind: "failed", last: UNIT, error: "the database is locked" }));
   expect(drawing).toContain("couldn't read the results: the database is locked");
+  expect(drawing).toContain('"ALL TESTS"');
   expect(drawing).toMatchSnapshot();
 });
 
-test("the report before its tests are read has the totals already", () => {
-  const drawing = drawPanel(tested([ran("unit-1")], { kind: "loading", last: null }, key("j")));
-  expect(drawing).toContain('"loading\u2026"');
-  expect(drawing).toContain('"\u2717 2"');
-});
+/** @type {[string, Process[], Results, string][]} */
+const WITHOUT_ROWS = [
+  ["a run whose tests are not read yet, but its totals", [ran("unit-1")], { kind: "loading", last: null }, '"\u2717 2"'],
+  ["a run that left no results", [ran("unit-1", { tests: null })], NONE, "no test results: see the logs (t)"],
+  ["a target that never ran", [], NONE, "not run \u00b7 r to run all"],
+  ["a target whose results are being read", [], { kind: "loading", last: null }, '"loading\u2026"'],
+  [
+    "a target whose results can't be read",
+    [],
+    { kind: "failed", last: null, error: "the database is locked" },
+    "couldn't read the results: the database is locked",
+  ],
+];
 
-test("a run that left no results says so", () => {
-  const none = ran("unit-1", { tests: null });
-  const drawing = drawPanel(tested([none], { kind: "ready", value: null }, key("j"), { kind: "content-pressed", content: "report" }));
-  expect(drawing).toContain("no test results: see the logs (t)");
+test.each(WITHOUT_ROWS)("%s", (_what, runs, read, said) => {
+  const drawing = drawPanel(tested(runs, read));
+  expect(drawing).toContain(said);
+  expect(drawing).not.toContain("collie-report-rows");
   expect(drawing).toMatchSnapshot();
 });
 
-test("without test targets the tab says so", () => {
+test("a target without tests has no such tab", () => {
   const { known, state } = knowing([process("web-1")], {}, { targets: [target("web")] });
   const drawing = drawPanel({ known, state: reduce(state, key("2")).state });
-  expect(drawing).toContain('"no test targets here"');
+  expect(drawing).toContain("collie-content-problems");
+  expect(drawing).not.toContain("collie-content-tests");
 });

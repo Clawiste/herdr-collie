@@ -796,11 +796,8 @@ function openCopy(view, given) {
     get revealedInReport() {
       return /** @type {import("./kit.js").Scroll | undefined} */ (/** @type {unknown} */ (view.scrolls?.report))?.wanted;
     },
-    /** The scroll handle of the report's list, of the problems' or of the tree's. @param {"tests" | "report" | "problems"} which */
-    scrollOf: (which) =>
-      /** @type {import("./kit.js").Scroll} */ (
-        /** @type {unknown} */ (which === "tests" ? view.scrolls?.tabs[which] : view.scrolls?.[which])
-      ),
+    /** The scroll handle of the report's list or of the problems'. @param {"report" | "problems"} which */
+    scrollOf: (which) => /** @type {import("./kit.js").Scroll} */ (/** @type {unknown} */ (view.scrolls?.[which])),
     /** @param {number} y  Where the wheel moves the report's list to. */
     wheelReport: (y) => {
       if (view.scrolls) {

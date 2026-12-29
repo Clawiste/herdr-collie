@@ -5,7 +5,7 @@ import { cutText } from "./drawing.js";
 
 /** @typedef {import("../core/layout.js").Layout} Layout */
 /**
- * @typedef {{ kind: "message", text: string } | { kind: "keys", block: import("../core/commands.js").Block } | { kind: "running", count: number } | { kind: "none" }} Bottom
+ * @typedef {{ kind: "message", text: string } | { kind: "keys", block: import("../core/commands.js").Block, doing: import("../core/commands.js").Doing } | { kind: "running", count: number } | { kind: "none" }} Bottom
  *   `running`: how many runs there are, for a narrow panel that hides its lists. `none`: there is nothing that the keys could work on.
  */
 /** @typedef {(size: { width: number, height: number }, cx: import("gpui-kit").Context) => void} Resized */
@@ -95,7 +95,7 @@ function bottomStart(bottom, { room, sidebar }, actions, palette, mono) {
     case "running":
       return [runningCount("collie-running", bottom.count, actions, palette)];
     case "keys":
-      return hintsIn(bottom.block, room, sidebar).map(({ caps, words }) =>
+      return hintsIn(bottom.block, room, sidebar, bottom.doing).map(({ caps, words }) =>
         h_flex()
           .flex_none()
           .gap(3)

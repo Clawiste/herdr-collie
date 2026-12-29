@@ -5,8 +5,6 @@ exports[`the log at 280 by 800 1`] = `
       h(340)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -117,8 +115,6 @@ exports[`the log at 368 by 800 1`] = `
       h(340)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -233,8 +229,6 @@ exports[`the log at 519 by 800 1`] = `
       h(340)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -339,13 +333,10 @@ exports[`the log at 519 by 800 1`] = `
             "section"
           id("collie-hint-r")
             "r"
-            "run"
+            "restart"
           id("collie-hint-s")
             "s"
             "stop"
-          id("collie-hint-o")
-            "o"
-            "open"
       id("collie-help")
           "?"
         "keys"
@@ -358,8 +349,6 @@ exports[`the log at 520 by 800 1`] = `
       h(260)
               id("collie-tab-targets")
                 "Targets"
-              id("collie-tab-tests")
-                "Tests"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
@@ -464,13 +453,10 @@ exports[`the log at 520 by 800 1`] = `
             "section"
           id("collie-hint-r")
             "r"
-            "run"
+            "restart"
           id("collie-hint-s")
             "s"
             "stop"
-          id("collie-hint-o")
-            "o"
-            "open"
       id("collie-help")
           "?"
         "keys"
@@ -483,8 +469,6 @@ exports[`the log at 859 by 800 1`] = `
       h(260)
               id("collie-tab-targets")
                 "Targets"
-              id("collie-tab-tests")
-                "Tests"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
@@ -589,7 +573,7 @@ exports[`the log at 859 by 800 1`] = `
             "section"
           id("collie-hint-r")
             "r"
-            "run"
+            "restart"
           id("collie-hint-s")
             "s"
             "stop"
@@ -611,8 +595,6 @@ exports[`the log at 860 by 800 1`] = `
       w(290)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -717,7 +699,7 @@ exports[`the log at 860 by 800 1`] = `
             "section"
           id("collie-hint-r")
             "r"
-            "run"
+            "restart"
           id("collie-hint-s")
             "s"
             "stop"
@@ -739,8 +721,6 @@ exports[`the log at 1400 by 800 1`] = `
       w(290)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -845,7 +825,7 @@ exports[`the log at 1400 by 800 1`] = `
             "section"
           id("collie-hint-r")
             "r"
-            "run"
+            "restart"
           id("collie-hint-s")
             "s"
             "stop"
@@ -867,8 +847,6 @@ exports[`the log at 280 by 300 1`] = `
       h(121)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -955,8 +933,6 @@ exports[`the log at 520 by 240 1`] = `
       h(83)
               id("collie-tab-targets")
                 "Targets"
-              id("collie-tab-tests")
-                "Tests"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
@@ -1038,13 +1014,10 @@ exports[`the log at 520 by 240 1`] = `
             "section"
           id("collie-hint-r")
             "r"
-            "run"
+            "restart"
           id("collie-hint-s")
             "s"
             "stop"
-          id("collie-hint-o")
-            "o"
-            "open"
       id("collie-help")
           "?"
         "keys"
@@ -1057,8 +1030,6 @@ exports[`the log at 1400 by 200 1`] = `
       w(290)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -1140,7 +1111,7 @@ exports[`the log at 1400 by 200 1`] = `
             "section"
           id("collie-hint-r")
             "r"
-            "run"
+            "restart"
           id("collie-hint-s")
             "s"
             "stop"
@@ -1162,8 +1133,6 @@ exports[`the log with a filter being typed at 280 by 800 1`] = `
       h(340)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -1266,8 +1235,6 @@ exports[`the log with a filter being typed at 368 by 800 1`] = `
       h(340)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -1374,8 +1341,6 @@ exports[`the log with a filter being typed at 519 by 800 1`] = `
       h(340)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -1482,8 +1447,6 @@ exports[`the log with a filter being typed at 520 by 800 1`] = `
       h(260)
               id("collie-tab-targets")
                 "Targets"
-              id("collie-tab-tests")
-                "Tests"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
@@ -1590,8 +1553,6 @@ exports[`the log with a filter being typed at 859 by 800 1`] = `
       h(260)
               id("collie-tab-targets")
                 "Targets"
-              id("collie-tab-tests")
-                "Tests"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
@@ -1698,8 +1659,6 @@ exports[`the log with a filter being typed at 860 by 800 1`] = `
       w(290)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -1806,8 +1765,6 @@ exports[`the log with a filter being typed at 1400 by 800 1`] = `
       w(290)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -1914,8 +1871,6 @@ exports[`the log with a filter being typed at 280 by 300 1`] = `
       h(121)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -2001,8 +1956,6 @@ exports[`the log with a filter being typed at 520 by 240 1`] = `
       h(83)
               id("collie-tab-targets")
                 "Targets"
-              id("collie-tab-tests")
-                "Tests"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
@@ -2093,8 +2046,6 @@ exports[`the log with a filter being typed at 1400 by 200 1`] = `
       w(290)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -2867,44 +2818,31 @@ exports[`the lists hidden at 1400 by 200 1`] = `
         "×""
 `;
 
-exports[`the tests tab and a report at 280 by 800 1`] = `
+exports[`the tests at 280 by 800 1`] = `
 "id("collie-panel")
       h(340)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
-                "✗1"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-mark-test")
-              "● Mark test"
+            id("collie-look-again")
+              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-tests")
+            id("collie-tab-rows-targets")
               h(28)
                 h(18)
-                  w(10)
-                    "▾"
+                    "a-target-with-a-very-long-name-文字"
+                    "running"
+              h(28)
+                h(18)
                     "unit"
-                    "✗ 1/2"
+                    "✗ 101"
               h(28)
                 h(18)
-                  w(10)
-                    "▾"
-                    "a"
-                    "✗ 1/2"
-              h(28)
-                h(18)
-                    "✓"
-                    "one"
-                    "12ms"
-              h(28)
-                h(18)
-                    "✗"
-                    "two"
-                    "12ms"
+                    "app"
+                    "–"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -2932,7 +2870,7 @@ exports[`the tests tab and a report at 280 by 800 1`] = `
             id("collie-fact-1")
               "took 1m"
               id("collie-run-target")
-                "▶"
+                "↻"
               id("collie-run-failed")
                 "↻ ✗"
               id("collie-terminal")
@@ -2941,44 +2879,55 @@ exports[`the tests tab and a report at 280 by 800 1`] = `
                 "⚑"
           id("collie-content-logs")
             "Logs"
-          id("collie-content-report")
-            "Report"
-              "✗34"
           id("collie-content-problems")
             "Problems"
+              "⚠1"
+          id("collie-content-tests")
+            "Tests"
+              "✗34"
                 "✗ 34"
                 "✓ 1200"
                 "⊘ 5 · 1.8s · ended 4m ago"
-            id("collie-open-failure")
-              "Logs"
-            id("collie-rerun-failure")
-              "↻"
+              id("collie-open-failure")
+                "Logs"
+              id("collie-rerun-failure")
+                "↻"
+              id("collie-mark-test")
+                "● Mark test"
           id("collie-report-area")
             id("collie-report-rows")
               h(50)
                 h(20)
                   w(10)
                     "✗"
-                    "two"
+                    "a::two"
                     "12ms"
                 h(20)
                     "timed out"
+              h(22)
+                "ALL TESTS"
+              h(28)
+                h(18)
+                  w(10)
+                    "▸"
+                    "a"
+                    "✗ 1/2"
               h(22)
                 "SLOWEST"
               h(22)
                 w(48)
                   "12ms"
-                  "one"
+                  "a::one"
               h(22)
                 w(48)
                   "12ms"
-                  "two"
+                  "a::two"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
           id("collie-hint-k")
             "k"
-            "move"
+            "select"
       id("collie-help")
           "?"
         "keys"
@@ -2986,44 +2935,31 @@ exports[`the tests tab and a report at 280 by 800 1`] = `
         "×""
 `;
 
-exports[`the tests tab and a report at 368 by 800 1`] = `
+exports[`the tests at 368 by 800 1`] = `
 "id("collie-panel")
       h(340)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
-                "✗1"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-mark-test")
-              "● Mark test"
+            id("collie-look-again")
+              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-tests")
+            id("collie-tab-rows-targets")
               h(28)
                 h(18)
-                  w(10)
-                    "▾"
+                    "a-target-with-a-very-long-name-文字"
+                    "running"
+              h(28)
+                h(18)
                     "unit"
-                    "✗ 1/2"
+                    "✗ 101"
               h(28)
                 h(18)
-                  w(10)
-                    "▾"
-                    "a"
-                    "✗ 1/2"
-              h(28)
-                h(18)
-                    "✓"
-                    "one"
-                    "12ms"
-              h(28)
-                h(18)
-                    "✗"
-                    "two"
-                    "12ms"
+                    "app"
+                    "–"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -3050,7 +2986,7 @@ exports[`the tests tab and a report at 368 by 800 1`] = `
               "crashed (101)"
               "you · took 1m"
               id("collie-run-target")
-                "▶"
+                "↻"
               id("collie-run-failed")
                 "↻ ✗"
               id("collie-terminal")
@@ -3059,180 +2995,58 @@ exports[`the tests tab and a report at 368 by 800 1`] = `
                 "⚑"
           id("collie-content-logs")
             "Logs"
-          id("collie-content-report")
-            "Report"
-              "✗34"
           id("collie-content-problems")
             "Problems"
               "⚠1 (+1)"
+          id("collie-content-tests")
+            "Tests"
+              "✗34"
                 "✗ 34"
                 "✓ 1200"
                 "⊘ 5 · 1.8s · ended 4m ago"
-            id("collie-open-failure")
-              "Logs"
-            id("collie-rerun-failure")
-              "↻"
+              id("collie-open-failure")
+                "Logs"
+              id("collie-rerun-failure")
+                "↻"
+              id("collie-mark-test")
+                "● Mark test"
           id("collie-report-area")
             id("collie-report-rows")
               h(50)
                 h(20)
                   w(10)
                     "✗"
-                    "two"
+                    "a::two"
                     "12ms"
                 h(20)
                     "timed out"
               h(22)
-                "SLOWEST"
-              h(22)
-                w(48)
-                  "12ms"
-                  "one"
-              h(22)
-                w(48)
-                  "12ms"
-                  "two"
-    id("collie-bottom-line")
-          id("collie-hint-j")
-            "j"
-          id("collie-hint-k")
-            "k"
-            "move"
-          id("collie-hint-←")
-            "←"
-          id("collie-hint-→")
-            "→"
-            "fold"
-      id("collie-help")
-          "?"
-        "keys"
-      id("collie-quit")
-        "×""
-`;
-
-exports[`the tests tab and a report at 519 by 800 1`] = `
-"id("collie-panel")
-      h(340)
-            id("collie-tab-targets")
-              "Targets"
-            id("collie-tab-tests")
-              "Tests"
-                "✗1"
-            id("collie-tab-history")
-              "History"
-            id("collie-tab-dibs")
-              "Dibs"
-            id("collie-mark-test")
-              "● Mark test"
-          id("collie-tab-area")
-            id("collie-tab-rows-tests")
+                "ALL TESTS"
               h(28)
                 h(18)
                   w(10)
-                    "▾"
-                    "unit"
-                    "✗ 1/2"
-              h(28)
-                h(18)
-                  w(10)
-                    "▾"
+                    "▸"
                     "a"
                     "✗ 1/2"
-              h(28)
-                h(18)
-                    "✓"
-                    "one"
-                    "12ms"
-              h(28)
-                h(18)
-                    "✗"
-                    "two"
-                    "12ms"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-            id("collie-lists")
-              "☰"
-              "unit"
-              "crashed (101)"
-              "you · took 1m"
-              id("collie-run-target")
-                "▶"
-              id("collie-run-failed")
-                "↻ ✗"
-              id("collie-terminal")
-                "→"
-              id("collie-mark")
-                "⚑"
-          id("collie-content-logs")
-            "Logs"
-          id("collie-content-report")
-            "Report"
-              "✗34"
-          id("collie-content-problems")
-            "Problems"
-              "⚠1 (+1)"
-                "✗ 34"
-                "✓ 1200"
-                "⊘ 5 · 1.8s · ended 4m ago"
-            id("collie-open-failure")
-              "Logs"
-            id("collie-rerun-failure")
-              "↻"
-          id("collie-report-area")
-            id("collie-report-rows")
-              h(50)
-                h(20)
-                  w(10)
-                    "✗"
-                    "two"
-                    "12ms"
-                h(20)
-                    "timed out"
               h(22)
                 "SLOWEST"
               h(22)
                 w(48)
                   "12ms"
-                  "one"
+                  "a::one"
               h(22)
                 w(48)
                   "12ms"
-                  "two"
+                  "a::two"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
           id("collie-hint-k")
             "k"
-            "move"
-          id("collie-hint-←")
-            "←"
-          id("collie-hint-→")
-            "→"
-            "fold"
+            "select"
           id("collie-hint-enter")
             "enter"
-            "open"
-          id("collie-hint-space")
-            "space"
-            "mark"
+            "open in logs"
       id("collie-help")
           "?"
         "keys"
@@ -3240,44 +3054,153 @@ exports[`the tests tab and a report at 519 by 800 1`] = `
         "×""
 `;
 
-exports[`the tests tab and a report at 520 by 800 1`] = `
+exports[`the tests at 519 by 800 1`] = `
+"id("collie-panel")
+      h(340)
+            id("collie-tab-targets")
+              "Targets"
+            id("collie-tab-history")
+              "History"
+            id("collie-tab-dibs")
+              "Dibs"
+            id("collie-look-again")
+              "↻"
+          id("collie-tab-area")
+            id("collie-tab-rows-targets")
+              h(28)
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "running"
+              h(28)
+                h(18)
+                    "unit"
+                    "✗ 101"
+              h(28)
+                h(18)
+                    "app"
+                    "–"
+        id("collie-running-block")
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+            id("collie-lists")
+              "☰"
+              "unit"
+              "crashed (101)"
+              "you · took 1m"
+              id("collie-run-target")
+                "↻"
+              id("collie-run-failed")
+                "↻ ✗"
+              id("collie-terminal")
+                "→"
+              id("collie-mark")
+                "⚑"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+          id("collie-content-tests")
+            "Tests"
+              "✗34"
+                "✗ 34"
+                "✓ 1200"
+                "⊘ 5 · 1.8s · ended 4m ago"
+              id("collie-open-failure")
+                "Logs"
+              id("collie-rerun-failure")
+                "↻"
+              id("collie-mark-test")
+                "● Mark test"
+          id("collie-report-area")
+            id("collie-report-rows")
+              h(50)
+                h(20)
+                  w(10)
+                    "✗"
+                    "a::two"
+                    "12ms"
+                h(20)
+                    "timed out"
+              h(22)
+                "ALL TESTS"
+              h(28)
+                h(18)
+                  w(10)
+                    "▸"
+                    "a"
+                    "✗ 1/2"
+              h(22)
+                "SLOWEST"
+              h(22)
+                w(48)
+                  "12ms"
+                  "a::one"
+              h(22)
+                w(48)
+                  "12ms"
+                  "a::two"
+    id("collie-bottom-line")
+          id("collie-hint-j")
+            "j"
+          id("collie-hint-k")
+            "k"
+            "select"
+          id("collie-hint-enter")
+            "enter"
+            "open in logs"
+          id("collie-hint-r")
+            "r"
+            "rerun it"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×""
+`;
+
+exports[`the tests at 520 by 800 1`] = `
 "id("collie-panel")
       h(260)
               id("collie-tab-targets")
                 "Targets"
-              id("collie-tab-tests")
-                "Tests"
-                  "✗1"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-mark-test")
-                "● Mark test"
+              id("collie-look-again")
+                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-tests")
+              id("collie-tab-rows-targets")
                 h(28)
                   h(18)
-                    w(10)
-                      "▾"
+                      "a-target-with-a-very-long-name-文字"
+                      "running"
+                h(28)
+                  h(18)
                       "unit"
-                      "✗ 1/2"
+                      "✗ 101"
                 h(28)
                   h(18)
-                    w(10)
-                      "▾"
-                      "a"
-                      "✗ 1/2"
-                h(28)
-                  h(18)
-                      "✓"
-                      "one"
-                      "12ms"
-                h(28)
-                  h(18)
-                      "✗"
-                      "two"
-                      "12ms"
+                      "app"
+                      "–"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -3302,7 +3225,7 @@ exports[`the tests tab and a report at 520 by 800 1`] = `
               "☰"
               "unit"
               id("collie-run-target")
-                "▶ Run"
+                "↻ Rerun it"
               id("collie-run-failed")
                 "↻ Failed"
               id("collie-terminal")
@@ -3313,56 +3236,61 @@ exports[`the tests tab and a report at 520 by 800 1`] = `
               "you · took 1m"
           id("collie-content-logs")
             "Logs"
-          id("collie-content-report")
-            "Report"
-              "✗34"
           id("collie-content-problems")
             "Problems"
               "⚠1 (+1)"
+          id("collie-content-tests")
+            "Tests"
+              "✗34"
                 "✗ 34"
                 "✓ 1200"
                 "⊘ 5 · 1.8s · ended 4m ago"
-            id("collie-open-failure")
-              "Open in logs"
-            id("collie-rerun-failure")
-              "↻ Rerun"
+              id("collie-open-failure")
+                "Open in logs"
+              id("collie-rerun-failure")
+                "↻ Rerun it"
+              id("collie-mark-test")
+                "● Mark test"
           id("collie-report-area")
             id("collie-report-rows")
               h(50)
                 h(20)
                   w(10)
                     "✗"
-                    "two"
+                    "a::two"
                     "12ms"
                 h(20)
                     "timed out"
+              h(22)
+                "ALL TESTS"
+              h(28)
+                h(18)
+                  w(10)
+                    "▸"
+                    "a"
+                    "✗ 1/2"
               h(22)
                 "SLOWEST"
               h(22)
                 w(48)
                   "12ms"
-                  "one"
+                  "a::one"
               h(22)
                 w(48)
                   "12ms"
-                  "two"
+                  "a::two"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
           id("collie-hint-k")
             "k"
-            "move"
-          id("collie-hint-←")
-            "←"
-          id("collie-hint-→")
-            "→"
-            "fold"
+            "select"
           id("collie-hint-enter")
             "enter"
-            "open"
-          id("collie-hint-space")
-            "space"
-            "mark"
+            "open in logs"
+          id("collie-hint-r")
+            "r"
+            "rerun it"
       id("collie-help")
           "?"
         "keys"
@@ -3370,44 +3298,31 @@ exports[`the tests tab and a report at 520 by 800 1`] = `
         "×""
 `;
 
-exports[`the tests tab and a report at 859 by 800 1`] = `
+exports[`the tests at 859 by 800 1`] = `
 "id("collie-panel")
       h(260)
               id("collie-tab-targets")
                 "Targets"
-              id("collie-tab-tests")
-                "Tests"
-                  "✗1"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-mark-test")
-                "● Mark test"
+              id("collie-look-again")
+                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-tests")
+              id("collie-tab-rows-targets")
                 h(28)
                   h(18)
-                    w(10)
-                      "▾"
+                      "a-target-with-a-very-long-name-文字"
+                      "running"
+                h(28)
+                  h(18)
                       "unit"
-                      "✗ 1/2"
+                      "✗ 101"
                 h(28)
                   h(18)
-                    w(10)
-                      "▾"
-                      "a"
-                      "✗ 1/2"
-                h(28)
-                  h(18)
-                      "✓"
-                      "one"
-                      "12ms"
-                h(28)
-                  h(18)
-                      "✗"
-                      "two"
-                      "12ms"
+                      "app"
+                      "–"
         id("collie-running-block") w(387)
               "RUNNING · 2"
               ""
@@ -3434,7 +3349,7 @@ exports[`the tests tab and a report at 859 by 800 1`] = `
               "crashed (101)"
               "you · took 1m"
               id("collie-run-target")
-                "▶ Run"
+                "↻ Rerun it"
               id("collie-run-failed")
                 "↻ Failed"
               id("collie-terminal")
@@ -3443,62 +3358,70 @@ exports[`the tests tab and a report at 859 by 800 1`] = `
                 "⚑ Mark"
           id("collie-content-logs")
             "Logs"
-          id("collie-content-report")
-            "Report"
-              "✗34"
           id("collie-content-problems")
             "Problems"
               "⚠1 (+1)"
+          id("collie-content-tests")
+            "Tests"
+              "✗34"
                 "✗ 34"
                 "✓ 1200"
                 "⊘ 5 · 1.8s · ended 4m ago"
-            id("collie-open-failure")
-              "Open in logs"
-            id("collie-rerun-failure")
-              "↻ Rerun"
+              id("collie-open-failure")
+                "Open in logs"
+              id("collie-rerun-failure")
+                "↻ Rerun it"
+              id("collie-mark-test")
+                "● Mark test"
           id("collie-report-area")
             id("collie-report-rows")
               h(50)
                 h(20)
                   w(10)
                     "✗"
-                    "two"
+                    "a::two"
                     "12ms"
                 h(20)
                     "timed out"
+              h(22)
+                "ALL TESTS"
+              h(28)
+                h(18)
+                  w(10)
+                    "▸"
+                    "a"
+                    "✗ 1/2"
               h(22)
                 "SLOWEST"
               h(22)
                 w(48)
                   "12ms"
-                  "one"
+                  "a::one"
               h(22)
                 w(48)
                   "12ms"
-                  "two"
+                  "a::two"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
           id("collie-hint-k")
             "k"
-            "move"
-          id("collie-hint-←")
-            "←"
-          id("collie-hint-→")
-            "→"
-            "fold"
+            "select"
           id("collie-hint-enter")
             "enter"
-            "open"
+            "open in logs"
+          id("collie-hint-r")
+            "r"
+            "rerun it"
           id("collie-hint-space")
             "space"
             "mark"
-          id("collie-hint-r")
-            "r"
-            "run it or the marked"
-          id("collie-hint-F")
-            "F"
-            "rerun failed"
+          id("collie-hint-cmd-c")
+            "cmd-c"
+            "copy"
+          id("collie-hint-t")
+            "t"
+            "logs"
       id("collie-help")
           "?"
         "keys"
@@ -3506,44 +3429,31 @@ exports[`the tests tab and a report at 859 by 800 1`] = `
         "×""
 `;
 
-exports[`the tests tab and a report at 860 by 800 1`] = `
+exports[`the tests at 860 by 800 1`] = `
 "id("collie-panel")
       w(290)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
-                "✗1"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-mark-test")
-              "● Mark test"
+            id("collie-look-again")
+              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-tests")
+            id("collie-tab-rows-targets")
               h(28)
                 h(18)
-                  w(10)
-                    "▾"
+                    "a-target-with-a-very-long-name-文字"
+                    "running"
+              h(28)
+                h(18)
                     "unit"
-                    "✗ 1/2"
+                    "✗ 101"
               h(28)
                 h(18)
-                  w(10)
-                    "▾"
-                    "a"
-                    "✗ 1/2"
-              h(28)
-                h(18)
-                    "✓"
-                    "one"
-                    "12ms"
-              h(28)
-                h(18)
-                    "✗"
-                    "two"
-                    "12ms"
+                    "app"
+                    "–"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -3568,7 +3478,7 @@ exports[`the tests tab and a report at 860 by 800 1`] = `
               "☰"
               "unit"
               id("collie-run-target")
-                "▶ Run"
+                "↻ Rerun it"
               id("collie-run-failed")
                 "↻ Failed"
               id("collie-terminal")
@@ -3579,62 +3489,70 @@ exports[`the tests tab and a report at 860 by 800 1`] = `
               "you · took 1m"
           id("collie-content-logs")
             "Logs"
-          id("collie-content-report")
-            "Report"
-              "✗34"
           id("collie-content-problems")
             "Problems"
               "⚠1 (+1)"
+          id("collie-content-tests")
+            "Tests"
+              "✗34"
                 "✗ 34"
                 "✓ 1200"
                 "⊘ 5 · 1.8s · ended 4m ago"
-            id("collie-open-failure")
-              "Open in logs"
-            id("collie-rerun-failure")
-              "↻ Rerun"
+              id("collie-open-failure")
+                "Open in logs"
+              id("collie-rerun-failure")
+                "↻ Rerun it"
+              id("collie-mark-test")
+                "● Mark test"
           id("collie-report-area")
             id("collie-report-rows")
               h(50)
                 h(20)
                   w(10)
                     "✗"
-                    "two"
+                    "a::two"
                     "12ms"
                 h(20)
                     "timed out"
+              h(22)
+                "ALL TESTS"
+              h(28)
+                h(18)
+                  w(10)
+                    "▸"
+                    "a"
+                    "✗ 1/2"
               h(22)
                 "SLOWEST"
               h(22)
                 w(48)
                   "12ms"
-                  "one"
+                  "a::one"
               h(22)
                 w(48)
                   "12ms"
-                  "two"
+                  "a::two"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
           id("collie-hint-k")
             "k"
-            "move"
-          id("collie-hint-←")
-            "←"
-          id("collie-hint-→")
-            "→"
-            "fold"
+            "select"
           id("collie-hint-enter")
             "enter"
-            "open"
+            "open in logs"
+          id("collie-hint-r")
+            "r"
+            "rerun it"
           id("collie-hint-space")
             "space"
             "mark"
-          id("collie-hint-r")
-            "r"
-            "run it or the marked"
-          id("collie-hint-F")
-            "F"
-            "rerun failed"
+          id("collie-hint-cmd-c")
+            "cmd-c"
+            "copy"
+          id("collie-hint-t")
+            "t"
+            "logs"
       id("collie-help")
           "?"
         "keys"
@@ -3642,44 +3560,31 @@ exports[`the tests tab and a report at 860 by 800 1`] = `
         "×""
 `;
 
-exports[`the tests tab and a report at 1400 by 800 1`] = `
+exports[`the tests at 1400 by 800 1`] = `
 "id("collie-panel")
       w(290)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
-                "✗1"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-mark-test")
-              "● Mark test"
+            id("collie-look-again")
+              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-tests")
+            id("collie-tab-rows-targets")
               h(28)
                 h(18)
-                  w(10)
-                    "▾"
+                    "a-target-with-a-very-long-name-文字"
+                    "running"
+              h(28)
+                h(18)
                     "unit"
-                    "✗ 1/2"
+                    "✗ 101"
               h(28)
                 h(18)
-                  w(10)
-                    "▾"
-                    "a"
-                    "✗ 1/2"
-              h(28)
-                h(18)
-                    "✓"
-                    "one"
-                    "12ms"
-              h(28)
-                h(18)
-                    "✗"
-                    "two"
-                    "12ms"
+                    "app"
+                    "–"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -3706,7 +3611,7 @@ exports[`the tests tab and a report at 1400 by 800 1`] = `
               "crashed (101)"
               "you · took 1m"
               id("collie-run-target")
-                "▶ Run"
+                "↻ Rerun it"
               id("collie-run-failed")
                 "↻ Failed"
               id("collie-terminal")
@@ -3715,62 +3620,70 @@ exports[`the tests tab and a report at 1400 by 800 1`] = `
                 "⚑ Mark"
           id("collie-content-logs")
             "Logs"
-          id("collie-content-report")
-            "Report"
-              "✗34"
           id("collie-content-problems")
             "Problems"
               "⚠1 (+1)"
+          id("collie-content-tests")
+            "Tests"
+              "✗34"
                 "✗ 34"
                 "✓ 1200"
                 "⊘ 5 · 1.8s · ended 4m ago"
-            id("collie-open-failure")
-              "Open in logs"
-            id("collie-rerun-failure")
-              "↻ Rerun"
+              id("collie-open-failure")
+                "Open in logs"
+              id("collie-rerun-failure")
+                "↻ Rerun it"
+              id("collie-mark-test")
+                "● Mark test"
           id("collie-report-area")
             id("collie-report-rows")
               h(50)
                 h(20)
                   w(10)
                     "✗"
-                    "two"
+                    "a::two"
                     "12ms"
                 h(20)
                     "timed out"
+              h(22)
+                "ALL TESTS"
+              h(28)
+                h(18)
+                  w(10)
+                    "▸"
+                    "a"
+                    "✗ 1/2"
               h(22)
                 "SLOWEST"
               h(22)
                 w(48)
                   "12ms"
-                  "one"
+                  "a::one"
               h(22)
                 w(48)
                   "12ms"
-                  "two"
+                  "a::two"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
           id("collie-hint-k")
             "k"
-            "move"
-          id("collie-hint-←")
-            "←"
-          id("collie-hint-→")
-            "→"
-            "fold"
+            "select"
           id("collie-hint-enter")
             "enter"
-            "open"
+            "open in logs"
+          id("collie-hint-r")
+            "r"
+            "rerun it"
           id("collie-hint-space")
             "space"
             "mark"
-          id("collie-hint-r")
-            "r"
-            "run it or the marked"
-          id("collie-hint-F")
-            "F"
-            "rerun failed"
+          id("collie-hint-cmd-c")
+            "cmd-c"
+            "copy"
+          id("collie-hint-t")
+            "t"
+            "logs"
       id("collie-help")
           "?"
         "keys"
@@ -3778,42 +3691,31 @@ exports[`the tests tab and a report at 1400 by 800 1`] = `
         "×""
 `;
 
-exports[`the tests tab and a report at 280 by 300 1`] = `
+exports[`the tests at 280 by 300 1`] = `
 "id("collie-panel")
       h(121)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
-                "✗1"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
+            id("collie-look-again")
+              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-tests")
+            id("collie-tab-rows-targets")
               h(28)
                 h(18)
-                  w(10)
-                    "▾"
+                    "a-target-with-a-very-long-name-文字"
+                    "running"
+              h(28)
+                h(18)
                     "unit"
-                    "✗ 1/2"
+                    "✗ 101"
               h(28)
                 h(18)
-                  w(10)
-                    "▾"
-                    "a"
-                    "✗ 1/2"
-              h(28)
-                h(18)
-                    "✓"
-                    "one"
-                    "12ms"
-              h(28)
-                h(18)
-                    "✗"
-                    "two"
-                    "12ms"
+                    "app"
+                    "–"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -3838,7 +3740,7 @@ exports[`the tests tab and a report at 280 by 300 1`] = `
               "☰"
               "unit"
               id("collie-run-target")
-                "▶"
+                "↻"
               id("collie-run-failed")
                 "↻ ✗"
               id("collie-terminal")
@@ -3847,44 +3749,55 @@ exports[`the tests tab and a report at 280 by 300 1`] = `
                 "⚑"
           id("collie-content-logs")
             "Logs"
-          id("collie-content-report")
-            "Report"
-              "✗34"
           id("collie-content-problems")
             "Problems"
+              "⚠1"
+          id("collie-content-tests")
+            "Tests"
+              "✗34"
                 "✗ 34"
                 "✓ 1200"
                 "⊘ 5 · 1.8s · ended 4m ago"
-            id("collie-open-failure")
-              "Logs"
-            id("collie-rerun-failure")
-              "↻"
+              id("collie-open-failure")
+                "Logs"
+              id("collie-rerun-failure")
+                "↻"
+              id("collie-mark-test")
+                "● Mark test"
           id("collie-report-area")
             id("collie-report-rows")
               h(50)
                 h(20)
                   w(10)
                     "✗"
-                    "two"
+                    "a::two"
                     "12ms"
                 h(20)
                     "timed out"
+              h(22)
+                "ALL TESTS"
+              h(28)
+                h(18)
+                  w(10)
+                    "▸"
+                    "a"
+                    "✗ 1/2"
               h(22)
                 "SLOWEST"
               h(22)
                 w(48)
                   "12ms"
-                  "one"
+                  "a::one"
               h(22)
                 w(48)
                   "12ms"
-                  "two"
+                  "a::two"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
           id("collie-hint-k")
             "k"
-            "move"
+            "select"
       id("collie-help")
           "?"
         "keys"
@@ -3892,42 +3805,31 @@ exports[`the tests tab and a report at 280 by 300 1`] = `
         "×""
 `;
 
-exports[`the tests tab and a report at 520 by 240 1`] = `
+exports[`the tests at 520 by 240 1`] = `
 "id("collie-panel")
       h(83)
               id("collie-tab-targets")
                 "Targets"
-              id("collie-tab-tests")
-                "Tests"
-                  "✗1"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
+              id("collie-look-again")
+                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-tests")
+              id("collie-tab-rows-targets")
                 h(28)
                   h(18)
-                    w(10)
-                      "▾"
+                      "a-target-with-a-very-long-name-文字"
+                      "running"
+                h(28)
+                  h(18)
                       "unit"
-                      "✗ 1/2"
+                      "✗ 101"
                 h(28)
                   h(18)
-                    w(10)
-                      "▾"
-                      "a"
-                      "✗ 1/2"
-                h(28)
-                  h(18)
-                      "✓"
-                      "one"
-                      "12ms"
-                h(28)
-                  h(18)
-                      "✗"
-                      "two"
-                      "12ms"
+                      "app"
+                      "–"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -3952,7 +3854,7 @@ exports[`the tests tab and a report at 520 by 240 1`] = `
               "☰"
               "unit"
               id("collie-run-target")
-                "▶ Run"
+                "↻ Rerun it"
               id("collie-run-failed")
                 "↻ Failed"
               id("collie-terminal")
@@ -3961,56 +3863,61 @@ exports[`the tests tab and a report at 520 by 240 1`] = `
                 "⚑ Mark"
           id("collie-content-logs")
             "Logs"
-          id("collie-content-report")
-            "Report"
-              "✗34"
           id("collie-content-problems")
             "Problems"
               "⚠1 (+1)"
+          id("collie-content-tests")
+            "Tests"
+              "✗34"
                 "✗ 34"
                 "✓ 1200"
                 "⊘ 5 · 1.8s · ended 4m ago"
-            id("collie-open-failure")
-              "Open in logs"
-            id("collie-rerun-failure")
-              "↻ Rerun"
+              id("collie-open-failure")
+                "Open in logs"
+              id("collie-rerun-failure")
+                "↻ Rerun it"
+              id("collie-mark-test")
+                "● Mark test"
           id("collie-report-area")
             id("collie-report-rows")
               h(50)
                 h(20)
                   w(10)
                     "✗"
-                    "two"
+                    "a::two"
                     "12ms"
                 h(20)
                     "timed out"
+              h(22)
+                "ALL TESTS"
+              h(28)
+                h(18)
+                  w(10)
+                    "▸"
+                    "a"
+                    "✗ 1/2"
               h(22)
                 "SLOWEST"
               h(22)
                 w(48)
                   "12ms"
-                  "one"
+                  "a::one"
               h(22)
                 w(48)
                   "12ms"
-                  "two"
+                  "a::two"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
           id("collie-hint-k")
             "k"
-            "move"
-          id("collie-hint-←")
-            "←"
-          id("collie-hint-→")
-            "→"
-            "fold"
+            "select"
           id("collie-hint-enter")
             "enter"
-            "open"
-          id("collie-hint-space")
-            "space"
-            "mark"
+            "open in logs"
+          id("collie-hint-r")
+            "r"
+            "rerun it"
       id("collie-help")
           "?"
         "keys"
@@ -4018,44 +3925,31 @@ exports[`the tests tab and a report at 520 by 240 1`] = `
         "×""
 `;
 
-exports[`the tests tab and a report at 1400 by 200 1`] = `
+exports[`the tests at 1400 by 200 1`] = `
 "id("collie-panel")
       w(290)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
-                "✗1"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-mark-test")
-              "● Mark test"
+            id("collie-look-again")
+              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-tests")
+            id("collie-tab-rows-targets")
               h(28)
                 h(18)
-                  w(10)
-                    "▾"
+                    "a-target-with-a-very-long-name-文字"
+                    "running"
+              h(28)
+                h(18)
                     "unit"
-                    "✗ 1/2"
+                    "✗ 101"
               h(28)
                 h(18)
-                  w(10)
-                    "▾"
-                    "a"
-                    "✗ 1/2"
-              h(28)
-                h(18)
-                    "✓"
-                    "one"
-                    "12ms"
-              h(28)
-                h(18)
-                    "✗"
-                    "two"
-                    "12ms"
+                    "app"
+                    "–"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -4080,7 +3974,7 @@ exports[`the tests tab and a report at 1400 by 200 1`] = `
               "☰"
               "unit"
               id("collie-run-target")
-                "▶ Run"
+                "↻ Rerun it"
               id("collie-run-failed")
                 "↻ Failed"
               id("collie-terminal")
@@ -4089,62 +3983,70 @@ exports[`the tests tab and a report at 1400 by 200 1`] = `
                 "⚑ Mark"
           id("collie-content-logs")
             "Logs"
-          id("collie-content-report")
-            "Report"
-              "✗34"
           id("collie-content-problems")
             "Problems"
               "⚠1 (+1)"
+          id("collie-content-tests")
+            "Tests"
+              "✗34"
                 "✗ 34"
                 "✓ 1200"
                 "⊘ 5 · 1.8s · ended 4m ago"
-            id("collie-open-failure")
-              "Open in logs"
-            id("collie-rerun-failure")
-              "↻ Rerun"
+              id("collie-open-failure")
+                "Open in logs"
+              id("collie-rerun-failure")
+                "↻ Rerun it"
+              id("collie-mark-test")
+                "● Mark test"
           id("collie-report-area")
             id("collie-report-rows")
               h(50)
                 h(20)
                   w(10)
                     "✗"
-                    "two"
+                    "a::two"
                     "12ms"
                 h(20)
                     "timed out"
+              h(22)
+                "ALL TESTS"
+              h(28)
+                h(18)
+                  w(10)
+                    "▸"
+                    "a"
+                    "✗ 1/2"
               h(22)
                 "SLOWEST"
               h(22)
                 w(48)
                   "12ms"
-                  "one"
+                  "a::one"
               h(22)
                 w(48)
                   "12ms"
-                  "two"
+                  "a::two"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
           id("collie-hint-k")
             "k"
-            "move"
-          id("collie-hint-←")
-            "←"
-          id("collie-hint-→")
-            "→"
-            "fold"
+            "select"
           id("collie-hint-enter")
             "enter"
-            "open"
+            "open in logs"
+          id("collie-hint-r")
+            "r"
+            "rerun it"
           id("collie-hint-space")
             "space"
             "mark"
-          id("collie-hint-r")
-            "r"
-            "run it or the marked"
-          id("collie-hint-F")
-            "F"
-            "rerun failed"
+          id("collie-hint-cmd-c")
+            "cmd-c"
+            "copy"
+          id("collie-hint-t")
+            "t"
+            "logs"
       id("collie-help")
           "?"
         "keys"
@@ -4157,8 +4059,6 @@ exports[`the problems at 280 by 800 1`] = `
       h(340)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -4282,8 +4182,6 @@ exports[`the problems at 368 by 800 1`] = `
       h(340)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -4409,8 +4307,6 @@ exports[`the problems at 519 by 800 1`] = `
       h(340)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -4542,8 +4438,6 @@ exports[`the problems at 520 by 800 1`] = `
       h(260)
               id("collie-tab-targets")
                 "Targets"
-              id("collie-tab-tests")
-                "Tests"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
@@ -4675,8 +4569,6 @@ exports[`the problems at 859 by 800 1`] = `
       h(260)
               id("collie-tab-targets")
                 "Targets"
-              id("collie-tab-tests")
-                "Tests"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
@@ -4814,8 +4706,6 @@ exports[`the problems at 860 by 800 1`] = `
       w(290)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -4953,8 +4843,6 @@ exports[`the problems at 1400 by 800 1`] = `
       w(290)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -5092,8 +4980,6 @@ exports[`the problems at 280 by 300 1`] = `
       h(121)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -5214,8 +5100,6 @@ exports[`the problems at 520 by 240 1`] = `
       h(83)
               id("collie-tab-targets")
                 "Targets"
-              id("collie-tab-tests")
-                "Tests"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
@@ -5345,8 +5229,6 @@ exports[`the problems at 1400 by 200 1`] = `
       w(290)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -5482,8 +5364,6 @@ exports[`the help at 280 by 800 1`] = `
       h(340)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -5611,13 +5491,17 @@ exports[`the help at 280 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
+                    "targets"
+                  w(88)
                     id("collie-help-anywhere-2")
                       "2"
+                    "the target's tests"
+                  w(88)
                     id("collie-help-anywhere-3")
                       "3"
                     id("collie-help-anywhere-4")
                       "4"
-                    "targets, tests, history, dibs"
+                    "history, dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -5659,7 +5543,7 @@ exports[`the help at 280 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-t")
                       "t"
-                    "report / logs"
+                    "tests / logs"
                   w(88)
                     id("collie-help-anywhere-p")
                       "p"
@@ -5743,53 +5627,44 @@ exports[`the help at 280 by 800 1`] = `
                     id("collie-help-logs, from anywhere-pgdn")
                       "pgdn"
                     "a page up / down"
-                  "REPORT"
+                  "TESTS"
                   w(88)
-                    id("collie-help-report-j")
+                    id("collie-help-tests-j")
                       "j"
-                    id("collie-help-report-k")
+                    id("collie-help-tests-k")
                       "k"
-                    id("collie-help-report-↑")
+                    id("collie-help-tests-↑")
                       "↑"
-                    id("collie-help-report-↓")
+                    id("collie-help-tests-↓")
                       "↓"
-                    "select a failure"
+                    "select a test or group"
                   w(88)
-                    id("collie-help-report-enter")
+                    id("collie-help-tests-enter")
                       "enter"
-                    "open it in the logs"
+                    "open in the logs / fold"
                   w(88)
-                    id("collie-help-report-r")
-                      "r"
-                    "rerun it"
-                      "only the chosen failure; the whole target when none is chosen"
-                  w(88)
-                    id("collie-help-report-cmd-c")
+                    id("collie-help-tests-cmd-c")
                       "cmd-c"
                     "copy the failure"
-                  "TESTS TAB"
                   w(88)
-                    id("collie-help-tests tab-enter")
-                      "enter"
-                    "fold / open a failure"
-                  w(88)
-                    id("collie-help-tests tab-←")
+                    id("collie-help-tests-←")
                       "←"
-                    id("collie-help-tests tab-→")
+                    id("collie-help-tests-→")
                       "→"
                     "fold / unfold"
                   w(88)
-                    id("collie-help-tests tab-space")
+                    id("collie-help-tests-space")
                       "space"
                     "mark a test or group"
                   w(88)
-                    id("collie-help-tests tab-r")
+                    id("collie-help-tests-r")
                       "r"
-                    "run it, or the marked"
+                    "the marked, or it, or all"
+                      "it: the selected test or group; all: the whole target"
                   w(88)
-                    id("collie-help-tests tab-esc")
+                    id("collie-help-tests-esc")
                       "esc"
-                    "unmark all"
+                    "unmark all / back"
                   "PROBLEMS"
                   w(88)
                     id("collie-help-problems-enter")
@@ -5882,8 +5757,6 @@ exports[`the help at 368 by 800 1`] = `
       h(340)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -6013,13 +5886,17 @@ exports[`the help at 368 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
+                    "targets"
+                  w(88)
                     id("collie-help-anywhere-2")
                       "2"
+                    "the target's tests"
+                  w(88)
                     id("collie-help-anywhere-3")
                       "3"
                     id("collie-help-anywhere-4")
                       "4"
-                    "targets, tests, history, dibs"
+                    "history, dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -6061,7 +5938,7 @@ exports[`the help at 368 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-t")
                       "t"
-                    "report / logs"
+                    "tests / logs"
                   w(88)
                     id("collie-help-anywhere-p")
                       "p"
@@ -6145,53 +6022,44 @@ exports[`the help at 368 by 800 1`] = `
                     id("collie-help-logs, from anywhere-pgdn")
                       "pgdn"
                     "a page up / down"
-                  "REPORT"
+                  "TESTS"
                   w(88)
-                    id("collie-help-report-j")
+                    id("collie-help-tests-j")
                       "j"
-                    id("collie-help-report-k")
+                    id("collie-help-tests-k")
                       "k"
-                    id("collie-help-report-↑")
+                    id("collie-help-tests-↑")
                       "↑"
-                    id("collie-help-report-↓")
+                    id("collie-help-tests-↓")
                       "↓"
-                    "select a failure"
+                    "select a test or group"
                   w(88)
-                    id("collie-help-report-enter")
+                    id("collie-help-tests-enter")
                       "enter"
-                    "open it in the logs"
+                    "open in the logs / fold"
                   w(88)
-                    id("collie-help-report-r")
-                      "r"
-                    "rerun it"
-                      "only the chosen failure; the whole target when none is chosen"
-                  w(88)
-                    id("collie-help-report-cmd-c")
+                    id("collie-help-tests-cmd-c")
                       "cmd-c"
                     "copy the failure"
-                  "TESTS TAB"
                   w(88)
-                    id("collie-help-tests tab-enter")
-                      "enter"
-                    "fold / open a failure"
-                  w(88)
-                    id("collie-help-tests tab-←")
+                    id("collie-help-tests-←")
                       "←"
-                    id("collie-help-tests tab-→")
+                    id("collie-help-tests-→")
                       "→"
                     "fold / unfold"
                   w(88)
-                    id("collie-help-tests tab-space")
+                    id("collie-help-tests-space")
                       "space"
                     "mark a test or group"
                   w(88)
-                    id("collie-help-tests tab-r")
+                    id("collie-help-tests-r")
                       "r"
-                    "run it, or the marked"
+                    "the marked, or it, or all"
+                      "it: the selected test or group; all: the whole target"
                   w(88)
-                    id("collie-help-tests tab-esc")
+                    id("collie-help-tests-esc")
                       "esc"
-                    "unmark all"
+                    "unmark all / back"
                   "PROBLEMS"
                   w(88)
                     id("collie-help-problems-enter")
@@ -6284,8 +6152,6 @@ exports[`the help at 519 by 800 1`] = `
       h(340)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -6415,13 +6281,17 @@ exports[`the help at 519 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
+                    "targets"
+                  w(88)
                     id("collie-help-anywhere-2")
                       "2"
+                    "the target's tests"
+                  w(88)
                     id("collie-help-anywhere-3")
                       "3"
                     id("collie-help-anywhere-4")
                       "4"
-                    "targets, tests, history, dibs"
+                    "history, dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -6463,7 +6333,7 @@ exports[`the help at 519 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-t")
                       "t"
-                    "report / logs"
+                    "tests / logs"
                   w(88)
                     id("collie-help-anywhere-p")
                       "p"
@@ -6547,53 +6417,44 @@ exports[`the help at 519 by 800 1`] = `
                     id("collie-help-logs, from anywhere-pgdn")
                       "pgdn"
                     "a page up / down"
-                  "REPORT"
+                  "TESTS"
                   w(88)
-                    id("collie-help-report-j")
+                    id("collie-help-tests-j")
                       "j"
-                    id("collie-help-report-k")
+                    id("collie-help-tests-k")
                       "k"
-                    id("collie-help-report-↑")
+                    id("collie-help-tests-↑")
                       "↑"
-                    id("collie-help-report-↓")
+                    id("collie-help-tests-↓")
                       "↓"
-                    "select a failure"
+                    "select a test or group"
                   w(88)
-                    id("collie-help-report-enter")
+                    id("collie-help-tests-enter")
                       "enter"
-                    "open it in the logs"
+                    "open in the logs / fold"
                   w(88)
-                    id("collie-help-report-r")
-                      "r"
-                    "rerun it"
-                      "only the chosen failure; the whole target when none is chosen"
-                  w(88)
-                    id("collie-help-report-cmd-c")
+                    id("collie-help-tests-cmd-c")
                       "cmd-c"
                     "copy the failure"
-                  "TESTS TAB"
                   w(88)
-                    id("collie-help-tests tab-enter")
-                      "enter"
-                    "fold / open a failure"
-                  w(88)
-                    id("collie-help-tests tab-←")
+                    id("collie-help-tests-←")
                       "←"
-                    id("collie-help-tests tab-→")
+                    id("collie-help-tests-→")
                       "→"
                     "fold / unfold"
                   w(88)
-                    id("collie-help-tests tab-space")
+                    id("collie-help-tests-space")
                       "space"
                     "mark a test or group"
                   w(88)
-                    id("collie-help-tests tab-r")
+                    id("collie-help-tests-r")
                       "r"
-                    "run it, or the marked"
+                    "the marked, or it, or all"
+                      "it: the selected test or group; all: the whole target"
                   w(88)
-                    id("collie-help-tests tab-esc")
+                    id("collie-help-tests-esc")
                       "esc"
-                    "unmark all"
+                    "unmark all / back"
                   "PROBLEMS"
                   w(88)
                     id("collie-help-problems-enter")
@@ -6686,8 +6547,6 @@ exports[`the help at 520 by 800 1`] = `
       h(260)
               id("collie-tab-targets")
                 "Targets"
-              id("collie-tab-tests")
-                "Tests"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
@@ -6817,13 +6676,17 @@ exports[`the help at 520 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
+                    "targets"
+                  w(88)
                     id("collie-help-anywhere-2")
                       "2"
+                    "the target's tests"
+                  w(88)
                     id("collie-help-anywhere-3")
                       "3"
                     id("collie-help-anywhere-4")
                       "4"
-                    "targets, tests, history, dibs"
+                    "history, dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -6865,7 +6728,7 @@ exports[`the help at 520 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-t")
                       "t"
-                    "report / logs"
+                    "tests / logs"
                   w(88)
                     id("collie-help-anywhere-p")
                       "p"
@@ -6949,53 +6812,44 @@ exports[`the help at 520 by 800 1`] = `
                     id("collie-help-logs, from anywhere-pgdn")
                       "pgdn"
                     "a page up / down"
-                  "REPORT"
+                  "TESTS"
                   w(88)
-                    id("collie-help-report-j")
+                    id("collie-help-tests-j")
                       "j"
-                    id("collie-help-report-k")
+                    id("collie-help-tests-k")
                       "k"
-                    id("collie-help-report-↑")
+                    id("collie-help-tests-↑")
                       "↑"
-                    id("collie-help-report-↓")
+                    id("collie-help-tests-↓")
                       "↓"
-                    "select a failure"
+                    "select a test or group"
                   w(88)
-                    id("collie-help-report-enter")
+                    id("collie-help-tests-enter")
                       "enter"
-                    "open it in the logs"
+                    "open in the logs / fold"
                   w(88)
-                    id("collie-help-report-r")
-                      "r"
-                    "rerun it"
-                      "only the chosen failure; the whole target when none is chosen"
-                  w(88)
-                    id("collie-help-report-cmd-c")
+                    id("collie-help-tests-cmd-c")
                       "cmd-c"
                     "copy the failure"
-                  "TESTS TAB"
                   w(88)
-                    id("collie-help-tests tab-enter")
-                      "enter"
-                    "fold / open a failure"
-                  w(88)
-                    id("collie-help-tests tab-←")
+                    id("collie-help-tests-←")
                       "←"
-                    id("collie-help-tests tab-→")
+                    id("collie-help-tests-→")
                       "→"
                     "fold / unfold"
                   w(88)
-                    id("collie-help-tests tab-space")
+                    id("collie-help-tests-space")
                       "space"
                     "mark a test or group"
                   w(88)
-                    id("collie-help-tests tab-r")
+                    id("collie-help-tests-r")
                       "r"
-                    "run it, or the marked"
+                    "the marked, or it, or all"
+                      "it: the selected test or group; all: the whole target"
                   w(88)
-                    id("collie-help-tests tab-esc")
+                    id("collie-help-tests-esc")
                       "esc"
-                    "unmark all"
+                    "unmark all / back"
                   "PROBLEMS"
                   w(88)
                     id("collie-help-problems-enter")
@@ -7088,8 +6942,6 @@ exports[`the help at 859 by 800 1`] = `
       h(260)
               id("collie-tab-targets")
                 "Targets"
-              id("collie-tab-tests")
-                "Tests"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
@@ -7219,13 +7071,17 @@ exports[`the help at 859 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
+                    "targets"
+                  w(88)
                     id("collie-help-anywhere-2")
                       "2"
+                    "the target's tests"
+                  w(88)
                     id("collie-help-anywhere-3")
                       "3"
                     id("collie-help-anywhere-4")
                       "4"
-                    "targets, tests, history, dibs"
+                    "history, dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -7267,7 +7123,7 @@ exports[`the help at 859 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-t")
                       "t"
-                    "report / logs"
+                    "tests / logs"
                   w(88)
                     id("collie-help-anywhere-p")
                       "p"
@@ -7351,53 +7207,44 @@ exports[`the help at 859 by 800 1`] = `
                     id("collie-help-logs, from anywhere-pgdn")
                       "pgdn"
                     "a page up / down"
-                  "REPORT"
+                  "TESTS"
                   w(88)
-                    id("collie-help-report-j")
+                    id("collie-help-tests-j")
                       "j"
-                    id("collie-help-report-k")
+                    id("collie-help-tests-k")
                       "k"
-                    id("collie-help-report-↑")
+                    id("collie-help-tests-↑")
                       "↑"
-                    id("collie-help-report-↓")
+                    id("collie-help-tests-↓")
                       "↓"
-                    "select a failure"
+                    "select a test or group"
                   w(88)
-                    id("collie-help-report-enter")
+                    id("collie-help-tests-enter")
                       "enter"
-                    "open it in the logs"
+                    "open in the logs / fold"
                   w(88)
-                    id("collie-help-report-r")
-                      "r"
-                    "rerun it"
-                      "only the chosen failure; the whole target when none is chosen"
-                  w(88)
-                    id("collie-help-report-cmd-c")
+                    id("collie-help-tests-cmd-c")
                       "cmd-c"
                     "copy the failure"
-                  "TESTS TAB"
                   w(88)
-                    id("collie-help-tests tab-enter")
-                      "enter"
-                    "fold / open a failure"
-                  w(88)
-                    id("collie-help-tests tab-←")
+                    id("collie-help-tests-←")
                       "←"
-                    id("collie-help-tests tab-→")
+                    id("collie-help-tests-→")
                       "→"
                     "fold / unfold"
                   w(88)
-                    id("collie-help-tests tab-space")
+                    id("collie-help-tests-space")
                       "space"
                     "mark a test or group"
                   w(88)
-                    id("collie-help-tests tab-r")
+                    id("collie-help-tests-r")
                       "r"
-                    "run it, or the marked"
+                    "the marked, or it, or all"
+                      "it: the selected test or group; all: the whole target"
                   w(88)
-                    id("collie-help-tests tab-esc")
+                    id("collie-help-tests-esc")
                       "esc"
-                    "unmark all"
+                    "unmark all / back"
                   "PROBLEMS"
                   w(88)
                     id("collie-help-problems-enter")
@@ -7490,8 +7337,6 @@ exports[`the help at 860 by 800 1`] = `
       w(290)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -7621,13 +7466,17 @@ exports[`the help at 860 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
+                    "targets"
+                  w(88)
                     id("collie-help-anywhere-2")
                       "2"
+                    "the target's tests"
+                  w(88)
                     id("collie-help-anywhere-3")
                       "3"
                     id("collie-help-anywhere-4")
                       "4"
-                    "targets, tests, history, dibs"
+                    "history, dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -7669,7 +7518,7 @@ exports[`the help at 860 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-t")
                       "t"
-                    "report / logs"
+                    "tests / logs"
                   w(88)
                     id("collie-help-anywhere-p")
                       "p"
@@ -7753,53 +7602,44 @@ exports[`the help at 860 by 800 1`] = `
                     id("collie-help-logs, from anywhere-pgdn")
                       "pgdn"
                     "a page up / down"
-                  "REPORT"
+                  "TESTS"
                   w(88)
-                    id("collie-help-report-j")
+                    id("collie-help-tests-j")
                       "j"
-                    id("collie-help-report-k")
+                    id("collie-help-tests-k")
                       "k"
-                    id("collie-help-report-↑")
+                    id("collie-help-tests-↑")
                       "↑"
-                    id("collie-help-report-↓")
+                    id("collie-help-tests-↓")
                       "↓"
-                    "select a failure"
+                    "select a test or group"
                   w(88)
-                    id("collie-help-report-enter")
+                    id("collie-help-tests-enter")
                       "enter"
-                    "open it in the logs"
+                    "open in the logs / fold"
                   w(88)
-                    id("collie-help-report-r")
-                      "r"
-                    "rerun it"
-                      "only the chosen failure; the whole target when none is chosen"
-                  w(88)
-                    id("collie-help-report-cmd-c")
+                    id("collie-help-tests-cmd-c")
                       "cmd-c"
                     "copy the failure"
-                  "TESTS TAB"
                   w(88)
-                    id("collie-help-tests tab-enter")
-                      "enter"
-                    "fold / open a failure"
-                  w(88)
-                    id("collie-help-tests tab-←")
+                    id("collie-help-tests-←")
                       "←"
-                    id("collie-help-tests tab-→")
+                    id("collie-help-tests-→")
                       "→"
                     "fold / unfold"
                   w(88)
-                    id("collie-help-tests tab-space")
+                    id("collie-help-tests-space")
                       "space"
                     "mark a test or group"
                   w(88)
-                    id("collie-help-tests tab-r")
+                    id("collie-help-tests-r")
                       "r"
-                    "run it, or the marked"
+                    "the marked, or it, or all"
+                      "it: the selected test or group; all: the whole target"
                   w(88)
-                    id("collie-help-tests tab-esc")
+                    id("collie-help-tests-esc")
                       "esc"
-                    "unmark all"
+                    "unmark all / back"
                   "PROBLEMS"
                   w(88)
                     id("collie-help-problems-enter")
@@ -7892,8 +7732,6 @@ exports[`the help at 1400 by 800 1`] = `
       w(290)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -8023,13 +7861,17 @@ exports[`the help at 1400 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
+                    "targets"
+                  w(88)
                     id("collie-help-anywhere-2")
                       "2"
+                    "the target's tests"
+                  w(88)
                     id("collie-help-anywhere-3")
                       "3"
                     id("collie-help-anywhere-4")
                       "4"
-                    "targets, tests, history, dibs"
+                    "history, dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -8071,7 +7913,7 @@ exports[`the help at 1400 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-t")
                       "t"
-                    "report / logs"
+                    "tests / logs"
                   w(88)
                     id("collie-help-anywhere-p")
                       "p"
@@ -8155,53 +7997,44 @@ exports[`the help at 1400 by 800 1`] = `
                     id("collie-help-logs, from anywhere-pgdn")
                       "pgdn"
                     "a page up / down"
-                  "REPORT"
+                  "TESTS"
                   w(88)
-                    id("collie-help-report-j")
+                    id("collie-help-tests-j")
                       "j"
-                    id("collie-help-report-k")
+                    id("collie-help-tests-k")
                       "k"
-                    id("collie-help-report-↑")
+                    id("collie-help-tests-↑")
                       "↑"
-                    id("collie-help-report-↓")
+                    id("collie-help-tests-↓")
                       "↓"
-                    "select a failure"
+                    "select a test or group"
                   w(88)
-                    id("collie-help-report-enter")
+                    id("collie-help-tests-enter")
                       "enter"
-                    "open it in the logs"
+                    "open in the logs / fold"
                   w(88)
-                    id("collie-help-report-r")
-                      "r"
-                    "rerun it"
-                      "only the chosen failure; the whole target when none is chosen"
-                  w(88)
-                    id("collie-help-report-cmd-c")
+                    id("collie-help-tests-cmd-c")
                       "cmd-c"
                     "copy the failure"
-                  "TESTS TAB"
                   w(88)
-                    id("collie-help-tests tab-enter")
-                      "enter"
-                    "fold / open a failure"
-                  w(88)
-                    id("collie-help-tests tab-←")
+                    id("collie-help-tests-←")
                       "←"
-                    id("collie-help-tests tab-→")
+                    id("collie-help-tests-→")
                       "→"
                     "fold / unfold"
                   w(88)
-                    id("collie-help-tests tab-space")
+                    id("collie-help-tests-space")
                       "space"
                     "mark a test or group"
                   w(88)
-                    id("collie-help-tests tab-r")
+                    id("collie-help-tests-r")
                       "r"
-                    "run it, or the marked"
+                    "the marked, or it, or all"
+                      "it: the selected test or group; all: the whole target"
                   w(88)
-                    id("collie-help-tests tab-esc")
+                    id("collie-help-tests-esc")
                       "esc"
-                    "unmark all"
+                    "unmark all / back"
                   "PROBLEMS"
                   w(88)
                     id("collie-help-problems-enter")
@@ -8294,8 +8127,6 @@ exports[`the help at 280 by 300 1`] = `
       h(121)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -8399,13 +8230,17 @@ exports[`the help at 280 by 300 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
+                    "targets"
+                  w(88)
                     id("collie-help-anywhere-2")
                       "2"
+                    "the target's tests"
+                  w(88)
                     id("collie-help-anywhere-3")
                       "3"
                     id("collie-help-anywhere-4")
                       "4"
-                    "targets, tests, history, dibs"
+                    "history, dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -8447,7 +8282,7 @@ exports[`the help at 280 by 300 1`] = `
                   w(88)
                     id("collie-help-anywhere-t")
                       "t"
-                    "report / logs"
+                    "tests / logs"
                   w(88)
                     id("collie-help-anywhere-p")
                       "p"
@@ -8531,53 +8366,44 @@ exports[`the help at 280 by 300 1`] = `
                     id("collie-help-logs, from anywhere-pgdn")
                       "pgdn"
                     "a page up / down"
-                  "REPORT"
+                  "TESTS"
                   w(88)
-                    id("collie-help-report-j")
+                    id("collie-help-tests-j")
                       "j"
-                    id("collie-help-report-k")
+                    id("collie-help-tests-k")
                       "k"
-                    id("collie-help-report-↑")
+                    id("collie-help-tests-↑")
                       "↑"
-                    id("collie-help-report-↓")
+                    id("collie-help-tests-↓")
                       "↓"
-                    "select a failure"
+                    "select a test or group"
                   w(88)
-                    id("collie-help-report-enter")
+                    id("collie-help-tests-enter")
                       "enter"
-                    "open it in the logs"
+                    "open in the logs / fold"
                   w(88)
-                    id("collie-help-report-r")
-                      "r"
-                    "rerun it"
-                      "only the chosen failure; the whole target when none is chosen"
-                  w(88)
-                    id("collie-help-report-cmd-c")
+                    id("collie-help-tests-cmd-c")
                       "cmd-c"
                     "copy the failure"
-                  "TESTS TAB"
                   w(88)
-                    id("collie-help-tests tab-enter")
-                      "enter"
-                    "fold / open a failure"
-                  w(88)
-                    id("collie-help-tests tab-←")
+                    id("collie-help-tests-←")
                       "←"
-                    id("collie-help-tests tab-→")
+                    id("collie-help-tests-→")
                       "→"
                     "fold / unfold"
                   w(88)
-                    id("collie-help-tests tab-space")
+                    id("collie-help-tests-space")
                       "space"
                     "mark a test or group"
                   w(88)
-                    id("collie-help-tests tab-r")
+                    id("collie-help-tests-r")
                       "r"
-                    "run it, or the marked"
+                    "the marked, or it, or all"
+                      "it: the selected test or group; all: the whole target"
                   w(88)
-                    id("collie-help-tests tab-esc")
+                    id("collie-help-tests-esc")
                       "esc"
-                    "unmark all"
+                    "unmark all / back"
                   "PROBLEMS"
                   w(88)
                     id("collie-help-problems-enter")
@@ -8670,8 +8496,6 @@ exports[`the help at 520 by 240 1`] = `
       h(83)
               id("collie-tab-targets")
                 "Targets"
-              id("collie-tab-tests")
-                "Tests"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
@@ -8778,13 +8602,17 @@ exports[`the help at 520 by 240 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
+                    "targets"
+                  w(88)
                     id("collie-help-anywhere-2")
                       "2"
+                    "the target's tests"
+                  w(88)
                     id("collie-help-anywhere-3")
                       "3"
                     id("collie-help-anywhere-4")
                       "4"
-                    "targets, tests, history, dibs"
+                    "history, dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -8826,7 +8654,7 @@ exports[`the help at 520 by 240 1`] = `
                   w(88)
                     id("collie-help-anywhere-t")
                       "t"
-                    "report / logs"
+                    "tests / logs"
                   w(88)
                     id("collie-help-anywhere-p")
                       "p"
@@ -8910,53 +8738,44 @@ exports[`the help at 520 by 240 1`] = `
                     id("collie-help-logs, from anywhere-pgdn")
                       "pgdn"
                     "a page up / down"
-                  "REPORT"
+                  "TESTS"
                   w(88)
-                    id("collie-help-report-j")
+                    id("collie-help-tests-j")
                       "j"
-                    id("collie-help-report-k")
+                    id("collie-help-tests-k")
                       "k"
-                    id("collie-help-report-↑")
+                    id("collie-help-tests-↑")
                       "↑"
-                    id("collie-help-report-↓")
+                    id("collie-help-tests-↓")
                       "↓"
-                    "select a failure"
+                    "select a test or group"
                   w(88)
-                    id("collie-help-report-enter")
+                    id("collie-help-tests-enter")
                       "enter"
-                    "open it in the logs"
+                    "open in the logs / fold"
                   w(88)
-                    id("collie-help-report-r")
-                      "r"
-                    "rerun it"
-                      "only the chosen failure; the whole target when none is chosen"
-                  w(88)
-                    id("collie-help-report-cmd-c")
+                    id("collie-help-tests-cmd-c")
                       "cmd-c"
                     "copy the failure"
-                  "TESTS TAB"
                   w(88)
-                    id("collie-help-tests tab-enter")
-                      "enter"
-                    "fold / open a failure"
-                  w(88)
-                    id("collie-help-tests tab-←")
+                    id("collie-help-tests-←")
                       "←"
-                    id("collie-help-tests tab-→")
+                    id("collie-help-tests-→")
                       "→"
                     "fold / unfold"
                   w(88)
-                    id("collie-help-tests tab-space")
+                    id("collie-help-tests-space")
                       "space"
                     "mark a test or group"
                   w(88)
-                    id("collie-help-tests tab-r")
+                    id("collie-help-tests-r")
                       "r"
-                    "run it, or the marked"
+                    "the marked, or it, or all"
+                      "it: the selected test or group; all: the whole target"
                   w(88)
-                    id("collie-help-tests tab-esc")
+                    id("collie-help-tests-esc")
                       "esc"
-                    "unmark all"
+                    "unmark all / back"
                   "PROBLEMS"
                   w(88)
                     id("collie-help-problems-enter")
@@ -9049,8 +8868,6 @@ exports[`the help at 1400 by 200 1`] = `
       w(290)
             id("collie-tab-targets")
               "Targets"
-            id("collie-tab-tests")
-              "Tests"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
@@ -9157,13 +8974,17 @@ exports[`the help at 1400 by 200 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
+                    "targets"
+                  w(88)
                     id("collie-help-anywhere-2")
                       "2"
+                    "the target's tests"
+                  w(88)
                     id("collie-help-anywhere-3")
                       "3"
                     id("collie-help-anywhere-4")
                       "4"
-                    "targets, tests, history, dibs"
+                    "history, dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -9205,7 +9026,7 @@ exports[`the help at 1400 by 200 1`] = `
                   w(88)
                     id("collie-help-anywhere-t")
                       "t"
-                    "report / logs"
+                    "tests / logs"
                   w(88)
                     id("collie-help-anywhere-p")
                       "p"
@@ -9289,53 +9110,44 @@ exports[`the help at 1400 by 200 1`] = `
                     id("collie-help-logs, from anywhere-pgdn")
                       "pgdn"
                     "a page up / down"
-                  "REPORT"
+                  "TESTS"
                   w(88)
-                    id("collie-help-report-j")
+                    id("collie-help-tests-j")
                       "j"
-                    id("collie-help-report-k")
+                    id("collie-help-tests-k")
                       "k"
-                    id("collie-help-report-↑")
+                    id("collie-help-tests-↑")
                       "↑"
-                    id("collie-help-report-↓")
+                    id("collie-help-tests-↓")
                       "↓"
-                    "select a failure"
+                    "select a test or group"
                   w(88)
-                    id("collie-help-report-enter")
+                    id("collie-help-tests-enter")
                       "enter"
-                    "open it in the logs"
+                    "open in the logs / fold"
                   w(88)
-                    id("collie-help-report-r")
-                      "r"
-                    "rerun it"
-                      "only the chosen failure; the whole target when none is chosen"
-                  w(88)
-                    id("collie-help-report-cmd-c")
+                    id("collie-help-tests-cmd-c")
                       "cmd-c"
                     "copy the failure"
-                  "TESTS TAB"
                   w(88)
-                    id("collie-help-tests tab-enter")
-                      "enter"
-                    "fold / open a failure"
-                  w(88)
-                    id("collie-help-tests tab-←")
+                    id("collie-help-tests-←")
                       "←"
-                    id("collie-help-tests tab-→")
+                    id("collie-help-tests-→")
                       "→"
                     "fold / unfold"
                   w(88)
-                    id("collie-help-tests tab-space")
+                    id("collie-help-tests-space")
                       "space"
                     "mark a test or group"
                   w(88)
-                    id("collie-help-tests tab-r")
+                    id("collie-help-tests-r")
                       "r"
-                    "run it, or the marked"
+                    "the marked, or it, or all"
+                      "it: the selected test or group; all: the whole target"
                   w(88)
-                    id("collie-help-tests tab-esc")
+                    id("collie-help-tests-esc")
                       "esc"
-                    "unmark all"
+                    "unmark all / back"
                   "PROBLEMS"
                   w(88)
                     id("collie-help-problems-enter")

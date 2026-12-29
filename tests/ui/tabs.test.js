@@ -1,9 +1,8 @@
 import { expect, test } from "bun:test";
-import { testsKey } from "../../mods/collie/flows/test-reads.js";
 import { reduce } from "../../mods/collie/state/reducer.js";
 import { textIn } from "../support/kit.js";
 import { AT, drawPanel, knowing } from "../support/panel.js";
-import { choice, process, result, SIMULATORS, target } from "../support/samples.js";
+import { choice, process, SIMULATORS, target } from "../support/samples.js";
 
 /** @typedef {import("../../mods/collie/state/reducer.js").Message} Message */
 
@@ -139,25 +138,6 @@ test("a read that fails keeps the rows of the one before and says why", () => {
   expect(inHistory).toContain('"test"');
   expect(textIn(inHistory)).toContain("the database is locked");
   expect(inHistory).toMatch(inRed("couldn't read the history"));
-});
-
-test("tests that could not be read again stay, and the tab says why", () => {
-  const unit = target("unit", { kind: "test" });
-  /** @type {Message} */
-  const failed = {
-    kind: "tests",
-    results: new Map([
-      [
-        testsKey({ kind: "target", name: "unit", dir: "/code/app" }),
-        { kind: "failed", last: { sep: "::", tests: [result("smoke", "failed")] }, error: "the database is locked" },
-      ],
-    ]),
-  };
-  const ended = process("unit-1", { kind: "test", state: "crashed", code: 1, ended_at: AT - MINUTE });
-  const drawing = drawPanel(shown(knowing([ended], {}, { targets: [unit] }), failed, key("2")));
-  expect(drawing).toContain('"smoke"');
-  expect(textIn(drawing)).toContain("the database is locked");
-  expect(drawing).toMatch(inRed("couldn't read the tests of unit"));
 });
 
 test("the line under the tabs has the accent while the keys go to them", () => {

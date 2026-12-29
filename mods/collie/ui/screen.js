@@ -6,8 +6,8 @@ import { valueOf } from "../core/loaded.js";
 import { problemCounts } from "../core/problems.js";
 import { simBar } from "../core/sims.js";
 import { noTargets } from "../core/targets.js";
-import { isTestRun } from "../core/report.js";
-import { blockOf, contentOf, simRows, subject } from "../state/reducer.js";
+import { failedIn } from "../core/test-tree.js";
+import { blockOf, contentOf, failuresOf, simRows, subject, testsOn, toRun } from "../state/reducer.js";
 import { bottomLine, frame } from "./frame.js";
 import { header } from "./header.js";
 import { contentTitle, logTools, logView } from "./log.js";
@@ -314,6 +314,7 @@ export function screen(
   const sim = chosen?.target?.sim;
   const bar = sim === undefined ? null : simBar(sim, state.reads.sims, chosen?.live ?? null);
   const shown = contentOf(state);
+  const tests = testsOn(state);
   const problems = valueOf(state.reads.problems);
   const typing = open?.kind === "filter" || open?.kind === "search" ? open.kind : null;
   const content = [
@@ -321,7 +322,8 @@ export function screen(
     contentTitle(
       {
         open: shown?.kind ?? null,
-        run: run === null ? null : { failed: isTestRun(run) ? (run.tests?.failed ?? 0) : null },
+        hasLogs: run !== null || tests !== null,
+        lost: tests === null ? null : tests.run === null ? failuresOf(state).length : (tests.run.tests?.failed ?? 0),
         problems: problems === null ? null : problemCounts(problems),
         below,
         focused,
@@ -350,7 +352,7 @@ export function screen(
           ),
         ]
       : []),
-    ...(shown?.kind === "report"
+    ...(shown?.kind === "tests"
       ? [reportView({ ...shown, focused, now, isNarrow: layout.kind === "narrow" }, actions, scrolls.report, palette, mono)]
       : []),
     ...(run === null || shown?.kind !== "logs"
@@ -390,12 +392,23 @@ export function screen(
         palette,
       )
     : null;
+  const start = toRun(state);
+  const r = start === null ? null : start.label.toLowerCase();
+  const doing =
+    block !== "tests" || shown?.kind !== "tests"
+      ? { r }
+      : {
+          r,
+          enter: { fold: "fold", open: "open in logs", refuse: null }[shown.enter.kind],
+          "cmd-c": failedIn(shown.picked) === null ? null : "copy",
+          ...(shown.marked.length > 0 ? { esc: "unmark" } : {}),
+        };
   /** @type {import("./frame.js").Bottom} */
   const bottom =
     said ??
     (lists === null && layout.kind === "narrow"
       ? { kind: "running", count: rows.filter(({ kind }) => kind === "run").length }
-      : { kind: "keys", block });
+      : { kind: "keys", block, doing });
   const whole = frame(layout, lists, content, bottom, actions.header, palette, mono);
   const drawn = panel.children(banners).child(trouble === null ? whole : whole.opacity(0.62));
   const over = sheet(state, { snapshot, chosen, bar, layout, width, helpLine }, actions, scrolls, inputs, palette, mono);

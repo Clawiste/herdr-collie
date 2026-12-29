@@ -20,17 +20,17 @@ that only moves or filters, such as `collie.next`, acts in all of them.
 | `collie.quit`             | `q`             | Close the panel; the runs go on                                               |
 | `collie.help`             | `?` `shift-/`   | Show or hide all keys                                                         |
 | `collie.sidebar`          | `z`             | Hide or show the lists, as ☰ does; a narrow panel then shows only the log    |
-| `collie.run`              | `r` `shift-r`   | Run, build or restart the target; in the tests and the report, see below      |
+| `collie.run`              | `r` `shift-r`   | Run, build or restart the target; in the tests, see below                     |
 | `collie.failed`           | `shift-f`       | Run the failed tests again                                                    |
 | `collie.stop`             | `s`             | Stop the run                                                                  |
 | `collie.open`             | `o`             | Open its port in the browser, or its simulator                                |
 | `collie.terminal`         | `a`             | Go to the terminal that started it                                            |
-| `collie.report`           | `t`             | Switch between a test run's report and its log                                |
+| `collie.report`           | `t`             | Switch between the target's tests and the log                                 |
 | `collie.problems`         | `p`             | Show the problems of this worktree, or go back                                |
 | `collie.next-block`       | `tab`           | Next part of the panel: the tab, the running list, the log                    |
 | `collie.previous-block`   | `shift-tab`     | Previous part                                                                 |
 | `collie.targets`          | `1`             | The targets of this folder                                                    |
-| `collie.tests`            | `2`             | Its tests                                                                     |
+| `collie.tests`            | `2`             | The tests of the target on show, beside its log                               |
 | `collie.history`          | `3`             | Ended runs                                                                    |
 | `collie.dibs`             | `4`             | Who holds which build slot, simulator, device or port                         |
 | `collie.next`             | `j` `down`      | Next row                                                                      |
@@ -65,8 +65,8 @@ that only moves or filters, such as `collie.next`, acts in all of them.
 - `q` closes the panel, and your runs go on. With two or more Collie panes in one tab it closes none, and names Herdr's key for closing
   the focused pane. Over the window, `esc` closes only what is open in the panel, such as a list; the panel itself closes with `q`, its
   ×, or `cmd-j` again. In the [right-hand panel](right-hand-panel.md), `q` closes that panel.
-- `r` in a test report runs only the chosen failure again, or the whole target when none is chosen. In the tests it runs the marked ones,
-  else the chosen line.
+- `r` runs the marked tests, if there are any. Else, while the tests have the keys, it runs the chosen test or group, and without one the
+  whole target. The header's first button says which, as in "Run 2 marked", or "Restart with 2 marked" while the target runs.
 - `enter` on a row of the dibs opens a question. There `x` releases the lease and `n` renews it for 2 hours.
 
 While a list or a question is open, it gets the keys:

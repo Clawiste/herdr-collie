@@ -6,8 +6,7 @@ import { pastRun } from "../core/history.js";
 import { firstFit, widthOf } from "../core/layout.js";
 import { valueOf } from "../core/loaded.js";
 import { noTargets } from "../core/targets.js";
-import { markedIn, statusOf } from "../core/test-tree.js";
-import { chosenLease, testRow } from "../state/reducer.js";
+import { chosenLease } from "../state/reducer.js";
 import { secondaryButton } from "./buttons.js";
 import { colorOf, prose, rowBox, SECTION_HEIGHT, sectionRow } from "./drawing.js";
 
@@ -21,17 +20,12 @@ const LIST = "collie-tab-rows";
 const TARGET_HEIGHT = 28;
 const PAIR_HEIGHT = 46;
 const LINE_HEIGHT = 26;
-/** How far each level of the test tree is moved to the right. */
-const INDENT = 14;
 /** What the strip takes beside the tabs, with the button to look again. */
 const STRIP_REST = 58;
-/** How high the lists must be for the buttons that mark tests; the bottom line has their keys. */
-const LEAST_TO_MARK = 150;
 
 /** @type {readonly { tab: Tab, label: string }[]} */
 const TABS = [
   { tab: "targets", label: "Targets" },
-  { tab: "tests", label: "Tests" },
   { tab: "history", label: "History" },
   { tab: "dibs", label: "Dibs" },
 ];
@@ -39,7 +33,6 @@ const TABS = [
 /**
  * @typedef {{ kind: "section" | "line", text: string }
  *   | { kind: "target", row: import("../core/targets.js").TargetRow }
- *   | { kind: "test", row: import("../core/test-tree.js").TestRow }
  *   | { kind: "past", row: Extract<import("../core/history.js").PastRow, { kind: "run" }> }
  *   | { kind: "lease", lease: import("../core/protocol.js").Lease }} TabRow
  */
@@ -48,7 +41,6 @@ const HEIGHTS = {
   section: SECTION_HEIGHT,
   line: LINE_HEIGHT,
   target: TARGET_HEIGHT,
-  test: TARGET_HEIGHT,
   past: PAIR_HEIGHT,
   lease: PAIR_HEIGHT,
 };
@@ -87,12 +79,10 @@ function secondLine(text, palette) {
  * @param {import("../core/snapshot.js").Snapshot} snapshot
  * @returns {TabRow[]}
  */
-function rowsOf({ tab, targets, tree, past }, snapshot) {
+function rowsOf({ tab, targets, past }, snapshot) {
   switch (tab) {
     case "targets":
       return targets.map((row) => ({ kind: "target", row }));
-    case "tests":
-      return tree.map((row) => ({ kind: "test", row }));
     case "history":
       return past.map((row) => (row.kind === "section" ? { kind: "section", text: row.section } : { kind: "past", row }));
     case "dibs":
@@ -113,7 +103,7 @@ const prepared = new WeakMap();
  * @param {import("../core/snapshot.js").Snapshot} snapshot
  */
 function listOf(state, snapshot) {
-  const source = { targets: state.targets, tests: state.tree, history: state.past, dibs: snapshot }[state.tab];
+  const source = { targets: state.targets, history: state.past, dibs: snapshot }[state.tab];
   const made = prepared.get(source);
   if (made !== undefined) {
     return made;
@@ -134,8 +124,6 @@ function pressOf(row) {
   switch (row?.kind) {
     case "target":
       return { kind: "target-pressed", target: { name: row.row.target.name, dir: row.row.target.dir } };
-    case "test":
-      return { kind: "test-pressed", key: row.row.key };
     case "past":
       return { kind: "past-pressed", run: row.row.run.id };
     case "lease":
@@ -181,46 +169,6 @@ function drawRow(row, state, { snapshot, focused, now }, palette) {
           ),
       );
     }
-    case "test": {
-      const { row: line } = row;
-      const { icon, text, tone } = statusOf(line);
-      const color = colorOf(tone, palette);
-      const marked = line.kind !== "target" && markedIn(state.marks, line.target).includes(line.id);
-      return rowBox(TARGET_HEIGHT, { selected: line.key === state.test, focused, dim: line.dim }, palette).child(
-        h_flex()
-          .h(18)
-          .pl(line.depth * INDENT)
-          .gap(6)
-          .items_center()
-          .children(
-            line.kind === "test"
-              ? []
-              : [
-                  div()
-                    .flex_none()
-                    .w(10)
-                    .text_color(palette.muted)
-                    .child(line.open ? "\u25be" : "\u25b8"),
-                ],
-          )
-          .children(marked ? [div().flex_none().text_size(10).text_color(palette.accent).child("\u25cf")] : [])
-          .children(icon === null ? [] : [div().flex_none().text_color(color).child(icon)])
-          .child(
-            div()
-              .flex_1()
-              .min_w(0)
-              .truncate()
-              .child(line.kind === "target" ? line.target.name : line.label),
-          )
-          .child(
-            div()
-              .flex_none()
-              .text_size(12)
-              .text_color(line.kind === "test" ? palette.muted : color)
-              .child(text),
-          ),
-      );
-    }
     case "past": {
       const { run } = row.row;
       const { note, end, facts, here } = pastRun(row.row, now);
@@ -245,15 +193,11 @@ function drawRow(row, state, { snapshot, focused, now }, palette) {
  * @param {number} count
  * @returns {{ title: string | null, text: string, isError: boolean } | null}
  */
-function remark({ tab, reads, place, tuist, suites }, count) {
+function remark({ tab, reads, place, tuist }, count) {
   if (tab === "dibs") {
     return count === 0 ? { title: null, text: "no dibs", isError: false } : null;
   }
-  const read = tab === "tests" ? reads.targets : reads[tab];
-  const broken = tab === "tests" ? suites.find(({ error }) => error !== null) : undefined;
-  if (read.kind !== "failed" && broken !== undefined) {
-    return { title: `couldn't read the tests of ${broken.target.name}`, text: broken.error ?? "", isError: true };
-  }
+  const read = reads[tab];
   if (read.kind === "failed") {
     if (tab === "history") {
       return { title: "couldn't read the history", text: read.error, isError: true };
@@ -267,9 +211,7 @@ function remark({ tab, reads, place, tuist, suites }, count) {
   if (valueOf(/** @type {import("../core/loaded.js").Loaded<unknown>} */ (read)) === null) {
     return { title: null, text: "loading\u2026", isError: false };
   }
-  return tab === "targets"
-    ? noTargets(place.folder, null, tuist)
-    : { title: null, text: tab === "tests" ? "no test targets here" : "no ended runs", isError: false };
+  return tab === "targets" ? noTargets(place.folder, null, tuist) : { title: null, text: "no ended runs", isError: false };
 }
 
 /**
@@ -301,20 +243,17 @@ function stripWidth(layout, runs) {
 export function tabs(state, shown, layout, actions, scroll, palette, mono) {
   const { rows, heights } = listOf(state, shown.snapshot);
   const said = remark(state, rows.length);
-  const dibs = state.leases.length > 0 ? ` ${String(state.leases.length)}` : "";
-  const failed = state.failedTests > 0 ? `\u2717${String(state.failedTests)}` : "";
+  const held = state.leases.length > 0 ? ` ${String(state.leases.length)}` : "";
   const labels = TABS.map(({ label }) => label).join("");
-  const { padding, notes } = firstFit(
+  const { padding, dibs } = firstFit(
     [
-      { padding: 8, notes: { dibs, failed } },
-      { padding: 5, notes: { dibs, failed } },
-      { padding: 5, notes: { dibs: "", failed } },
-      { padding: 5, notes: { dibs: "", failed: failed.slice(0, 1) } },
-      { padding: 2, notes: { dibs: "", failed: failed.slice(0, 1) } },
+      { padding: 8, dibs: held },
+      { padding: 5, dibs: held },
+      { padding: 5, dibs: "" },
+      { padding: 2, dibs: "" },
     ],
     (look) =>
-      widthOf(`${labels}${look.notes.dibs}${look.notes.failed}`, 12) + 2 * TABS.length * look.padding + STRIP_REST <=
-      stripWidth(layout, state.rows.length > 0),
+      widthOf(`${labels}${look.dibs}`, 12) + 2 * TABS.length * look.padding + STRIP_REST <= stripWidth(layout, state.rows.length > 0),
   );
   const strip = h_flex()
     .flex_none()
@@ -338,35 +277,13 @@ export function tabs(state, shown, layout, actions, scroll, palette, mono) {
           .on_click((_event, cx) => {
             actions.tell({ kind: "tab-pressed", tab }, cx);
           })
-          .gap(5)
-          .child(tab === "dibs" ? `${label}${notes.dibs}` : label)
-          .children(tab === "tests" && notes.failed !== "" ? [div().text_color(palette.blocked).child(notes.failed)] : []);
+          .child(tab === "dibs" ? `${label}${dibs}` : label);
         return tab === state.tab
           ? box.bg(palette.selected).text_color(palette.foreground).font_weight(600)
           : box.text_color(palette.muted).hover((style) => style.bg(palette.hover));
       }),
     )
     .children(state.tab === "targets" ? [div().flex_1(), secondaryButton("collie-look-again", "\u21bb", palette, actions.lookAgain)] : []);
-  const chosen = testRow(state);
-  const markable = chosen !== null && chosen.kind !== "target";
-  const isMarked = markable && markedIn(state.marks, chosen.target).includes(chosen.id);
-  const what = chosen?.kind === "group" ? "group" : "test";
-  const hasRoomToMark = layout.kind === "wide" || (layout.lists ?? 0) >= LEAST_TO_MARK;
-  /** @param {"mark" | "unmark"} does */
-  const press = (does) => (/** @type {Context} */ cx) => {
-    actions.tell({ kind: "button-pressed", does }, cx);
-  };
-  const marking = h_flex()
-    .flex_none()
-    .px(12)
-    .py(6)
-    .gap(8)
-    .child(
-      secondaryButton("collie-mark-test", `${isMarked ? "Unmark" : "\u25cf Mark"} ${what}`, palette, press("mark")).opacity(
-        markable ? 1 : 0.5,
-      ),
-    )
-    .children(state.marks === null ? [] : [secondaryButton("collie-unmark-tests", "Unmark all", palette, press("unmark"))]);
   const id = `${LIST}-${state.tab}`;
   const list = v_virtual_list(
     id,
@@ -392,7 +309,6 @@ export function tabs(state, shown, layout, actions, scroll, palette, mono) {
     .min_h(0)
     .overflow_hidden()
     .child(strip)
-    .children(state.tab === "tests" && rows.length > 0 && hasRoomToMark ? [marking] : [])
     .children(
       said === null
         ? []

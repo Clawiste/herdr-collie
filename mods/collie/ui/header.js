@@ -4,8 +4,7 @@ import { jumping, opening, starting, stopping } from "../core/actions.js";
 import { ago } from "../core/age.js";
 import { cut, firstFit, fitting, rowWidth, widthOf } from "../core/layout.js";
 import { badge, inside, progress, quiet, waiting, who } from "../core/sections.js";
-import { markedIn } from "../core/test-tree.js";
-import { failuresOf } from "../state/reducer.js";
+import { failuresOf, toRun } from "../state/reducer.js";
 import { choiceButton, primaryButton, secondaryButton } from "./buttons.js";
 import { cutText, progressBar, shortText, toneColor } from "./drawing.js";
 import { runningCount } from "./frame.js";
@@ -20,7 +19,7 @@ import { runningCount } from "./frame.js";
  *   run: import("./buttons.js").Press,
  *   slim: import("./buttons.js").Press,
  * }} HeaderActions
- *   `run` runs the target or its marked tests, wherever the keys are; `r` may run a single test. `slim` has no key.
+ *   `run` does what `r` does. `slim` has no key.
  */
 
 /** @typedef {{ id: string, icon: string, words: string, look: "primary" | "plain" | "dim", press: import("./buttons.js").Press }} HeaderButton */
@@ -40,35 +39,34 @@ const MOST_MACHINE = 90;
 
 /**
  * @param {Subject} subject
- * @param {{ machine: string | null, away: string | null, terminals: ReadonlySet<string>, marked: readonly string[], failed: number, connected: boolean }} shown
- *   `machine`: where it runs. `marked`: what is marked of the subject's tests. `failed`: how many tests of its run could run again.
+ * @param {{ machine: string | null, away: string | null, terminals: ReadonlySet<string>, start: ReturnType<typeof toRun>, failed: number, connected: boolean }} shown
+ *   `machine`: where it runs. `start`: what the first button starts. `failed`: how many tests `F` would start again.
  *   `connected`: without a connection collie's program can still start a target, but nothing can be asked over the connection.
  *   `away`: the machine while it cannot be reached, so that nothing starts there either.
  * @param {HeaderActions} actions
  * @returns {HeaderButton[]}
  */
-function buttonsOf(subject, { machine, away, terminals, marked, failed, connected }, actions) {
+function buttonsOf(subject, { machine, away, terminals, start, failed, connected }, actions) {
   /** @param {string} keystroke */
   const press = (keystroke) => (/** @type {import("gpui-kit").Context} */ cx) => {
     actions.key(keystroke, cx);
   };
-  const start = starting(subject, marked, null);
-  const canStart = starting(subject, marked, away).ok;
   const open = opening(subject, machine);
   /** @type {HeaderButton[]} */
   const buttons = [];
-  if (start.ok) {
-    const { verb } = start.value;
-    const count = String(marked.length);
-    const primary = canStart ? "primary" : "dim";
+  if (start !== null) {
+    const { kind, verb, label, only } = start;
+    const canStart = starting(subject, only, away).ok;
     const plain = canStart ? "plain" : "dim";
-    buttons.push(
-      marked.length > 0
-        ? { id: "collie-run-target", icon: `\u25b6 ${count}`, words: `\u25b6 Run ${count} marked`, look: primary, press: actions.run }
-        : verb === "Restart"
-          ? { id: "collie-run-target", icon: "\u21bb", words: "\u21bb Restart", look: plain, press: actions.run }
-          : { id: "collie-run-target", icon: "\u25b6", words: `\u25b6 ${verb}`, look: primary, press: actions.run },
-    );
+    const isAgain = verb === "Restart" || kind === "row";
+    const sign = isAgain ? "\u21bb" : "\u25b6";
+    buttons.push({
+      id: "collie-run-target",
+      icon: kind === "marked" ? `${sign} ${String(only.length)}` : sign,
+      words: `${sign} ${label}`,
+      look: isAgain || !canStart ? plain : "primary",
+      press: actions.run,
+    });
     if (failed > 0) {
       buttons.push({ id: "collie-run-failed", icon: "\u21bb \u2717", words: "\u21bb Failed", look: plain, press: press("shift-f") });
     }
@@ -315,7 +313,7 @@ export function header(subject, { state, machine, snapshot, bar, connected, now 
       machine,
       away: state.away,
       terminals: state.terminals,
-      marked: markedIn(state.marks, subject),
+      start: toRun(state),
       failed: failuresOf(state).length,
       connected,
     },
