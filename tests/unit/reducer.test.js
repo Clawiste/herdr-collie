@@ -353,13 +353,14 @@ test("the help, the lists' button and the way out work while a filter is being t
   expect(lists.effects).toEqual([{ kind: "save-sidebar", shown: false }]);
 });
 
-test("cmd-c copies while the log is on show, also with the keys in the lists, and not over the help, a list or the problems", () => {
+test("cmd-c copies while the log is on show, also with the keys in the lists, and not over the help or a list", () => {
   for (const pressed of [[], ["tab"], ["4"]]) {
     expect(then(then(OPENED, ...keys(...pressed)).state, ...keys("cmd-c")).effects).toEqual([{ kind: "copy" }]);
   }
-  for (const pressed of ["?", "v", "p"]) {
+  for (const pressed of ["?", "v"]) {
     expect(then(then(OPENED, ...keys(pressed)).state, ...keys("cmd-c")).effects).toEqual([]);
   }
+  expect(then(then(OPENED, ...keys("p")).state, ...keys("cmd-c")).effects).toEqual([{ kind: "say", text: "nothing to copy" }]);
 });
 
 test("enter is the log's; escape goes back to the runs", () => {
@@ -934,6 +935,24 @@ test("moving to a problem puts the run that found it on show at the problem's re
   expect(contentOf(back)?.kind).toBe("logs");
   expect([back.chosen?.id, back.focus]).toEqual(["app-1", "log"]);
   expect(startsOf(then(state, ...keys("r"))).map(([name]) => name)).toEqual(["app"]);
+});
+
+test("cmd-c in the problems copies the row on show, also one that nobody chose and also all of a folded file", () => {
+  const open = after(PROBLEMS, ...keys("p"));
+  const copied = (/** @type {string[]} */ ...pressed) => then(open, ...keys(...pressed, "cmd-c")).effects.at(-1);
+  const text = "a.rs:5: error: cannot find 'total' in scope";
+  expect(open.chosen).toBeNull();
+  expect(copied()).toEqual({ kind: "copy-text", text, said: "copied 1 problem" });
+  expect(copied("left")).toEqual({ kind: "copy-text", text, said: "copied 1 problem" });
+  expect(copied("j")).toEqual({ kind: "copy-text", text, said: "copied the problem" });
+});
+
+test("a drag in the problems gives them the keys and leaves what was chosen alone", () => {
+  const { problems: before, chosen } = LISTED;
+  const { state, effects } = then({ ...LISTED, focus: "list" }, { kind: "problem-dragged" });
+  expect(state).toMatchObject({ focus: "log", settled: true, chosen });
+  expect(state.problems).toBe(before);
+  expect(effects).toEqual([]);
 });
 
 /** @type {[string, Message[]][]} */

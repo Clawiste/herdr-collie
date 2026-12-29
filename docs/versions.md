@@ -13,7 +13,8 @@ which side to update.
 Limits of this release:
 
 - macOS only. It was not tried on Linux.
-- Text in the panel cannot be selected with the mouse. `cmd-c` copies the whole chosen record.
+- Text can be selected with the mouse only in the log and in the message of the chosen problem. `cmd-c` copies it, or else the chosen
+  record, problem or failure.
 - The panel keeps the last 5,000 lines of a run. `collie logs` has the rest.
 - Ages move every 10 seconds in the first minute and then every minute, since each redraw draws the whole Herdr window again.
 - A new target shows when the panel is shown or gets the keyboard, when a run starts or ends, or on "↻ Look again", not at once.

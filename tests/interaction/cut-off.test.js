@@ -349,6 +349,42 @@ test("the pointer's leaving the log, cut off before it was noted: no record stay
   expect(drawn(panel.tree)).not.toContain(INTERRUPTED);
 });
 
+for (const [where, method] of /** @type {const} */ ([
+  ["before the log moves", "holdLog"],
+  ["after the log moved", "dragTo"],
+])) {
+  test(`a log that scrolls while text is dragged past its edge, cut off ${where}: the drag ends, and the next one scrolls again`, async () => {
+    const panel = await live();
+    print(lines(195, 5));
+    await pass(1000);
+    const drag = async () => {
+      await panel.does("collie-log-area", "on_mouse_down", { button: "left", local_position: { x: 28, y: 110 } });
+      await panel.does("collie-log-area", "on_window_mouse_move", { local_position: { x: 28, y: -30 }, pressed_button: "left" });
+      await pass(200);
+    };
+    const atEnd = panel.logOffset;
+    await drag();
+    expect(panel.logOffset).toBeLessThan(atEnd);
+    const cut = cutAt(Collie.prototype, method);
+    await pass(SOON_MS);
+    expect(cut.done).toBe(true);
+    const { asked, logOffset } = panel;
+    await pass(1000);
+    expect([panel.asked, panel.logOffset]).toEqual([asked, logOffset]);
+    await panel.does("collie-log-area", "on_window_mouse_move", { local_position: { x: 28, y: -60 }, pressed_button: "left" });
+    await pass(1000);
+    expect(panel.logOffset).toBe(logOffset);
+    app.copied = "";
+    await panel.press("cmd-c");
+    expect(app.copied).toBe("");
+    expect(drawn(panel.tree)).not.toContain(INTERRUPTED);
+    await panel.does("collie-log-area", "on_window_mouse_up", { button: "left" });
+    await drag();
+    expect(panel.logOffset).toBeLessThan(logOffset);
+    await panel.does("collie-log-area", "on_window_mouse_up", { button: "left" });
+  });
+}
+
 test("a start that collie takes ten minutes for is never taken for cut off", async () => {
   /** @type {(printout: { code: number, stdout: string }) => void} */
   let end = () => undefined;

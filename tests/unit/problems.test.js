@@ -7,6 +7,7 @@ import {
   problemCounts,
   problemFacts,
   problemRows,
+  problemText,
   wrapWords,
 } from "../../mods/collie/core/problems.js";
 import { problem, problems } from "../support/samples.js";
@@ -133,4 +134,29 @@ test("a path that is too long loses its middle and keeps its end", () => {
   expect(elide("src/cart.rs", 11)).toBe("src/cart.rs");
   expect(elide("Sources/Features/Cart/CartView.swift", 20)).toBe("Source\u2026artView.swift");
   expect(elide("\u6587\u5b57\u6587\u5b57\u6587\u5b57.rs", 9)).toMatch(/^\u6587\u2026.*\.rs$/);
+});
+
+/** @type {[string, Problem, string][]} */
+const COPIED = [
+  [
+    "an error with all its parts",
+    problem("src/api.ts", 42, { col: 7, message: "Type 'string'\nis no number", rule: "ts2322" }),
+    "src/api.ts:42:7: error: Type 'string'\nis no number (ts2322)",
+  ],
+  [
+    "a todo",
+    problem("src/api.ts", 90, { kind: "todo", tag: "FIXME", message: "retry on 503", new: null }),
+    "src/api.ts:90: FIXME: retry on 503",
+  ],
+  ["a warning without a line", problem("a.rs", null, { kind: "warning", message: "unused" }), "a.rs: warning: unused"],
+  ["a build that named no file", problem("", null, { message: "linker failed" }), "error: linker failed"],
+];
+
+test.each(COPIED)("the text to copy: %s", (_what, copied, text) => {
+  expect(problemText(copied)).toBe(text);
+});
+
+test("a folded file's row still has all its shown problems, by line", () => {
+  const [file] = problemRows(MIXED, { ...ALL, kind: "warning", flipped: new Set(["c.swift"]) }).slice(-1);
+  expect(file).toMatchObject({ path: "b.swift", unfolded: false, problems: [{ line: 2 }, { line: 9 }] });
 });

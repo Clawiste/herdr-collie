@@ -8,12 +8,14 @@ import { KEPT_RECORDS } from "./records.js";
  * One line on screen: a record or a part of one, the metadata under a group of records, or a mark.
  *
  * @typedef {{ record: number, part: number }
- *   & ({ kind: "text", text: string, level: import("./log-view.js").Level, hit: boolean, fold: Fold | null }
+ *   & ({ kind: "text", text: string, wrapped: boolean, level: import("./log-view.js").Level, hit: boolean, fold: Fold | null }
  *     | { kind: "metadata", of: LogRecord }
  *     | { kind: "mark", ts: number })} LogRow
  *   `record` is the record's number in its `RunLog`, for metadata that of the record above it, and for a mark its place between two.
- *   `part` is 0 for the first line.
+ *   `part` is 0 for the first line. `wrapped` says that the text goes on from the row before, with no newline between them.
  */
+
+/** @typedef {{ record: number, part: number, column: number }} LogEnd  One end of a selection: in a text row, after `column` cells. */
 
 /** @typedef {{ open: boolean, hidden: number }} Fold  Of a record with many lines; `hidden` lines are to be counted after this row. */
 
@@ -135,6 +137,57 @@ export function wrap(text, columns, plain) {
   }
   lines.push(line);
   return lines;
+}
+
+/**
+ * Each character with the columns it starts and ends at. One that takes no cell has those of the character it belongs to.
+ *
+ * @param {string} text
+ */
+function* placed(text) {
+  let start = 0;
+  let end = 0;
+  let joined = false;
+  for (const character of text) {
+    const taken = joined ? 0 : cells(character);
+    joined = character === "\u200d";
+    if (taken > 0) {
+      start = end;
+      end += taken;
+    }
+    yield { character, start, end };
+  }
+}
+
+/**
+ * @param {string} text
+ * @param {number} x  In cells, from the text's left edge.
+ * @returns {number}  The column of the nearest gap between two characters; for `Infinity` the text's width.
+ */
+export function columnAt(text, x) {
+  let width = 0;
+  for (const { start, end } of placed(text)) {
+    if (x < (start + end) / 2) {
+      return start;
+    }
+    width = end;
+  }
+  return width;
+}
+
+/**
+ * @param {string} text
+ * @param {number} from  In cells, as `to`.
+ * @param {number} to
+ */
+export function cut(text, from, to) {
+  let part = "";
+  for (const { character, start } of placed(text)) {
+    if (start >= from && start < to) {
+      part += character;
+    }
+  }
+  return part;
 }
 
 /**
@@ -351,12 +404,13 @@ export class LogRows {
     let part = 0;
     /**
      * @param {string} text
+     * @param {boolean} wrapped
      * @param {boolean} hit
      * @param {number} hidden
      */
-    const push = (text, hit, hidden) => {
+    const push = (text, wrapped, hit, hidden) => {
       const fold = rest.length === 0 ? null : { open, hidden };
-      this.#rows.push({ kind: "text", record: number, part, text, level, hit, fold });
+      this.#rows.push({ kind: "text", record: number, part, text, wrapped, level, hit, fold });
       part += 1;
     };
     for (const text of open ? [first, ...rest] : [first]) {
@@ -367,10 +421,10 @@ export class LogRows {
       const hidden = open ? 0 : rest.length;
       const counted = hidden > 0 && width(pieces[last] ?? "", simple) + hiddenLines(hidden).length > this.#columns;
       pieces.forEach((piece, index) => {
-        push(piece, hit, index === last && !counted ? hidden : 0);
+        push(piece, index > 0, hit, index === last && !counted ? hidden : 0);
       });
       if (counted) {
-        push("", hit, hidden);
+        push("", true, hit, hidden);
       }
     }
     this.#newest = { number, record };
@@ -644,5 +698,78 @@ export class LogRows {
    */
   below(place, page) {
     return Math.max(0, this.count - page - this.top(place, page));
+  }
+
+  /**
+   * @param {number} index  Of the row under the pointer. One past either end counts as the row at that end.
+   * @param {number} x  How far into its text the pointer is, in cells.
+   * @returns {LogEnd | null}  There, or in the nearest text when that row has none. Null when there is no text at all.
+   */
+  endAt(index, x) {
+    const pointed = Math.max(0, Math.min(this.count - 1, index));
+    let near = pointed;
+    while (near >= 0 && this.at(near)?.kind !== "text") {
+      near -= 1;
+    }
+    if (near < 0) {
+      near = pointed;
+      while (near < this.count && this.at(near)?.kind !== "text") {
+        near += 1;
+      }
+    }
+    const row = this.at(near);
+    return row?.kind === "text"
+      ? { record: row.record, part: row.part, column: columnAt(row.text, near === pointed ? x : near < pointed ? Infinity : 0) }
+      : null;
+  }
+
+  /**
+   * @param {{ from: LogEnd, to: LogEnd }} selection  Its ends in either order.
+   * @param {number} index
+   * @returns {{ from: number, to: number } | null}  The columns of that row's text that are selected. Null when none are.
+   */
+  marked(selection, index) {
+    const row = this.at(index);
+    const { first, last } = this.#span(selection);
+    if (row?.kind !== "text" || index < first.index || index > last.index) {
+      return null;
+    }
+    const from = index === first.index ? first.column : 0;
+    const to = index === last.index ? last.column : columnAt(row.text, Infinity);
+    return from < to ? { from, to } : null;
+  }
+
+  /**
+   * @param {{ from: LogEnd, to: LogEnd }} selection  Its ends in either order.
+   * @returns {string}  The selected text as it is shown, but without the breaks that only the width made. Empty when nothing is left of it.
+   */
+  copied(selection) {
+    const { first, last } = this.#span(selection);
+    /** @type {string[]} */
+    const pieces = [];
+    for (let index = first.index; index <= last.index; index += 1) {
+      const row = this.at(index);
+      if (row?.kind === "text") {
+        const from = index === first.index ? first.column : 0;
+        const to = index === last.index ? last.column : Infinity;
+        pieces.push(pieces.length === 0 || row.wrapped ? "" : "\n", from === 0 && to === Infinity ? row.text : cut(row.text, from, to));
+      }
+    }
+    return pieces.join("");
+  }
+
+  /**
+   * Where a selection is now. An end whose record was dropped is at the start of the oldest row.
+   *
+   * @param {{ from: LogEnd, to: LogEnd }} selection
+   */
+  #span({ from, to }) {
+    const isForward = (from.record - to.record || from.part - to.part || from.column - to.column) <= 0;
+    /** @param {LogEnd} end */
+    const now = (end) => {
+      const index = this.indexOf(end);
+      return { index, column: this.at(index)?.record === end.record ? end.column : 0 };
+    };
+    return isForward ? { first: now(from), last: now(to) } : { first: now(to), last: now(from) };
   }
 }

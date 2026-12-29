@@ -821,7 +821,7 @@ async function pointAt(panel, y) {
 /** @param {Panel} panel @returns {string[]}  The texts of the rows that the panel itself lights up. */
 function litIn(panel) {
   const list = drawn(panel.tree).split("v_virtual_list")[1]?.split("Scrollbar(")[0] ?? "";
-  return [...list.matchAll(/ bg\("#hover"\).*\n(?: +div .*\n +"[\u25b8\u25be]"\n)? *"(.*)"$/gm)].map(([, text = ""]) => text);
+  return [...list.matchAll(/ bg\("#hover"\).*\n(?: +div .*\n(?: +"[\u25b8\u25be]"\n)?)* *"(.*)"$/gm)].map(([, text = ""]) => text);
 }
 
 const UNFOLDED = ["crash", "at cart.js:41", "at shop.js:7"];
@@ -1311,6 +1311,204 @@ test("enter folds a chosen record that is out of view, and brings it there", asy
   await panel.press("enter");
   expect(rowsIn(panel)).not.toContain("at shop.js:7");
   expect(panel.logOffset).toBe(3 * LINE);
+});
+
+/** The gap before a character of a row in view, in the log's area. @param {number} row @param {number} column */
+function gap(row, column) {
+  return { x: 28 + column * 7, y: row * LINE + LINE / 2 };
+}
+
+/** @param {Panel} panel @param {{ x: number, y: number }} at */
+async function pressAt(panel, at) {
+  await panel.does("collie-log-area", "on_mouse_down", { button: "left", local_position: at });
+}
+
+/** @param {Panel} panel @param {{ x: number, y: number }} at @param {string} [button]  "" once it was let go outside the window. */
+async function dragTo(panel, at, button = "left") {
+  await panel.does("collie-log-area", "on_window_mouse_move", { local_position: at, pressed_button: button });
+  await pass(0);
+}
+
+/** @param {Panel} panel */
+async function letGo(panel) {
+  await panel.does("collie-log-area", "on_window_mouse_up", { button: "left" });
+  await pass(0);
+}
+
+/** @param {Panel} panel @param {{ x: number, y: number }} from @param {{ x: number, y: number }} to */
+async function drag(panel, from, to) {
+  await pressAt(panel, from);
+  await dragTo(panel, to);
+  await letGo(panel);
+}
+
+/** What `cmd-c` puts on the clipboard, "" for nothing. @param {Panel} panel */
+async function copiedFrom(panel) {
+  app.copied = "";
+  await panel.press("cmd-c");
+  return app.copied;
+}
+
+/** How many rows of the log show a selection. @param {Panel} panel */
+function markedIn(panel) {
+  return drawn(panel.tree).split("opacity(0.35)").length - 1;
+}
+
+test("dragging in the log selects text: letting go copies nothing, cmd-c does, and the wheel, new lines and cmd-c keep it", async () => {
+  const panel = await live([process("web-1")], lines(30));
+  await panel.press("tab");
+  await panel.press("escape");
+  await pressAt(panel, gap(2, 5));
+  await dragTo(panel, gap(3, 4));
+  expect(markedIn(panel)).toBe(2);
+  await letGo(panel);
+  expect(app.copied).toBe("");
+  expect(await copiedFrom(panel)).toBe("22\nline");
+  expect(drawn(panel.tree)).toContain('"copied the selection"');
+  await panel.wheelTo(0);
+  app.peer.say({ ...QUIET, cursor: "c3", records: lines(5, 30) });
+  await pass(1000);
+  expect(await copiedFrom(panel)).toBe("22\nline");
+});
+
+test("a drag at the end of the log holds its place, and G follows again and ends the selection", async () => {
+  const panel = await live([process("web-1")], lines(30));
+  await pressAt(panel, gap(9, 0));
+  await dragTo(panel, gap(9, 4));
+  app.peer.say({ ...QUIET, cursor: "c3", records: lines(5, 30) });
+  await pass(1000);
+  expect(inView(panel)).toEqual(ten(20));
+  await letGo(panel);
+  expect(await copiedFrom(panel)).toBe("line");
+  await panel.press("shift-g");
+  expect(inView(panel)).toEqual(ten(25));
+  expect(markedIn(panel)).toBe(0);
+  expect(await copiedFrom(panel)).toBe("");
+});
+
+test("a drag takes the choice off, and the next click ends the selection and chooses again", async () => {
+  const panel = await live([process("web-1")], lines(30));
+  await panel.does("collie-log", "on_item_click", "24:0");
+  expect(cursorOf(panel)).toBe("line 24");
+  await drag(panel, gap(1, 0), gap(1, 4));
+  await panel.does("collie-log", "on_item_click", "21:0");
+  expect(cursorOf(panel)).toBeUndefined();
+  expect(await copiedFrom(panel)).toBe("line");
+  await pressAt(panel, gap(3, 2));
+  await letGo(panel);
+  expect(markedIn(panel)).toBe(0);
+  await panel.does("collie-log", "on_item_click", "23:0");
+  expect(cursorOf(panel)).toBe("line 23");
+  expect(await copiedFrom(panel)).toBe("line 23");
+});
+
+test.each(["the release", "the click"])("a drag inside a long record does not fold it when %s comes first, a click does", async (first) => {
+  const panel = await withStack();
+  await panel.press("e");
+  await panel.does("collie-log", "on_item_click", "3:0");
+  await pressAt(panel, gap(3, 1));
+  await dragTo(panel, gap(4, 2));
+  if (first === "the release") {
+    await letGo(panel);
+  }
+  await panel.does("collie-log", "on_item_click", "3:0");
+  await letGo(panel);
+  expect(rowsIn(panel)).toContain("at shop.js:7");
+  expect(await copiedFrom(panel)).toBe("rash\nat");
+  await pressAt(panel, gap(3, 1));
+  await dragTo(panel, { x: gap(3, 1).x + 2, y: gap(3, 1).y });
+  await letGo(panel);
+  await panel.does("collie-log", "on_item_click", "3:0");
+  expect(rowsIn(panel)).not.toContain("at shop.js:7");
+});
+
+test("a selection in the log ends with a filter, another width and a fold", async () => {
+  const panel = await withStack();
+  /** @type {(() => Promise<void>)[]} */
+  const changes = [
+    async () => {
+      await panel.press("f");
+      await panel.type("line");
+      await panel.press("escape");
+    },
+    () => panel.layOut(400, 200),
+    () => panel.press("e"),
+  ];
+  for (const change of changes) {
+    await panel.press("g");
+    await drag(panel, gap(0, 0), gap(0, 4));
+    expect(await copiedFrom(panel)).toBe("line");
+    await change();
+    await pass(1000);
+    expect(markedIn(panel)).toBe(0);
+    expect(await copiedFrom(panel)).toBe("");
+  }
+});
+
+test("with a zoom, a drag selects the same text", async () => {
+  const panel = await live([process("web-1")], lines(30));
+  app.zoom = 1.5;
+  await panel.layOut(602 * 1.5, 200 * 1.5);
+  await panel.does("collie-log-sample", "on_size_change", { width: 700 * 1.5, height: 18 * 1.5 });
+  await pass(1000);
+  const [from, to] = [gap(2, 5), gap(3, 4)].map(({ x, y }) => ({ x: x * 1.5, y: y * 1.5 }));
+  await drag(panel, from ?? gap(0, 0), to ?? gap(0, 0));
+  expect(await copiedFrom(panel)).toBe("22\nline");
+});
+
+test("a press beside the text, where the scroll bar is, starts no selection and keeps the one there is", async () => {
+  const panel = await live([process("web-1")], lines(30));
+  await drag(panel, { x: 590, y: 50 }, gap(3, 4));
+  expect(markedIn(panel)).toBe(0);
+  await drag(panel, gap(2, 0), gap(2, 4));
+  await drag(panel, { x: 590, y: 50 }, { x: 590, y: 90 });
+  expect(await copiedFrom(panel)).toBe("line");
+});
+
+test("past the edge the log scrolls on while the button is down, and stops with a release outside the window", async () => {
+  const panel = await live([process("web-1")], lines(200));
+  await panel.wheelTo(100 * LINE);
+  await pressAt(panel, gap(5, 0));
+  await dragTo(panel, { x: 28, y: -30 });
+  await pass(1000);
+  const top = panel.logOffset;
+  expect(top).toBeLessThan(95 * LINE);
+  await dragTo(panel, gap(5, 0));
+  await pass(200);
+  const back = panel.logOffset;
+  await pass(1000);
+  expect(panel.logOffset).toBe(back);
+  await dragTo(panel, { x: 28, y: 230 });
+  await pass(500);
+  expect(panel.logOffset).toBeGreaterThan(back);
+  await dragTo(panel, gap(0, 0), "");
+  const end = panel.logOffset;
+  const { asked } = panel;
+  await pass(1000);
+  expect([panel.logOffset, panel.asked]).toEqual([end, asked]);
+  await dragTo(panel, gap(0, 0));
+  expect(await copiedFrom(panel)).toStartWith(`line ${String(end / LINE + 9)}\n`);
+});
+
+test("a panel that closes while its log scrolls past the edge asks for no more drawings", async () => {
+  const panel = await live([process("web-1")], lines(200));
+  await pressAt(panel, gap(5, 0));
+  await dragTo(panel, { x: 28, y: -30 });
+  await pass(200);
+  await panel.closeLate();
+  const { asked } = panel;
+  await pass(1000);
+  expect(panel.asked).toBe(asked);
+});
+
+test("while text is dragged no record lights up under the pointer", async () => {
+  const panel = await withStack();
+  await pressAt(panel, gap(3, 1));
+  await dragTo(panel, gap(4, 2));
+  await pointAt(panel, 85);
+  expect(litIn(panel)).toEqual([]);
+  await letGo(panel);
+  expect(litIn(panel)).toEqual(UNFOLDED);
 });
 
 test("a click on the count of lines below goes to the end", async () => {

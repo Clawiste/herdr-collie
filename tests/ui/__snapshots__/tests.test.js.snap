@@ -860,6 +860,11 @@ exports[`while tests run, the old results are dim and the report counts 1`] = `
           div pl(3)
             "open in logs"
         h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-cmd-c") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "cmd-c"
+          div pl(3)
+            "copy"
+        h_flex flex_none gap(3) items_center
           div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-r") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
             "r"
           div pl(3)
@@ -874,11 +879,6 @@ exports[`while tests run, the old results are dim and the report counts 1`] = `
             "t"
           div pl(3)
             "logs"
-        h_flex flex_none gap(3) items_center
-          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-esc") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
-            "esc"
-          div pl(3)
-            "back"
       h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
         div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "?"
@@ -1037,6 +1037,11 @@ exports[`results from before a run that did not build are stale, and its report 
           div pl(3)
             "open in logs"
         h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-cmd-c") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "cmd-c"
+          div pl(3)
+            "copy"
+        h_flex flex_none gap(3) items_center
           div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-r") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
             "r"
           div pl(3)
@@ -1051,11 +1056,6 @@ exports[`results from before a run that did not build are stale, and its report 
             "t"
           div pl(3)
             "logs"
-        h_flex flex_none gap(3) items_center
-          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-esc") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
-            "esc"
-          div pl(3)
-            "back"
       h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
         div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "?"
@@ -1411,6 +1411,11 @@ exports[`a run that left no results says so 1`] = `
           div pl(3)
             "open in logs"
         h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-cmd-c") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "cmd-c"
+          div pl(3)
+            "copy"
+        h_flex flex_none gap(3) items_center
           div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-r") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
             "r"
           div pl(3)
@@ -1425,11 +1430,6 @@ exports[`a run that left no results says so 1`] = `
             "t"
           div pl(3)
             "logs"
-        h_flex flex_none gap(3) items_center
-          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-esc") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
-            "esc"
-          div pl(3)
-            "back"
       h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
         div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "?"

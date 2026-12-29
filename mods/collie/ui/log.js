@@ -5,6 +5,7 @@ import { firstFit, rowWidth } from "../core/layout.js";
 import { hiddenLines } from "../core/log-rows.js";
 import { KEPT_RECORDS } from "../core/records.js";
 import { choiceButton, secondaryButton } from "./buttons.js";
+import { selectedPart } from "./drawing.js";
 
 /** @typedef {import("./palette.js").Palette} Palette */
 /** @typedef {import("gpui-kit").Context} Context */
@@ -14,8 +15,10 @@ import { choiceButton, secondaryButton } from "./buttons.js";
 /** @typedef {ReturnType<typeof import("../core/problems.js").problemCounts>} ProblemCounts */
 
 const LIST = "collie-log";
-const LEFT = 28;
-const RIGHT = 14;
+/** Where a line's text starts, in points. */
+export const LEFT = 28;
+/** What stays free at the right for the scroll bar, in points, also in the problems. */
+export const RIGHT = 14;
 
 const ALL = "All";
 
@@ -392,10 +395,49 @@ function emptyText({ hidesAll, cleared, printed, ended }) {
 }
 
 /**
+ * What the left button does in the log or the problems, for selecting text. Where: from the area's corner, in the window's pixels.
+ *
+ * @typedef {"log" | "problem"} Selectable
+ * @typedef {{
+ *   press: (kind: Selectable, at: { x: number, y: number }, cx: Context) => void,
+ *   move: (at: { x: number, y: number }, cx: Context) => void,
+ *   release: (cx: Context) => void,
+ * }} DragActions
+ */
+
+/**
+ * Lets text in it be selected by dragging. The handlers are on the area, since a row can have none.
+ *
+ * @param {ReturnType<typeof v_flex>} area
+ * @param {Selectable} kind
+ * @param {DragActions} drag
+ */
+export function selectable(area, kind, drag) {
+  return area
+    .on_mouse_down("left", ({ local_position }, cx) => {
+      if (local_position !== undefined) {
+        drag.press(kind, local_position, cx);
+      }
+    })
+    .on_window_mouse_move(({ local_position, pressed_button }, cx) => {
+      if (pressed_button === "left") {
+        drag.move(local_position, cx);
+      } else {
+        drag.release(cx);
+      }
+    })
+    .on_window_mouse_up("left", (_event, cx) => {
+      drag.release(cx);
+    });
+}
+
+/**
  * @param {{
  *   rows: import("../core/log-rows.js").LogRows | null,
  *   page: number,
  *   cursor: number | null,
+ *   selected: { from: import("../core/log-rows.js").LogEnd, to: import("../core/log-rows.js").LogEnd } | null,
+ *   character: number,
  *   focused: boolean,
  *   hovered: number | null,
  *   cleared: boolean,
@@ -403,7 +445,7 @@ function emptyText({ hidesAll, cleared, printed, ended }) {
  *   ended: boolean,
  * }} log
  *   `page` is how many whole lines fit in view. `cursor` is the chosen record or mark, `focused` says that the log has the keys.
- *   `hovered` is the record or mark under the pointer.
+ *   `hovered` is the record or mark under the pointer. `character` is the width of one, in points.
  *   `printed` says that the run has output, `ended` that no more will come.
  * @param {{
  *   press: (key: string, cx: Context) => void,
@@ -414,13 +456,15 @@ function emptyText({ hidesAll, cleared, printed, ended }) {
  * }} actions
  *   `measured` is told the width of the hidden sample, `pointed` how far down the area the pointer is, in the window's pixels: null once
  *   it left. `mayScroll` says that the wheel or a held button may move the list too, by the next drawing.
+ * @param {DragActions} drag
  * @param {import("gpui-base").VirtualListScrollHandle} scroll
  * @param {Palette} palette
  * @param {string} mono
  */
-export function logView({ rows, page, cursor, focused, hovered, cleared, printed, ended }, actions, scroll, palette, mono) {
+export function logView(log, actions, drag, scroll, palette, mono) {
+  const { rows, page, cursor, selected, character, focused, hovered, cleared, printed, ended } = log;
   const colors = { error: palette.blocked, warn: palette.working, info: palette.foreground, debug: palette.dim };
-  const area = v_flex()
+  const area = selectable(v_flex(), "log", drag)
     .id("collie-log-area")
     .relative()
     .flex_1()
@@ -499,9 +543,11 @@ export function logView({ rows, page, cursor, focused, hovered, cleared, printed
                   .child(div().flex_1().h(1).bg(palette.accent));
               case "text": {
                 const { fold, hit, part } = row;
-                return (hit || fold !== null ? placed.relative() : placed)
+                const marked = selected === null ? null : rows.marked(selected, start + offset);
+                return (hit || fold !== null || marked !== null ? placed.relative() : placed)
                   .text_color(hit ? palette.foreground : colors[row.level])
                   .children(hit ? [div().absolute().inset_0().bg(palette.working).opacity(0.3)] : [])
+                  .children(marked === null ? [] : [selectedPart(marked, LEFT, character, LINE_HEIGHT, palette)])
                   .children(
                     fold !== null && part === 0
                       ? [

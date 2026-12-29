@@ -113,6 +113,9 @@ Three separate stores, so a log line never passes through the reducer.
 3. The panel's, one per copy: `PanelState` in the reducer. `contentOf` gives what is beside the sidebar, as a union whose members carry
    their data: the log, the report or the problems.
 
+What is selected by dragging is in none of them, but in `selection` of `main.js`: only drawing and `cmd-c` need it. It counts only for the
+text it was made on, so a new `LogRows` or another wrap of the problem's message ends it.
+
 Targets, history, problems and simulators are answers, not live data: `Reads` in `flows/reads.js` keeps them per folder, one question for all
 panels on it, and asks again only at the moments D2 names. `TestReads` in `flows/test-reads.js` does the same for test results, per
 target and per ended run, and also asks for a target's when a run of it ends. While tests run, the counts come from the live feed.
@@ -344,7 +347,8 @@ Herdr:
   that `collie daemon` started would go with the call, so the mod drops that variable.
 - Remote terminals are `machine/t7`: prefix them before `pane.focus`. `terminal` is null on runs forwarded to collie's `[remote]` Mac, so
   jumping is off there, with a reason.
-- Highlighting inside a row is not possible outside markdown: colour the whole row for search hits, as the TUI does.
+- The colour of a row's text cannot change in part outside markdown: colour the whole row for search hits, as the TUI does. A box behind
+  the text can mark a part of it, in the code font only, as `selectedPart` in `ui/drawing.js` does.
 - `line_height(28)` is 28 times the text size, whatever the types say. Write `line_height("28px")`.
 - `TextView.markdown` ignores the text colour around it and draws its own box with a language label for code. Draw short texts yourself.
 - Herdr's own interface font shows no bold, whatever `font_weight` says.

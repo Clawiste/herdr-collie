@@ -66,6 +66,26 @@ export function progressBar(share, palette) {
 }
 
 /**
+ * What marks the selected part of a line in the code font, to be drawn behind its text.
+ *
+ * @param {{ from: number, to: number }} columns
+ * @param {number} left  Where the text starts in the line, in points.
+ * @param {number} character  The width of one, in points.
+ * @param {number} height  Of the line.
+ * @param {Palette} palette
+ */
+export function selectedPart({ from, to }, left, character, height, palette) {
+  return div()
+    .absolute()
+    .top(0)
+    .left(left + from * character)
+    .w((to - from) * character)
+    .h(height)
+    .bg(palette.accent)
+    .opacity(0.35);
+}
+
+/**
  * The box of a row in the sidebar's lists.
  *
  * @param {number} height

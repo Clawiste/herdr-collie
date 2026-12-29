@@ -37,6 +37,8 @@ beforeEach(() => {
   app.peers.length = 0;
   app.commands.length = 0;
   app.refusal = "";
+  app.zoom = 1;
+  app.copied = "";
   known = KNOWN;
   askedBefore = 0;
   app.answers.set("targets", () => ({ result: { targets: [target("web")] } }));
@@ -257,6 +259,211 @@ test("enter, and a second click, open the editor in the worktree, each value its
   expect(app.commands).toHaveLength(1);
   await pick(panel, "a b;c.rs", 5);
   expect(app.commands.at(-1)).toBe(split("vim", "-p", "+5", "a b;c.rs"));
+});
+
+/** Of the list, in points: 20 characters fit beside an error's number. */
+const NARROW = 28 + 76 + 20 * 7;
+/** Its second line begins with "five" at 20 characters. */
+const LONG = `one two three four five ${"x".repeat(24)}\nlast`;
+
+/** @param {Panel} panel @param {number} width  Of the list, in points. */
+async function layOut(panel, width = NARROW) {
+  await panel.does("collie-problems-sample", "on_size_change", { width: 700 * app.zoom, height: 18 * app.zoom });
+  await panel.does("collie-problems-area", "on_size_change", { width: width * app.zoom, height: 400 * app.zoom });
+  await pass(100);
+}
+
+/**
+ * The gap before a character of the chosen problem's message, in the list's area.
+ *
+ * @param {number} row  How many rows are above it.
+ * @param {number} line
+ * @param {number} column
+ * @param {{ inset?: number, top?: number }} [look]
+ */
+function gap(row, line, column, { inset = 90, top = 5 } = {}) {
+  return { x: (inset + column * 7) * app.zoom, y: (row * 28 + top + line * 18 + 9) * app.zoom };
+}
+
+/** @typedef {{ x: number, y: number }} Place */
+
+/** @param {Panel} panel @param {Place} from @param {Place} to */
+async function dragOn(panel, from, to) {
+  await panel.does("collie-problems-area", "on_mouse_down", { button: "left", local_position: from });
+  await panel.does("collie-problems-area", "on_window_mouse_move", { local_position: to, pressed_button: "left" });
+}
+
+/** @param {Panel} panel */
+async function letGo(panel) {
+  await panel.does("collie-problems-area", "on_window_mouse_up", { button: "left" });
+  await pass(100);
+}
+
+/** @param {Panel} panel @param {Place} from @param {Place} to */
+async function drag(panel, from, to) {
+  await dragOn(panel, from, to);
+  await letGo(panel);
+}
+
+/** What `cmd-c` puts on the clipboard. @param {Panel} panel */
+async function copiedFrom(panel) {
+  app.copied = "";
+  await panel.press("cmd-c");
+  return app.copied;
+}
+
+/** The problems on show, with the first file's problem chosen by a key. @param {Problems["items"]} items */
+async function chosen(items) {
+  known = problems(items);
+  const panel = await live();
+  await press(panel, "p", "j");
+  await layOut(panel);
+  return panel;
+}
+
+const WHOLE = `a.rs:5: error: ${LONG}`;
+
+test("dragging in the chosen problem's message selects words as they are shown, and only cmd-c copies them", async () => {
+  const panel = await chosen([problem("a.rs", 5, { message: LONG })]);
+  await drag(panel, gap(1, 0, 4), gap(1, 0, 7));
+  expect(app.copied).toBe("");
+  expect(await copiedFrom(panel)).toBe("two");
+  expect(on(panel)).toContain('"copied the selection"');
+  /** @type {[string, Place, Place][]} */
+  const parts = [
+    ["four five", gap(1, 0, 14), gap(1, 1, 4)],
+    ["one", gap(1, 0, 3), gap(1, 0, 0)],
+    [LONG, gap(1, 0, 0), gap(1, 9, 0)],
+    [LONG, gap(1, 0, 0), { x: 0, y: 399 }],
+  ];
+  for (const [text, from, to] of parts) {
+    await drag(panel, from, to);
+    expect(await copiedFrom(panel)).toBe(text);
+  }
+});
+
+test("a selection across a long word that was broken adds nothing, and one across a real newline has it", async () => {
+  const panel = await chosen([problem("a.rs", 5, { message: `${"x".repeat(20)}yz\nlast` })]);
+  await drag(panel, gap(1, 0, 18), gap(1, 1, 1));
+  expect(await copiedFrom(panel)).toBe("xxy");
+  await drag(panel, gap(1, 1, 1), gap(1, 2, 2));
+  expect(await copiedFrom(panel)).toBe("z\nla");
+});
+
+test("tabs are copied as spaces and wide characters whole, also in a todo", async () => {
+  const panel = await chosen([problem("a.rs", 5, { kind: "todo", tag: "TODO", message: "a\tb \u72ac\u72acc", new: null })]);
+  await press(panel, "right", "j");
+  const todo = { inset: 116 };
+  await drag(panel, gap(1, 0, 0, todo), gap(1, 0, 6, todo));
+  expect(await copiedFrom(panel)).toBe("a    b");
+  await drag(panel, gap(1, 0, 9, todo), gap(1, 0, 12, todo));
+  expect(await copiedFrom(panel)).toBe("\u72acc");
+});
+
+test("the rule and the facts are not selected: over them the selection ends with the message", async () => {
+  const panel = await chosen([problem("a.rs", 5, { message: "short", rule: "E1" })]);
+  await drag(panel, gap(1, 0, 1), gap(1, 0, 9));
+  expect(await copiedFrom(panel)).toBe("hort");
+  await drag(panel, gap(1, 0, 1), gap(1, 1, 0));
+  expect(await copiedFrom(panel)).toBe("hort");
+  await drag(panel, gap(1, 1, 0), gap(1, 0, 0));
+  expect(await copiedFrom(panel)).toBe("a.rs:5: error: short (E1)");
+});
+
+test("in a scrolled list and with a zoom a drag finds the same words", async () => {
+  app.zoom = 1.5;
+  const panel = await chosen([problem("0.rs", 1), problem("a.rs", 5, { message: LONG })]);
+  await press(panel, "j", "j");
+  await drag(panel, gap(3, 0, 4), gap(3, 0, 7));
+  expect(await copiedFrom(panel)).toBe("two");
+  Object.assign(panel.scrollOf("problems"), { y: 40 });
+  const [from, to] = [gap(3, 1, 0), gap(3, 1, 4)].map(({ x, y }) => ({ x, y: y - 40 * 1.5 }));
+  await drag(panel, from ?? gap(0, 0, 0), to ?? gap(0, 0, 0));
+  expect(await copiedFrom(panel)).toBe("five");
+});
+
+test("only the chosen problem's message can be selected; a click on another one chooses it and ends the selection", async () => {
+  const panel = await chosen([problem("a.rs", 5), problem("a.rs", 8, { message: "unused variable" })]);
+  await layOut(panel, 700);
+  await dragOn(panel, gap(0, 0, 0), gap(0, 0, 5));
+  await letGo(panel);
+  expect(on(panel)).not.toContain("opacity(0.35)");
+  await drag(panel, gap(1, 0, 0), gap(1, 0, 6));
+  expect(await copiedFrom(panel)).toBe("cannot");
+  await panel.does("collie-problems-area", "on_mouse_down", { button: "left", local_position: gap(2, 1, 0) });
+  await letGo(panel);
+  await pick(panel, "a.rs", 8);
+  expect(await copiedFrom(panel)).toBe("a.rs:8: error: unused variable");
+  expect(app.commands).toEqual([]);
+});
+
+test.each(["the release", "the click"])("a drag on a picked problem opens no editor when %s comes first", async (first) => {
+  const panel = await chosen([problem("a.rs", 5, { message: LONG })]);
+  await dragOn(panel, gap(1, 0, 0), gap(1, 0, 3));
+  await panel.does("collie-problems-area", "on_window_mouse_move", { local_position: gap(1, 0, 0), pressed_button: "left" });
+  if (first === "the release") {
+    await letGo(panel);
+  }
+  await pick(panel, "a.rs", 5);
+  await letGo(panel);
+  expect(app.commands).toEqual([]);
+});
+
+test.each([
+  ["on its message", 100],
+  ["beside the scroll bar", NARROW - 5],
+])("a click on the chosen problem first only takes the selection away; the next one opens the editor: %s", async (_where, x) => {
+  const panel = await chosen([problem("a.rs", 5, { message: LONG })]);
+  await drag(panel, gap(1, 0, 0), gap(1, 0, 3));
+  const clicked = async () => {
+    await panel.does("collie-problems-area", "on_mouse_down", { button: "left", local_position: { ...gap(1, 0, 1), x } });
+    await letGo(panel);
+    await pick(panel, "a.rs", 5);
+  };
+  await clicked();
+  expect(app.commands).toEqual([]);
+  expect(await copiedFrom(panel)).toBe(WHOLE);
+  await clicked();
+  expect(app.commands).toHaveLength(1);
+});
+
+test("a selection outlives age and a new answer with that problem, and ends with another width, another choice and the problem", async () => {
+  const items = [problem("a.rs", 5, { message: LONG }), problem("b.rs", 2)];
+  const panel = await chosen(items);
+  const select = async () => {
+    await drag(panel, gap(1, 0, 4), gap(1, 0, 7));
+    expect(await copiedFrom(panel)).toBe("two");
+  };
+  await select();
+  await pass(120_000);
+  known = problems([...items, problem("c.rs", 3)]);
+  await press(panel, "u");
+  expect(await copiedFrom(panel)).toBe("two");
+  await layOut(panel, NARROW + 35);
+  expect(await copiedFrom(panel)).toBe(WHOLE);
+  await layOut(panel);
+  await select();
+  await press(panel, "j", "k");
+  expect(await copiedFrom(panel)).toBe(WHOLE);
+  await select();
+  await press(panel, "p", "p");
+  expect(await copiedFrom(panel)).toBe(WHOLE);
+  await select();
+  known = problems(items.slice(1));
+  await press(panel, "u");
+  expect(await copiedFrom(panel)).not.toBe("two");
+});
+
+test("cmd-c after a drag that began while the lists had the keys, and without any run", async () => {
+  known = problems([problem("a.rs", 5, { message: LONG })]);
+  const panel = await live([]);
+  await press(panel, "p", "j", "escape");
+  await layOut(panel);
+  await drag(panel, gap(1, 0, 4), gap(1, 0, 7));
+  expect(await copiedFrom(panel)).toBe("two");
+  await press(panel, "k");
+  expect(await copiedFrom(panel)).toBe(WHOLE);
+  expect(on(panel)).toContain("copied 1 problem");
 });
 
 test("without an editor the file is opened by the system, and the place is said", async () => {

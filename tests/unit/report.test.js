@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { failureOf, isTestRun, reportOf, showsReport } from "../../mods/collie/core/report.js";
+import { failureOf, failureText, isTestRun, reportOf, showsReport } from "../../mods/collie/core/report.js";
 import { process, result } from "../support/samples.js";
 
 /** @typedef {Partial<import("../../mods/collie/core/protocol.js").Process>} Different */
@@ -88,4 +88,11 @@ test("a failure is its file's name, its line and its message on one line", () =>
   expect(failureOf(result("a", "failed", { failure }))).toEqual({ place: "lib.rs:12", message: "left right" });
   expect(failureOf(result("a", "failed", { failure: { message: "no", file: "lib.rs" } })).place).toBe("lib.rs");
   expect(failureOf(result("a", "failed"))).toEqual({ place: null, message: "" });
+});
+
+test("a failure's text to copy has the whole name, the whole path and the whole message, and leaves out what is missing", () => {
+  const failure = { message: "left\nright", file: "/code/app/src/lib.rs", line: 12 };
+  expect(failureText(result("cart::sums", "failed", { failure }), " > ")).toBe("cart > sums\n/code/app/src/lib.rs:12\nleft\nright");
+  expect(failureText(result("a", "failed", { failure: { message: "no" } }), "::")).toBe("a\nno");
+  expect(failureText(result("a", "failed"), "::")).toBe("a");
 });

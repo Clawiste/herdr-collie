@@ -16,9 +16,11 @@ import { oneLine } from "./test-tree.js";
  */
 
 /**
- * @typedef {{ kind: "file", key: string, path: string, counts: Record<ProblemKind, number>, targets: string[], unfolded: boolean }
+ * @typedef {{ kind: "file", key: string, path: string, problems: Problem[], counts: Record<ProblemKind, number>, targets: string[],
+ *       unfolded: boolean }
  *   | { kind: "problem", key: string, problem: Problem, label: string }} ProblemRow
- *   `path` is empty for builds that failed without naming a file. `targets` are those with a problem in the file.
+ *   `path` is empty for builds that failed without naming a file. `problems` are those the view shows, by line, also while the file is
+ *   folded. `targets` are those with a problem in the file.
  */
 
 /** @type {readonly ProblemKind[]} */
@@ -68,6 +70,7 @@ export function problemRows(items, { onlyNew, kind, flipped }) {
       kind: "file",
       key: `file\t${path}`,
       path,
+      problems: shown.sort((a, b) => (a.line ?? -1) - (b.line ?? -1)),
       counts,
       targets: [...new Set(all.flatMap(({ sources }) => (sources === "scan" ? [] : sources.map(({ target }) => target))))],
       unfolded,
@@ -76,7 +79,7 @@ export function problemRows(items, { onlyNew, kind, flipped }) {
     const seen = new Map();
     return [
       file,
-      ...(unfolded ? shown.sort((a, b) => (a.line ?? -1) - (b.line ?? -1)) : []).map((problem) => {
+      ...(unfolded ? shown : []).map((problem) => {
         const key = JSON.stringify([path, problem.line, problem.col, problem.kind, problem.rule, problem.message]);
         const again = seen.get(key) ?? 0;
         seen.set(key, again + 1);
@@ -172,6 +175,17 @@ export function problemFacts({ path, line, resolved, sources, new: fresh }, scan
  */
 export function placeOf(path, line) {
   return line === null ? path : `${path}:${String(line)}`;
+}
+
+/**
+ * A problem as text to copy, with its whole message, such as `src/api.ts:42:7: error: Type 'string' is not a number (ts2322)`.
+ *
+ * @param {Problem} problem
+ */
+export function problemText({ kind, rule, path, line, col, message, tag }) {
+  const place = line === null || col === null ? placeOf(path, line) : `${placeOf(path, line)}:${String(col)}`;
+  const sign = kind === "todo" ? (tag ?? "TODO") : kind;
+  return `${path === "" ? "" : `${place}: `}${sign}: ${message}${rule === null ? "" : ` (${rule})`}`;
 }
 
 /**
