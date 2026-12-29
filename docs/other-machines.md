@@ -28,7 +28,7 @@ The panel goes through the connection that Herdr has to that machine. It opens n
 
 On another machine the panel works through collie's program, and that starts a daemon for every request but `collie events`. Before the
 panel reads something by itself, such as the history after a run ended, it therefore asks `collie events` whether the daemon still runs.
-If not, it reads nothing and says that the daemon is gone. The test results that you open with `2` wait for that answer too, so they show
+If not, it reads nothing and says that the daemon is gone. The results in the Tests tab wait for that answer too, so they show
 a moment later than on this computer.
 
 Two rare moments are left in which a daemon that somebody just stopped starts again:

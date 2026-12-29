@@ -15,6 +15,8 @@ const TESTS = [
   result("three", "failed", { failure: { message: "timed out" } }),
 ];
 
+const UNIT_CHOSEN = { kind: "target-pressed", target: { name: "unit", dir: "/code/app" } };
+
 /** @type {Panel[]} */
 let panels = [];
 /** @type {TestResult[] | null}  What collie knows of the target `unit`. */
@@ -110,19 +112,28 @@ async function press(panel, ...keys) {
   await pass(600);
 }
 
-/** A click on a row of the tree. @param {Panel} panel @param {string} id  The test's, or "" for the target. */
-async function pick(panel, id) {
-  const key = id === "" ? "/code/app\tunit" : id.endsWith("::") ? `/code/app\tunit\t${id}` : `/code/app\tunit\t\t${id}`;
-  await panel.does("collie-tab-rows-tests", "on_item_click", JSON.stringify({ kind: "test-pressed", key }));
+/** Chooses the target `unit` and opens its tests. @param {Panel} panel @param {...string} keys  Pressed after that. */
+async function openTests(panel, ...keys) {
+  await panel.does("collie-tab-rows-targets", "on_item_click", JSON.stringify(UNIT_CHOSEN));
+  await press(panel, "2");
+  await press(panel, ...keys);
+}
+
+/** A click on a row of the tests. @param {Panel} panel @param {string} key */
+async function pick(panel, key) {
+  await panel.does("collie-report-rows", "on_item_click", key);
   await pass(600);
+}
+
+/** @param {string} id */
+function failure(id) {
+  return `failed\t/code/app\tunit\t\t${id}\t0`;
 }
 
 /** The names in the tree, from the top. @param {Panel} panel */
 function tree(panel) {
-  const [, list = ""] = on(panel).split("collie-tab-rows-tests");
-  return [...(list.split("collie-content-logs")[0] ?? "").matchAll(/^ *"([a-z]+)"$/gm)]
-    .map(([, name]) => name)
-    .filter((name) => name !== "nothing");
+  const [, rows = ""] = on(panel).split('"ALL TESTS"');
+  return [...(rows.split('"SLOWEST"')[0] ?? "").matchAll(/^ *"([a-z]+)"$/gm)].map(([, name]) => name);
 }
 
 /** Gives the log its place on screen, so that it draws its lines. @param {Panel} panel */
@@ -162,35 +173,56 @@ function excerpt() {
   };
 }
 
-test("2 and a click open the tree; its count of failures is on the tab before that", async () => {
-  const panel = await live();
-  expect(on(panel)).toMatch(/collie-tab-tests.*\n +"Tests"\n.*\n +"\u27172"/);
-  expect(tree(panel)).toEqual([]);
+test("2 and a click on the tab open the tests of the target on show; the count of failures is on the tab before that", async () => {
+  const panel = await live([process("unit-1", { kind: "test" })]);
+  await press(panel, "t", "t");
+  await say({ processes: [ended()] });
+  expect(on(panel)).toMatch(/collie-content-tests.*\n +"Tests"\n.*\n +"\u27172"/);
+  expect(on(panel)).toContain("collie-log-area");
   await press(panel, "2");
-  expect(tree(panel)).toEqual(["unit", "a", "one", "two", "three"]);
-  await click(panel, "collie-tab-targets");
-  expect(tree(panel)).toEqual([]);
-  await click(panel, "collie-tab-tests");
-  expect(tree(panel)).toEqual(["unit", "a", "one", "two", "three"]);
-  expect(asked("tests")).toEqual([{ target: "unit", cwd: "/code/app" }]);
+  expect(tree(panel)).toEqual(["a", "three"]);
+  await click(panel, "collie-content-logs");
+  expect(on(panel)).toContain("collie-log-area");
+  await click(panel, "collie-content-tests");
+  expect(tree(panel)).toEqual(["a", "three"]);
 });
 
-test("the arrows fold and unfold, and so does a click on a group or the target", async () => {
+test("a target without tests has no such tab: 2 and t say so and leave the log on show", async () => {
+  const panel = await live([process("web-1")]);
+  for (const key of ["2", "t"]) {
+    await press(panel, key);
+    expect(on(panel)).toContain('"web has no tests"');
+    expect(on(panel)).toContain("collie-log-area");
+    await pass(5000);
+  }
+  expect(on(panel)).not.toContain("collie-content-tests");
+});
+
+test("before collie's first status, 2 asks for a target where there are targets, even if none has tests", async () => {
+  app.answers.set("targets", () => ({ result: { targets: [target("web")] } }));
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  await pass(5000);
+  await press(panel, "2");
+  expect(on(panel)).toContain('"no target on show: choose one with 1"');
+  expect(on(panel)).not.toContain("this worktree has no tests");
+});
+
+test("the arrows fold and unfold a group, and so does a click on it", async () => {
   const panel = await live();
-  await press(panel, "2", "j", "j", "left");
-  expect(tree(panel)).toEqual(["unit", "a", "three"]);
-  await press(panel, "right");
-  expect(tree(panel)).toEqual(["unit", "a", "one", "two", "three"]);
-  await pick(panel, "a::");
-  expect(tree(panel)).toEqual(["unit", "a", "three"]);
-  await pick(panel, "");
-  expect(tree(panel)).toEqual(["unit"]);
+  await openTests(panel, "j", "j", "j", "right");
+  expect(tree(panel)).toEqual(["a", "one", "two", "three"]);
+  await press(panel, "left");
+  expect(tree(panel)).toEqual(["a", "three"]);
+  await pick(panel, "/code/app\tunit\ta::");
+  expect(tree(panel)).toEqual(["a", "one", "two", "three"]);
 });
 
 test("enter on a failed test shows the log from it, on top; t brings the report back, and another run ends it", async () => {
   const panel = await live();
   app.answers.set("logs", excerpt);
-  await press(panel, "2", "j", "j", "j", "enter");
+  await openTests(panel, "j", "enter");
   await layOut(panel);
   expect(asked("logs")).toEqual([{ since: "at-one" }]);
   expect(on(panel)).toContain('"at a.rs:7"');
@@ -206,17 +238,18 @@ test("enter on a failed test shows the log from it, on top; t brings the report 
 test("the first click on a test chooses it, the second opens it", async () => {
   const panel = await live();
   app.answers.set("logs", excerpt);
-  await press(panel, "2");
-  await pick(panel, "a::one");
+  await openTests(panel);
+  await pick(panel, failure("a::one"));
   expect(asked("logs")).toEqual([]);
-  await pick(panel, "a::one");
+  await pick(panel, failure("a::one"));
   expect(asked("logs")).toEqual([{ since: "at-one" }]);
 });
 
 test("the excerpt of a failure that comes after the person chose another run changes nothing", async () => {
-  const panel = await live([ended(), process("web-2", { since: 95_000 })]);
+  const panel = await live();
+  await say({ processes: [ended(), process("web-2", { since: 95_000 })] });
   app.answers.set("logs", () => null);
-  await press(panel, "2", "j", "j", "j", "enter");
+  await openTests(panel, "j", "enter");
   await layOut(panel);
   const { id } = /** @type {{ id: number }} */ (/** @type {unknown} */ (app.peer.sent.filter(({ method }) => method === "logs").at(-1)));
   print([{ process: "web-2", ts: 96_000, line: "listening" }]);
@@ -230,7 +263,7 @@ test("the excerpt of a failure that comes after the person chose another run cha
 /** The log of `unit-1`, longer than the screen and at its end. */
 async function longLog() {
   const panel = await live();
-  await press(panel, "2", "j", "t");
+  await openTests(panel, "t");
   print(Array.from({ length: 60 }, (_, at) => ({ process: "unit-1", ts: 70_000 + at, line: `line ${String(at)}` })));
   await layOut(panel);
   expect(panel.logOffset).toBeGreaterThan(0);
@@ -242,7 +275,7 @@ test("a failure opened while the end of a long log is on show has its line on to
   const after = Array.from({ length: 59 }, (_, at) => ({ ts: 80_001 + at, line: `after ${String(at + 1)}` }));
   const records = [{ ts: 80_000, line: "left is not right" }, ...after];
   app.answers.set("logs", () => ({ result: { cursor: "later", records } }));
-  await press(panel, "j", "j", "enter");
+  await press(panel, "2", "j", "enter");
   expect(on(panel)).toContain('"left is not right"');
   expect(on(panel)).toContain('"after 59"');
   expect(panel.logOffset).toBe(0);
@@ -252,45 +285,31 @@ test("a refused excerpt says why and shows the run's own log at its end", async 
   const panel = await longLog();
   const end = panel.logOffset;
   app.answers.set("logs", () => ({ error: { code: "not_found", message: "the log is gone" } }));
-  await press(panel, "j", "j", "enter");
+  await press(panel, "2", "j", "enter");
   expect(on(panel)).toContain('"the log is gone"');
   expect(on(panel)).toContain('"line 59"');
   expect(panel.logOffset).toBe(end);
 });
 
-/** @type {[string, string[]][]} */
-const BEFORE = [
-  ["no row", []],
-  ["a test of another target", ["j", "j", "j"]],
-];
-
-test.each(BEFORE)("tab goes to Tests, where %s was chosen, and the run on show stays", async (_what, keys) => {
-  const panel = await live([ended(), process("web-2", { since: 95_000 })]);
-  app.answers.set("stop", () => ({ result: {} }));
-  await press(panel, "2", ...keys);
-  await click(panel, "collie-run-web-2");
-  await press(panel, "tab", "tab", "s");
-  expect(asked("stop")).toEqual([{ target: "web-2", cwd: "/code/app" }]);
-});
-
-test("tab goes back to the tests and an older run of the target stays on show, so s stops nothing", async () => {
+test("moving, folding and marking in the tests keep an older run of the target on show, so s stops nothing", async () => {
   app.answers.set("history", () => ({ result: { runs: [ended()] } }));
   app.answers.set("stop", () => ({ result: {} }));
   const newer = { state: /** @type {const} */ ("running"), code: null, ended_at: null, tests: null, since: 95_000 };
   const panel = await live([ended(), ended({ id: "unit-2", ...newer })]);
   await press(panel, "3");
   await panel.does("collie-tab-rows-history", "on_item_click", JSON.stringify({ kind: "past-pressed", run: "unit-1" }));
-  await press(panel, "2", "shift-tab", "tab");
-  expect(on(panel)).toContain("collie-report-area");
+  await press(panel, "2");
+  await press(panel, "j", "j", "j", "right", "j", "space");
+  expect(tree(panel)).toEqual(["a", "one", "two", "three"]);
   await press(panel, "s");
   expect(asked("stop")).toEqual([]);
   expect(on(panel)).toContain("collie-report-area");
 });
 
-/** Where the chosen row of a list is, in points from the list's top. @param {Panel} panel @param {string} id */
-function chosenRow(panel, id) {
+/** Where the chosen row of the tests is, in points from the list's top. @param {Panel} panel */
+function chosenRow(panel) {
   const lines = on(panel).split("\n");
-  const from = lines.findIndex((line) => line.includes("v_virtual_list([") && line.includes(`id("${id}")`));
+  const from = lines.findIndex((line) => line.includes("v_virtual_list([") && line.includes('id("collie-report-rows")'));
   const [list = "", ...after] = lines.slice(from);
   const indent = " ".repeat(list.search(/\S/) + 2);
   const rows = after
@@ -305,23 +324,17 @@ function chosenRow(panel, id) {
   return { top, bottom: top + (heights[row] ?? NaN) };
 }
 
-/** @type {["tests" | "report", string, string[]][]} */
-const LONG_LISTS = [
-  ["tests", "collie-tab-rows-tests", ["2"]],
-  ["report", "collie-report-rows", ["2", "j", "tab"]],
-];
-
-test.each(LONG_LISTS)("the chosen row of a long list stays in view, down and up again: %s", async (which, id, keys) => {
+test("the chosen row of long results stays in view, down and up again", async () => {
   known = Array.from({ length: 40 }, (_, at) => result(`t${String(at)}`, "failed"));
   const panel = await live();
-  const scroll = panel.scrollOf(which);
+  const scroll = panel.scrollOf("report");
   scroll.height = 205;
-  await press(panel, ...keys);
+  await openTests(panel);
   const seen = new Set();
   for (const key of ["j", "k"]) {
     for (let step = 0; step < 35; step += 1) {
       await press(panel, key);
-      const { top, bottom } = chosenRow(panel, id);
+      const { top, bottom } = chosenRow(panel);
       expect(top).toBeGreaterThanOrEqual(scroll.y);
       expect(bottom).toBeLessThanOrEqual(scroll.y + scroll.height);
       seen.add(top);
@@ -333,7 +346,7 @@ test.each(LONG_LISTS)("the chosen row of a long list stays in view, down and up 
 test("the report of another run starts at its top; new results of the same run leave it where it is", async () => {
   known = Array.from({ length: 40 }, (_, at) => result(`t${String(at)}`, "failed"));
   const panel = await live();
-  await press(panel, "2", "j");
+  await openTests(panel);
   expect(on(panel)).toContain("collie-report-area");
   panel.wheelReport(900);
   await say({ processes: [ended({ tests: { passed: 2, failed: 40, skipped: 0, duration_ms: 24 } })] });
@@ -373,9 +386,9 @@ test.each(SEARCHES)("a search opened by %s stays, with its log, when the run or 
 test("space, and the button for the mouse, mark; r runs the marked, and the marks go once it started", async () => {
   const panel = await live();
   app.programs.set("run unit", () => printed("unit-2"));
-  await press(panel, "2", "j", "j", "space");
+  await openTests(panel, "j", "j", "j", "space");
   expect(on(panel)).toContain('"\u25b6 Run 1 marked"');
-  await pick(panel, "three");
+  await pick(panel, failure("three"));
   await click(panel, "collie-mark-test");
   expect(on(panel)).toContain('"\u25b6 Run 2 marked"');
   await press(panel, "r");
@@ -386,12 +399,23 @@ test("space, and the button for the mouse, mark; r runs the marked, and the mark
 
 test("escape and the button take all marks away", async () => {
   const panel = await live();
-  await press(panel, "2", "j", "j", "space", "escape");
+  await openTests(panel, "j", "space", "escape");
   expect(on(panel)).not.toContain("collie-unmark-tests");
   await press(panel, "space");
+  expect(on(panel)).toContain('"\u25b6 Run 1 marked"');
   await click(panel, "collie-unmark-tests");
   expect(on(panel)).not.toContain("collie-unmark-tests");
+  expect(on(panel)).toContain('"\u21bb Rerun it"');
+});
+
+test("r runs the selected failure while the tests have the keys, else the whole target", async () => {
+  const panel = await live();
+  app.programs.set("run unit", () => ({ code: 1, stderr: '{"error":{"code":"error","message":"no"}}', stdout: "" }));
+  await openTests(panel, "j", "r");
+  await press(panel, "1");
   expect(on(panel)).toContain('"\u25b6 Run"');
+  await press(panel, "r");
+  expect(runs()).toEqual(["run unit --only=a::one", "run unit"]);
 });
 
 test("F and its button rerun what failed; two presses in a row start one run", async () => {
@@ -405,7 +429,7 @@ test("F and its button rerun what failed; two presses in a row start one run", a
         end = resolve;
       }),
   );
-  await press(panel, "2", "j");
+  await openTests(panel);
   await press(panel, "shift-f");
   await click(panel, "collie-run-failed");
   expect(runs()).toEqual(["run unit --only=a::one --only=three"]);
@@ -419,8 +443,8 @@ test("F and its button rerun what failed; two presses in a row start one run", a
 test("of two panels, one starts the failed tests and the other says so", async () => {
   const [first, second] = [await live(), await live()];
   app.programs.set("run unit", () => new Promise(() => undefined));
-  await press(first, "2", "j");
-  await press(second, "2", "j");
+  await openTests(first);
+  await openTests(second);
   await press(first, "shift-f");
   await press(second, "shift-f");
   expect(runs()).toHaveLength(1);
@@ -431,7 +455,7 @@ test("a held target's failed tests run only after y, and still only those", asyn
   const panel = await live();
   app.programs.set("run unit", () => ({ code: 1, stderr: HELD, stdout: "" }));
   app.programs.set("run --take unit", () => printed("unit-2"));
-  await press(panel, "2", "j");
+  await openTests(panel);
   await press(panel, "shift-f");
   expect(on(panel)).toContain('"Take over unit?"');
   await press(panel, "y");
@@ -457,7 +481,7 @@ test("a run that ends with failures shows its report by itself; its tests are re
   expect(asked("tests")).toHaveLength(before);
   known = TESTS;
   await say({ processes: [ended()] });
-  expect(asked("tests").slice(before)).toEqual([{ target: "unit", cwd: "/code/app" }, { process: "unit-1" }]);
+  expect(asked("tests").slice(before)).toEqual([{ process: "unit-1" }]);
   expect(on(panel)).toContain('"left is not right"');
 });
 
@@ -467,7 +491,7 @@ test("t and the two tabs switch a running test between its log and its progress,
   expect(on(panel)).toContain("2 done \u00b7 1 failed so far");
   await click(panel, "collie-content-logs");
   expect(on(panel)).toContain("collie-log-area");
-  await click(panel, "collie-content-report");
+  await click(panel, "collie-content-tests");
   expect(on(panel)).toContain("2 done \u00b7 1 failed so far");
   await press(panel, "t");
   await say({ processes: [ended()] });
@@ -478,7 +502,7 @@ test("a run that ends without failures stays on its log", async () => {
   const panel = await live([process("unit-1", { kind: "test" })]);
   await say({ processes: [ended({ state: "exited", code: 0, tests: { passed: 3, failed: 0, skipped: 0, duration_ms: 9 } })] });
   expect(on(panel)).toContain("collie-log-area");
-  await click(panel, "collie-content-report");
+  await click(panel, "collie-content-tests");
   expect(on(panel)).toContain('"\u2713 3"');
 });
 
@@ -486,9 +510,7 @@ test("in the report, j and k choose a failure, enter and the buttons act on it",
   const panel = await live();
   app.answers.set("logs", excerpt);
   app.programs.set("run unit", () => printed("unit-2"));
-  await press(panel, "2", "j");
-  await click(panel, "collie-content-report");
-  await press(panel, "j");
+  await openTests(panel, "j", "j");
   await click(panel, "collie-rerun-failure");
   expect(runs()).toEqual(["run unit --only=three"]);
   await press(panel, "k");
@@ -500,11 +522,10 @@ test("in the report, j and k choose a failure, enter and the buttons act on it",
 
 test("a failure in the report is chosen by a click and opened by the next one; one without a place opens the errors", async () => {
   const panel = await live();
-  await press(panel, "2", "j");
-  await panel.does("collie-report-rows", "on_item_click", "1");
+  await openTests(panel);
+  await pick(panel, failure("three"));
   expect(on(panel)).toContain("collie-report-area");
-  await panel.does("collie-report-rows", "on_item_click", "1");
-  await pass(600);
+  await pick(panel, failure("three"));
   expect(on(panel)).toContain("collie-log-area");
   expect(asked("logs")).toEqual([]);
 });
@@ -520,7 +541,7 @@ test("a build that failed leads from its report to the errors", async () => {
   await say({ processes: [ended({ stage: "unbuilt", tests: null })], records });
   expect(on(panel)).toContain('"Compiling app"');
   for (const open of [() => click(panel, "collie-report-errors"), () => press(panel, "enter")]) {
-    await click(panel, "collie-content-report");
+    await click(panel, "collie-content-tests");
     expect(on(panel)).toContain("build failed");
     await open();
     expect(on(panel)).toContain("collie-log-area");
@@ -530,29 +551,27 @@ test("a build that failed leads from its report to the errors", async () => {
 });
 
 test("a connection lost in the middle of a read: the old tree stays, and the next connection reads again", async () => {
-  const panel = await live();
-  await press(panel, "2");
+  const panel = await live([]);
+  await openTests(panel);
   app.answers.set("tests", () => null);
-  await say({ processes: [process("unit-2", { kind: "test", since: 95_000 })] });
-  await say({ processes: [ended({ id: "unit-2", since: 95_000, ended_at: 96_000 })] });
-  expect(on(panel)).toContain('"two"');
+  await say({ reset: true, processes: [] });
+  expect(on(panel)).toContain('"three"');
   known = [result("a::two"), result("four")];
   app.answers.set("tests", answered);
   const before = asked("tests").length;
   app.peer.drop();
   await pass(3000);
-  await say({ processes: [ended({ id: "unit-2", since: 95_000, ended_at: 96_000 })] });
+  await say({ reset: true, processes: [] });
   expect(asked("tests").length).toBeGreaterThan(before);
   expect(on(panel)).toContain('"four"');
 });
 
 test("a refused read keeps the tree and says why", async () => {
-  const panel = await live();
-  await press(panel, "2");
+  const panel = await live([]);
+  await openTests(panel);
   app.answers.set("tests", () => ({ error: { code: "internal", message: "the database is locked" } }));
-  await say({ processes: [process("unit-2", { kind: "test", since: 95_000 })] });
-  await say({ processes: [ended({ id: "unit-2", since: 95_000, ended_at: 96_000 })] });
-  expect(on(panel)).toContain('"two"');
+  await say({ reset: true, processes: [] });
+  expect(on(panel)).toContain('"three"');
   expect(textIn(on(panel))).toContain("the database is locked");
 });
 
@@ -569,21 +588,26 @@ test("results are read at a run's end only: no timer and no line of a live run a
   expect(app.started).toHaveLength(started);
 });
 
-test("cmd-c in the report copies the whole failure, with its file only where collie names one", async () => {
+test("cmd-c in the tests copies the whole failure, with its file only where collie names one", async () => {
   const panel = await live();
   app.copied = "";
-  await press(panel, "2", "j");
-  await press(panel, "tab", "cmd-c");
+  await openTests(panel, "cmd-c");
+  expect(app.copied).toBe("");
+  await press(panel, "j", "cmd-c");
   expect(app.copied).toBe("a::one\n/code/app/a.rs:7\nleft is not right");
   expect(on(panel)).toContain('"copied the failure"');
   await press(panel, "j", "cmd-c");
   expect(app.copied).toBe("three\ntimed out");
+  app.copied = "";
+  await press(panel, "j", "cmd-c");
+  expect(app.copied).toBe("");
+  expect(on(panel)).toContain('"nothing to copy"');
 });
 
 test("cmd-u: the run it starts is on show, and ends in its report like any other", async () => {
   const panel = await live([]);
   app.programs.set("run unit", () => printed("unit-1"));
-  await press(panel, "2", "j");
+  await panel.does("collie-tab-rows-targets", "on_item_click", JSON.stringify(UNIT_CHOSEN));
   await globalKey("collie-test");
   await pass(3000);
   expect(runs()).toEqual(["run unit"]);

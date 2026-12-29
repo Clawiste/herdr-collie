@@ -169,6 +169,9 @@ function filling(part) {
   if (ts.isConditionalExpression(part)) {
     return [...filling(part.whenTrue), ...filling(part.whenFalse)];
   }
+  if (ts.isBinaryExpression(part) && part.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken) {
+    return [...filling(part.left), ...filling(part.right)];
+  }
   const word = ts.isIdentifier(part) ? meaningOf(part) : part;
   return word !== undefined && (ts.isStringLiteralLike(word) || ts.isTemplateExpression(word)) ? textsOf(word) : [HOLE];
 }
@@ -205,6 +208,9 @@ function textsOf(node) {
   if (ts.isIdentifier(node)) {
     return textsOf(meaningOf(node));
   }
+  if (ts.isPropertyAccessExpression(node) && node.name.text === "why") {
+    return textsOf(node.expression);
+  }
   if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
     const called = meaningOf(node.expression);
     if (called !== undefined && ts.isArrowFunction(called)) {
@@ -214,7 +220,7 @@ function textsOf(node) {
   }
   if (ts.isObjectLiteralExpression(node)) {
     return node.properties.flatMap((property) => {
-      if (property.name === undefined || !["title", "message"].includes(property.name.getText())) {
+      if (property.name === undefined || !["title", "message", "why"].includes(property.name.getText())) {
         return [];
       }
       return ts.isPropertyAssignment(property) ? textsOf(property.initializer) : textsOf(property.name);
@@ -262,7 +268,7 @@ const EMPTY = [
 test("docs/troubleshooting.md has every text that stands where there is nothing to show, and no other", () => {
   const mistake = noTargets("app", "collie.toml: expected a table", null).title;
   expect(EMPTY).toContain("No folder");
-  expect(EMPTY).toContain("couldn't read the tests of <>");
+  expect(EMPTY).toContain("couldn't read the results: <>");
   expect(namedIn(section("When there is nothing to show")).sort()).toEqual([...EMPTY, mistake].sort());
 });
 

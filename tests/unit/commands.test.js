@@ -6,11 +6,8 @@ test("no name and no key means two things", () => {
   expect(words).toHaveLength(new Set(words).size);
 });
 
-/** @param {string} cell  Of the spec's table of keys: "`j`/`k` `↑`/`↓`", "`1`-`4`" or "type". */
+/** @param {string} cell  Of the spec's table of keys: "`j`/`k` `↑`/`↓`" or "type". */
 function capsOf(cell) {
-  if (cell === "`1`-`4`") {
-    return ["1", "2", "3", "4"];
-  }
   return cell.startsWith("`") ? [...cell.matchAll(/`([^`]+)`/g)].map(([, cap]) => String(cap)) : [cell];
 }
 
@@ -40,18 +37,36 @@ test("every key of the help that the whole panel knows has a command", () => {
   expect(keys.filter((key) => commandOf(key) === null)).toEqual([]);
 });
 
-test("the help says what r runs in the report", () => {
-  const report = HELP.find(({ place }) => place === "report");
-  expect(report?.keys.find(({ keys }) => keys.includes("r"))?.note).toBe("only the chosen failure; the whole target when none is chosen");
+test("the help says what r runs in the tests", () => {
+  const tests = HELP.find(({ place }) => place === "tests");
+  expect(tests?.keys.find(({ keys }) => keys.includes("r"))?.note).toBe("it: the selected test or group; all: the whole target");
 });
 
 test("the bottom line takes as many keys as fit whole, and never tells of one that does nothing", () => {
   const caps = (/** @type {number} */ room, /** @type {boolean} */ sidebar) =>
-    hintsIn("log", room, sidebar).map(({ caps: keys }) => keys.join(" "));
+    hintsIn("log", room, sidebar, {}).map(({ caps: keys }) => keys.join(" "));
   expect(caps(1000, true)).toEqual(["j k", "enter", "esc", "cmd-c", "/", "f"]);
   expect(caps(1000, false)).toEqual(["j k", "enter", "z", "cmd-c", "/", "f"]);
   expect(caps(200, true)).toEqual(["j k", "enter"]);
   expect(caps(20, true)).toEqual([]);
+});
+
+test("the bottom line says what a key does now, and leaves out one that does nothing now", () => {
+  const said = (/** @type {boolean} */ sidebar, /** @type {import("../../mods/collie/core/commands.js").Doing} */ doing) =>
+    hintsIn("tests", 1000, sidebar, doing).map(({ caps, words }) => `${caps.join(" ")} ${words}`);
+  expect(said(true, {})).toEqual(["j k select", "enter open in logs", "r run", "space mark", "cmd-c copy", "t logs"]);
+  expect(said(true, { enter: null, "cmd-c": null })).toEqual([
+    "j k select",
+    "r run",
+    "space mark",
+    "t logs",
+    "\u2190 \u2192 fold",
+    "esc back",
+  ]);
+  expect(said(false, {})).toEqual(["j k select", "enter open in logs", "z sidebar", "r run", "space mark", "cmd-c copy"]);
+  const doing = { enter: null, r: "restart with 2 marked", esc: "unmark" };
+  expect(said(true, doing)).toEqual(["j k select", "r restart with 2 marked", "space mark", "esc unmark", "t logs", "\u2190 \u2192 fold"]);
+  expect(said(false, { ...doing, enter: "fold" })).toContain("esc unmark");
 });
 
 test("a command answers to its name and to each of its keys", () => {
@@ -67,7 +82,7 @@ const KEYS = [
   ["?", { kind: "help" }],
   ["z", { kind: "sidebar" }],
   ["1", { kind: "tab", tab: "targets" }],
-  ["2", { kind: "tab", tab: "tests" }],
+  ["2", { kind: "tests" }],
   ["3", { kind: "tab", tab: "history" }],
   ["4", { kind: "tab", tab: "dibs" }],
   ["tab", { kind: "block", by: 1 }],

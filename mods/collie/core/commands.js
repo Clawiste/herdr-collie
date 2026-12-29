@@ -1,6 +1,6 @@
 import { rowWidth, widthOf } from "./layout.js";
 
-/** @typedef {"targets" | "tests" | "history" | "dibs"} Tab */
+/** @typedef {"targets" | "history" | "dibs"} Tab */
 
 /**
  * What a command does. The panel's state decides whether it can do it now.
@@ -10,7 +10,7 @@ import { rowWidth, widthOf } from "./layout.js";
  *   | { kind: "block", by: 1 | -1 }
  *   | { kind: "tab", tab: Tab }
  *   | { kind: "open", what: "filter" | "search" | "columns" | "devices" | "runtimes" }
- *   | { kind: "run" | "failed" | "stop" | "browse" | "jump" | "content" | "problems" | "only-new" | "next-kind" | "rescan" | "head" | "enter" | "copy" | "check" | "back" | "quit" | "help" | "sidebar" }
+ *   | { kind: "run" | "failed" | "stop" | "browse" | "jump" | "tests" | "content" | "problems" | "only-new" | "next-kind" | "rescan" | "head" | "enter" | "copy" | "check" | "back" | "quit" | "help" | "sidebar" }
  *   | LogAction} CommandAction
  */
 /**
@@ -40,7 +40,7 @@ export const COMMANDS = [
   { name: "next-block", keys: ["tab"], does: { kind: "block", by: 1 } },
   { name: "previous-block", keys: ["shift-tab"], does: { kind: "block", by: -1 } },
   { name: "targets", keys: ["1"], does: { kind: "tab", tab: "targets" } },
-  { name: "tests", keys: ["2"], does: { kind: "tab", tab: "tests" } },
+  { name: "tests", keys: ["2"], does: { kind: "tests" } },
   { name: "history", keys: ["3"], does: { kind: "tab", tab: "history" } },
   { name: "dibs", keys: ["4"], does: { kind: "tab", tab: "dibs" } },
   { name: "next", keys: ["j", "down"], does: { kind: "step", by: 1 } },
@@ -104,6 +104,7 @@ const SHOWS = new Set([
   "block",
   "tab",
   "open",
+  "tests",
   "content",
   "problems",
   "only-new",
@@ -144,7 +145,7 @@ export const EVERYWHERE = [
   { key: "cmd-.", mod: "collie-stop", does: "stop", help: "stop" },
 ];
 
-/** @typedef {"runs" | Tab | "log" | "report" | "problems" | "input" | "columns" | "devices" | "runtimes" | "take" | "lease" | "help"} Block  Where the keys go. */
+/** @typedef {"runs" | Tab | "log" | "tests" | "problems" | "input" | "columns" | "devices" | "runtimes" | "take" | "lease" | "help"} Block  Where the keys go. */
 
 /**
  * Every key by where it works, in the words of docs/parity.md. `note` is what these words leave open.
@@ -158,7 +159,9 @@ export const HELP = [
       { keys: ["q"], words: "quit" },
       { keys: ["?"], words: "these keys; ? or esc closes" },
       { keys: ["tab", "\u21e7tab"], words: "next / previous block" },
-      { keys: ["1", "2", "3", "4"], words: "targets, tests, history, dibs" },
+      { keys: ["1"], words: "targets" },
+      { keys: ["2"], words: "the target's tests" },
+      { keys: ["3", "4"], words: "history, dibs" },
       { keys: ["z"], words: "hide / show the sidebar" },
       { keys: ["j", "k", "\u2191", "\u2193"], words: "move in the focused list" },
       { keys: ["r"], words: "run, build or restart" },
@@ -167,7 +170,7 @@ export const HELP = [
       { keys: ["s"], words: "stop" },
       { keys: ["o"], words: "open its port or simulator" },
       { keys: ["a"], words: "go to its terminal" },
-      { keys: ["t"], words: "report / logs" },
+      { keys: ["t"], words: "tests / logs" },
       { keys: ["p"], words: "problems / back" },
       { keys: ["f"], words: "filter the logs" },
       { keys: ["/"], words: "search the logs" },
@@ -197,22 +200,15 @@ export const HELP = [
     ],
   },
   {
-    place: "report",
+    place: "tests",
     keys: [
-      { keys: ["j", "k", "\u2191", "\u2193"], words: "select a failure" },
-      { keys: ["enter"], words: "open it in the logs" },
-      { keys: ["r"], words: "rerun it", note: "only the chosen failure; the whole target when none is chosen" },
+      { keys: ["j", "k", "\u2191", "\u2193"], words: "select a test or group" },
+      { keys: ["enter"], words: "open in the logs / fold" },
       { keys: ["cmd-c"], words: "copy the failure" },
-    ],
-  },
-  {
-    place: "tests tab",
-    keys: [
-      { keys: ["enter"], words: "fold / open a failure" },
       { keys: ["\u2190", "\u2192"], words: "fold / unfold" },
       { keys: ["space"], words: "mark a test or group" },
-      { keys: ["r"], words: "run it, or the marked" },
-      { keys: ["esc"], words: "unmark all" },
+      { keys: ["r"], words: "the marked, or it, or all", note: "it: the selected test or group; all: the whole target" },
+      { keys: ["esc"], words: "unmark all / back" },
     ],
   },
   {
@@ -293,36 +289,21 @@ const ACT = /** @type {const} */ ([
   ["tab", "next"],
 ]);
 
+const TESTS = /** @type {const} */ ([
+  ["j k", "select"],
+  ["enter", "open in logs"],
+  ["r", "run"],
+  ["space", "mark"],
+]);
+
 /** @type {Record<Block, readonly (readonly [keys: string, words: string])[]>}  The keys that matter most in each block, first ones first. */
 const HINTS = {
   runs: [MOVE, ["\u2190 \u2192", "section"], ...ACT, ...LOG],
   targets: [MOVE, ...ACT, ["d i h", "simulator"], ...LOG],
-  tests: [
-    MOVE,
-    ["\u2190 \u2192", "fold"],
-    ["enter", "open"],
-    ["space", "mark"],
-    ["r", "run it or the marked"],
-    ["F", "rerun failed"],
-    ["esc", "unmark all"],
-    ["t", "report or logs"],
-    ["tab", "next"],
-    ...LOG,
-  ],
   history: [MOVE, ["\u2190 \u2192", "section"], ["r", "run"], ["tab", "next"], ...LOG],
   dibs: [MOVE, ["enter", "release or renew"], ["tab", "next"]],
   log: [MOVE, ["enter", "fold"], ["esc", "back"], ["cmd-c", "copy"], ...LOG],
-  report: [
-    MOVE,
-    ["enter", "open in logs"],
-    ["cmd-c", "copy"],
-    ["r", "rerun it"],
-    ["F", "rerun failed"],
-    ["t", "logs"],
-    ["esc", "back"],
-    ["s", "stop"],
-    ["tab", "next"],
-  ],
+  tests: [...TESTS, ["cmd-c", "copy"], ["t", "logs"], ["\u2190 \u2192", "fold"], ["esc", "back"], ["tab", "next"]],
   problems: [
     MOVE,
     ["enter", "edit"],
@@ -361,9 +342,14 @@ const HINTS = {
   ],
 };
 
+/** @type {typeof HINTS.tests} */
+const HINTS_WITH_MARKS = [...TESTS, ["esc", "unmark"], ["t", "logs"], ["\u2190 \u2192", "fold"], ["tab", "next"]];
+
 const MOST_HINTS = 6;
 /** Of the bottom line: its text's size, what a boxed key and its words take beside their texts, and the gaps. */
 const HINT = { size: 12, box: 12, gap: 14, key: 3 };
+
+/** @typedef {Readonly<Partial<Record<string, string | null>>>} Doing  What some keys do now, in place of the usual. Null for nothing. */
 
 /**
  * The most used keys of a block that fit a line, none of them cut.
@@ -371,9 +357,15 @@ const HINT = { size: 12, box: 12, gap: 14, key: 3 };
  * @param {Block} block
  * @param {number} room
  * @param {boolean} sidebar  Whether it is shown: without it there is no other block to go to, and nothing to go back to.
+ * @param {Doing} doing
  */
-export function hintsIn(block, room, sidebar) {
-  const hints = HINTS[block].filter(([keys]) => sidebar || (keys !== "tab" && !(keys === "esc" && isContent(block))));
+export function hintsIn(block, room, sidebar, doing) {
+  const all = doing["esc"] === undefined ? HINTS[block] : HINTS_WITH_MARKS;
+  const usual = all.filter(([keys]) => sidebar || (keys !== "tab" && !(keys === "esc" && isContent(block) && doing["esc"] === undefined)));
+  const hints = usual.flatMap(([keys, words]) => {
+    const now = doing[keys] === undefined ? words : doing[keys];
+    return now === null ? [] : [/** @type {const} */ ([keys, now])];
+  });
   const known = sidebar || !isContent(block) ? hints : [...hints.slice(0, 2), /** @type {const} */ (["z", "sidebar"]), ...hints.slice(2)];
   let left = room;
   const shown = [];
@@ -390,5 +382,5 @@ export function hintsIn(block, room, sidebar) {
 
 /** @param {Block} block */
 function isContent(block) {
-  return block === "log" || block === "report" || block === "problems";
+  return block === "log" || block === "tests" || block === "problems";
 }

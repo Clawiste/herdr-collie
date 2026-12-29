@@ -7,16 +7,17 @@ import { oneLine } from "./test-tree.js";
 /** @typedef {import("./protocol.js").TestResults} TestResults */
 /** @typedef {import("./protocol.js").TestTotals} TestTotals */
 
-const SLOWEST = 5;
+/** @typedef {"loading" | "ready" | { error: string }} ReadState */
 
 /**
- * What a test run's report says.
+ * What the Tests tab says above its list.
  *
  * @typedef {{ kind: "running", done: number, failed: number, since: number }
- *   | { kind: "unbuilt" | "none" }
- *   | { kind: "results", totals: TestTotals, ended: number, failures: readonly TestResult[], slowest: readonly TestResult[],
- *       read: "loading" | "ready" | { error: string } }} Report
- *   `none`: collie has no results of the run. `totals` come with the run, `failures` and `slowest` once they are read.
+ *   | { kind: "unbuilt" | "none" | "never" | "loading" }
+ *   | { kind: "unread", error: string }
+ *   | { kind: "results", totals: TestTotals, ended: number | null, read: ReadState }} Report
+ *   `none`: collie has no results of the run on show. The rest but `results` is of a target without a run on show: `never` means that its
+ *   tests never ran. `ended` is null there too, since collie does not say when they did.
  */
 
 /** @param {Process} run */
@@ -25,42 +26,52 @@ export function isTestRun(run) {
 }
 
 /**
- * Whether a run's report is on show, not its log.
+ * Whether the tests of a target that has some are on show, not the log.
  *
- * @param {Process} run
- * @param {"logs" | "report" | null} preferred  What the person switched to last, for any run.
+ * @param {Process | null} run  The run on show.
+ * @param {"logs" | "tests" | null} preferred  What the person switched to last, for any target.
  * @param {string | null} logsOf  The run whose log stays on show, whatever else holds.
  */
 export function showsReport(run, preferred, logsOf) {
-  return (
-    isTestRun(run) &&
-    logsOf !== run.id &&
-    (preferred === null ? run.ended_at !== null && (run.tests?.failed ?? 0) > 0 : preferred === "report")
-  );
+  if (run === null) {
+    return preferred === "tests";
+  }
+  return logsOf !== run.id && (preferred === null ? run.ended_at !== null && (run.tests?.failed ?? 0) > 0 : preferred === "tests");
 }
 
-/** @type {WeakMap<TestResults, { failures: TestResult[], slowest: TestResult[] }>} */
-const summaries = new WeakMap();
+/** @type {WeakMap<TestResults, TestTotals>} */
+const counted = new WeakMap();
 
 /** @param {TestResults} results */
-function summary(results) {
-  const made = summaries.get(results) ?? {
-    failures: results.tests.filter(({ status }) => status === "failed"),
-    slowest: results.tests
-      .filter(({ duration_ms: took }) => typeof took === "number")
-      .sort((a, b) => (b.duration_ms ?? 0) - (a.duration_ms ?? 0))
-      .slice(0, SLOWEST),
-  };
-  summaries.set(results, made);
-  return made;
+function totalsOf(results) {
+  const totals = counted.get(results) ?? { passed: 0, failed: 0, skipped: 0, duration_ms: null };
+  if (!counted.has(results)) {
+    for (const { status } of results.tests) {
+      totals[status] += 1;
+    }
+    counted.set(results, totals);
+  }
+  return totals;
 }
 
 /**
- * @param {Process} run
- * @param {import("./loaded.js").Loaded<TestResults | null>} read
+ * @param {Process | null} run  Null for a target without a run on show.
+ * @param {import("./test-tree.js").Results} read
  * @returns {Report}
  */
 export function reportOf(run, read) {
+  const results = valueOf(read);
+  /** @type {ReadState} */
+  const state = read.kind === "failed" ? { error: read.error } : results === null && read.kind !== "ready" ? "loading" : "ready";
+  if (run === null) {
+    return results !== null && results.tests.length > 0
+      ? { kind: "results", totals: totalsOf(results), ended: null, read: state }
+      : state === "ready"
+        ? { kind: "never" }
+        : state === "loading"
+          ? { kind: "loading" }
+          : { kind: "unread", error: state.error };
+  }
   const totals = run.tests ?? null;
   if (run.ended_at === null) {
     return { kind: "running", done: (totals?.passed ?? 0) + (totals?.failed ?? 0), failed: totals?.failed ?? 0, since: run.since };
@@ -71,26 +82,21 @@ export function reportOf(run, read) {
   if (totals === null) {
     return { kind: "none" };
   }
-  const results = valueOf(read);
-  return {
-    kind: "results",
-    totals,
-    ended: run.ended_at,
-    ...(results === null ? { failures: [], slowest: [] } : summary(results)),
-    read: read.kind === "failed" ? { error: read.error } : results === null && read.kind !== "ready" ? "loading" : "ready",
-  };
+  return { kind: "results", totals, ended: run.ended_at, read: state };
 }
 
 /**
  * Where a test failed and why, on one line.
  *
  * @param {TestResult} test
+ * @param {string} dir  Its target's. A file outside it is only named.
  * @returns {{ place: string | null, message: string }}
  */
-export function failureOf({ failure }) {
-  const file = failure?.file?.split("/").at(-1);
+export function failureOf({ failure }, dir) {
+  const file = failure?.file ?? null;
+  const shown = file?.startsWith(`${dir}/`) === true ? file.slice(dir.length + 1) : file?.replace(/^\/.*\//, "");
   return {
-    place: file === undefined ? null : placeOf(file, failure?.line ?? null),
+    place: shown === undefined ? null : placeOf(shown, failure?.line ?? null),
     message: oneLine(failure?.message ?? "").trim(),
   };
 }

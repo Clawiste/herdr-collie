@@ -26,7 +26,7 @@ import { fail } from "../core/result.js";
 import { inside, runningRows } from "../core/sections.js";
 import { chosenText, deviceRows, runtimeRows } from "../core/sims.js";
 import { targetRows } from "../core/targets.js";
-import { failedIn, markedIn, marking, suitesOf, targetKey, testRows, unfolding } from "../core/test-tree.js";
+import { failedIn, markedIn, marking, testLines } from "../core/test-tree.js";
 import { NOTHING_READ } from "../flows/reads.js";
 import { testsKey } from "../flows/test-reads.js";
 
@@ -35,6 +35,8 @@ import { testsKey } from "../flows/test-reads.js";
 /** @typedef {import("../core/protocol.js").Lease} Lease */
 /** @typedef {import("../core/protocol.js").SimChoice} SimChoice */
 /** @typedef {import("../core/commands.js").Tab} Tab */
+/** @typedef {import("../core/protocol.js").TestResults} TestResults */
+/** @typedef {import("../core/test-tree.js").TestLine} TestLine */
 /** @typedef {import("../core/test-tree.js").TestRow} TestRow */
 /** @typedef {import("../flows/test-reads.js").TestsOf} TestsOf */
 /** @typedef {import("../core/problems.js").ProblemsView} ProblemsView */
@@ -64,16 +66,16 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  * @property {ReadonlySet<string>} terminals  Those the app has.
  * @property {import("../flows/reads.js").FolderReads} reads  What collie was asked about the panel's folder.
  * @property {ReadonlyMap<string, import("../core/test-tree.js").Results>} results  The tests that were read, by `testsKey`.
- * @property {readonly import("../core/test-tree.js").Suite[]} suites
- * @property {ReadonlySet<string>} unfolded  The keys of the tree's unfolded rows.
- * @property {readonly TestRow[]} tree
- * @property {number} failedTests  In all of `suites`.
- * @property {string | null} test  The key of the row chosen in the tree.
+ * @property {ReadonlySet<string>} unfolded  The keys of the tree's unfolded groups.
+ * @property {{ key: string | null, results: TestResults | null, unfolded: PanelState["unfolded"], lines: readonly TestLine[],
+ *   rows: ReadonlyMap<string, TestRow>, failures: readonly TestRow[] }} tests
+ *   The lines of the Tests tab, and what they were made of. `key` is a `testsKey`, null while the target on show has no tests. `rows`: those of
+ *   the lines that can be chosen, by their key. `failures`: those of the failed tests.
+ * @property {string | null} test  The key of the line that the person chose among the tests.
  * @property {import("../core/test-tree.js").Marks | null} marks
- * @property {"logs" | "report" | null} prefers  What the person switched to last, for any test run.
- * @property {string | null} logsOf  The run whose log stays though it has a report: the person left that report for it, or was using a
- *   field or the columns of the log when the report came.
- * @property {number} failure  The one chosen in the report, by its place.
+ * @property {"logs" | "tests" | null} prefers  What the person switched to last, for any target with tests.
+ * @property {string | null} logsOf  The run whose log stays though it has tests to show: the person left those for it, or was using a
+ *   field or the columns of the log when they came.
  * @property {{ view: ProblemsView, rows: readonly import("../core/problems.js").ProblemRow[], at: number, picked: string | null }} problems
  *   `at`: the chosen row's place. `picked`: the key of the row that the person chose; null when the panel chose one.
  * @property {PanelState["focus"] | null} problemsFrom  Where the keys were when the problems were opened; null while they are not on show.
@@ -125,13 +127,12 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "reads", reads: import("../flows/reads.js").FolderReads }
  *   | { kind: "tests", results: PanelState["results"] }
  *   | { kind: "test-pressed", key: string }
- *   | { kind: "failure-pressed", at: number }
  *   | { kind: "content-pressed", content: Content["kind"] }
  *   | { kind: "problem-pressed", key: string }
  *   | { kind: "problem-dragged" }
  *   | { kind: "only-new-pressed", on: boolean }
  *   | { kind: "problem-kind-pressed", of: import("../core/protocol.js").ProblemKind }
- *   | { kind: "button-pressed", does: "run" | "failed" | "mark" | "unmark" | "open-failure" | "rerun-failure" | "rescan" }
+ *   | { kind: "button-pressed", does: "run" | "failed" | "mark" | "unmark" | "open-errors" | "open-failure" | "rerun-failure" | "rescan" }
  *   | { kind: "frame-pressed", does: "quit" | "help" | "sidebar" }
  *   | { kind: "tuist", file: string | null }
  *   | { kind: "tab-pressed", tab: Tab }
@@ -173,7 +174,7 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "follow", run: string | null }
  *   | { kind: "reveal", run: string }
  *   | { kind: "reveal-row", row: number }
- *   | { kind: "reveal-failure", at: number }
+ *   | { kind: "reveal-test", row: number }
  *   | { kind: "reveal-problem" | "keep-problem", at: number }
  *   | { kind: "rescan" }
  *   | { kind: "edit", root: string, path: string, line: number }
@@ -227,15 +228,12 @@ export function initialState(place, opened, columns, sidebar, machine) {
     terminals: new Set(),
     reads: NOTHING_READ,
     results: new Map(),
-    suites: [],
     unfolded: new Set(),
-    tree: [],
-    failedTests: 0,
+    tests: { key: null, results: null, unfolded: new Set(), lines: [], rows: new Map(), failures: [] },
     test: null,
     marks: null,
     prefers: null,
     logsOf: null,
-    failure: 0,
     problems: { view: { onlyNew: false, kind: null, flipped: new Set() }, rows: [], at: 0, picked: null },
     problemsFrom: null,
     tuist: null,
@@ -350,13 +348,51 @@ export function subject(state) {
 }
 
 /**
- * What the content shows: the problems of the panel's worktree, or something of the chosen run.
+ * The target on show, if it has tests, and whose results are shown for it.
+ *
+ * @param {PanelState} state
+ * @returns {{ target: import("../core/test-tree.js").TargetName, run: Process | null, of: TestsOf | null } | null}
+ *   `of`: the run on show once it ended with results, else the target's newest. Null while a command that is no target runs.
+ */
+export function testsOn(state) {
+  const on = subject(state);
+  if (on === null || (on.kind !== "test" && (on.run === null || !isTestRun(on.run)))) {
+    return null;
+  }
+  const { name, dir, run } = on;
+  const hasOwn = run !== null && run.ended_at !== null && run.stage !== "unbuilt" && (run.tests ?? null) !== null;
+  return {
+    target: { name, dir },
+    run,
+    of: hasOwn ? { kind: "run", id: run.id } : run?.kind === "exec" ? null : { kind: "target", name, dir },
+  };
+}
+
+/**
+ * What a press starts.
+ *
+ * @typedef {{ verb: import("../core/actions.js").Start["verb"], label: string, only: readonly string[] }
+ *   & ({ kind: "all" | "marked" } | { kind: "row", row: TestRow })} ToRun
+ *   `verb` is "Restart" while the target runs: that run is stopped then. `only` is empty for the whole target.
+ */
+
+/**
+ * What `enter` does in the tests.
+ *
+ * @typedef {{ kind: "fold", row: TestRow } | { kind: "open", cursor: string | null } | { kind: "refuse", why: string }} Entering
+ *   `open`: the log of the run on show, at `cursor`, where a test failed, or else at its errors.
+ */
+
+/**
+ * What the content shows: the problems of the panel's worktree, or something of the target on show.
  *
  * @typedef {{ kind: "logs" }
- *   | { kind: "report", run: Process, report: import("../core/report.js").Report, at: number }
+ *   | { kind: "tests", run: Process | null, report: import("../core/report.js").Report, lines: readonly TestLine[], picked: TestRow | null,
+ *       isOther: boolean, marked: readonly string[], enter: Entering, rerun: ToRun | null }
  *   | { kind: "problems", read: import("../flows/reads.js").FolderReads["problems"], problems: PanelState["problems"],
  *       rebuilding: ReadonlySet<string> }} Content
- *   `at`: the chosen failure's place. `rebuilding`: the targets that are being built, so their problems may be out of date.
+ *   `isOther`: the lines are of an older run than the one on show. `marked`: what is marked in the target on show. `rerun`: a start of only
+ *   `picked`, whatever is marked. `rebuilding`: the targets that are being built, so their problems may be out of date.
  */
 
 /**
@@ -371,45 +407,54 @@ export function contentOf(state) {
     const live = [...state.processes.values()].filter((run) => run.ended_at === null && run.kind !== "exec" && run.worktree === root);
     return { kind: "problems", read, problems: state.problems, rebuilding: new Set(live.map(({ target }) => target)) };
   }
-  if (chosen === null) {
-    return null;
+  const on = testsOn(state);
+  if (on !== null && showsReport(chosen, prefers, logsOf)) {
+    const picked = testRow(state);
+    return {
+      kind: "tests",
+      run: on.run,
+      report: reportOf(on.run, resultsOf(state, on.of)),
+      lines: state.tests.lines,
+      picked,
+      isOther: isOther(on),
+      marked: markedIn(state.marks, on.target),
+      enter: enteringTests(state, picked),
+      rerun: picked && rerunOf(state, picked),
+    };
   }
-  if (!showsReport(chosen, prefers, logsOf)) {
-    return { kind: "logs" };
-  }
-  return {
-    kind: "report",
-    run: chosen,
-    report: chosenReport(chosen, state.results),
-    at: Math.max(0, Math.min(state.failure, failuresOf(state).length - 1)),
-  };
+  return chosen === null ? null : { kind: "logs" };
 }
 
 /**
- * @param {Process} run
- * @param {PanelState["results"]} results
+ * @param {PanelState} state
+ * @param {TestsOf | null} of
+ * @returns {import("../core/test-tree.js").Results}
  */
-function chosenReport(run, results) {
-  return reportOf(run, results.get(testsKey({ kind: "run", id: run.id })) ?? { kind: "idle" });
+function resultsOf({ results }, of) {
+  return (of === null ? undefined : results.get(testsKey(of))) ?? { kind: "idle" };
+}
+
+/** @param {NonNullable<ReturnType<typeof testsOn>>} on */
+function isOther({ run, of }) {
+  return run !== null && of?.kind === "target";
 }
 
 /**
- * What failed in the run on show, as far as it was read.
- *
- * @param {Pick<PanelState, "chosen" | "results">} state
- */
-export function failuresOf({ chosen, results }) {
-  const report = chosen !== null && isTestRun(chosen) ? chosenReport(chosen, results) : null;
-  return report?.kind === "results" ? report.failures : [];
-}
-
-/**
- * The row chosen in the tree, unless it is gone.
+ * The failed tests that are listed, also those of an older run. None while the run on show is not over.
  *
  * @param {PanelState} state
  */
-export function testRow({ tree, test }) {
-  return tree.find(({ key }) => key === test) ?? null;
+export function failuresOf(state) {
+  return state.chosen?.ended_at === null ? [] : state.tests.failures;
+}
+
+/**
+ * The test or group that is chosen, unless it is gone.
+ *
+ * @param {Pick<PanelState, "tests" | "test">} state
+ */
+export function testRow({ tests, test }) {
+  return test === null ? null : (tests.rows.get(test) ?? null);
 }
 
 /**
@@ -418,32 +463,79 @@ export function testRow({ tree, test }) {
  * @param {PanelState} state
  * @returns {TestsOf[]}
  */
-export function testsShown({ reads, chosen }) {
-  /** @type {TestsOf[]} */
-  const targets = (valueOf(reads.targets) ?? [])
-    .filter(({ kind }) => kind === "test")
-    .map(({ name, dir }) => ({ kind: "target", name, dir }));
-  return chosen !== null && chosen.ended_at !== null && isTestRun(chosen) ? [...targets, { kind: "run", id: chosen.id }] : targets;
+export function testsShown(state) {
+  const of = testsOn(state)?.of ?? null;
+  return of === null ? [] : [of];
 }
 
 /**
- * The state with the tree of what is known now. It stays as it is when nothing of the tree changed.
+ * The state with the lines of the tests on show. It stays as it is while the target, its results and the unfolded groups are the same.
  *
  * @param {PanelState} state
- * @param {PanelState["unfolded"]} [unfolded]
  * @returns {PanelState}
  */
-function withTree(state, unfolded = state.unfolded) {
-  const past = (valueOf(state.reads.history) ?? []).map((run) => /** @type {const} */ ([run.id, run]));
-  const suites = suitesOf(
-    valueOf(state.reads.targets) ?? [],
-    new Map([...past, ...state.processes]).values(),
-    ({ name, dir }) => state.results.get(testsKey({ kind: "target", name, dir })) ?? { kind: "idle" },
-    state.suites,
-  );
-  return suites === state.suites && unfolded === state.unfolded
-    ? state
-    : { ...state, suites, unfolded, tree: testRows(suites, unfolded), failedTests: failedIn(suites) };
+function withTests(state) {
+  const { tests, unfolded } = state;
+  const on = testsOn(state);
+  const key = on === null || on.of === null ? null : testsKey(on.of);
+  const results = on === null ? null : valueOf(resultsOf(state, on.of));
+  if (tests.key === key && tests.results === results && tests.unfolded === unfolded) {
+    return state;
+  }
+  const lines = on === null || results === null ? [] : testLines(on.target, results, unfolded);
+  const rows = lines.flatMap((line) => (line.kind === "section" || line.kind === "slow" ? [] : [line]));
+  return {
+    ...state,
+    tests: {
+      key,
+      results,
+      unfolded,
+      lines,
+      rows: new Map(rows.map((row) => [row.key, row])),
+      failures: rows.filter(({ kind }) => kind === "failure"),
+    },
+  };
+}
+
+/**
+ * What `r` and the first button start: the marked tests, else the test or group that is chosen while the tests have the keys, else all.
+ * While a sheet has the keys, what `r` starts once it is closed.
+ *
+ * @param {PanelState} state
+ * @returns {ToRun | null}  Null when nothing can start.
+ */
+export function toRun(state) {
+  const on = subject(state);
+  const only = markedIn(state.marks, on);
+  const row = only.length === 0 && blockOf({ ...state, open: null }) === "tests" ? testRow(state) : null;
+  if (row !== null) {
+    return rerunOf(state, row);
+  }
+  const start = on === null ? null : starting(on, only, null);
+  if (!start?.ok) {
+    return null;
+  }
+  const { verb } = start.value;
+  return only.length === 0
+    ? { kind: "all", verb, label: verb, only }
+    : { kind: "marked", verb, label: `${verb === "Restart" ? "Restart with" : "Run"} ${String(only.length)} marked`, only };
+}
+
+/**
+ * A start of one test or group.
+ *
+ * @param {PanelState} state
+ * @param {TestRow} row
+ * @returns {ToRun | null}  Null when nothing can start.
+ */
+function rerunOf(state, row) {
+  const on = subject(state);
+  const start = on === null ? null : starting(on, [row.id], null);
+  if (!start?.ok) {
+    return null;
+  }
+  const { verb, only } = start.value;
+  return { kind: "row", verb, label: verb === "Restart" ? "Restart with it" : "Rerun it", only, row };
 }
 
 /**
@@ -475,7 +567,7 @@ export function blockOf(state) {
   }
   if (state.focus === "log" || !state.sidebar) {
     const kind = contentOf(state)?.kind;
-    return kind === "report" || kind === "problems" ? kind : "log";
+    return kind === "tests" || kind === "problems" ? kind : "log";
   }
   return state.focus === "list" && state.rows.length > 0 ? "runs" : state.tab;
 }
@@ -698,7 +790,7 @@ function keyIn(state, opened, keystroke) {
 }
 
 /**
- * Puts a run on show, or none.
+ * Puts a run on show, or none. The chosen test stays chosen in the next run of its target.
  *
  * @param {PanelState} state
  * @param {Process | null} run
@@ -710,25 +802,27 @@ function show(state, run, chosenBy) {
   if (run?.id === state.chosen?.id) {
     return { state: { ...state, chosen }, effects: [] };
   }
+  const row = testRow(state);
+  const test = run !== null && row !== null && isOf(run, row.target) ? row.key : null;
   return {
-    state: keepLog(state, { ...state, chosen, log: FOLLOWING, view: fresh(state.view, 0), failure: 0 }),
+    state: keepLog(state, { ...state, chosen, log: FOLLOWING, view: fresh(state.view, 0), test }),
     effects: [{ kind: "follow", run: run?.id ?? null }],
   };
 }
 
 /**
- * Shows the log of the run on show, if its report or the problems are there now.
+ * Shows the log of the run on show, if its tests or the problems are there now.
  *
  * @param {PanelState} state
  * @returns {PanelState}
  */
 function showLog(state) {
   const next = state.problemsFrom === null ? state : { ...state, problemsFrom: null };
-  return next.chosen !== null && contentOf(next)?.kind === "report" ? { ...next, logsOf: next.chosen.id } : next;
+  return next.chosen !== null && contentOf(next)?.kind === "tests" ? { ...next, logsOf: next.chosen.id } : next;
 }
 
 /**
- * A report does not take the place of a log whose field or columns are open.
+ * The tests do not take the place of a log whose field or columns are open.
  *
  * @param {PanelState} before
  * @param {PanelState} after
@@ -785,7 +879,7 @@ function track(state) {
 }
 
 /**
- * After the person chose something in the sidebar: another run that ended with failed tests shows its report, not the problems, and not
+ * After the person chose something in the sidebar: another run that ended with failed tests shows its tests, not the problems, and not
  * the log because a field of the log before was open.
  *
  * @param {PanelState} before
@@ -836,23 +930,21 @@ function aimAt(state, { name, dir }) {
 }
 
 /**
+ * The run on show stays.
+ *
  * @param {PanelState} state
  * @param {TestRow} row
  * @returns {Step}
  */
 function selectTest(state, row) {
-  const { name, dir } = row.target;
-  return then(
-    track({ ...state, test: row.key, aim: { name, dir, chosenBy: "person" }, tab: "tests", focus: "tab", settled: true }),
-    (next) => ({
-      state: next,
-      effects: [{ kind: "reveal-row", row: next.tree.indexOf(row) }],
-    }),
-  );
+  return {
+    state: { ...state, test: row.key, focus: "log", settled: true },
+    effects: [{ kind: "reveal-test", row: state.tests.lines.indexOf(row) }],
+  };
 }
 
 /**
- * Folds or unfolds a row of the tree.
+ * Folds or unfolds a group of the tree.
  *
  * @param {PanelState} state
  * @param {TestRow} row
@@ -863,7 +955,7 @@ function fold(state, row) {
   if (!unfolded.delete(row.key)) {
     unfolded.add(row.key);
   }
-  return { state: withTree(state, unfolded), effects: [] };
+  return { state: { ...state, unfolded }, effects: [] };
 }
 
 /**
@@ -875,51 +967,69 @@ function knownRun({ chosen, processes, reads }, id) {
 }
 
 /**
- * Shows a run's log, at a failed test or else at its errors.
+ * Shows the log of the run on show, at a failed test or else at its errors.
  *
  * @param {PanelState} state
- * @param {string} id
  * @param {string | null} cursor  Where in the log the test failed.
  * @returns {Step}
  */
-function openFailure(state, id, cursor) {
-  const run = knownRun(state, id);
-  if (run === null) {
-    return say(state, `${id} is no longer in the history`);
-  }
-  return then(show(id === state.chosen?.id ? state : { ...state, aim: null }, run, "person"), (next) => {
-    const view = fresh(next.view, 0);
-    return {
-      state: {
-        ...next,
-        logsOf: id,
-        problemsFrom: null,
-        focus: "log",
-        settled: true,
-        log: cursor === null ? FOLLOWING : AT_FIRST,
-        view: cursor === null ? { ...view, level: "error" } : view,
-      },
-      effects: [{ kind: "read-from", cursor }],
-    };
-  });
+function openFailure(state, cursor) {
+  const view = fresh(state.view, 0);
+  return {
+    state: {
+      ...state,
+      logsOf: state.chosen?.id ?? null,
+      problemsFrom: null,
+      focus: "log",
+      settled: true,
+      log: cursor === null ? FOLLOWING : AT_FIRST,
+      view: cursor === null ? { ...view, level: "error" } : view,
+    },
+    effects: [{ kind: "read-from", cursor }],
+  };
 }
 
 /**
- * Opens the failure that is chosen in the report, or the errors of a run that did not build.
+ * What `enter` does with the chosen test or group. With none chosen: with the errors of a run that did not build, or the first failure.
  *
+ * @param {PanelState} state
+ * @param {TestRow | null} picked
+ * @returns {Entering}
+ */
+function enteringTests({ chosen, tests }, picked) {
+  if (picked === null && chosen?.stage === "unbuilt" && chosen.ended_at !== null) {
+    return { kind: "open", cursor: null };
+  }
+  const row = picked ?? tests.failures[0];
+  if (row === undefined) {
+    return { kind: "refuse", why: "no failed test to open" };
+  }
+  if (row.kind === "group") {
+    return { kind: "fold", row };
+  }
+  const { status, process, failure } = row.test;
+  if (status !== "failed") {
+    return { kind: "refuse", why: "only a failed test opens in the logs" };
+  }
+  return process === chosen?.id
+    ? { kind: "open", cursor: failure?.cursor ?? null }
+    : { kind: "refuse", why: "it failed in another run: open that one from the history (3)" };
+}
+
+/**
  * @param {PanelState} state
  * @returns {Step}
  */
-function openReported(state) {
-  const content = contentOf(state);
-  if (content?.kind !== "report") {
-    return { state, effects: [] };
+function enterTests(state) {
+  const entering = enteringTests(state, testRow(state));
+  switch (entering.kind) {
+    case "fold":
+      return fold(state, entering.row);
+    case "open":
+      return openFailure(state, entering.cursor);
+    case "refuse":
+      return say(state, entering.why);
   }
-  const failure = failuresOf(state)[content.at];
-  if (failure !== undefined) {
-    return openFailure(state, content.run.id, failure.failure?.cursor ?? null);
-  }
-  return content.report.kind === "unbuilt" ? openFailure(state, content.run.id, null) : { state, effects: [] };
 }
 
 /**
@@ -940,15 +1050,16 @@ function openProblems(state) {
 }
 
 /**
- * Shows the run again. The keys go back to where they were, unless they went elsewhere since, or there is no log any more.
+ * Shows the run again. The keys go back to where they were, unless they went elsewhere since, or there is nothing to show any more.
  *
  * @param {PanelState} state
  * @returns {Step}
  */
 function closeProblems(state) {
-  const { chosen, problemsFrom } = state;
+  const { problemsFrom } = state;
   const focus = state.focus === "log" && problemsFrom !== null ? problemsFrom : state.focus;
-  return { state: { ...state, problemsFrom: null, focus: focus === "log" && chosen === null ? "list" : focus }, effects: [] };
+  const closed = { ...state, problemsFrom: null, focus };
+  return { state: focus === "log" && contentOf(closed) === null ? { ...closed, focus: "list" } : closed, effects: [] };
 }
 
 /**
@@ -1071,19 +1182,6 @@ function rescan(state) {
 
 /**
  * @param {PanelState} state
- * @param {TestRow} row
- * @returns {Step}
- */
-function openTest(state, row) {
-  if (row.kind !== "test") {
-    return fold(state, row);
-  }
-  const { test } = row;
-  return test.status === "failed" ? openFailure(state, test.process, test.failure?.cursor ?? null) : { state, effects: [] };
-}
-
-/**
- * @param {PanelState} state
  * @param {string | undefined} id
  * @returns {Step}
  */
@@ -1116,18 +1214,7 @@ function openTab(state, tab) {
 }
 
 /**
- * Whether the run on show is one of the target's, but not the one that choosing the target would show.
- *
- * @param {PanelState} state
- * @param {{ name: string, dir: string }} target
- */
-function isOlderRunOf({ aim, chosen, processes }, target) {
-  return aim === null && chosen !== null && isOf(chosen, target) && (newestRun(processes.values(), target) ?? chosen).id !== chosen.id;
-}
-
-/**
- * Goes to the open tab. Targets and history then have a row chosen, and a target shows its newest run. Tests has one of the target on
- * show, unless an older run of that target is on show.
+ * Goes to the open tab. Targets and history then have a row chosen, and a target shows its newest run.
  *
  * @param {PanelState} state
  * @returns {Step}
@@ -1140,13 +1227,6 @@ function focusTab(state) {
         const targets = targetsOf(opened);
         const target = aim ?? (chosen && targets.find((each) => isOf(chosen, each))) ?? targets[0];
         return target === undefined ? { state: opened, effects: [] } : aimAt(opened, target);
-      }
-      case "tests": {
-        /** @param {TestRow} row */
-        const isShown = ({ target }) => (aim !== null ? targetKey(target) === targetKey(aim) : chosen !== null && isOf(chosen, target));
-        const kept = testRow(opened);
-        const row = kept !== null && isShown(kept) ? kept : opened.tree.find(isShown);
-        return row === undefined || isOlderRunOf(opened, row.target) ? { state: opened, effects: [] } : selectTest(opened, row);
       }
       case "history": {
         const runs = listedRuns(opened.past);
@@ -1179,12 +1259,12 @@ function nextBlock(state, by) {
   if (!state.sidebar) {
     return { state, effects: [] };
   }
-  const { tab, rows, targets, tree, past, leases, chosen, problemsFrom } = state;
+  const { tab, rows, targets, past, leases } = state;
   const blocks = /** @type {const} */ (["tab", "list", "log"]);
   const filled = {
-    tab: { targets, tests: tree, history: past, dibs: leases }[tab].length > 0,
+    tab: { targets, history: past, dibs: leases }[tab].length > 0,
     list: rows.length > 0,
-    log: chosen !== null || problemsFrom !== null,
+    log: contentOf(state) !== null,
   };
   const at = blocks.indexOf(state.focus === "list" && !filled.list ? "tab" : state.focus);
   const next = [blocks[(at + by + 3) % 3], blocks[(at + 2 * by + 3) % 3]].find((block) => block !== undefined && filled[block]);
@@ -1233,13 +1313,8 @@ function step(state, by) {
       return target === undefined ? { state, effects: [] } : aimAt(state, target);
     }
     case "tests": {
-      const row = beside(state.tree, ({ key }) => key === state.test, by);
+      const row = beside([...state.tests.rows.values()], ({ key }) => key === state.test, by);
       return row === undefined ? { state, effects: [] } : selectTest(state, row);
-    }
-    case "report": {
-      const content = contentOf(state);
-      const at = content?.kind === "report" ? Math.max(0, Math.min(failuresOf(state).length - 1, content.at + by)) : 0;
-      return { state: { ...state, failure: at, settled: true }, effects: [{ kind: "reveal-failure", at }] };
     }
     case "problems":
       return pickProblem(state, state.problems.at + by);
@@ -1265,7 +1340,7 @@ function step(state, by) {
 }
 
 /**
- * Forwards, unfolds the chosen row of the tree. Backwards, folds it, or goes to the row it is under.
+ * Forwards, unfolds the chosen group. Backwards, folds it, or goes from a line of the tree to the group it is in.
  *
  * @param {PanelState} state
  * @param {1 | -1} by
@@ -1273,18 +1348,19 @@ function step(state, by) {
  */
 function stepFold(state, by) {
   const row = testRow(state);
-  if (row === null) {
+  if (row === null || row.kind === "failure") {
     return { state, effects: [] };
   }
-  const unfolded = row.kind !== "test" && row.open;
+  const unfolded = row.kind === "group" && row.open;
   if (by === 1 || unfolded) {
     return row.kind === "test" || (by === 1) === unfolded ? { state, effects: [] } : fold(state, row);
   }
-  const above = state.tree
-    .slice(0, state.tree.indexOf(row))
+  const { lines } = state.tests;
+  const above = lines
+    .slice(0, lines.indexOf(row))
     .reverse()
-    .find(({ depth }) => depth < row.depth);
-  return above === undefined ? { state, effects: [] } : selectTest(state, above);
+    .find((line) => line.kind === "group" && line.depth < row.depth);
+  return above?.kind === "group" ? selectTest(state, above) : { state, effects: [] };
 }
 
 /**
@@ -1437,52 +1513,14 @@ function begin(state, only) {
 }
 
 /**
- * Runs what is marked, or the whole target.
- *
- * @param {PanelState} state
- * @returns {Step}
- */
-function beginMarked(state) {
-  return begin(state, markedIn(state.marks, subject(state)));
-}
-
-/**
- * Runs the failure or the test that the keys are on, if they are on one. Marks count before the test.
- *
- * @param {PanelState} state
- * @returns {Step}
- */
-function beginHere(state) {
-  const block = blockOf(state);
-  if (block === "report") {
-    return rerun(state);
-  }
-  const row = block === "tests" ? testRow(state) : null;
-  if (row === null) {
-    return beginMarked(state);
-  }
-  return then(selectTest(state, row), (next) =>
-    row.kind === "target" || markedIn(next.marks, row.target).length > 0 ? beginMarked(next) : begin(next, [row.id]),
-  );
-}
-
-/**
- * Runs the test that is chosen in the report.
- *
- * @param {PanelState} state
- * @returns {Step}
- */
-function rerun(state) {
-  const content = contentOf(state);
-  const failure = content?.kind === "report" ? failuresOf(state)[content.at] : undefined;
-  return failure === undefined ? beginMarked(state) : begin(state, [failure.id]);
-}
-
-/**
  * @param {PanelState} state
  * @returns {Step}
  */
 function beginFailed(state) {
+  const run = testsOn(state)?.run ?? null;
+  if (run?.ended_at === null && run.kind !== "exec") {
+    return say(state, "this run isn't over: F reruns the failed tests once it is");
+  }
   const failures = failuresOf(state);
   return failures.length === 0
     ? { state, effects: [] }
@@ -1500,26 +1538,31 @@ function beginFailed(state) {
  */
 function check(state) {
   const row = testRow(state);
-  return row === null
-    ? { state, effects: [] }
-    : then(selectTest(state, row), (next) => ({
-        state: row.kind === "target" ? next : { ...next, marks: marking(next.marks, row) },
-        effects: [],
-      }));
+  return row === null ? say(state, "no test selected to mark") : { state: { ...state, marks: marking(state.marks, row) }, effects: [] };
 }
 
 /**
- * Shows the report or the log, of this test run and of those to come.
+ * Shows the tests and gives them the keys, or shows the log: of this target and of those to come.
  *
  * @param {PanelState} state
- * @param {"logs" | "report"} content
+ * @param {"logs" | "tests"} content
  * @returns {Step}
  */
 function prefer(state, content) {
-  return {
-    state: state.chosen !== null && isTestRun(state.chosen) ? { ...state, prefers: content, logsOf: null, problemsFrom: null } : state,
-    effects: [],
-  };
+  const hasTests = testsOn(state) !== null;
+  const name = subject(state)?.name ?? null;
+  const targets = valueOf(state.reads.targets);
+  if (content === "logs") {
+    return { state: { ...state, ...(hasTests ? { prefers: content, logsOf: null } : {}), problemsFrom: null }, effects: [] };
+  }
+  return hasTests
+    ? { state: { ...state, prefers: content, logsOf: null, problemsFrom: null, focus: "log", settled: true }, effects: [] }
+    : say(
+        state,
+        name === null && (targets === null || targets.length > 0)
+          ? "no target on show: choose one with 1"
+          : `${name ?? "this worktree"} has no tests`,
+      );
 }
 
 /**
@@ -1583,15 +1626,17 @@ function press(state, keystroke) {
     case "sidebar":
       return flipSidebar(state);
     case "run":
-      return beginHere(state);
+      return begin(state, toRun(state)?.only ?? []);
     case "failed":
       return beginFailed(state);
     case "stop":
     case "browse":
     case "jump":
       return act(state, action.kind);
+    case "tests":
+      return prefer(state, "tests");
     case "content":
-      return prefer(state, contentOf(state)?.kind === "report" ? "logs" : "report");
+      return prefer(state, contentOf(state)?.kind === "tests" ? "logs" : "tests");
     case "problems":
       return state.problemsFrom === null ? openProblems(state) : closeProblems(state);
     case "only-new":
@@ -1634,7 +1679,7 @@ function press(state, keystroke) {
       }
       return state.chosen === null ? { state, effects: [] } : pressInLog(state, action);
     case "back": {
-      if (blockOf(state) === "tests") {
+      if (blockOf(state) === "tests" && markedIn(state.marks, subject(state)).length > 0) {
         return { state: { ...state, marks: null }, effects: [] };
       }
       if (state.focus !== "log" || !state.sidebar) {
@@ -1642,7 +1687,7 @@ function press(state, keystroke) {
       }
       const { aim, chosen, rows, tab } = state;
       if (aim !== null) {
-        return openTab(state, tab === "tests" ? "tests" : "targets");
+        return openTab(state, "targets");
       }
       return listedRuns(rows).some(({ id }) => id === chosen?.id)
         ? { state: { ...state, focus: "list" }, effects: [] }
@@ -1675,12 +1720,8 @@ function enter(state) {
       const lease = chosenLease(state);
       return lease === null ? { state, effects: [] } : open({ ...state, focus: "tab" }, { kind: "lease", lease: lease.id });
     }
-    case "tests": {
-      const row = testRow(state);
-      return row === null ? { state, effects: [] } : openTest(state, row);
-    }
-    case "report":
-      return openReported(state);
+    case "tests":
+      return enterTests(state);
     case "problems":
       return enterProblem(state);
     case "log":
@@ -1742,10 +1783,10 @@ function copying(state) {
       return [];
     case "logs":
       return [{ kind: "copy" }];
-    case "report": {
-      const failure = failuresOf(state)[content.at];
-      const { sep } = valueOf(state.results.get(testsKey({ kind: "run", id: content.run.id })) ?? { kind: "idle" }) ?? { sep: "" };
-      return failure === undefined ? NOTHING_TO_COPY : [{ kind: "copy-text", text: failureText(failure, sep), said: "copied the failure" }];
+    case "tests": {
+      const failure = failedIn(content.picked);
+      const { sep } = valueOf(resultsOf(state, testsOn(state)?.of ?? null)) ?? { sep: "" };
+      return failure === null ? NOTHING_TO_COPY : [{ kind: "copy-text", text: failureText(failure, sep), said: "copied the failure" }];
     }
     case "problems": {
       const row = state.problems.rows[state.problems.at];
@@ -1814,22 +1855,6 @@ function withRepos({ place, repos }, runs) {
 }
 
 /**
- * The state with new answers about tests. The groups with a new failure are unfolded.
- *
- * @param {PanelState} state
- * @param {PanelState["results"]} results
- * @returns {PanelState}
- */
-function withResults(state, results) {
-  const next = withTree({ ...state, results });
-  const failed = next.suites.flatMap((suite) => {
-    const last = state.suites.find(({ target }) => targetKey(target) === targetKey(suite.target));
-    return suite.results === null || suite.results === last?.results ? [] : unfolding(suite.target, suite.results, last?.results ?? null);
-  });
-  return failed.every((key) => next.unfolded.has(key)) ? next : withTree(next, new Set([...next.unfolded, ...failed]));
-}
-
-/**
  * A button that does what no key does wherever the keys are.
  *
  * @param {PanelState} state
@@ -1839,17 +1864,21 @@ function withResults(state, results) {
 function pressButton(state, does) {
   switch (does) {
     case "run":
-      return beginMarked(state);
+      return begin(state, toRun(state)?.only ?? []);
     case "failed":
       return beginFailed(state);
     case "mark":
       return check(state);
     case "unmark":
       return { state: { ...state, marks: null }, effects: [] };
+    case "open-errors":
+      return openFailure(state, null);
     case "open-failure":
-      return openReported(state);
-    case "rerun-failure":
-      return rerun(state);
+      return enterTests(state);
+    case "rerun-failure": {
+      const row = testRow(state);
+      return row === null ? { state, effects: [] } : begin(state, [row.id]);
+    }
     case "rescan":
       return rescan({ ...state, focus: "log" });
   }
@@ -1951,6 +1980,16 @@ function answered(state, { request, result }) {
  * @returns {Step}
  */
 export function reduce(state, message) {
+  const { state: next, effects } = take(state, message);
+  return { state: withTests(next), effects };
+}
+
+/**
+ * @param {PanelState} state
+ * @param {Message} message
+ * @returns {Step}
+ */
+function take(state, message) {
   switch (message.kind) {
     case "processes": {
       const { processes, leases, terminals } = message;
@@ -1963,7 +2002,7 @@ export function reduce(state, message) {
       const now = state.chosen === null ? undefined : processes.get(state.chosen.id);
       const endedBefore = now === undefined || (now.ended_at !== null && now.ended_at < state.opened);
       const next = {
-        ...withTree(withRows(state, processes, repos, state.reads)),
+        ...withRows(state, processes, repos, state.reads),
         rows: runningRows(live, state.place, repos),
         leases,
         terminals,
@@ -1990,7 +2029,7 @@ export function reduce(state, message) {
       if (reads.targets !== state.reads.targets && reads.targets.kind === "ready" && reads.targets.value.length === 0) {
         effects.push({ kind: "find-tuist" });
       }
-      const next = withTree({ ...withRows(state, state.processes, repos, reads), reads });
+      const next = { ...withRows(state, state.processes, repos, reads), reads };
       const read = valueOf(reads.problems) === valueOf(state.reads.problems) ? next : withProblems(next);
       if (state.problemsFrom !== null && read.problems.at !== state.problems.at) {
         effects.push({ kind: "keep-problem", at: read.problems.at });
@@ -1998,25 +2037,17 @@ export function reduce(state, message) {
       return then(then({ state: read, effects }, track), (next) => withSimList(state.reads, next));
     }
     case "tests":
-      return { state: withResults(state, message.results), effects: [] };
+      return { state: { ...state, results: message.results }, effects: [] };
     case "test-pressed": {
-      const row = state.tree.find(({ key }) => key === message.key);
-      if (row === undefined) {
+      const row = testRow({ tests: state.tests, test: message.key });
+      if (row === null) {
         return { state, effects: [] };
       }
       const again = blockOf(state) === "tests" && state.test === row.key;
-      return then(selectTest(state, row), (next) => (row.kind !== "test" || again ? openTest(next, row) : { state: next, effects: [] }));
-    }
-    case "failure-pressed": {
-      const content = contentOf(state);
-      const again = blockOf(state) === "report" && content?.kind === "report" && content.at === message.at;
-      const next = /** @type {PanelState} */ ({ ...state, failure: message.at, focus: "log", settled: true });
-      return again ? openReported(next) : { state: next, effects: [] };
+      return then(selectTest(state, row), (next) => (row.kind === "group" || again ? enterTests(next) : { state: next, effects: [] }));
     }
     case "content-pressed":
-      return message.content === "problems"
-        ? openProblems(state)
-        : prefer({ ...state, focus: "log", problemsFrom: null, settled: true }, message.content);
+      return message.content === "problems" ? openProblems(state) : prefer({ ...state, focus: "log", settled: true }, message.content);
     case "problem-pressed": {
       const { rows, picked } = state.problems;
       const pressed = rows.findIndex(({ key }) => key === message.key);

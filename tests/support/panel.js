@@ -100,7 +100,7 @@ export function drawPanel({ dock = null, ...shown }) {
         log: list(),
         report: list(),
         problems: list(),
-        tabs: { targets: list(), tests: list(), history: list(), dibs: list() },
+        tabs: { targets: list(), history: list(), dibs: list() },
         sims: box(),
         help: box(),
       },

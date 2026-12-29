@@ -595,7 +595,6 @@ export default class Collie extends View {
       problems: VirtualListScrollHandle.new(),
       tabs: {
         targets: VirtualListScrollHandle.new(),
-        tests: VirtualListScrollHandle.new(),
         history: VirtualListScrollHandle.new(),
         dibs: VirtualListScrollHandle.new(),
       },
@@ -1291,7 +1290,7 @@ export default class Collie extends View {
     const builtAt = problem?.kind === "problem" && problem.problem.sources !== "scan" ? problem.problem.sources[0]?.ended_at : null;
     const baseAt = read !== null && problems.view.onlyNew ? comparison(read)?.builtAt : null;
     const young =
-      (content?.kind === "report" && now - (content.run.ended_at ?? 0) < MINUTE_MS) ||
+      (content?.kind === "tests" && now - (content.run?.ended_at ?? 0) < MINUTE_MS) ||
       (read !== null && [read.scan.scanned_at, builtAt, baseAt].some((at) => now - (at ?? 0) < MINUTE_MS)) ||
       rows.some((row) => row.kind === "run" && now - row.run.since < MINUTE_MS) ||
       (tab === "dibs" && leases.some((lease) => now - lease.acquired_at < MINUTE_MS)) ||
@@ -1795,8 +1794,8 @@ export default class Collie extends View {
           this.scrolls?.tabs[this.state.tab].scroll_to_item(effect.row);
         }
         break;
-      case "reveal-failure":
-        this.scrolls?.report.scroll_to_item(effect.at);
+      case "reveal-test":
+        this.scrolls?.report.scroll_to_item(effect.row);
         break;
       case "read-from": {
         this.records += 1;

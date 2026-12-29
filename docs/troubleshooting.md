@@ -63,7 +63,6 @@ fills the panel. Where it says that it tries again by itself, you need not do an
 - **"no output"** The run ended without writing anything.
 - **"no output since you cleared"** `c` cleared the view. New lines show as they come.
 - **"nothing matches the filter"** The run has lines, but none that fits. Press `f` and empty the field, or click the chip `All`.
-- **"no test targets here"** Collie found no target in this folder that runs tests.
 - **"not run · r to run all"** The tests of that target have no results yet.
 - **"no test results: see the logs (t)"** The run ended before collie could read results from it. `t` shows its log.
 - **"no ended runs"** Nothing that ran here has ended yet.
@@ -76,9 +75,9 @@ fills the panel. Where it says that it tries again by itself, you need not do an
 - **"no iOS runtimes installed"** Xcode has no simulator runtime. Add one in Xcode's settings, under Components.
 - **"no device matching "`<text>`""**, **"no device matching "`<text>`" on `<runtime>`"** No simulator has that text in its name. Type less, or
   pick another runtime with `i`.
-- **"couldn't read the targets"**, **"couldn't read the history"**, **"couldn't read the tests of `<target>`"**,
-  **"couldn't read the results: `<reason>`"**, **"couldn't read the problems: `<reason>`"** The reason beside it is collie's own. What was
-  read before stays in the list. The panel reads again when it is shown again or gets the keyboard.
+- **"couldn't read the targets"**, **"couldn't read the history"**, **"couldn't read the results: `<reason>`"**,
+  **"couldn't read the problems: `<reason>`"** The reason beside it is collie's own. What was read before stays in the list.
+  The panel reads again when it is shown again or gets the keyboard.
 
 ## When it says that it can't
 
@@ -106,6 +105,19 @@ About a run or a target:
 - **"still reading the targets"** The panel was just opened and does not know yet what the target is. Press the key again in a moment.
 - **"couldn't read the targets: `<reason>`"** The reason is collie's own. Fix that, then press "↻ Look again".
 
+About its tests:
+
+- **"`<target>` has no tests"** The target on show runs none, so it has no Tests tab. Choose one that does in the targets, with `1`.
+- **"no target on show: choose one with 1"** Press `1` and choose a target of tests, then press `2` again.
+- **"this worktree has no tests"** Collie found no targets in this folder at all.
+- **"this run isn't over: F reruns the failed tests once it is"** Wait until the run on show ended, then press `F` again.
+- **"it failed in another run: open that one from the history (3)"** The results are of an older run than the one on show, so its log is not
+  there. Choose that run in the history, then the test.
+- **"no failed test to open"** None of the results on show failed, so `enter` has nothing to open.
+- **"only a failed test opens in the logs"** The chosen test passed or was skipped, so no place in the log belongs to it. Choose a failed one,
+  or press `t` for the whole log.
+- **"no test selected to mark"** Move to a test or a group in the Tests tab with `j` and `k`, then press `space`.
+
 About its port, its terminal and its simulator:
 
 - **"`<target>` has no port or running simulator"** `o` opens one of the two.
@@ -122,11 +134,11 @@ About its port, its terminal and its simulator:
 
 About logs, problems and files:
 
-- **"`<run>` is no longer in the history"**, **"log no longer kept"** Collie keeps only the last runs and their logs.
+- **"log no longer kept"** Collie keeps only the logs of the last runs.
 - **"no further match"**, **"no file to open: the build failed without one"** There is nothing more to go to.
 - **"`<path>` isn't in this worktree"** The build names a file of another checkout, or one that is gone.
-- **"can't open `<path>`: focus a space on `<machine>` first"** An editor opens in the focused space, so that one must be on the machine of
-  the file.
+- **"can't open `<path>`: focus a space on `<machine>` first"**, **"can't open `<path>`: focus a space on this computer first"** An editor
+  opens in the focused space, so that one must be on the machine of the file.
 - **"can't open `<path>` from here: $EDITOR is not set on `<machine>`"** Set it there in your login shell's profile.
 - **"`<editor>`: no such program"** `$EDITOR` names a program that is not on the PATH. Set it to one that is, or to its whole path.
 - **"couldn't open `<path>`: `<reason>`"** The reason is that of your editor's pane, or of `open`.
@@ -147,8 +159,9 @@ About the panel and its connection:
 - **"Collie's answer was cut off."** Press the key again. If it stays, the collie command says more in a terminal.
 - **"Herdr's window did not draw in time, so Collie did nothing"** Two or more panels were asked, and for 5 seconds none was drawn, so it was
   not clear which one you meant. The computer is very busy. Press the key again.
-- **"`<key>` closes Herdr's focused pane: can't tell the Collie panes apart"** Two or more Collie panes are in this tab, and Herdr tells none
-  which one it is. Close the focused pane with that key.
+- **"`<key>` closes Herdr's focused pane: can't tell the Collie panes apart"**, **"Close pane in the palette closes Herdr's focused pane: can't
+  tell the Collie panes apart"** Two or more Collie panes are in this tab, and Herdr tells none which one it is. Close the focused pane with
+  that key, or with "Close pane" in the palette when no key is set.
 - **"this layout gives the panel no column to hide"** You put the panel into a place of your own. Take it out of your layout, or hide the
   place with your own key.
 - **"couldn't save the metadata choice: `<reason>`"**, **"couldn't save whether the lists are shown: `<reason>`"** The choice counts until the

@@ -51,17 +51,18 @@ export function columnsIn(width, character) {
 }
 
 /**
- * The content's title line: "Logs" and, for a test run, "Report"; the problems; and how far the log's end is.
+ * The content's title line: the logs, the problems and, for a target with tests, those; and how far the log's end is.
  *
  * @param {{
  *   open: Content["kind"] | null,
- *   run: { failed: number | null } | null,
+ *   hasLogs: boolean,
+ *   lost: number | null,
  *   problems: ProblemCounts | null,
  *   below: number,
  *   focused: boolean,
  *   narrowed: LogView | null,
  * }} shown
- *   `run` is null when there is none to show. `failed` is null for what is no test run. `below` is how many lines are below the view.
+ *   `lost` is how many tests failed, null for a target without tests. `below` is how many lines are below the view.
  *   `narrowed` is the log's view while the tools that would show it are not there.
  * @param {number} room  The content's width.
  * @param {{
@@ -71,7 +72,7 @@ export function columnsIn(width, character) {
  * }} actions
  * @param {Palette} palette
  */
-export function contentTitle({ open, run, problems, below, focused, narrowed }, room, actions, palette) {
+export function contentTitle({ open, hasLogs, lost, problems, below, focused, narrowed }, room, actions, palette) {
   const counts =
     problems === null
       ? []
@@ -81,9 +82,9 @@ export function contentTitle({ open, run, problems, below, focused, narrowed }, 
           ...(problems.fresh > 0 ? [`(+${String(problems.fresh)})`] : []),
         ];
   const worst = problems?.worst ?? null;
-  const lost = run?.failed ? `\u2717${String(run.failed)}` : "";
+  const crosses = lost ? `\u2717${String(lost)}` : "";
   const end = open === "logs" && below > 0 ? `\u2191${String(below)}` : "";
-  const tabs = [...(run === null ? [] : ["Logs"]), ...(run?.failed === null || run === null ? [] : ["Report"]), "Problems"];
+  const tabs = [...(hasLogs ? ["Logs"] : []), "Problems", ...(lost === null ? [] : ["Tests"])];
   const narrowing =
     narrowed === null
       ? []
@@ -102,11 +103,11 @@ export function contentTitle({ open, run, problems, below, focused, narrowed }, 
   const few = first === undefined ? "" : `${first.short}${others.length === 0 ? "" : ` +${String(others.length)}`} \u00d7`;
   const { found, failed, reset, toEnd, gap } = firstFit(
     [
-      { found: counts.join(" "), failed: lost, reset: all, toEnd: end === "" ? "" : `${end} (G to follow)`, gap: 18 },
-      { found: counts.join(" "), failed: lost, reset: all, toEnd: end, gap: 18 },
-      { found: counts.join(" "), failed: lost, reset: few, toEnd: end, gap: 18 },
-      { found: counts[0] ?? "", failed: lost, reset: few, toEnd: end, gap: 12 },
-      { found: "", failed: lost, reset: few, toEnd: end, gap: 10 },
+      { found: counts.join(" "), failed: crosses, reset: all, toEnd: end === "" ? "" : `${end} (G to follow)`, gap: 18 },
+      { found: counts.join(" "), failed: crosses, reset: all, toEnd: end, gap: 18 },
+      { found: counts.join(" "), failed: crosses, reset: few, toEnd: end, gap: 18 },
+      { found: counts[0] ?? "", failed: crosses, reset: few, toEnd: end, gap: 12 },
+      { found: "", failed: crosses, reset: few, toEnd: end, gap: 10 },
       { found: "", failed: "", reset: few, toEnd: end, gap: 8 },
       { found: "", failed: "", reset: few, toEnd: end === "" ? "" : "\u2191", gap: 6 },
     ],
@@ -150,12 +151,7 @@ export function contentTitle({ open, run, problems, below, focused, narrowed }, 
     .text_size(13)
     .line_height("18px")
     .gap(gap)
-    .children(run === null ? [] : [tab("logs", "Logs")])
-    .children(
-      run === null || run.failed === null
-        ? []
-        : [tab("report", "Report").children(failed === "" ? [] : [div().text_color(palette.blocked).child(failed)])],
-    )
+    .children(hasLogs ? [tab("logs", "Logs")] : [])
     .child(
       tab("problems", "Problems").children(
         found === ""
@@ -167,6 +163,7 @@ export function contentTitle({ open, run, problems, below, focused, narrowed }, 
             ],
       ),
     )
+    .children(lost === null ? [] : [tab("tests", "Tests").children(failed === "" ? [] : [div().text_color(palette.blocked).child(failed)])])
     .child(div().flex_1())
     .children(
       reset === ""
