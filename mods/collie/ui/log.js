@@ -396,12 +396,13 @@ function emptyText({ hidesAll, cleared, printed, ended }) {
  *   rows: import("../core/log-rows.js").LogRows | null,
  *   page: number,
  *   cursor: number | null,
+ *   focused: boolean,
  *   hovered: number | null,
  *   cleared: boolean,
  *   printed: boolean,
  *   ended: boolean,
  * }} log
- *   `page` is how many whole lines fit in view. `cursor` is the record or mark under the cursor, null while the log is not focused.
+ *   `page` is how many whole lines fit in view. `cursor` is the chosen record or mark, `focused` says that the log has the keys.
  *   `hovered` is the record or mark under the pointer.
  *   `printed` says that the run has output, `ended` that no more will come.
  * @param {{
@@ -417,7 +418,7 @@ function emptyText({ hidesAll, cleared, printed, ended }) {
  * @param {Palette} palette
  * @param {string} mono
  */
-export function logView({ rows, page, cursor, hovered, cleared, printed, ended }, actions, scroll, palette, mono) {
+export function logView({ rows, page, cursor, focused, hovered, cleared, printed, ended }, actions, scroll, palette, mono) {
   const colors = { error: palette.blocked, warn: palette.working, info: palette.foreground, debug: palette.dim };
   const area = v_flex()
     .id("collie-log-area")
@@ -480,6 +481,9 @@ export function logView({ rows, page, cursor, hovered, cleared, printed, ended }
             }
             // No `.hover` here: Herdr 0.1.21 shows it late, unless something else redraws the window.
             const placed = row.record === cursor ? line.bg(palette.selected) : row.record === hovered ? line.bg(palette.hover) : line;
+            if (row.record === cursor && focused) {
+              placed.relative().child(div().absolute().top(0).left(0).w(2).h(LINE_HEIGHT).bg(palette.accent));
+            }
             switch (row.kind) {
               case "metadata":
                 return placed.text_size(11).text_color(palette.muted).child(rows.metadata(row.of));

@@ -80,7 +80,7 @@ the right-hand panel it has a 32 px header, "Collie" and the folder in `dim`, an
 - A mod can't tell which pane it is in, so with two or more Collie panes in one tab `q` closes none.
 - Herdr can't tell a held key: each repeat opens the mod again. The same key within 2.5 seconds counts as held.
 - A window that is hidden or covered draws nothing, but its timers go on. A panel that was not drawn for 5 seconds counts as hidden.
-- Text in a mod can't be selected with the mouse; `cmd-c` copies the record under the cursor.
+- Text in a mod can't be selected with the mouse; `cmd-c` copies the chosen record.
 - `herdr-app check` runs `init()` for real: guard with `checking()`.
 - Assumes collie 0.2.0 or later with protocol 1, and macOS. Tested with Herdr app 0.1.21 and herdr-core 0.1.23.
 

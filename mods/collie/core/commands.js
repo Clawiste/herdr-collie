@@ -181,7 +181,7 @@ export const HELP = [
       { keys: ["j", "k", "\u2191", "\u2193"], words: "move the cursor a record" },
       { keys: ["enter"], words: "expand / fold the record" },
       { keys: ["esc"], words: "back to the sidebar" },
-      { keys: ["cmd-c"], words: "copy the record" },
+      { keys: ["cmd-c"], words: "copy the chosen record, also while the keys are in the lists" },
     ],
   },
   {

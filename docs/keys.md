@@ -60,7 +60,7 @@ that only moves or filters, such as `collie.next`, acts in all of them.
 | `collie.fold-all`         | `e`             | Unfold every long record, or fold them all                                    |
 | `collie.mark`             | `m`             | Put a mark with the time into the log                                         |
 | `collie.clear`            | `c`             | Clear the view; collie keeps the lines                                        |
-| `collie.copy`             | `cmd-c`         | Copy the whole record under the cursor                                        |
+| `collie.copy`             | `cmd-c`         | Copy the whole chosen record                                                  |
 
 - `q` closes the panel, and your runs go on. With two or more Collie panes in one tab it closes none, and names Herdr's key for closing
   the focused pane. Over the window, `esc` closes only what is open in the panel, such as a list; the panel itself closes with `q`, its

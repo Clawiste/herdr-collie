@@ -45,9 +45,14 @@ function texts(rows) {
   return Array.from({ length: rows.count }, (_, index) => shown(rows, index));
 }
 
-/** @param {number} record @param {number} cursor @returns {import("../../mods/collie/core/log-rows.js").LogPlace} */
+/** @param {number} record @param {number | null} cursor @returns {import("../../mods/collie/core/log-rows.js").LogPlace} */
 function held(record, cursor, part = 0) {
   return { kind: "held", cursor, top: { record, part } };
+}
+
+/** @param {number} cursor @returns {import("../../mods/collie/core/log-rows.js").LogPlace} */
+function following(cursor) {
+  return { kind: "following", cursor };
 }
 
 /** @type {[string, string, number, string[]][]} */
@@ -102,20 +107,47 @@ test("rows are added and dropped step by step, and end as if made at once", () =
 
 test("the cursor moves a record at a time and pulls the view along only at its edges", () => {
   const rows = rowsOf(logOf(numbered(30)), 80);
-  const up = rows.moved(FOLLOWING, "up", PAGE);
+  const up = rows.moved(following(29), "up", PAGE);
   expect(up).toEqual(held(20, 28));
-  expect(rows.moved(up ?? FOLLOWING, "down", PAGE)).toEqual(FOLLOWING);
+  expect(rows.moved(up ?? FOLLOWING, "down", PAGE)).toEqual(following(29));
   expect(rows.moved(held(5, 5), "up", PAGE)).toEqual(held(4, 4));
   expect(rows.moved(held(5, 14), "down", PAGE)).toEqual(held(6, 15));
   expect(rows.moved(held(0, 0), "up", PAGE)).toEqual(held(0, 0));
 });
 
-test("a page and the ends", () => {
+test("with nothing chosen, or a record that is hidden, up chooses the last record in view and down the first", () => {
+  const rows = rowsOf(logOf(numbered(60)), 80);
+  expect(rows.moved(FOLLOWING, "up", PAGE)).toEqual(following(59));
+  expect(rows.moved(FOLLOWING, "down", PAGE)).toEqual(held(50, 50));
+  expect(rows.moved(held(30, null), "up", PAGE)).toEqual(held(30, 39));
+  expect(rows.moved(held(30, null), "down", PAGE)).toEqual(held(30, 30));
+  const filtered = rowsOf(logOf(numbered(60)), 80, { filter: "5" });
+  expect(filtered.moved(held(35, 32), "up", 3)).toEqual(held(35, 50));
+  expect(filtered.moved(held(35, 32), "down", 3)).toEqual(held(35, 35));
+  const empty = rowsOf(logOf([]), 80);
+  expect(empty.moved(FOLLOWING, "up", PAGE)).toBe(FOLLOWING);
+});
+
+test("a record that is chosen while it is partly cut comes into view", () => {
+  const rows = rowsOf(logOf([...numbered(5), "a\nb\nc", ...numbered(6), "d\ne\nf", ...numbered(20)]), 80);
+  expect(rows.moved(held(5, null, 1), "down", PAGE)).toEqual(held(5, 5));
+  expect(rows.moved(held(5, null), "up", PAGE)).toEqual(held(5, 12, 2));
+});
+
+test("from a chosen record out of view, up and down go to its neighbour and the view jumps there", () => {
+  const rows = rowsOf(logOf(numbered(60)), 80);
+  expect(rows.moved(held(30, 5), "down", PAGE)).toEqual(held(6, 6));
+  expect(rows.moved(held(10, 50), "up", PAGE)).toEqual(held(40, 49));
+  expect(rows.moved(following(5), "up", PAGE)).toEqual(held(4, 4));
+});
+
+test("a page and the ends move the view and keep the choice", () => {
   const rows = rowsOf(logOf(numbered(35)), 80);
-  expect(rows.moved(FOLLOWING, "page-up", PAGE)).toEqual(held(15, 24));
-  expect(rows.moved(held(15, 24), "page-down", PAGE)).toEqual(FOLLOWING);
-  expect(rows.moved(FOLLOWING, "start", PAGE)).toEqual(held(0, 9));
-  expect(rows.moved(held(0, 9), "end", PAGE)).toEqual(FOLLOWING);
+  expect(rows.moved(FOLLOWING, "page-up", PAGE)).toEqual(held(15, null));
+  expect(rows.moved(held(15, 24), "page-down", PAGE)).toEqual(following(24));
+  expect(rows.moved(following(30), "start", PAGE)).toEqual(held(0, 30));
+  expect(rows.moved(held(0, 9), "end", PAGE)).toEqual(following(9));
+  expect(rows.moved(held(0, null), "end", PAGE)).toEqual(FOLLOWING);
 });
 
 test("a log that fits in view has nothing below it", () => {
@@ -123,19 +155,41 @@ test("a log that fits in view has nothing below it", () => {
   expect(rows.below(FOLLOWING, PAGE)).toBe(0);
   expect(rows.top(rows.moved(FOLLOWING, "start", PAGE) ?? FOLLOWING, PAGE)).toBe(0);
   expect(rows.below(rows.moved(FOLLOWING, "up", PAGE) ?? FOLLOWING, PAGE)).toBe(0);
+  for (const place of [FOLLOWING, following(1), held(0, 1), held(0, null)]) {
+    expect(rows.scrolledTo(place, 0, PAGE)).toBe(place);
+  }
 });
 
-test("after the view moved, the cursor is in it, and at the end the log follows", () => {
+test("after the view moved, the choice is what it was, in view or not, and at the end the log follows", () => {
   const rows = rowsOf(logOf(numbered(35)), 80);
-  expect(rows.scrolledTo(FOLLOWING, 5, PAGE)).toEqual(held(5, 14));
-  expect(rows.scrolledTo(held(5, 14), 20, PAGE)).toEqual(held(20, 20));
-  expect(rows.scrolledTo(held(20, 20), 25, PAGE)).toEqual(FOLLOWING);
+  expect(rows.scrolledTo(FOLLOWING, 5, PAGE)).toEqual(held(5, null));
+  expect(rows.scrolledTo(held(5, 14), 10, PAGE)).toEqual(held(10, 14));
+  expect(rows.scrolledTo(held(5, 14), 20, PAGE)).toEqual(held(20, 14));
+  expect(rows.scrolledTo(held(20, 14), 25, PAGE)).toEqual(following(14));
+  expect(rows.scrolledTo(held(20, null), 25, PAGE)).toEqual(FOLLOWING);
+  expect(rows.scrolledTo(following(14), 5, PAGE)).toEqual(held(5, 14));
+  const place = following(14);
+  expect(rows.scrolledTo(place, 26, PAGE)).toBe(place);
 });
 
-test("a press moves the cursor and not the view; on the newest line at the end it follows", () => {
+test("new lines never change the choice, and once its record is dropped nothing is chosen", () => {
+  const log = logOf(numbered(35));
+  const rows = rowsOf(log, 80);
+  expect(rows.cursor(FOLLOWING)).toBeNull();
+  expect(rows.cursor(following(34))).toBe(34);
+  add(log, numbered(100, 35), 35);
+  rows.update(PLAIN);
+  expect(rows.cursor(FOLLOWING)).toBeNull();
+  expect(rows.cursor(following(34))).toBe(34);
+  add(log, numbered(KEPT_RECORDS, 135), 135);
+  rows.update(PLAIN);
+  expect(rows.cursor(following(34))).toBeNull();
+});
+
+test("a press chooses the record and leaves the view; on the newest line at the end it follows", () => {
   const rows = rowsOf(logOf(numbered(35)), 80);
   expect(rows.pressed("27:0", 25, PAGE)).toEqual(held(25, 27));
-  expect(rows.pressed("34:0", 25, PAGE)).toEqual(FOLLOWING);
+  expect(rows.pressed("34:0", 25, PAGE)).toEqual(following(34));
 });
 
 test("the place outlives a new width: the same part of the same record is on top", () => {
@@ -174,11 +228,24 @@ test("records of one millisecond that come in two messages do not lose the place
   expect(rowsOf(anew, 80).found(held(2, 2), older)).toEqual(held(1, 1));
 });
 
-test("when the record of the place is gone for good, the oldest kept line is on top", () => {
+test("records that collie sent anew: the chosen one is waited for too, also while the log follows", () => {
+  const older = logOf(numbered(40));
+  const anew = logOf(numbered(15, 5), 5);
+  expect(rowsOf(anew, 80).found(FOLLOWING, older)).toEqual(FOLLOWING);
+  expect(rowsOf(anew, 80).found(held(12, null), older)).toEqual(held(7, null));
+  expect(rowsOf(anew, 80).found(held(12, 30), older)).toBeNull();
+  expect(rowsOf(anew, 80).found(following(30), older)).toBeNull();
+  add(anew, numbered(20, 20), 20);
+  expect(rowsOf(anew, 80).found(held(12, 30), older)).toEqual(held(7, 25));
+  expect(rowsOf(anew, 80).found(following(30), older)).toEqual(following(25));
+});
+
+test("when the records of the place are gone for good, the oldest kept line is on top and nothing is chosen", () => {
   const older = logOf(numbered(40));
   const anew = logOf(numbered(30, 100), 100);
   anew.caughtUp = true;
-  expect(rowsOf(anew, 80).found(held(12, 15), older)).toEqual(held(0, 0));
+  expect(rowsOf(anew, 80).found(held(12, 15), older)).toEqual(held(0, null));
+  expect(rowsOf(anew, 80).found(following(15), older)).toEqual(FOLLOWING);
 });
 
 /** @param {LogRows} rows */
@@ -362,7 +429,7 @@ test("a held place stays with its record through a filter: hidden, the next one 
   const place = held(43, 47);
   const rows = rowsOf(log, 80, { filter: "5" });
   expect(shown(rows, rows.top(place, 3))).toBe("line 45");
-  expect(rows.cursor(place)).toBe(50);
+  expect(rows.cursor(place)).toBeNull();
   const again = rowsOf(log, 80);
   expect(shown(again, again.top(place, 3))).toBe("line 43");
   expect(again.cursor(place)).toBe(47);
@@ -382,8 +449,8 @@ test("n and N go to the nearest hit above and below the first line in view, and 
   const rows = rowsOf(logOf(numbered(60)), 80, { search: "5" });
   const older = rows.moved(held(30, 32), "older-match", PAGE);
   expect(older).toEqual(held(25, 32));
-  expect(rows.moved(older ?? FOLLOWING, "older-match", PAGE)).toEqual(held(15, 24));
-  expect(rows.moved(held(30, 32), "newer-match", PAGE)).toEqual(held(35, 35));
+  expect(rows.moved(older ?? FOLLOWING, "older-match", PAGE)).toEqual(held(15, 32));
+  expect(rows.moved(held(30, null), "newer-match", PAGE)).toEqual(held(35, null));
   expect(rows.moved(held(5, 5), "older-match", PAGE)).toBeNull();
   expect(rowsOf(logOf(numbered(60)), 80).moved(held(30, 32), "older-match", PAGE)).toBeNull();
 });
@@ -391,14 +458,23 @@ test("n and N go to the nearest hit above and below the first line in view, and 
 test("the cursor can be on a mark, and the keys for marks find it", () => {
   const marks = [10, 40].map((after) => ({ place: after - 0.5, ts: after }));
   const rows = rowsOf(logOf(numbered(60)), 80, { marks });
-  expect(rows.moved(held(30, 32), "older-mark", PAGE)).toEqual(held(9.5, 18));
-  expect(rows.moved(held(30, 32), "newer-mark", PAGE)).toEqual(held(39.5, 39.5));
+  expect(rows.moved(held(30, 32), "older-mark", PAGE)).toEqual(held(9.5, 32));
+  expect(rows.moved(held(30, null), "newer-mark", PAGE)).toEqual(held(39.5, null));
   expect(rows.moved(held(39.5, 39.5), "newer-mark", PAGE)).toBeNull();
   const above = rows.moved(held(30, 40), "up", PAGE);
   expect(above).toEqual(held(31, 39.5));
   expect(rows.moved(above ?? FOLLOWING, "up", PAGE)).toEqual(held(31, 39));
   expect(rows.folds(39.5)).toBe(false);
   expect(rows.pressed("39.5:0", 30, PAGE)).toEqual(held(29, 39.5));
+});
+
+test("when a filter hides every record, j and k do not choose the mark that is left", () => {
+  const rows = rowsOf(logOf(numbered(60)), 80, { marks: [{ place: 9.5, ts: 10 }], filter: "nowhere" });
+  expect(rows.hidesAll).toBe(true);
+  for (const place of [FOLLOWING, following(20), held(20, null), held(20, 20)]) {
+    expect(rows.moved(place, "up", PAGE)).toBe(place);
+    expect(rows.moved(place, "down", PAGE)).toBe(place);
+  }
 });
 
 test("an unfolded record comes into view whole when it fits, else from its first line, and stays when that is in view", () => {
@@ -410,6 +486,9 @@ test("an unfolded record comes into view whole when it fits, else from its first
   expect(rows.revealed(held(20, 20), PAGE)).toEqual(held(20, 20));
   expect(rows.revealed(held(35, 41), PAGE)).toEqual(held(35, 41));
   expect(rows.revealed(held(25, 41), PAGE)).toEqual(held(41, 41));
+  for (const place of [FOLLOWING, held(12, null)]) {
+    expect(rows.revealed(place, PAGE)).toBe(place);
+  }
 });
 
 test("records that collie sent anew: folds, marks and the clear are found again by their records", () => {

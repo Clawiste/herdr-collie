@@ -353,8 +353,17 @@ test("the help, the lists' button and the way out work while a filter is being t
   expect(lists.effects).toEqual([{ kind: "save-sidebar", shown: false }]);
 });
 
-test("enter and cmd-c are the log's; escape goes back to the runs", () => {
-  expect(then(OPENED, ...keys("enter", "cmd-c")).effects).toEqual([]);
+test("cmd-c copies while the log is on show, also with the keys in the lists, and not over the help, a list or the problems", () => {
+  for (const pressed of [[], ["tab"], ["4"]]) {
+    expect(then(then(OPENED, ...keys(...pressed)).state, ...keys("cmd-c")).effects).toEqual([{ kind: "copy" }]);
+  }
+  for (const pressed of ["?", "v", "p"]) {
+    expect(then(then(OPENED, ...keys(pressed)).state, ...keys("cmd-c")).effects).toEqual([]);
+  }
+});
+
+test("enter is the log's; escape goes back to the runs", () => {
+  expect(then(OPENED, ...keys("enter")).effects).toEqual([]);
   const focused = then(OPENED, { kind: "log-pressed", log: HELD }).state;
   expect(then(focused, ...keys("enter", "cmd-c")).effects).toEqual([{ kind: "fold" }, { kind: "copy" }]);
   expect(then(focused, ...keys("escape")).state.focus).toBe("list");
