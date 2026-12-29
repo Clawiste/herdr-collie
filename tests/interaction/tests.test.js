@@ -319,7 +319,7 @@ function chosenRow(panel) {
     )
     .filter((line) => line.search(/\S/) === indent.length);
   const heights = (/\[(.*?)\]/.exec(list)?.[1] ?? "").split(" ").map(Number);
-  const row = rows.findIndex((line) => line.endsWith(`bg("#selected")`));
+  const row = rows.findIndex((line) => line.includes(`bg("#selected")`));
   const top = heights.slice(0, row).reduce((sum, height) => sum + height, 0);
   return { top, bottom: top + (heights[row] ?? NaN) };
 }
@@ -354,6 +354,103 @@ test("the report of another run starts at its top; new results of the same run l
   await say({ processes: [ended({ id: "unit-2", since: 95_000, ended_at: 96_000 })] });
   expect(on(panel)).toContain("collie-report-area");
   expect(panel.revealedInReport).toBe(0);
+});
+
+test("when a rerun has fewer tests, one near the chosen one is chosen and in view, also after a build that failed", async () => {
+  known = Array.from({ length: 40 }, (_, at) => result(`t${String(at)}`, "failed"));
+  const panel = await live();
+  const scroll = panel.scrollOf("report");
+  scroll.height = 100;
+  await openTests(panel);
+  await pick(panel, failure("t30"));
+  await press(panel, "enter");
+  expect(on(panel)).toContain("collie-log-area");
+  await say({ processes: [process("unit-2", { kind: "test", since: 95_000 })] });
+  await pick(panel, failure("t31"));
+  expect(scroll.y).toBeGreaterThan(1000);
+  known = TESTS;
+  const few = ended({ id: "unit-2", since: 95_000, ended_at: 96_000 });
+  await say({ processes: [few] });
+  const unbuilt = ended({ id: "unit-3", since: 97_000, ended_at: 98_000, stage: "unbuilt", tests: null });
+  for (const processes of [[few], [few, unbuilt]]) {
+    await say({ processes });
+    const { top, bottom } = chosenRow(panel);
+    expect(top).toBeGreaterThanOrEqual(scroll.y);
+    expect(bottom).toBeLessThanOrEqual(scroll.y + scroll.height);
+    expect(scroll.y + scroll.height).toBeLessThanOrEqual(scroll.content);
+  }
+});
+
+test("after a build that failed, enter opens its errors when the chosen test was not the person's own choice", async () => {
+  known = ["t0", "t1", "t2"].map((id) => result(id, "failed"));
+  const panel = await live([process("unit-1", { kind: "test" })]);
+  await panel.layOut(700, 300);
+  await say({ processes: [ended()] });
+  await openTests(panel);
+  await pick(panel, failure("t2"));
+  known = TESTS;
+  const few = ended({ id: "unit-2", since: 95_000, ended_at: 96_000 });
+  await say({ processes: [few] });
+  const unbuilt = ended({ id: "unit-3", since: 97_000, ended_at: 98_000, stage: "unbuilt", tests: null });
+  const line = /** @type {const} */ ({ process: "unit-3", source: "build", ts: 1, level: "error", line: "no such crate" });
+  await say({ processes: [few, unbuilt] });
+  await say({ records: [line] });
+  await click(panel, "collie-content-tests");
+  expect(chosenRow(panel).top).toBeGreaterThanOrEqual(0);
+  expect(on(panel)).toContain("enter for its errors");
+  await press(panel, "enter");
+  expect(on(panel)).toContain("collie-log-area");
+  expect(on(panel)).toContain('"no such crate"');
+  await click(panel, "collie-content-tests");
+  expect(on(panel)).toContain("enter for its errors");
+  await pick(panel, failure("three"));
+  expect(on(panel)).toContain("build failed: see the logs (t)");
+  await press(panel, "enter");
+  expect(on(panel)).toContain("collie-report-area");
+});
+
+test("in the right-hand panel, the chosen test stays chosen through the older results that it shows first", async () => {
+  app.given = { bare: true };
+  app.programs.set("run unit", () => printed("unit-3"));
+  known = ["t0", "t1", "t2"].map((id) => result(id, "failed"));
+  const panel = await live([process("unit-1", { kind: "test" })]);
+  await openTests(panel);
+  known = ["t0", "t1", "t2", "t3"].map((id) => result(id, "failed"));
+  await say({ processes: [ended()] });
+  await pick(panel, failure("t3"));
+  await say({ processes: [process("unit-2", { kind: "test", since: 95_000 })] });
+  await say({ processes: [ended({ id: "unit-2", since: 95_000, ended_at: 96_000 })] });
+  await press(panel, "r");
+  expect(runs()).toEqual(["run unit --only=t3"]);
+});
+
+test("in the right-hand panel, a chosen test that moved in newer results is in view", async () => {
+  app.given = { bare: true };
+  known = Array.from({ length: 40 }, (_, at) => result(`t${String(at)}`, "failed"));
+  const panel = await live([process("unit-1", { kind: "test" })]);
+  const scroll = panel.scrollOf("report");
+  scroll.height = 100;
+  await openTests(panel);
+  await pick(panel, failure("t30"));
+  known = ["t30", "t1", "t2", "t3", "t4", "t5"].map((id) => result(id, "failed"));
+  await say({ processes: [ended()] });
+  await say({ processes: [process("unit-2", { kind: "test", since: 95_000 })] });
+  const { top, bottom } = chosenRow(panel);
+  expect(top).toBeGreaterThanOrEqual(scroll.y);
+  expect(bottom).toBeLessThanOrEqual(scroll.y + scroll.height);
+});
+
+test("without a chosen test, the results of a run that ended start at their top", async () => {
+  known = Array.from({ length: 40 }, (_, at) => result(`t${String(at)}`, "failed"));
+  const panel = await live([process("unit-1", { kind: "test" })]);
+  const scroll = panel.scrollOf("report");
+  scroll.height = 100;
+  await openTests(panel);
+  panel.wheelReport(900);
+  known = TESTS;
+  await say({ processes: [ended()] });
+  expect(on(panel)).toContain("collie-report-area");
+  expect(scroll.y).toBe(0);
 });
 
 /** @type {[string, (panel: Panel) => Promise<void> | void][]} */

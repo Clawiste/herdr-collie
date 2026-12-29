@@ -792,12 +792,133 @@ test("down and up pass every one of the tests that share an id, also when their 
   expect(rows).toHaveLength(6);
   for (const key of rows) {
     state = then(state, ...keys("down"), read()).state;
-    expect(state.test).toBe(key);
+    expect(state.test?.key).toBe(key);
   }
   for (const key of rows.slice(0, -1).reverse()) {
     state = then(state, ...keys("up"), read()).state;
-    expect(state.test).toBe(key);
+    expect(state.test?.key).toBe(key);
   }
+});
+
+/**
+ * A rerun of `unit` that has ended, first without its results, then with these.
+ *
+ * @param {string} id
+ * @param {string[]} failed
+ * @returns {Message[]}
+ */
+function rerun(id, failed) {
+  const own = testsKey({ kind: "run", id });
+  const tests = failed.map((name) => result(name, "failed", { process: id, failure: { message: "no", cursor: `c-${name}` } }));
+  return [
+    news({ ...ENDED, id, since: 10, ended_at: 11 }),
+    { kind: "tests", results: new Map([[own, { kind: "loading", last: null }]]) },
+    { kind: "tests", results: new Map([[own, { kind: "ready", value: { sep: "::", tests } }]]) },
+  ];
+}
+/** The same for a run whose tests all pass. @param {string} id @param {string[]} names @returns {Message[]} */
+function passing(id, names) {
+  const own = testsKey({ kind: "run", id });
+  const tests = names.map((name) => result(name, "passed", { process: id }));
+  return [...rerun(id, []).slice(0, 2), { kind: "tests", results: new Map([[own, { kind: "ready", value: { sep: "::", tests } }]]) }];
+}
+const MANY = then(TESTS, ...rerun("unit-2", ["t1", "t2", "t3", "t4", "t5"]));
+
+test("when the chosen test is gone after a rerun, the row in its place is chosen and shown, and nothing else changes", () => {
+  const before = then(MANY.state, ...keys("j", "j", "j", "j")).state;
+  expect(chosenLabel(before)).toBe("!t4");
+  /** @type {[string[], string, number][]} */
+  const rows = [
+    [["t1", "t2", "t3", "t5"], "!t5", 3],
+    [["t1", "t5", "t4"], "!t4", 2],
+    [["t1", "t2"], "!t2", 1],
+    [["t1"], "!t1", 0],
+  ];
+  for (const [failed, label, row] of rows) {
+    const { state, effects } = then(before, ...rerun("unit-3", failed));
+    expect(chosenLabel(state)).toBe(label);
+    expect(effects.filter(({ kind }) => kind === "reveal-test")).toEqual([{ kind: "reveal-test", row }]);
+    expect(state).toMatchObject({ focus: before.focus, settled: before.settled, logsOf: before.logsOf, prefers: before.prefers });
+  }
+  const none = then(before, ...rerun("unit-3", [])).state;
+  expect(chosenLabel(none)).toBeNull();
+  expect(chosenLabel(then(none, ...rerun("unit-4", ["t1", "t2", "t3", "t5"])).state)).toBe("!t5");
+});
+
+test("a chosen failure that is gone gives its place to another failure while there is one", () => {
+  const last = then(MANY.state, ...keys("j", "j", "j", "j", "j")).state;
+  expect(chosenLabel(last)).toBe("!t5");
+  expect(chosenLabel(then(last, ...rerun("unit-3", ["t1", "t2", "t3", "t4"])).state)).toBe("!t4");
+  const none = then(last, ...passing("unit-3", ["t1", "t2"])).state;
+  expect(chosenLabel(none)).toBe("t2");
+  expect(chosenLabel(then(none, ...rerun("unit-4", ["t1"])).state)).toBe("!t1");
+  expect(chosenLabel(then(none, ...rerun("unit-4", ["t1", "t2", "t3", "t4"])).state)).toBe("!t4");
+  for (const pressed of ["r", "space"]) {
+    expect(chosenLabel(then(none, ...keys(pressed), ...passing("unit-4", ["t1", "t3", "t4", "t5", "t6"])).state)).toBe("t3");
+  }
+});
+
+test("without a chosen test, a rerun chooses none and starts at the top", () => {
+  const { state, effects } = then(MANY.state, ...rerun("unit-3", ["t1"]));
+  expect(state.test).toBeNull();
+  expect(effects.filter(({ kind }) => kind === "reveal-test")).toEqual([{ kind: "reveal-test", row: 0 }]);
+});
+
+test("a neighbour that was chosen by itself stays until the person's own is back, opens with enter and is copied, but the first click only chooses it", () => {
+  const gone = then(then(MANY.state, ...keys("j", "j", "j", "j")).state, ...rerun("unit-3", ["t1", "t2", "t3", "t5"])).state;
+  expect(then(gone, ...keys("enter")).effects).toContainEqual({ kind: "read-from", cursor: "c-t5" });
+  expect(then(gone, ...keys("cmd-c")).effects).toEqual([{ kind: "copy-text", text: "t5\nno", said: "copied the failure" }]);
+  expect(toRun(gone)).toMatchObject({ kind: "row", only: ["t5"] });
+  const press = /** @type {const} */ ({ kind: "test-pressed", key: gone.test?.key ?? "" });
+  const first = then(gone, press);
+  expect(first.effects.map(({ kind }) => kind)).toEqual(["reveal-test"]);
+  expect(then(first.state, press).effects).toContainEqual({ kind: "read-from", cursor: "c-t5" });
+  expect(chosenLabel(then(gone, ...rerun("unit-4", ["t5", "t1", "t2"])).state)).toBe("!t5");
+  expect(chosenLabel(then(gone, ...rerun("unit-4", ["t5", "t4", "t1", "t2"])).state)).toBe("!t4");
+  expect(chosenLabel(then(first.state, ...rerun("unit-4", ["t5", "t4", "t1", "t2"])).state)).toBe("!t5");
+});
+
+test("a neighbour that the person used stays chosen when their first choice is back", () => {
+  const gone = then(then(MANY.state, ...keys("j", "j", "j", "j")).state, ...rerun("unit-3", ["t1", "t2", "t3", "t5"])).state;
+  for (const pressed of ["r", "space", "enter"]) {
+    expect(chosenLabel(then(gone, ...keys(pressed), ...rerun("unit-4", ["t4", "t5"])).state)).toBe("!t5");
+  }
+});
+
+test("a group that was chosen by itself stays chosen when it unfolds and the person's first choice is in it", () => {
+  const [ended, loading] = rerun("unit-2", []);
+  const own = testsKey({ kind: "run", id: "unit-2" });
+  const read = (/** @type {string[]} */ ...ids) =>
+    /** @type {Message} */ ({
+      kind: "tests",
+      results: new Map([[own, { kind: "ready", value: { sep: "::", tests: ids.map((id) => result(id)) } }]]),
+    });
+  const two = then(
+    TESTS,
+    /** @type {Message} */ (ended),
+    /** @type {Message} */ (loading),
+    read("a::b::one", "a::b::two"),
+    ...keys("j", "right", "j", "j"),
+  );
+  expect(chosenLabel(two.state)).toBe("two");
+  const group = then(two.state, read("a::b::one", "a::b::two", "a::c")).state;
+  expect(chosenLabel(group)).toBe("a");
+  for (const pressed of ["right", "enter"]) {
+    const { state, effects } = then(group, ...keys(pressed));
+    expect(labels(state)).toContain("two");
+    expect(chosenLabel(state)).toBe("a");
+    expect(effects).toEqual([]);
+  }
+});
+
+test("a chosen test of one target chooses nothing in another", () => {
+  const other = { ...ENDED, id: "more-1", target: "more", since: 10, ended_at: 11 };
+  const chosen = then(TESTS, ...keys("j"), news(ENDED, other)).state;
+  /** @type {PanelState["results"]} */
+  const results = new Map([[testsKey({ kind: "run", id: "more-1" }), { kind: "ready", value: TESTED }]]);
+  const { state } = then(chosen, { kind: "past-pressed", run: "more-1" }, { kind: "tests", results });
+  expect(state.tests.rows.size).toBeGreaterThan(0);
+  expect(state.test).toBeNull();
 });
 
 test("enter opens the chosen one of the failures that share an id", () => {

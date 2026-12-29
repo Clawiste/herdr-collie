@@ -39,6 +39,7 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   build that found it on show: `p` then shows its log from the line that the build printed, and `r` runs it again. `esc` gives the keys
   to the sidebar. `enter` or a second click on a problem opens it at its line in `$EDITOR`, in a split. Herdr does not know an `$EDITOR`
   that only your shell sets, so your login shell is asked for it. Without one, the app that macOS picks opens the file.
+- When the chosen test is gone after a rerun, a test near its place is chosen and in view, as in the problems.
 - Three more tabs above the running list: `1` this folder's targets and how each stands, `3` ended runs with how they ended and after how
   long, `4` dibs: who holds which build slot, simulator, device or port, and who waits. `enter` on a lease releases or renews it.
   Without targets the panel says why, such as a mistake in `collie.toml`.

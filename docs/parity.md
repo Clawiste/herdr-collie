@@ -58,10 +58,12 @@ The panel also has buttons above the list, each for the chosen test or group: "O
 one. While a run is live, both buttons name a restart, as in "Restart with it". `F` and `↻ Failed` rerun the failed tests of the results on
 show, also those of an older run after one that did not build.
 
-Two more differences from the TUI:
+Three more differences from the TUI:
 
 - While a target's tests run, `F` always says that it isn't over. The TUI says so only when it knows of failed tests.
 - The chosen test stays chosen when you pick another run of the same target that has it too. The TUI chooses none.
+- When the chosen test is gone, also after a rerun, one near its place is chosen; in place of a failed test, another failed one while there
+  is one. The TUI chooses none until it is back.
 
 | Id  | In the TUI                                                                                                                      | In the panel                              | Test                                                          |
 | --- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------- |
