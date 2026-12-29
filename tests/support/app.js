@@ -839,11 +839,15 @@ function openCopy(view, given) {
     get hasKeyboard() {
       return keyboard === panel;
     },
-    /** @param {number} y  Where the wheel moves the log to. */
-    wheelTo: async (y) => {
+    /** @param {number} y  Where the log is from now on, without a word to the mod. */
+    moveLog: (y) => {
       if (view.scrolls) {
         Object.assign(view.scrolls.log, { y });
       }
+    },
+    /** @param {number} y  Where the wheel moves the log to. */
+    wheelTo: async (y) => {
+      panel.moveLog(y);
       await panel.does("collie-log-area", "on_scroll_wheel", {});
       await pass(100);
     },

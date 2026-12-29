@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { app, Collie, command, openPanel, pass, print } from "../support/app.js";
 import { drawn } from "../support/kit.js";
-import { process } from "../support/samples.js";
+import { problem, problems, process } from "../support/samples.js";
 
 /** @typedef {Awaited<ReturnType<typeof openPanel>>} Panel */
 
@@ -39,6 +39,9 @@ afterEach(async () => {
     panel.close();
   }
   await pass(60_000);
+  app.answers.delete("problems");
+  app.panes = [];
+  app.focused = { space: "s-far" };
 });
 
 /** @param {number} count @param {number} first @param {string} run */
@@ -998,6 +1001,141 @@ test("no record lights up behind a sheet, but one does beside the filter's field
   expect(litIn(panel)).toEqual(UNFOLDED);
   await panel.press("f");
   expect(litIn(panel)).toEqual(UNFOLDED);
+});
+
+/** @param {Panel} panel @param {string} name @param {unknown} what @returns {Promise<number>}  How many drawings the pointer asks for. */
+async function askedBy(panel, name, what) {
+  await pass(1000);
+  const before = panel.asked;
+  await panel.does(null, name, what);
+  return panel.asked - before;
+}
+
+test("over the problems, each move of the pointer asks for one drawing", async () => {
+  app.answers.set("problems", () => ({ result: problems([problem("a.js", 5), problem("b.js", 6)]) }));
+  const panel = await withStack();
+  await pointAt(panel, 85);
+  await panel.press("p");
+  await pass(1000);
+  expect(drawn(panel.tree)).toContain("collie-problems-rows");
+  expect([await askedBy(panel, "on_mouse_move", {}), await askedBy(panel, "on_mouse_move", {})]).toEqual([1, 1]);
+});
+
+test("over the problems, a turn of the wheel asks for a drawing at once, and for one more after the last turn has moved the list", async () => {
+  app.answers.set("problems", () => ({ result: problems([problem("a.js", 5), problem("b.js", 6)]) }));
+  const panel = await withStack();
+  await panel.press("p");
+  await pass(1000);
+  const start = panel.asked;
+  await panel.does(null, "on_scroll_wheel", {});
+  expect(panel.asked).toBe(start + 1);
+  await pass(59);
+  await panel.does(null, "on_scroll_wheel", {});
+  expect(panel.asked).toBe(start + 2);
+  await pass(1);
+  expect(panel.asked).toBe(start + 3);
+  await pass(59);
+  expect(panel.asked).toBe(start + 3);
+  await pass(1);
+  expect(panel.asked).toBe(start + 4);
+  await pass(300);
+  expect(panel.asked).toBe(start + 4);
+});
+
+test("the record under a still pointer lights up also when the last turn of the wheel came just before a look and moved the log after it", async () => {
+  const panel = await live([process("web-1")], lines(100));
+  await panel.wheelTo(5 * LINE);
+  await pointAt(panel, 85);
+  await pass(1000);
+  const before = litIn(panel);
+  expect(before).toHaveLength(1);
+  const turn = async () => {
+    await panel.does("collie-log-area", "on_scroll_wheel", { local_position: { x: 50, y: 85 } });
+    await panel.does(null, "on_scroll_wheel", {});
+  };
+  await turn();
+  await pass(59);
+  await turn();
+  await pass(1);
+  panel.moveLog(8 * LINE);
+  await pass(60);
+  expect(litIn(panel)).toHaveLength(1);
+  expect(litIn(panel)).not.toEqual(before);
+});
+
+test("over a lit log record, a turn of the wheel asks for one drawing at once and one after it", async () => {
+  const panel = await withStack();
+  await pointAt(panel, 85);
+  await pass(1000);
+  const { asked } = panel;
+  await panel.does("collie-log-area", "on_scroll_wheel", { local_position: { x: 50, y: 85 } });
+  await panel.does(null, "on_scroll_wheel", {});
+  expect(panel.asked).toBe(asked + 1);
+  await pass(300);
+  expect(panel.asked).toBe(asked + 2);
+});
+
+test("over a sheet that covers a log record, a move of the pointer asks for one drawing", async () => {
+  const panel = await withStack();
+  await pointAt(panel, 85);
+  await panel.press("?");
+  expect(drawn(panel.tree)).toContain("collie-help-sheet");
+  expect(await askedBy(panel, "on_mouse_move", {})).toBe(1);
+  expect(await askedBy(panel, "on_scroll_wheel", {})).toBe(1);
+});
+
+test("outside the log, a move of the pointer asks for one drawing, and so does its leaving the panel", async () => {
+  const panel = await withStack();
+  await pointAt(panel, 85);
+  await pointAt(panel, null);
+  expect(await askedBy(panel, "on_mouse_move", {})).toBe(1);
+  expect(await askedBy(panel, "on_hover", false)).toBe(1);
+});
+
+test.each([
+  ["without a panel", "t2"],
+  ["with another panel", "t3"],
+])("back from a tab %s, no record is lit and a move of the pointer asks for one drawing", async (_, other) => {
+  app.panes = [
+    { mod: "collie", pane: "p1", tab: "t1", focused: true },
+    { mod: "collie", pane: "p3", tab: "t3", focused: false },
+  ];
+  app.focused = { space: "s-far", tab: "t1" };
+  const panel = await withStack();
+  await pointAt(panel, 85);
+  await pass(1000);
+  expect(litIn(panel)).toEqual(UNFOLDED);
+  app.focused = { space: "s-far", tab: other };
+  panel.shown = false;
+  await pass(600);
+  app.focused = { space: "s-far", tab: "t1" };
+  panel.shown = true;
+  panel.draw();
+  expect(litIn(panel)).toEqual([]);
+  expect(await askedBy(panel, "on_mouse_move", {})).toBe(1);
+});
+
+test.each([
+  ["a move of the pointer", "on_mouse_move", {}],
+  ["a turn of the wheel", "on_scroll_wheel", {}],
+  ["the pointer's leaving", "on_hover", false],
+])("before the panel has anything to show, %s asks for one drawing, and a key that waits is done once", async (_, name, what) => {
+  const panel = await openSecond(400);
+  await panel.press("v");
+  const { asked } = panel;
+  await panel.does(null, name, what);
+  expect(panel.asked).toBe(asked + 1);
+  await pass(1000);
+  expect(drawn(panel.tree)).toContain('"Metadata"');
+  await panel.press("v");
+  expect(drawn(panel.tree)).not.toContain('"Metadata"');
+});
+
+test("while a log record is lit, a move of the pointer over the panel asks for no drawing of its own", async () => {
+  const panel = await withStack();
+  await pointAt(panel, 85);
+  expect(litIn(panel)).toEqual(UNFOLDED);
+  expect(await askedBy(panel, "on_mouse_move", {})).toBe(0);
 });
 
 test("a view that was scrolled up stays when a record above it is unfolded, while more drop out", async () => {
