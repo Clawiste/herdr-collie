@@ -1721,7 +1721,7 @@ function pressInLog(state, action) {
     case "clear":
       return { state: settled, effects: [{ kind: action.kind }] };
     case "copy":
-      return { state, effects: blockOf(state) === "log" ? [{ kind: "copy" }] : [] };
+      return { state, effects: state.open === null && contentOf(state)?.kind === "logs" ? [{ kind: "copy" }] : [] };
   }
 }
 

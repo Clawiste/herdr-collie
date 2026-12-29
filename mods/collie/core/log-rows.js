@@ -18,10 +18,11 @@ import { KEPT_RECORDS } from "./records.js";
 /** @typedef {{ open: boolean, hidden: number }} Fold  Of a record with many lines; `hidden` lines are to be counted after this row. */
 
 /**
- * Where the person is in a log. `following` keeps the end in view, with the cursor on the newest record. `held` stays where it is
- * while new lines come: `top` is the first row in view.
+ * Where the person is in a log. `cursor` is the record or mark they chose, in view or not, null for none. `following` keeps the end in
+ * view. `held` stays where it is while new lines come: `top` is the first row in view.
  *
- * @typedef {{ kind: "following" } | { kind: "held", cursor: number, top: { record: number, part: number } }} LogPlace
+ * @typedef {{ cursor: number | null }
+ *   & ({ kind: "following" } | { kind: "held", top: { record: number, part: number } })} LogPlace
  */
 
 /**
@@ -31,8 +32,8 @@ import { KEPT_RECORDS } from "./records.js";
  *   | "older-match" | "newer-match" | "older-mark" | "newer-mark"} LogMove
  */
 
-/** @type {LogPlace} */
-export const FOLLOWING = { kind: "following" };
+/** @type {LogPlace}  At the end with nothing chosen. */
+export const FOLLOWING = { kind: "following", cursor: null };
 
 const PLAIN = /^[\x20-\x7e]*$/;
 const DROPPED_AT_ONCE = 5000;
@@ -415,24 +416,23 @@ export class LogRows {
   }
 
   /**
-   * The place after the view moved so that `index` is its first row. The cursor stays in view, and the end follows.
+   * The place after the view moved so that `index` is its first row. The cursor stays on its record, and the end follows.
    *
    * @param {LogPlace} place
    * @param {number} index
    * @param {number} page
-   * @returns {LogPlace}
+   * @returns {LogPlace}  The same object when the view cannot move.
    */
   scrolledTo(place, index, page) {
     const last = this.count - page;
-    const top = Math.max(0, Math.min(last, index));
-    if (index >= last && last > 0) {
-      return FOLLOWING;
+    const { cursor } = place;
+    if (last <= 0 || (index >= last && place.kind === "following")) {
+      return place;
     }
-    const newest = this.at(this.count - 1)?.record ?? 0;
-    const cursor = place.kind === "following" ? newest : place.cursor;
-    const first = this.at(top)?.record ?? 0;
-    const lowest = this.at(Math.min(this.count, top + page) - 1)?.record ?? newest;
-    return this.#held(top, Math.max(first, Math.min(lowest, cursor)), page);
+    const row = this.at(Math.max(0, index));
+    return index >= last || row === undefined
+      ? { kind: "following", cursor }
+      : { kind: "held", cursor, top: { record: row.record, part: row.part } };
   }
 
   /**
@@ -447,14 +447,21 @@ export class LogRows {
       case "start":
         return this.scrolledTo(place, 0, page);
       case "end":
-        return FOLLOWING;
+        return { kind: "following", cursor: place.cursor };
       case "page-up":
         return this.scrolledTo(place, top - page, page);
       case "page-down":
         return this.scrolledTo(place, top + page, page);
       case "up":
       case "down": {
-        const from = this.cursor(place) ?? 0;
+        if (this.hidesAll) {
+          return place;
+        }
+        const from = this.cursor(place);
+        if (from === null) {
+          const row = this.at(move === "up" ? Math.min(this.count, top + page) - 1 : top);
+          return row === undefined ? place : this.#revealed(row.record, top, page);
+        }
         const next = move === "up" ? this.indexOf({ record: from, part: 0 }) - 1 : this.#after(from);
         return this.#revealed(this.at(next)?.record ?? from, top, page);
       }
@@ -476,11 +483,10 @@ export class LogRows {
 
   /**
    * @param {LogPlace} place
-   * @returns {number | null}  The record or mark the cursor is on: the nearest shown one when its own is hidden. Null for an empty log.
+   * @returns {number | null}  The chosen record or mark, in view or not. Null when there is none, or it is hidden or dropped.
    */
-  cursor(place) {
-    const index = place.kind === "following" ? this.count : this.indexOf({ record: place.cursor, part: 0 });
-    return this.at(Math.min(index, this.count - 1))?.record ?? null;
+  cursor({ cursor }) {
+    return cursor !== null && this.at(this.indexOf({ record: cursor, part: 0 }))?.record === cursor ? cursor : null;
   }
 
   /** @param {number} record */
@@ -498,14 +504,15 @@ export class LogRows {
   }
 
   /**
-   * The place after the record under the cursor got more or fewer lines: the view moves no further than it takes to show it.
+   * The place after the chosen record got more or fewer lines: the view moves no further than it takes to show it.
    *
    * @param {LogPlace} place
    * @param {number} page
-   * @returns {LogPlace}
+   * @returns {LogPlace}  The same object when no chosen record is shown.
    */
   revealed(place, page) {
-    return this.#revealed(this.cursor(place) ?? 0, this.top(place, page), page);
+    const cursor = this.cursor(place);
+    return cursor === null ? place : this.#revealed(cursor, this.top(place, page), page);
   }
 
   /**
@@ -521,7 +528,7 @@ export class LogRows {
   }
 
   /**
-   * The place after a press on a row: the cursor goes there and the view stays.
+   * The place after a press on a row: its record is chosen and the view stays.
    *
    * @param {string} key
    * @param {number} top  The index of the first row in view.
@@ -541,7 +548,9 @@ export class LogRows {
   #held(top, cursor, page) {
     const row = this.at(top);
     const atEnd = top >= this.count - page && cursor === this.at(this.count - 1)?.record;
-    return row === undefined || atEnd ? FOLLOWING : { kind: "held", cursor, top: { record: row.record, part: row.part } };
+    return row === undefined || atEnd
+      ? { kind: "following", cursor }
+      : { kind: "held", cursor, top: { record: row.record, part: row.part } };
   }
 
   /**
@@ -549,20 +558,28 @@ export class LogRows {
    *
    * @param {LogPlace} place
    * @param {import("./records.js").RunLog} older
-   * @returns {LogPlace | null}  Null while the records from there are still to come; the oldest kept line when they are gone for good.
+   * @returns {LogPlace | null}  Null while the records from there or the chosen one are still to come. When they are gone for good, the
+   *   oldest kept line is on top and nothing is chosen.
    */
   found(place, older) {
-    if (place.kind === "following" || older === this.#log) {
+    if (older === this.#log) {
       return place;
     }
-    const wanted = older.at(Math.floor(place.top.record));
     const newest = this.#log.at(this.#log.added - 1);
-    if (wanted !== undefined && !this.#log.caughtUp && (newest === undefined || newest.ts <= wanted.ts)) {
+    const isToCome = [place.cursor, place.kind === "held" ? place.top.record : null].some((number) => {
+      const wanted = number === null ? undefined : older.at(Math.floor(number));
+      return wanted !== undefined && (newest === undefined || newest.ts <= wanted.ts);
+    });
+    if (isToCome && !this.#log.caughtUp) {
       return null;
+    }
+    const cursor = place.cursor === null ? null : this.#now(place.cursor, older);
+    if (place.kind === "following") {
+      return { kind: "following", cursor };
     }
     const same = this.#now(place.top.record, older);
     const top = same === null ? { record: this.#log.oldest, part: 0 } : { record: same, part: place.top.part };
-    return { kind: "held", cursor: this.#now(place.cursor, older) ?? top.record, top };
+    return { kind: "held", cursor, top };
   }
 
   /**

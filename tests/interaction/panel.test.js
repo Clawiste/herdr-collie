@@ -20,6 +20,7 @@ beforeEach(() => {
   app.connectTakes = 0;
   app.readTakes = 0;
   app.zoom = 1;
+  app.copied = "";
   app.printed.clear();
   app.saved.clear();
   app.saved.set("columns", "[]");
@@ -169,7 +170,7 @@ test("a page down from a place between two lines puts a whole line on top", asyn
   expect(inView(panel)).toEqual(ten(13));
 });
 
-test("a click on a line puts the cursor there, and from then on the keys move it", async () => {
+test("a click on a line chooses it, and from then on the keys move the choice", async () => {
   const panel = await live([process("web-1")], lines(30));
   await panel.wheelTo(5 * LINE);
   const marked = () => cursorOf(panel);
@@ -428,7 +429,7 @@ function rowsIn(panel) {
 
 /** @param {Panel} panel */
 function cursorOf(panel) {
-  return / bg\("#selected"\).*\n *"(line \d+)"/.exec(drawn(panel.tree).split("v_virtual_list")[1] ?? "")?.[1];
+  return / bg\("#selected"\).*\n(?: *div .*\n)? *"(line \d+)"/.exec(drawn(panel.tree).split("v_virtual_list")[1] ?? "")?.[1];
 }
 
 test("f opens the filter and what is typed narrows the log at once; enter leaves the input and keeps the text", async () => {
@@ -790,7 +791,7 @@ test("each chip shows its source, or its level and worse", async () => {
   expect(rowsIn(panel)).toEqual(["line 1", "line 3"]);
 });
 
-test("a click unfolds a record and folds it again; enter does it at the cursor, e for all", async () => {
+test("a click unfolds a record and folds it again; enter does it for the chosen one, e for all", async () => {
   const panel = await live([process("web-1")], [...lines(3), { process: "web-1", ts: 3, line: STACK }, ...lines(2, 4)]);
   const folded = ["line 0", "line 1", "line 2", "\u25b8", "crash", " +2 lines", "line 4", "line 5"];
   const open = ["line 0", "line 1", "line 2", "\u25be", "crash", "at cart.js:41", "at shop.js:7", "line 4", "line 5"];
@@ -904,7 +905,7 @@ test("the wheel and a drag of the scroll bar ask for a drawing even on the same 
   expect(panel.asked - before).toBe(1);
 });
 
-test("the record under the cursor keeps its own colour under the pointer", async () => {
+test("the chosen record keeps its own colour under the pointer", async () => {
   const panel = await live([process("web-1")], [...lines(3), { process: "web-1", ts: 3, line: STACK }, ...lines(14, 4)]);
   await panel.press("g");
   await panel.does("collie-log", "on_item_click", "3:0");
@@ -1215,7 +1216,7 @@ test("a choice of metadata that cannot be saved still holds, and the panel says 
   expect(drawn(panel.tree)).toContain("couldn't save the metadata choice: disk full");
 });
 
-test("cmd-c copies the whole record under the cursor", async () => {
+test("cmd-c copies the whole chosen record", async () => {
   const panel = await live([process("web-1")], [...lines(3), { process: "web-1", ts: 3, line: STACK }]);
   await panel.does("collie-log", "on_item_click", "1:0");
   await panel.press("cmd-c");
@@ -1225,6 +1226,91 @@ test("cmd-c copies the whole record under the cursor", async () => {
   await panel.press("cmd-c");
   expect(app.copied).toBe(STACK);
   expect(drawn(panel.tree)).toContain('"copied the record"');
+});
+
+test("a clicked record stays chosen however far the wheel goes, and cmd-c copies it", async () => {
+  const panel = await live([process("web-1")], lines(200));
+  await panel.wheelTo(100 * LINE);
+  await panel.does("collie-log", "on_item_click", "105:0");
+  for (const top of [10, 160]) {
+    await panel.wheelTo(top * LINE);
+    expect(inView(panel)).toEqual(ten(top));
+    expect(cursorOf(panel)).toBe("line 105");
+    app.copied = "";
+    await panel.press("cmd-c");
+    expect(app.copied).toBe("line 105");
+  }
+  await panel.wheelTo(100 * LINE);
+  expect(inView(panel)).toContain("line 105");
+  expect(cursorOf(panel)).toBe("line 105");
+});
+
+test("in a fresh log nothing is chosen: cmd-c copies nothing and says so, also over a record under the pointer, and enter does nothing", async () => {
+  const panel = await live([process("web-1")], [...lines(3), { process: "web-1", ts: 3, line: STACK }]);
+  app.copied = "what was there";
+  await panel.press("tab");
+  await pointAt(panel, 5);
+  const before = rowsIn(panel);
+  await panel.press("enter");
+  await panel.press("cmd-c");
+  expect(rowsIn(panel)).toEqual(before);
+  expect(drawn(panel.tree).split("v_virtual_list")[1]).not.toContain('bg("#selected")');
+  expect(app.copied).toBe("what was there");
+  expect(drawn(panel.tree)).toContain('"nothing to copy"');
+});
+
+test("new lines do not move the choice while the log follows", async () => {
+  const panel = await live([process("web-1")], lines(30));
+  await panel.press("tab");
+  await panel.press("k");
+  expect(cursorOf(panel)).toBe("line 29");
+  app.peer.say({ ...QUIET, cursor: "c3", records: lines(30, 30) });
+  await pass(1000);
+  expect(inView(panel)).toEqual(ten(50));
+  expect(cursorOf(panel)).toBe("line 29");
+});
+
+test("a chosen record that a filter hides is not lit nor copied, and is chosen again without the filter", async () => {
+  const panel = await live([process("web-1")], lines(60));
+  await panel.wheelTo(20 * LINE);
+  await panel.does("collie-log", "on_item_click", "24:0");
+  await panel.press("f");
+  await panel.type("line 5");
+  await panel.press("enter");
+  expect(cursorOf(panel)).toBeUndefined();
+  await panel.press("cmd-c");
+  expect(app.copied).toBe("");
+  expect(drawn(panel.tree)).toContain('"nothing to copy"');
+  await panel.press("f");
+  await panel.type("");
+  await panel.press("enter");
+  expect(cursorOf(panel)).toBe("line 24");
+  await panel.press("cmd-c");
+  expect(app.copied).toBe("line 24");
+});
+
+test("the choice outlives the problems and a move to the lists, and cmd-c copies it from there", async () => {
+  const panel = await live([process("web-1")], lines(30));
+  await panel.does("collie-log", "on_item_click", "24:0");
+  await panel.press("p");
+  await panel.press("cmd-c");
+  expect(app.copied).toBe("");
+  await panel.press("p");
+  await panel.press("escape");
+  expect(cursorOf(panel)).toBe("line 24");
+  await panel.press("cmd-c");
+  expect(app.copied).toBe("line 24");
+});
+
+test("enter folds a chosen record that is out of view, and brings it there", async () => {
+  const panel = await live([process("web-1")], [...lines(3), { process: "web-1", ts: 3, line: STACK }, ...lines(60, 4)]);
+  await panel.press("g");
+  await panel.does("collie-log", "on_item_click", "3:0");
+  expect(rowsIn(panel)).toContain("at shop.js:7");
+  await panel.wheelTo(40 * LINE);
+  await panel.press("enter");
+  expect(rowsIn(panel)).not.toContain("at shop.js:7");
+  expect(panel.logOffset).toBe(3 * LINE);
 });
 
 test("a click on the count of lines below goes to the end", async () => {
@@ -1247,7 +1333,7 @@ test("a scrolled-up place holds through a filter, a fold and records that drop o
   expect(inView(panel)[0]).toBe("line 3000");
   await panel.type("");
   expect(inView(panel)).toEqual(ten(3000));
-  expect(cursorOf(panel)).toBe("line 3009");
+  expect(cursorOf(panel)).toBe("line 4995");
 });
 
 /**
@@ -1328,4 +1414,27 @@ test("collie sends the log anew: the clear, the mark and the fold are still ther
   expect(rowsIn(panel)).toEqual(before);
   await hideAndShow(panel, 18);
   expect(rowsIn(panel)).toEqual([...before, "line 18"]);
+});
+
+test("a chosen record stays chosen after a reconnect that numbers the records anew, and cmd-c copies that one", async () => {
+  const panel = await live([process("web-1")], lines(6000));
+  await panel.press("tab");
+  await panel.press("k");
+  expect(cursorOf(panel)).toBe("line 5999");
+  panel.shown = false;
+  print(lines(3, 6000));
+  await pass(6000);
+  expect(followed()).toEqual([]);
+  app.peer.drop();
+  await pass(2000);
+  panel.shown = true;
+  panel.draw();
+  await pass(2000);
+  expect(app.peers.length).toBe(2);
+  app.peer.say({ ...QUIET, cursor: "c3", reset: true, processes: [process("web-1")] });
+  await pass(1000);
+  expect(inView(panel)).toEqual(ten(5993));
+  expect(cursorOf(panel)).toBe("line 5999");
+  await panel.press("cmd-c");
+  expect(app.copied).toBe("line 5999");
 });

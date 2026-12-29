@@ -21,7 +21,7 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   line above its log says what narrows it, and a click there takes all of it off. `/` searches, and `n` `N` go to the next older
   or newer match. `c` clears the view; collie keeps the lines.
 - A record of many lines shows its first one and `+12 lines`; `enter` or a click unfolds it, `e` all of them. `m` puts a mark with the
-  time into the log, and `[` `]` go to the marks. `cmd-c` copies the record under the cursor.
+  time into the log, and `[` `]` go to the marks. `cmd-c` copies the chosen record.
 - `v` picks which of time, level, source and pid are shown under the records that share them. The choice is remembered.
 - `2` shows the tests of this folder as a tree, with `✗n` on the tab. `←` `→` or a click fold it, and groups with a new failure open by
   themselves. `space` or its button marks tests and groups, `r` runs the marked ones or the chosen line, `esc` takes the marks away.

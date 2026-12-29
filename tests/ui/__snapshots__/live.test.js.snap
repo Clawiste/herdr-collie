@@ -293,9 +293,11 @@ exports[`scrolled up, with the log focused: the cursor's record is marked, and h
           v_virtual_list(5 x 20) id("collie-log") flex_none w_full h(200) track_scroll(handle) on_item_click(fn)
             h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#foreground")
               "listening on 8080"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap bg("#selected") text_color("#dim")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap bg("#selected") relative text_color("#dim")
+              div absolute top(0) left(0) w(2) h(20) bg("#accent")
               "GET /a/very/long/pat"
-            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap bg("#selected") text_color("#dim")
+            h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap bg("#selected") relative text_color("#dim")
+              div absolute top(0) left(0) w(2) h(20) bg("#accent")
               "h 200"
             h_flex w_full h(20) pl(28) pr(14) whitespace_nowrap text_color("#working")
               "slow query"

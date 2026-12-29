@@ -2,7 +2,7 @@
 
 A mod for the Herdr desktop app, in plain JavaScript: a panel with what collie runs, its logs, tests and problems. The
 [README](README.md) says what it does, [CONTRIBUTING.md](CONTRIBUTING.md) how to set up and test it, and
-[docs/parity.md](docs/parity.md) is the spec: every view, key, mouse action and state, and the differences D1 to D8.
+[docs/parity.md](docs/parity.md) is the spec: every view, key, mouse action and state, and the differences D1 to D9.
 
 ## Scope and audience
 

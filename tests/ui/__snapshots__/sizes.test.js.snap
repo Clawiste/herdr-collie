@@ -5713,7 +5713,7 @@ exports[`the help at 280 by 800 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the record"
+                    "copy the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -6107,7 +6107,7 @@ exports[`the help at 368 by 800 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the record"
+                    "copy the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -6501,7 +6501,7 @@ exports[`the help at 519 by 800 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the record"
+                    "copy the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -6895,7 +6895,7 @@ exports[`the help at 520 by 800 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the record"
+                    "copy the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -7289,7 +7289,7 @@ exports[`the help at 859 by 800 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the record"
+                    "copy the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -7683,7 +7683,7 @@ exports[`the help at 860 by 800 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the record"
+                    "copy the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -8077,7 +8077,7 @@ exports[`the help at 1400 by 800 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the record"
+                    "copy the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -8445,7 +8445,7 @@ exports[`the help at 280 by 300 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the record"
+                    "copy the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -8816,7 +8816,7 @@ exports[`the help at 520 by 240 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the record"
+                    "copy the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")
@@ -9187,7 +9187,7 @@ exports[`the help at 1400 by 200 1`] = `
                   w(88)
                     id("collie-help-logs-cmd-c")
                       "cmd-c"
-                    "copy the record"
+                    "copy the chosen record, also while the keys are in the lists"
                   "LOGS, FROM ANYWHERE"
                   w(88)
                     id("collie-help-logs, from anywhere-m")

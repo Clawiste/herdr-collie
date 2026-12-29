@@ -3,7 +3,7 @@
 Every view, key, mouse action and state of `collie tui` (read from collie's `src/tui/` at `81b4d7c`), and what the panel does
 with it. "Same" means the same key, words and behaviour. A row is done when its last column names the test that holds it.
 
-Rows marked **D1** to **D8** work differently from the TUI on purpose; the reasons are in [Differences](#differences). Rows marked
+Rows marked **D1** to **D9** work differently from the TUI on purpose; the reasons are in [Differences](#differences). Rows marked
 **new** are not in the TUI.
 
 ## Layout
@@ -116,7 +116,7 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 | G11 | When the daemon says it fell behind, the tail is read again and the place kept                        | The tail is not read again: it goes on from where it was, and the place is kept               | `log-rows`, `shared-link`, `panel`; `integration/link` |
 | G12 | Long lines wrap                                                                                       | Same                                                                                          | `log-rows`; e2e 04                                     |
 | G13 | Empty: no output yet, nothing matches the filter                                                      | Same                                                                                          | `panel`, `live`; e2e 04                                |
-| G14 | Copy with the terminal's own selection                                                                | **new** `cmd-c` copies the record under the cursor (**D7**)                                   | `panel`                                                |
+| G14 | Copy with the terminal's own selection                                                                | **new** `cmd-c` copies the chosen record; with none chosen it copies nothing (**D7**)         | `panel`                                                |
 
 ## Report
 
@@ -152,73 +152,73 @@ Rows marked **D1** to **D8** work differently from the TUI on purpose; the reaso
 Every key is also a command, `collie.<name>`, for `keys.json`. Keys work while the panel has the keyboard; K52 to K54 work in all of Herdr,
 also with the panel closed, once they are in Herdr's `keys.json`. [Keys and commands](keys.md#keys-that-work-everywhere) says which target they take.
 
-| Id  | Where               | Key             | Does                            | In the panel                | Test                                                                     |
-| --- | ------------------- | --------------- | ------------------------------- | --------------------------- | ------------------------------------------------------------------------ |
-| K1  | anywhere            | `q`             | quit                            | Closes the panel (**D1**)   | `sizes`, `interaction/dock`; e2e 05, 06                                  |
-| K2  | anywhere            | `?`             | these keys; `?` or `esc` closes | Same                        | `commands`, `sizes`; e2e 05                                              |
-| K3  | anywhere            | `tab` `⇧tab`    | next / previous block           | Same                        | `reducer`, `interaction/actions`, `interaction/tests`                    |
-| K4  | anywhere            | `1`-`4`         | targets, tests, history, dibs   | Same                        | `reducer`, `interaction/tests`; e2e 04                                   |
-| K5  | anywhere            | `z`             | hide / show the sidebar         | Same                        | `layout`, `sizes`; e2e 05                                                |
-| K6  | anywhere            | `j`/`k` `↑`/`↓` | move in the focused list        | Same                        | `reducer`, `panel`                                                       |
-| K7  | anywhere            | `r`             | run, build or restart           | Same (**D3**)               | `unit/actions`, `run`; `integration/link`, `shell`; e2e 04, 04-variables |
-| K8  | anywhere            | `F`             | rerun the failed tests          | Same                        | `reducer`, `run`, `interaction/tests`; `integration/link`                |
-| K9  | anywhere            | `s`             | stop                            | Same                        | `unit/actions`, `interaction/actions`; `integration/link`                |
-| K10 | anywhere            | `o`             | open its port or simulator      | Same (**D8** on a remote)   | `unit/actions`, `interaction/actions`, `far-panel`                       |
-| K11 | anywhere            | `t`             | report / logs                   | Same                        | `reducer`, `interaction/tests`; e2e 04                                   |
-| K12 | anywhere            | `p`             | problems / back                 | Same                        | `reducer`, `interaction/problems`; e2e 04                                |
-| K13 | anywhere            | `f`             | filter the logs                 | Same                        | `reducer`, `panel`; e2e 04                                               |
-| K14 | anywhere            | `/`             | search the logs                 | Same                        | `reducer`, `panel`, `interaction/tests`; e2e 04                          |
-| K15 | anywhere            | `v`             | metadata columns                | Same                        | `reducer`, `panel`; e2e 04                                               |
-| K16 | running, history    | `←`/`→`         | previous / next section         | Same                        | `reducer`, `interaction/actions`                                         |
-| K17 | logs                | `j`/`k` `↑`/`↓` | move the cursor a record        | Same                        | `reducer`, `log-rows`, `panel`                                           |
-| K18 | logs                | `enter`         | expand / fold the record        | Same                        | `reducer`, `panel`                                                       |
-| K19 | logs                | `esc`           | back to the sidebar             | Same                        | `reducer`                                                                |
-| K20 | logs, from anywhere | `m`             | add a mark                      | Same                        | `reducer`, `panel`; e2e 04                                               |
-| K21 | logs, from anywhere | `[` `]`         | older / newer mark              | Same                        | `log-rows`, `panel`                                                      |
-| K22 | logs, from anywhere | `n` `N`         | older / newer match             | Same                        | `log-rows`, `panel`                                                      |
-| K23 | logs, from anywhere | `e`             | expand all / none               | Same                        | `reducer`, `panel`; e2e 04                                               |
-| K24 | logs, from anywhere | `c`             | clear                           | Same                        | `reducer`, `panel`; e2e 04                                               |
-| K25 | logs, from anywhere | `g` `G`         | top / end (`home` `end`)        | Same                        | `reducer`, `log-rows`, `panel`                                           |
-| K26 | logs, from anywhere | `pgup` `pgdn`   | a page up / down                | Same                        | `reducer`, `log-rows`, `panel`                                           |
-| K27 | report              | `j`/`k` `↑`/`↓` | select a failure                | Same                        | `reducer`, `interaction/tests`                                           |
-| K28 | report              | `enter`         | open it in the logs             | Same                        | `reducer`, `interaction/tests`                                           |
-| K29 | report              | `r`             | rerun it                        | Same                        | `reducer`, `interaction/tests`; `integration/link`                       |
-| K30 | tests tab           | `enter`         | fold / open a failure           | Same                        | `reducer`, `interaction/tests`; e2e 04                                   |
-| K31 | tests tab           | `←`/`→`         | fold / unfold                   | Same                        | `reducer`, `interaction/tests`; e2e 04                                   |
-| K32 | tests tab           | `space`         | mark a test or group            | Same                        | `test-tree`, `interaction/tests`; e2e 04                                 |
-| K33 | tests tab           | `r`             | run it, or the marked           | Same                        | `reducer`, `interaction/tests`; e2e 04                                   |
-| K34 | tests tab           | `esc`           | unmark all                      | Same                        | `interaction/tests`; e2e 04                                              |
-| K35 | problems            | `enter`         | edit at the line / fold         | Same                        | `reducer`, `editor`, `interaction/problems`; e2e 04                      |
-| K36 | problems            | `←`/`→`         | fold / unfold                   | Same                        | `reducer`, `interaction/problems`; e2e 04                                |
-| K37 | problems            | `b`             | new only / all                  | Same                        | `reducer`, `interaction/problems`; e2e 04                                |
-| K38 | problems            | `w`             | next kind                       | Same                        | `reducer`, `interaction/problems`; e2e 04                                |
-| K39 | problems            | `u`             | rescan                          | Same                        | `reducer`, `interaction/problems`; `integration/link`; e2e 04            |
-| K40 | dibs tab            | `enter`         | release (`x`) / renew (`n`)     | Same                        | `interaction/actions`; `integration/link`; e2e 04                        |
-| K41 | simulator           | `d`             | pick a device                   | Same                        | `interaction/actions`; e2e 04                                            |
-| K42 | simulator           | `i`             | pick a runtime or device        | Same                        | `interaction/actions`; e2e 04                                            |
-| K43 | simulator           | `h`             | head on / off                   | Same                        | `interaction/actions`                                                    |
-| K44 | lists, prompts      | `enter`         | pick                            | Same                        | `interaction/actions`                                                    |
-| K45 | lists, prompts      | `esc`           | close / cancel                  | Same                        | `interaction/actions`, `panel`; e2e 04                                   |
-| K46 | lists, prompts      | type            | filter the devices              | Same                        | `sims`, `interaction/actions`; e2e 04                                    |
-| K47 | lists, prompts      | `space`         | flip a metadata column          | Same                        | `reducer`, `panel`; e2e 04                                               |
-| K48 | lists, prompts      | `y`             | take over a held target         | Same                        | `interaction/actions`; `integration/link`; e2e 04                        |
-| K49 | lists, prompts      | `n`             | don't take it over              | Same                        | `interaction/actions`; e2e 04                                            |
-| K50 | anywhere            | `a`             | –                               | **new**: go to its terminal | `unit/actions`, `interaction/actions`                                    |
-| K51 | logs                | `cmd-c`         | –                               | **new**: copy the record    | `reducer`, `panel`                                                       |
-| K52 | all of Herdr        | `cmd-r`         | –                               | **new**: run or restart     | `unit/errand`, `interaction/errand`; e2e 04                              |
-| K53 | all of Herdr        | `cmd-u`         | –                               | **new**: run tests          | `unit/errand`, `interaction/errand`; e2e 04                              |
-| K54 | all of Herdr        | `cmd-.`         | –                               | **new**: stop               | `unit/errand`, `interaction/errand`; install, e2e 04                     |
-| K55 | anywhere            | `R`             | same as `r`                     | Same                        | `commands`, `interaction/actions`                                        |
-| K56 | lists, prompts      | `tab` `⇧tab`    | next / previous row             | Same                        | `reducer`                                                                |
-| K57 | lists, prompts      | `pgup` `pgdn`   | a page up / down                | Same, 10 rows at a time     | `reducer`                                                                |
-| K58 | lists, prompts      | `v`             | close the metadata list         | Same                        | `reducer`                                                                |
+| Id  | Where               | Key             | Does                            | In the panel                                                                                          | Test                                                                     |
+| --- | ------------------- | --------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| K1  | anywhere            | `q`             | quit                            | Closes the panel (**D1**)                                                                             | `sizes`, `interaction/dock`; e2e 05, 06                                  |
+| K2  | anywhere            | `?`             | these keys; `?` or `esc` closes | Same                                                                                                  | `commands`, `sizes`; e2e 05                                              |
+| K3  | anywhere            | `tab` `⇧tab`    | next / previous block           | Same                                                                                                  | `reducer`, `interaction/actions`, `interaction/tests`                    |
+| K4  | anywhere            | `1`-`4`         | targets, tests, history, dibs   | Same                                                                                                  | `reducer`, `interaction/tests`; e2e 04                                   |
+| K5  | anywhere            | `z`             | hide / show the sidebar         | Same                                                                                                  | `layout`, `sizes`; e2e 05                                                |
+| K6  | anywhere            | `j`/`k` `↑`/`↓` | move in the focused list        | Same                                                                                                  | `reducer`, `panel`                                                       |
+| K7  | anywhere            | `r`             | run, build or restart           | Same (**D3**)                                                                                         | `unit/actions`, `run`; `integration/link`, `shell`; e2e 04, 04-variables |
+| K8  | anywhere            | `F`             | rerun the failed tests          | Same                                                                                                  | `reducer`, `run`, `interaction/tests`; `integration/link`                |
+| K9  | anywhere            | `s`             | stop                            | Same                                                                                                  | `unit/actions`, `interaction/actions`; `integration/link`                |
+| K10 | anywhere            | `o`             | open its port or simulator      | Same (**D8** on a remote)                                                                             | `unit/actions`, `interaction/actions`, `far-panel`                       |
+| K11 | anywhere            | `t`             | report / logs                   | Same                                                                                                  | `reducer`, `interaction/tests`; e2e 04                                   |
+| K12 | anywhere            | `p`             | problems / back                 | Same                                                                                                  | `reducer`, `interaction/problems`; e2e 04                                |
+| K13 | anywhere            | `f`             | filter the logs                 | Same                                                                                                  | `reducer`, `panel`; e2e 04                                               |
+| K14 | anywhere            | `/`             | search the logs                 | Same                                                                                                  | `reducer`, `panel`, `interaction/tests`; e2e 04                          |
+| K15 | anywhere            | `v`             | metadata columns                | Same                                                                                                  | `reducer`, `panel`; e2e 04                                               |
+| K16 | running, history    | `←`/`→`         | previous / next section         | Same                                                                                                  | `reducer`, `interaction/actions`                                         |
+| K17 | logs                | `j`/`k` `↑`/`↓` | move the cursor a record        | Same, but at first no record is chosen: then `k` chooses the last one in view, `j` the first (**D9**) | `reducer`, `log-rows`, `panel`                                           |
+| K18 | logs                | `enter`         | expand / fold the record        | Same, for the chosen record (**D9**)                                                                  | `reducer`, `panel`                                                       |
+| K19 | logs                | `esc`           | back to the sidebar             | Same                                                                                                  | `reducer`                                                                |
+| K20 | logs, from anywhere | `m`             | add a mark                      | Same                                                                                                  | `reducer`, `panel`; e2e 04                                               |
+| K21 | logs, from anywhere | `[` `]`         | older / newer mark              | Same                                                                                                  | `log-rows`, `panel`                                                      |
+| K22 | logs, from anywhere | `n` `N`         | older / newer match             | Same                                                                                                  | `log-rows`, `panel`                                                      |
+| K23 | logs, from anywhere | `e`             | expand all / none               | Same                                                                                                  | `reducer`, `panel`; e2e 04                                               |
+| K24 | logs, from anywhere | `c`             | clear                           | Same                                                                                                  | `reducer`, `panel`; e2e 04                                               |
+| K25 | logs, from anywhere | `g` `G`         | top / end (`home` `end`)        | Same                                                                                                  | `reducer`, `log-rows`, `panel`                                           |
+| K26 | logs, from anywhere | `pgup` `pgdn`   | a page up / down                | Same                                                                                                  | `reducer`, `log-rows`, `panel`                                           |
+| K27 | report              | `j`/`k` `↑`/`↓` | select a failure                | Same                                                                                                  | `reducer`, `interaction/tests`                                           |
+| K28 | report              | `enter`         | open it in the logs             | Same                                                                                                  | `reducer`, `interaction/tests`                                           |
+| K29 | report              | `r`             | rerun it                        | Same                                                                                                  | `reducer`, `interaction/tests`; `integration/link`                       |
+| K30 | tests tab           | `enter`         | fold / open a failure           | Same                                                                                                  | `reducer`, `interaction/tests`; e2e 04                                   |
+| K31 | tests tab           | `←`/`→`         | fold / unfold                   | Same                                                                                                  | `reducer`, `interaction/tests`; e2e 04                                   |
+| K32 | tests tab           | `space`         | mark a test or group            | Same                                                                                                  | `test-tree`, `interaction/tests`; e2e 04                                 |
+| K33 | tests tab           | `r`             | run it, or the marked           | Same                                                                                                  | `reducer`, `interaction/tests`; e2e 04                                   |
+| K34 | tests tab           | `esc`           | unmark all                      | Same                                                                                                  | `interaction/tests`; e2e 04                                              |
+| K35 | problems            | `enter`         | edit at the line / fold         | Same                                                                                                  | `reducer`, `editor`, `interaction/problems`; e2e 04                      |
+| K36 | problems            | `←`/`→`         | fold / unfold                   | Same                                                                                                  | `reducer`, `interaction/problems`; e2e 04                                |
+| K37 | problems            | `b`             | new only / all                  | Same                                                                                                  | `reducer`, `interaction/problems`; e2e 04                                |
+| K38 | problems            | `w`             | next kind                       | Same                                                                                                  | `reducer`, `interaction/problems`; e2e 04                                |
+| K39 | problems            | `u`             | rescan                          | Same                                                                                                  | `reducer`, `interaction/problems`; `integration/link`; e2e 04            |
+| K40 | dibs tab            | `enter`         | release (`x`) / renew (`n`)     | Same                                                                                                  | `interaction/actions`; `integration/link`; e2e 04                        |
+| K41 | simulator           | `d`             | pick a device                   | Same                                                                                                  | `interaction/actions`; e2e 04                                            |
+| K42 | simulator           | `i`             | pick a runtime or device        | Same                                                                                                  | `interaction/actions`; e2e 04                                            |
+| K43 | simulator           | `h`             | head on / off                   | Same                                                                                                  | `interaction/actions`                                                    |
+| K44 | lists, prompts      | `enter`         | pick                            | Same                                                                                                  | `interaction/actions`                                                    |
+| K45 | lists, prompts      | `esc`           | close / cancel                  | Same                                                                                                  | `interaction/actions`, `panel`; e2e 04                                   |
+| K46 | lists, prompts      | type            | filter the devices              | Same                                                                                                  | `sims`, `interaction/actions`; e2e 04                                    |
+| K47 | lists, prompts      | `space`         | flip a metadata column          | Same                                                                                                  | `reducer`, `panel`; e2e 04                                               |
+| K48 | lists, prompts      | `y`             | take over a held target         | Same                                                                                                  | `interaction/actions`; `integration/link`; e2e 04                        |
+| K49 | lists, prompts      | `n`             | don't take it over              | Same                                                                                                  | `interaction/actions`; e2e 04                                            |
+| K50 | anywhere            | `a`             | –                               | **new**: go to its terminal                                                                           | `unit/actions`, `interaction/actions`                                    |
+| K51 | logs                | `cmd-c`         | –                               | **new**: copy the chosen record, also while the keys are in the lists                                 | `reducer`, `panel`                                                       |
+| K52 | all of Herdr        | `cmd-r`         | –                               | **new**: run or restart                                                                               | `unit/errand`, `interaction/errand`; e2e 04                              |
+| K53 | all of Herdr        | `cmd-u`         | –                               | **new**: run tests                                                                                    | `unit/errand`, `interaction/errand`; e2e 04                              |
+| K54 | all of Herdr        | `cmd-.`         | –                               | **new**: stop                                                                                         | `unit/errand`, `interaction/errand`; install, e2e 04                     |
+| K55 | anywhere            | `R`             | same as `r`                     | Same                                                                                                  | `commands`, `interaction/actions`                                        |
+| K56 | lists, prompts      | `tab` `⇧tab`    | next / previous row             | Same                                                                                                  | `reducer`                                                                |
+| K57 | lists, prompts      | `pgup` `pgdn`   | a page up / down                | Same, 10 rows at a time                                                                               | `reducer`                                                                |
+| K58 | lists, prompts      | `v`             | close the metadata list         | Same                                                                                                  | `reducer`                                                                |
 
 ## Mouse
 
 | Id  | In the TUI                                   | In the panel                                                                                                                                         | Test                                            |
 | --- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | M1  | Click a row, button or chip                  | Same, with a hover colour; a log record lights up whole                                                                                              | `sizes`, `panel`                                |
-| M2  | Click a log line: the cursor                 | Same                                                                                                                                                 | `log-rows`, `panel`                             |
+| M2  | Click a log line: the cursor                 | Same: it chooses the record (**D9**)                                                                                                                 | `log-rows`, `panel`                             |
 | M3  | Click a long record: expand                  | Same                                                                                                                                                 | `panel`                                         |
 | M4  | Click outside a popup: close                 | Same                                                                                                                                                 | `interaction/actions`                           |
 | M5  | Wheel: move a list; scroll the help and logs | Scrolls every list; the choice stays where it is                                                                                                     | `sizes`, `tests`, `problems`                    |
@@ -264,6 +264,10 @@ also with the panel closed, once they are in Herdr's `keys.json`. [Keys and comm
 - **D5 Ages move less often.** The TUI redraws every second. Every redraw of a mod redraws the whole Herdr window, so ages
   step at 10 s in the first minute and then each minute.
 - **D6 Settings are the panel's own.** It does not read or write the TUI's `tui.json`.
-- **D7 Copying.** Text in the panel cannot be selected as in a terminal, so `cmd-c` copies the whole record, all its lines.
+- **D7 Copying.** Text in the panel cannot be selected as in a terminal, so `cmd-c` copies the whole chosen record, all its
+  lines. With no record chosen it copies nothing.
 - **D8 Another machine.** `o` on a run there opens the port on that machine's name, not `localhost`; a simulator there cannot
   be opened from here, and the button says so.
+- **D9 A record is chosen only by you.** The TUI's cursor is always on a record, and scrolling pulls it along. In the panel no record is
+  chosen until you click one, press `j` or `k`, or open a failure or problem at its place in the log. It then stays chosen wherever the
+  view goes.

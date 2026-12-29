@@ -280,7 +280,7 @@ export function screen(
   );
   const block = blockOf(state);
   const focused = state.focus === "log" || !state.sidebar;
-  const cursor = focused ? (log?.cursor(state.log) ?? null) : null;
+  const cursor = log?.cursor(state.log) ?? null;
   const chosen = subject(state);
   const run = chosen?.run ?? null;
   const sim = chosen?.target?.sim;
@@ -328,6 +328,7 @@ export function screen(
               rows: log,
               page,
               cursor,
+              focused,
               hovered,
               cleared: view.cleared > 0,
               printed: run.output_at !== null && log?.log.caughtUp !== true,

@@ -1774,7 +1774,7 @@ export default class Collie extends View {
       }
       case "fold": {
         const { rows, state } = this;
-        const record = rows === null || state === null ? null : rows.cursor(this.placeOnScreen(rows, state.log));
+        const record = rows === null || state === null ? null : rows.cursor(state.log);
         if (record !== null && rows?.folds(record) === true) {
           this.dispatch({ kind: "fold-pressed", record }, cx);
         }
@@ -1802,9 +1802,11 @@ export default class Collie extends View {
       }
       case "copy": {
         const { rows, state } = this;
-        const record = rows === null || state === null ? null : rows.cursor(this.placeOnScreen(rows, state.log));
+        const record = rows === null || state === null ? null : rows.cursor(state.log);
         const line = record === null ? undefined : rows?.log.at(record)?.line;
-        if (line !== undefined) {
+        if (line === undefined) {
+          this.say("nothing to copy", cx);
+        } else {
           cx.write_to_clipboard(line);
           this.say("copied the record", cx);
         }

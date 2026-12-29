@@ -52,6 +52,21 @@ test("scrolled up, with the log focused: the cursor's record is marked, and how 
   expect(drawPanel({ known, state: pressed, log: LOG, below: 3 })).toMatchSnapshot();
 });
 
+test("the chosen record is lit on all its rows, with an edge only while the log has the keys", () => {
+  const { known, state } = knowing([WEB]);
+  const pressed = reduce(state, { kind: "log-pressed", log: { kind: "held", cursor: 1, top: { record: 0, part: 0 } } }).state;
+  const left = reduce(pressed, { kind: "key", keystroke: "escape" }).state;
+  /** @param {typeof state} shown */
+  const drawnLog = (shown) => drawPanel({ known, state: shown, log: LOG }).split("v_virtual_list")[1] ?? "";
+  const lit = / bg\("#selected"\)/g;
+  const edge = /^ *div absolute top\(0\) left\(0\) w\(2\)/gm;
+  expect(drawnLog(state)).not.toMatch(lit);
+  expect(drawnLog(pressed).match(lit)).toHaveLength(2);
+  expect(drawnLog(pressed).match(edge)).toHaveLength(2);
+  expect(drawnLog(left).match(lit)).toHaveLength(2);
+  expect(drawnLog(left)).not.toMatch(edge);
+});
+
 test("no run at all", () => {
   expect(drawPanel(knowing([]))).toMatchSnapshot();
 });
