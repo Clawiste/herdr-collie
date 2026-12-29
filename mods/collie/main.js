@@ -235,6 +235,8 @@ export default class Collie extends View {
   character = 0;
   /** @type {number | null}  How far down the log's area the pointer is, in points; null while it is not there. */
   pointer = null;
+  /** @type {string | undefined}  The first Collie pane of the tab that was on screen when the pointer came into the log's area. */
+  pointedIn = undefined;
   /** @type {number | null}  The record or mark that the last redraw lit up. */
   lit = null;
   /** Of the problems' list, in points; 0 until it is laid out. */
@@ -253,6 +255,7 @@ export default class Collie extends View {
   records = 0;
   /** A look at where the wheel went is on its way. */
   looking = false;
+  wheelTurns = 0;
   /** The filter or the search was typed into and the rows are still those of the text before. */
   outdated = false;
   /** @type {number | null}  When the oldest redraw was asked for that has not been drawn. */
@@ -420,6 +423,9 @@ export default class Collie extends View {
       },
       pointed: (y, mayScroll, cx) => {
         this.during("drawing", () => {
+          if (this.pointer === null) {
+            this.pointedIn = panelPanes()[0]?.pane;
+          }
           this.pointer = y === null ? null : y / Number(settings()["zoom"] ?? 1);
           if (mayScroll || this.hovered() !== this.lit) {
             this.redraw(cx);
@@ -634,6 +640,7 @@ export default class Collie extends View {
   recover(cx, onlyDrew) {
     const wasActing = this.underWay === "acting";
     this.rows = null;
+    this.pointer = null;
     this.scrolling = false;
     this.looking = false;
     this.outdated = false;
@@ -1042,6 +1049,9 @@ export default class Collie extends View {
       if (this.hasDropped && host.visible()) {
         tell({ title: "The window was hidden before Collie had a connection: what you asked for was not sent.", level: "info" });
         this.hasDropped = false;
+      }
+      if (!this.docked && this.pointer !== null && panelPanes()[0]?.pane !== this.pointedIn) {
+        this.pointer = null;
       }
       const pause = this.docked ? this.attend(cx) : 0;
       const { subscription, link } = this;
@@ -1866,17 +1876,23 @@ export default class Collie extends View {
    * @param {import("gpui-kit").Context} cx
    */
   lookSoon(cx) {
+    this.wheelTurns += 1;
     if (this.looking) {
       return;
     }
     this.looking = true;
     const look = async (/** @type {Host} */ host, /** @type {import("gpui-kit").AsyncContext} */ own) => {
-      await host.sleep(SCROLLED_MS);
-      this.looking = false;
-      if (this.rows !== null && this.state !== null) {
-        this.dispatch({ kind: "log-scrolled", log: this.placeOnScreen(this.rows, this.state.log) }, own);
-      }
-      this.redraw(own);
+      let turns;
+      do {
+        turns = this.wheelTurns;
+        this.looking = true;
+        await host.sleep(SCROLLED_MS);
+        this.looking = false;
+        if (this.rows !== null && this.state !== null) {
+          this.dispatch({ kind: "log-scrolled", log: this.placeOnScreen(this.rows, this.state.log) }, own);
+        }
+        this.redraw(own);
+      } while (turns !== this.wheelTurns);
     };
     this.spawn(cx, look, () => undefined);
   }
@@ -2007,6 +2023,30 @@ export default class Collie extends View {
       paletteOf(theme(), this.docked),
       String(settings()["font_family"]),
     );
+    // Herdr 0.1.21 shows a `.hover` late, unless something else redraws the window. A lit log record has asked for its own drawing.
+    panel
+      .on_mouse_move((_event, cx) => {
+        this.during("drawing", () => {
+          if (this.hovered() === null) {
+            this.redraw(cx);
+          }
+        });
+      })
+      .on_scroll_wheel((_event, cx) => {
+        this.during("drawing", () => {
+          if (this.hovered() === null) {
+            this.redraw(cx);
+            this.lookSoon(cx);
+          }
+        });
+      })
+      .on_hover((isOver, cx) => {
+        if (!isOver) {
+          this.during("drawing", () => {
+            this.redraw(cx);
+          });
+        }
+      });
     if (this.overlay !== null) {
       // Herdr drags a window by every press that nothing in it took, also when a text is selected.
       panel.on_mouse_down("left", (_event, cx) => {

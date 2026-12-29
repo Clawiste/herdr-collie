@@ -296,6 +296,59 @@ test("a move of the pointer that was cut off: the panel does not speak of a lost
   await expectWell(panel, 5);
 });
 
+for (const [name, event, what] of /** @type {const} */ ([
+  ["a move of the pointer outside the log", "on_mouse_move", {}],
+  ["a turn of the wheel outside the log", "on_scroll_wheel", {}],
+  ["the pointer's leaving the panel", "on_hover", false],
+])) {
+  test(`${name}, cut off: the panel is drawn all the same and does not speak of a lost key or click`, async () => {
+    const panel = await live();
+    const { drawings } = panel;
+    const cut = cutAt(Collie.prototype, "redraw");
+    await panel.does(null, event, what);
+    expect([cut.done, panel.drawings]).toEqual([true, drawings]);
+    await pass(SOON_MS);
+    expect(panel.drawings).toBeGreaterThan(drawings);
+    expect(drawn(panel.tree)).not.toContain(INTERRUPTED);
+    await expectWell(panel, 5);
+  });
+}
+
+test("a drawing cut off while the wheel turns: once the wheel rests, the panel asks for no more drawings", async () => {
+  const panel = await live();
+  const cut = cutAt(Collie.prototype, "draw");
+  for (let turn = 0; turn < 150; turn += 1) {
+    await panel.does(null, "on_scroll_wheel", {});
+    await pass(20);
+  }
+  expect(cut.done).toBe(true);
+  await pass(1000);
+  const { asked } = panel;
+  await pass(2000);
+  expect(panel.asked - asked).toBeLessThan(5);
+});
+
+test("the pointer's leaving the log, cut off before it was noted: no record stays lit, and a move outside the log asks for a drawing", async () => {
+  await live();
+  const { panel, view } = await beside();
+  await panel.does("collie-log-area", "on_mouse_move", { local_position: { x: 50, y: 85 } });
+  await pass(1000);
+  const { pointer } = view;
+  expect(view.lit).not.toBeNull();
+  const noting = { begin: () => undefined };
+  const cut = cutAt(noting, "begin");
+  Object.defineProperty(view, "pointer", { configurable: true, get: () => pointer, set: noting.begin });
+  await panel.does("collie-log-area", "on_hover", false);
+  Object.defineProperty(view, "pointer", { configurable: true, enumerable: true, writable: true, value: pointer });
+  expect(cut.done).toBe(true);
+  await pass(SOON_MS);
+  expect(view.lit).toBeNull();
+  const { asked } = panel;
+  await panel.does(null, "on_mouse_move", {});
+  expect(panel.asked).toBe(asked + 1);
+  expect(drawn(panel.tree)).not.toContain(INTERRUPTED);
+});
+
 test("a start that collie takes ten minutes for is never taken for cut off", async () => {
   /** @type {(printout: { code: number, stdout: string }) => void} */
   let end = () => undefined;

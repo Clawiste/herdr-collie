@@ -345,6 +345,50 @@ test("a panel that was off screen while its log was quiet comes back with no rec
   expect(lit()).toBe(before);
 });
 
+test("off screen, the docked panel asks for no drawing when the pointer moves or leaves or the wheel turns", async () => {
+  const panel = await openLive();
+  await hide(panel, { hidden: true });
+  const { asked: drawings } = panel;
+  await panel.does(null, "on_mouse_move", {});
+  await panel.does(null, "on_hover", false);
+  await panel.does(null, "on_scroll_wheel", {});
+  await pass(100);
+  expect(panel.asked).toBe(drawings);
+  show(panel);
+  await pass(1500);
+  const { asked: before } = panel;
+  await panel.does(null, "on_mouse_move", {});
+  expect(panel.asked).toBe(before + 1);
+});
+
+test("on the way to another folder with the pointer over the log, a waiting key is done once and its sheet leaves no record lit", async () => {
+  app.saved.set("columns", "[]");
+  const panel = await openLive();
+  await panel.layOut(602, 200);
+  print(["web-1", "api-1"].map((run) => ({ process: run, ts: 0, line: "crash\nat cart.js:41\nat shop.js:7" })));
+  await pass(1000);
+  await panel.press("e");
+  const lit = () => text(panel).split(' bg("#hover")').length - 1;
+  const point = () => panel.does("collie-log-area", "on_mouse_move", { local_position: { x: 50, y: 25 } });
+  const before = lit();
+  await point();
+  await pass(0);
+  expect(lit()).toBe(before + 3);
+  goTo(OTHER);
+  panel.draw();
+  await panel.press("v");
+  for (let move = 0; move < 10; move += 1) {
+    await panel.does(null, "on_mouse_move", {});
+    await pass(50);
+  }
+  await pass(1500);
+  expect(yours(panel)).toEqual(["api"]);
+  expect(text(panel)).toContain('"Metadata"');
+  expect(lit()).toBe(before);
+  await panel.press("v");
+  expect(text(panel)).not.toContain('"Metadata"');
+});
+
 test("a stop pressed before the panel is connected again is sent once it is", async () => {
   const panel = await openLive();
   app.answers.set("stop", () => ({ result: {} }));
