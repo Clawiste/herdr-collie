@@ -4,9 +4,10 @@ import { checking, nextCommand, settings, theme } from "herdr";
 import { urlThere } from "./core/actions.js";
 import { FOLLOWING, LogRows } from "./core/log-rows.js";
 import { actsOutside, commandOf, opensField, waitsAs } from "./core/commands.js";
+import { isSameDib } from "./core/dibs.js";
 import { belongs } from "./core/errand.js";
 import { recentFrom } from "./core/history.js";
-import { searchHint } from "./core/layout.js";
+import { isWide, searchHint } from "./core/layout.js";
 import { valueOf } from "./core/loaded.js";
 import { columnsFrom } from "./core/log-view.js";
 import { Jobs } from "./core/pieces.js";
@@ -44,13 +45,13 @@ import {
   tell,
   terminalNames,
 } from "./host.js";
-import { contentOf, initialState, isTyped, reduce, simRows, subject, testsShown, withRecent } from "./state/reducer.js";
+import { blockOf, contentOf, initialState, isTyped, reduce, simRows, subject, testsShown, withRecent } from "./state/reducer.js";
 import { columnsIn, LEFT, LINE_HEIGHT, RIGHT, SAMPLE_LENGTH } from "./ui/log.js";
 import { paletteOf } from "./ui/palette.js";
 import { messageEnd, messageOf, selectedText, showsChosen } from "./ui/problems.js";
 import { QUIET_CONNECTING_MS, screen } from "./ui/screen.js";
 import { HELP_LINE, simChild } from "./ui/sheets.js";
-import { HEIGHTS } from "./ui/sidebar.js";
+import { listed, placeOfDib, RECENT, rowOfRun } from "./ui/sidebar.js";
 
 const TICK_MS = 500;
 /** How often a panel looks whether Herdr cut some of its code off. It takes two looks to tell. */
@@ -604,7 +605,6 @@ export default class Collie extends View {
       log: VirtualListScrollHandle.new(),
       report: VirtualListScrollHandle.new(),
       problems: VirtualListScrollHandle.new(),
-      dibs: VirtualListScrollHandle.new(),
       sims: ScrollHandle.new(),
       help: ScrollHandle.new(),
     };
@@ -1053,7 +1053,7 @@ export default class Collie extends View {
     }
     const key = `${next.machine ?? ""}:${next.folder}`;
     const opened = state?.open ?? null;
-    if (key === at?.key || isTyped(opened) || opened?.kind === "take" || opened?.kind === "lease") {
+    if (key === at?.key || isTyped(opened) || opened?.kind === "take") {
       return;
     }
     if (at !== null) {
@@ -1103,7 +1103,6 @@ export default class Collie extends View {
     this.scrolls?.list.scroll_to_item(0);
     this.scrolls?.report.scroll_to_item(0);
     this.scrolls?.problems.scroll_to_item(back.state?.problems.at ?? 0);
-    this.scrolls?.dibs.scroll_to_item(0);
     this.wake();
   }
 
@@ -1407,9 +1406,9 @@ export default class Collie extends View {
       this.keptBuild = link.outdatedBuild;
     }
     if (link !== null && link.known !== null && this.state !== null && !this.unplaced) {
-      const { processes, leases } = link.known.snapshot;
+      const { snapshot } = link.known;
       const completeAt = link.current ? Date.now() : link.completeAt;
-      this.dispatch({ kind: "processes", processes, leases, terminals: terminalNames(this.state.terminals), completeAt }, cx);
+      this.dispatch({ kind: "processes", ...snapshot, terminals: terminalNames(this.state.terminals), completeAt }, cx);
       const reads = link.reads(this.state.place.folder);
       if (reads !== this.state.reads) {
         this.dispatch({ kind: "reads", reads }, cx);
@@ -1449,6 +1448,16 @@ export default class Collie extends View {
     const resizing = Math.abs(height - this.page() * LINE_HEIGHT) > 1;
     const top = Math.ceil(offset / LINE_HEIGHT - SLIVER);
     return this.scrolling || resizing || top === rows.top(place, this.page()) ? place : rows.scrolledTo(place, top, this.page());
+  }
+
+  runningList() {
+    const { state, scrolls } = this;
+    const beside = isWide(this.size.width / Number(settings()["zoom"] ?? 1));
+    return {
+      rows: state === null ? [] : listed(state, beside).rows,
+      beside,
+      view: { offset: scrolls?.list.offset().y ?? 0, height: scrolls?.list.viewport_size().height ?? 0 },
+    };
   }
 
   /** The record or mark under the pointer. */
@@ -1674,7 +1683,25 @@ export default class Collie extends View {
     if (this.state === null) {
       return;
     }
-    const { view, open } = this.state;
+    const { view, open, lease } = this.state;
+    if (
+      message.kind === "key" &&
+      (message.keystroke === "x" || message.keystroke === "n") &&
+      lease !== null &&
+      blockOf(this.state) === "dibs"
+    ) {
+      const { rows, beside, view: inView } = this.runningList();
+      const place = placeOfDib(rows, beside, lease, inView);
+      if (place.kind === "no-room") {
+        this.say("the panel is too low to show the selected dib", cx);
+        return;
+      }
+      if (place.kind === "out-of-view") {
+        this.scrolls?.list.scroll_to_item(place.at);
+        this.say(`${place.name} was out of view: press ${message.keystroke} again`, cx);
+        return;
+      }
+    }
     const { state, effects } = reduce(this.state, message);
     const orders = effects.map((effect) => ({
       effect,
@@ -1823,23 +1850,26 @@ export default class Collie extends View {
         }
         break;
       case "reveal": {
-        const rows = this.state?.rows ?? [];
-        const index = rows.findIndex((row) => "run" in row && row.run.id === effect.run);
+        const { rows, beside, view } = this.runningList();
+        const index = rowOfRun(rows, beside, effect.run, view);
         if (index !== -1) {
-          this.scrolls?.list.scroll_to_item(index === 1 && rows[0]?.kind === "section" ? 0 : index);
+          this.scrolls?.list.scroll_to_item(index);
         }
         break;
       }
-      case "reveal-from": {
-        const list = this.scrolls?.list;
-        const last = (this.state?.rows.length ?? 0) - 1;
-        const fitting = Math.floor(((list?.viewport_size().height ?? 0) - HEIGHTS["recent-open"]) / HEIGHTS["recent-run"]);
-        list?.scroll_to_item(Math.min(last, effect.row + Math.max(0, fitting)));
+      case "reveal-recent": {
+        const { rows, view } = this.runningList();
+        const fitting = Math.floor((view.height - RECENT.line) / RECENT.run);
+        this.scrolls?.list.scroll_to_item(Math.min(rows.length - 1, rows.length - effect.rows + Math.max(0, fitting)));
         break;
       }
-      case "reveal-row":
-        this.scrolls?.dibs.scroll_to_item(effect.row);
+      case "reveal-dib": {
+        const index = this.runningList().rows.findIndex((row) => "lease" in row && row.lease.id === effect.lease);
+        if (index !== -1) {
+          this.scrolls?.list.scroll_to_item(index);
+        }
         break;
+      }
       case "reveal-test":
         this.scrolls?.report.scroll_to_item(effect.row);
         break;
@@ -1925,11 +1955,25 @@ export default class Collie extends View {
         const { request } = effect;
         const { method, params } = asked(request);
         const key = this.at?.key;
-        this.ask(method, params, (result) => {
+        /** @type {Question[2]} */
+        const settle = (result) => {
           // Last: cut off before it, the question is answered again, and after it, it is not.
           this.wake();
           this.answers.push({ kind: "answered", message: { kind: "answered", request, result }, key });
-        });
+        };
+        if (request.kind === "release" || request.kind === "renew") {
+          // Collie gives ids again after a restart, so what waited for a connection could end another dib.
+          if (this.subscription === null || this.isConnecting || this.waiting.length > 0) {
+            settle(fail({ code: "closed", message: "There is no connection to collie." }));
+            break;
+          }
+          const dib = this.state?.leases.find(({ id }) => id === request.lease);
+          if (dib === undefined || !this.link?.known?.snapshot.leases.some((each) => isSameDib(each, dib))) {
+            settle(fail({ code: "not_found", message: "that dib is already gone" }));
+            break;
+          }
+        }
+        this.ask(method, params, settle);
         break;
       }
       case "keep-problem":
@@ -2125,7 +2169,7 @@ export default class Collie extends View {
       case "save-sidebar": {
         const saved = save(SIDEBAR_KEY, effect.shown ? "shown" : "hidden");
         if (!saved.ok) {
-          this.say(`couldn't save whether the lists are shown: ${saved.error}`, cx);
+          this.say(`couldn't save whether the running list is shown: ${saved.error}`, cx);
         }
         break;
       }
@@ -2310,7 +2354,7 @@ export default class Collie extends View {
         known: this.unplaced ? null : known,
         state,
         log: rows,
-        listView: { offset: scrolls?.list.offset().y ?? 0, height: scrolls?.list.viewport_size().height ?? 0 },
+        listView: this.runningList().view,
         page: this.page(),
         below: rows === null || state === null ? 0 : rows.below(state.log, this.page()),
         hovered: this.lit,

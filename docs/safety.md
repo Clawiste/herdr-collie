@@ -61,7 +61,7 @@ Two things a terminal has are missing in a run:
 
 ## What it stores
 
-- In Herdr's storage for the mod: which metadata columns you picked, whether the lists are hidden, and which build of the daemon collie warned
+- In Herdr's storage for the mod: which metadata columns you picked, whether the running list is hidden, and which build of the daemon collie warned
   about.
 - In Herdr's shared state: the target that you last selected, for each folder. The keys that work everywhere read it.
 

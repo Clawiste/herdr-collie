@@ -15,14 +15,20 @@ const SECTIONS = /** @type {const} */ (["yours", "agents", "other worktrees", "o
  * @typedef {object} Place
  * @property {string} folder  Its own folder, links resolved, as collie writes folders.
  * @property {string} root  The top folder of its git worktree, else its own folder.
- * @property {string} repo
+ * @property {string} repo  The git folder of that worktree; outside git the same as `root`.
  */
 
 /**
- * A row of the running list. The ended runs stand under the live ones, folded to one line with the last ended or open to a part of them.
+ * A row of the running list. What a run holds stands under it, and what no live run holds under all of them, with who waits for something
+ * without a run and the slots of the other machine as notes. The ended runs come last, folded to one line with the last ended or open to a
+ * part of them.
  *
- * @typedef {{ kind: "section", section: Section }
+ * @typedef {{ kind: "section", section: Section | "held without a run" }
  *   | { kind: "run", run: Process, section: Section }
+ *   | { kind: "slot", of: string, place: number, cap: number }
+ *   | { kind: "dib", of: string, lease: import("./protocol.js").Lease }
+ *   | { kind: "loose-dib", lease: import("./protocol.js").Lease }
+ *   | { kind: "note", text: string }
  *   | { kind: "recent-folded", last: import("./history.js").PastRun }
  *   | { kind: "recent-open", hasMore: boolean }
  *   | ({ kind: "recent-run" } & import("./history.js").PastRun)} RunningRow
@@ -37,14 +43,35 @@ export function inside(root, folder) {
 }
 
 /**
+ * Whether a run belongs to the place's own worktree. A worktree in a folder of another one, such as `.claude/worktrees/x`, is not that one's.
+ *
+ * @param {Process} run
+ * @param {Place} place
+ */
+export function isOwn(run, { root, repo }) {
+  return repo === root ? inside(root, run.dir) : run.worktree === root;
+}
+
+/**
+ * Whether a run that is not the place's own belongs to another worktree of its repo.
+ *
+ * @param {Process} run
+ * @param {Place} place
+ * @param {ReadonlyMap<string, string | null>} repos  By worktree, for the runs that name no repo themselves.
+ */
+export function isOfRepo(run, place, repos) {
+  return (run.repo ?? repos.get(run.worktree)) === place.repo;
+}
+
+/**
  * @param {Process} run
  * @param {Place} place
  * @param {ReadonlyMap<string, string | null>} repos
  * @returns {Section}
  */
 function sectionOf(run, place, repos) {
-  if (!inside(place.root, run.dir)) {
-    return repos.get(run.worktree) === place.repo ? "other worktrees" : "other projects";
+  if (!isOwn(run, place)) {
+    return isOfRepo(run, place, repos) ? "other worktrees" : "other projects";
   }
   return run.agent !== null || run.holder.startsWith("claude:") ? "agents" : "yours";
 }
@@ -133,6 +160,21 @@ export function quiet(run, now) {
   const silent = now - (run.output_at ?? run.since);
   const prints = run.state === "building" || (run.state === "running" && PRINTS_WHILE_RUNNING.has(run.kind));
   return prints && silent >= QUIET_MS ? `quiet ${ago(silent)}` : null;
+}
+
+/**
+ * What a run waits for, in the few words that its row has room for, such as "waits for a build slot".
+ *
+ * @param {Process} run
+ */
+export function waits({ awaits_slot, blocked, state, device, remote }) {
+  if (awaits_slot) {
+    return `waits for a build slot${remote === null ? "" : ` on ${remote.name}`}`;
+  }
+  if (blocked) {
+    return "waits for a lock";
+  }
+  return state === "queued" && device !== null ? `waits for ${device.name}` : null;
 }
 
 /** @param {{ holder: string, agent: string | null }} held */

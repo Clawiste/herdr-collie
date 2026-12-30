@@ -134,13 +134,12 @@ test("with the lists hidden and no run, the header says so and shows them again"
   expect(hidden).toMatch(/id\("collie-running"\).*on_click\(fn\)\n +"nothing running"/);
 });
 
-test.each(SIZES)("the log, every tab, the help and the close button are there at %d by %d", (width, height) => {
+test.each(SIZES)("the log, the running list, the help and the close button are there at %d by %d", (width, height) => {
   const drawn = drawing([width, height], []);
   expect(drawn).toContain("collie-log-area");
   expect(drawn).toContain("collie-help");
   expect(drawn).toContain("collie-quit");
-  expect(drawn).toContain('"Dibs"');
-  expect(drawn).toContain("collie-lists");
+  expect(drawn).toContain("collie-running-block");
 });
 
 test.each(VIEWS)("whatever can be clicked has a hover colour, unless it is chosen: %s", (_view, messages) => {

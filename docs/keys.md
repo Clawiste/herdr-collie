@@ -19,7 +19,7 @@ that only moves or filters, such as `collie.next`, acts in all of them.
 | ------------------------- | --------------- | ----------------------------------------------------------------------------- |
 | `collie.quit`             | `q`             | Close the panel; the runs go on                                               |
 | `collie.help`             | `?` `shift-/`   | Show or hide all keys                                                         |
-| `collie.sidebar`          | `z`             | Hide or show the lists, as ☰ does; a narrow panel then shows only the log    |
+| `collie.sidebar`          | `z`             | Hide or show the running list; below the log it folds to one line             |
 | `collie.run`              | `r` `shift-r`   | Run, build or restart the target; in the tests, see below                     |
 | `collie.failed`           | `shift-f`       | Run the failed tests again                                                    |
 | `collie.stop`             | `s`             | Stop the run                                                                  |
@@ -27,12 +27,12 @@ that only moves or filters, such as `collie.next`, acts in all of them.
 | `collie.terminal`         | `a`             | Go to the terminal that started it                                            |
 | `collie.report`           | `t`             | Switch between the target's tests and the log                                 |
 | `collie.problems`         | `p`             | Show the problems of this worktree, or go back                                |
-| `collie.next-block`       | `tab`           | Next part of the panel: the dibs, the running list, the log                   |
+| `collie.next-block`       | `tab`           | Next part of the panel: the running list or the log, tests or problems        |
 | `collie.previous-block`   | `shift-tab`     | Previous part                                                                 |
 | `collie.targets`          | `1`             | Choose one of this folder's targets in a list                                 |
 | `collie.tests`            | `2`             | The tests of the target on show, beside its log                               |
 | `collie.history`          | `3`             | Open or fold the recent runs, those of this repository that ended             |
-| `collie.dibs`             | `4`             | Who holds which build slot, simulator, device or port                         |
+| `collie.dibs`             | `4`             | Next dib in the running list: a port, simulator, device or database           |
 | `collie.next`             | `j` `down`      | Next row                                                                      |
 | `collie.previous`         | `k` `up`        | Previous row                                                                  |
 | `collie.next-section`     | `right`         | Next section; in the tests and the problems, unfold                           |
@@ -45,7 +45,7 @@ that only moves or filters, such as `collie.next`, acts in all of them.
 | `collie.next-kind`        | `w`             | Next kind of problem: errors, warnings, lint, TODOs                           |
 | `collie.rescan`           | `u`             | Look for TODOs again                                                          |
 | `collie.enter`            | `enter`         | Open or fold the row; on a problem, open the editor at its line               |
-| `collie.back`             | `escape`        | Close what is open, else go back to the lists; in the tests, unmark all       |
+| `collie.back`             | `escape`        | Close what is open, else go to the running list; in the tests, unmark all     |
 | `collie.start-of-log`     | `g` `home`      | Go to the top of the log                                                      |
 | `collie.end-of-log`       | `shift-g` `end` | Go to the end of the log and follow it                                        |
 | `collie.page-up`          | `pageup`        | A page up                                                                     |
@@ -72,7 +72,11 @@ that only moves or filters, such as `collie.next`, acts in all of them.
   leave the run on show as it is.
 - `r` runs the marked tests, if there are any. Else, while the tests have the keys, it runs the chosen test or group, and without one the
   whole target. The header's first button says which, as in "Run 2 marked", or "Restart with 2 marked" while the target runs.
-- `enter` on a row of the dibs opens a question. There `x` releases the lease and `n` renews it for 2 hours.
+- `4`, or a click on the line, selects a dib: what a run holds stands under that run, as in `holds port 8080`. Then `x` releases it and `n`
+  renews it for 2 hours, without a question. Releasing one also stops the run that holds it, and deletes the simulator or database that collie
+  made for it; the bottom line says which, as in `x release, stops web`, and so does the tooltip of "Release". `esc`, or moving to a run, ends the selection. Selecting leaves the run on show as it
+  is, so `s` still stops that one. When the selected line was scrolled out of view, `x` and `n` only bring it back: press the key again.
+  `x` and `n` do this by key only: the command `collie.older-match` never renews.
 
 While a list or a question is open, it gets the keys:
 

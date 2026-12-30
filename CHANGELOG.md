@@ -13,7 +13,7 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   [In the right-hand panel](docs/right-hand-panel.md) has the lines. There it looks as they do and goes along to the folder of the terminal you work in. Each of the last five folders gets its run, tab,
   filter and search back. It stays on its folder while you type in it or while it asks you something. `q` closes the panel.
 - The running list: every live run of every project, in the sections yours, agents, other worktrees and other projects, with its state,
-  port, build progress, holder and age.
+  port, build progress, holder and age. A run belongs to the worktree it ran in, also when that lies inside another one.
 - The chosen run's header and its live log: the last 5,000 lines, long ones wrapped. It follows the end; scrolled up it stays where it
   is and counts the new lines, as in `↑12 (G to follow)`.
 - The log can be narrowed: `f` filters by text, also with `level=warn` and `source=stderr`, and chips do the same with a click and count
@@ -37,7 +37,7 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   them, as in `✗1 ⚠3 (+2)`. A `+` marks what this branch added. `b` shows only those, compared with the last build of main, `w` goes
   through the kinds, and `u` scans again; chips and a button do the same. `←` `→` or a click fold a file. Moving to a problem puts the
   build that found it on show: `p` then shows its log from the line that the build printed, and `r` runs it again. `esc` gives the keys
-  to the sidebar. `enter` or a second click on a problem opens it at its line in `$EDITOR`, in a split. Herdr does not know an `$EDITOR`
+  to the running list. `enter` or a second click on a problem opens it at its line in `$EDITOR`, in a split. Herdr does not know an `$EDITOR`
   that only your shell sets, so your login shell is asked for it. Without one, the app that macOS picks opens the file.
 - When the chosen test is gone after a rerun, a test near its place is chosen and in view, as in the problems.
 - `1`, or a click on the name in the header, opens the list of this folder's targets with their last result and its age, as in
@@ -49,7 +49,10 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   `▸ RECENT core tests ✗ 2 failed · 4m`. `3` or a click opens it: the last six, newest end first, with the branch of a run from another
   worktree. "↓ more", or moving down past the last row, shows older ones. Opening and folding leave the run on show as it is, and the
   next panel opens the line as you left it.
-- `4` opens the dibs: who holds which build slot, simulator, device or port, and who waits. `enter` on a lease releases or renews it.
+- What a run holds stands under it, as in `holds port 8080` or `holds build slot 1 of 2`; in a narrow panel only the run on show has these
+  lines. What no live run holds, and who waits without one, stands under "held without a run". `4` or a click selects a dib: then `x`
+  releases it and `n` renews it for 2 hours, or its two buttons do. The bottom line says what else `x` does, as in `x release, stops web`.
+  Selecting one leaves the run on show as it is.
 - `r` or `R` runs, builds or restarts the chosen target, `s` stops it, `o` opens its port or simulator, and `a` goes to the terminal that
   started it; the header has a button for each. A target that somebody else holds is taken over only after `y`.
 - Each start goes through your own shell, here and on another machine, so a run has the variables of a new terminal, those of `.zshrc`
@@ -73,9 +76,10 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   goes to the next part, and `←` `→` to the next section. A click chooses a run or a line, and the wheel scrolls.
   Under the pointer, what can be clicked lights up without a delay, and a log record lights up whole, on however many lines it stands.
 - `?` shows all keys. Everything a key does can be clicked too: what has no button of its own is a key to click in that list.
-- The panel fits any width from 280 px, such as two or three side by side: the lists stand beside the log from 860 px, else above it, and
-  a low panel still shows log lines. A header fact, message or note that is cut is whole in its tooltip. `z` or ☰ hides
-  the lists, and a new panel opens as you left the last one.
+- The panel fits any width from 280 px, such as two or three side by side: the running list stands beside the log from 860 px, else below it,
+  where it takes at most half of the height. A low panel still shows log lines. A header fact, message or note that is cut is whole in its
+  tooltip. `z` hides the running list; below the log it folds to one line, as in `▸ RUNNING · 5  1 waiting`, and a click on that line does
+  the same. A new panel opens as you left the last one.
 - `q` or the × closes the panel, and the runs go on. With two or more Collie panes in a tab it closes none, and names Herdr's key for it.
   Over the window the panel has the keyboard at once, and `esc` closes only what is open in it.
 - A key that shows something, such as `4`, also works when you press it before the panel shows anything. One that acts, such as `r` or

@@ -2,39 +2,6 @@
 
 exports[`the log at 280 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -87,6 +54,30 @@ exports[`the log at 280 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -102,39 +93,6 @@ exports[`the log at 280 by 800 1`] = `
 
 exports[`the log at 368 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -186,6 +144,30 @@ exports[`the log at 368 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -206,39 +188,6 @@ exports[`the log at 368 by 800 1`] = `
 
 exports[`the log at 519 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -290,6 +239,30 @@ exports[`the log at 519 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -316,39 +289,6 @@ exports[`the log at 519 by 800 1`] = `
 
 exports[`the log at 520 by 800 1`] = `
 "id("collie-panel")
-      h(260)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(234)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -400,6 +340,30 @@ exports[`the log at 520 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -426,39 +390,6 @@ exports[`the log at 520 by 800 1`] = `
 
 exports[`the log at 859 by 800 1`] = `
 "id("collie-panel")
-      h(260)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(387)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -510,6 +441,30 @@ exports[`the log at 859 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -542,39 +497,34 @@ exports[`the log at 859 by 800 1`] = `
 
 exports[`the log at 860 by 800 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -658,39 +608,34 @@ exports[`the log at 860 by 800 1`] = `
 
 exports[`the log at 1400 by 800 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -774,39 +719,6 @@ exports[`the log at 1400 by 800 1`] = `
 
 exports[`the log at 280 by 300 1`] = `
 "id("collie-panel")
-      h(121)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -835,6 +747,30 @@ exports[`the log at 280 by 300 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -850,39 +786,6 @@ exports[`the log at 280 by 300 1`] = `
 
 exports[`the log at 520 by 240 1`] = `
 "id("collie-panel")
-      h(83)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(234)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -911,6 +814,30 @@ exports[`the log at 520 by 240 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(70)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -937,39 +864,34 @@ exports[`the log at 520 by 240 1`] = `
 
 exports[`the log at 1400 by 200 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -1030,39 +952,6 @@ exports[`the log at 1400 by 200 1`] = `
 
 exports[`the log with a filter being typed at 280 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -1109,6 +998,30 @@ exports[`the log with a filter being typed at 280 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
             "enter"
             "esc"
@@ -1122,39 +1035,6 @@ exports[`the log with a filter being typed at 280 by 800 1`] = `
 
 exports[`the log with a filter being typed at 368 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -1205,6 +1085,30 @@ exports[`the log with a filter being typed at 368 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
             "enter"
             "esc"
@@ -1218,39 +1122,6 @@ exports[`the log with a filter being typed at 368 by 800 1`] = `
 
 exports[`the log with a filter being typed at 519 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -1301,6 +1172,30 @@ exports[`the log with a filter being typed at 519 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
             "enter"
             "esc"
@@ -1314,39 +1209,6 @@ exports[`the log with a filter being typed at 519 by 800 1`] = `
 
 exports[`the log with a filter being typed at 520 by 800 1`] = `
 "id("collie-panel")
-      h(260)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(234)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -1397,6 +1259,30 @@ exports[`the log with a filter being typed at 520 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
             "enter"
             "esc"
@@ -1410,39 +1296,6 @@ exports[`the log with a filter being typed at 520 by 800 1`] = `
 
 exports[`the log with a filter being typed at 859 by 800 1`] = `
 "id("collie-panel")
-      h(260)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(387)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -1493,6 +1346,30 @@ exports[`the log with a filter being typed at 859 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
             "enter"
             "esc"
@@ -1506,39 +1383,34 @@ exports[`the log with a filter being typed at 859 by 800 1`] = `
 
 exports[`the log with a filter being typed at 860 by 800 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -1602,39 +1474,34 @@ exports[`the log with a filter being typed at 860 by 800 1`] = `
 
 exports[`the log with a filter being typed at 1400 by 800 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -1698,39 +1565,6 @@ exports[`the log with a filter being typed at 1400 by 800 1`] = `
 
 exports[`the log with a filter being typed at 280 by 300 1`] = `
 "id("collie-panel")
-      h(121)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -1760,6 +1594,30 @@ exports[`the log with a filter being typed at 280 by 300 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
             "enter"
             "esc"
@@ -1773,39 +1631,6 @@ exports[`the log with a filter being typed at 280 by 300 1`] = `
 
 exports[`the log with a filter being typed at 520 by 240 1`] = `
 "id("collie-panel")
-      h(83)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(234)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -1840,6 +1665,30 @@ exports[`the log with a filter being typed at 520 by 240 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(70)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
             "enter"
             "esc"
@@ -1853,39 +1702,34 @@ exports[`the log with a filter being typed at 520 by 240 1`] = `
 
 exports[`the log with a filter being typed at 1400 by 200 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -1947,8 +1791,6 @@ exports[`the log with a filter being typed at 1400 by 200 1`] = `
 
 exports[`the lists hidden at 280 by 800 1`] = `
 "id("collie-panel")
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -2001,9 +1843,17 @@ exports[`the lists hidden at 280 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(30)
+        id("collie-running-line") h(29)
+            "▸ RUNNING · 2"
+            ""
+            ""
     id("collie-bottom-line")
-        id("collie-running")
-          "⟳ 2 running"
+          id("collie-hint-j")
+            "j"
+          id("collie-hint-k")
+            "k"
+            "move"
       id("collie-help")
           "?"
         "keys"
@@ -2013,8 +1863,6 @@ exports[`the lists hidden at 280 by 800 1`] = `
 
 exports[`the lists hidden at 368 by 800 1`] = `
 "id("collie-panel")
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -2066,9 +1914,20 @@ exports[`the lists hidden at 368 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(30)
+        id("collie-running-line") h(29)
+            "▸ RUNNING · 2"
+            ""
+            ""
     id("collie-bottom-line")
-        id("collie-running")
-          "⟳ 2 running"
+          id("collie-hint-j")
+            "j"
+          id("collie-hint-k")
+            "k"
+            "move"
+          id("collie-hint-enter")
+            "enter"
+            "fold"
       id("collie-help")
           "?"
         "keys"
@@ -2078,8 +1937,6 @@ exports[`the lists hidden at 368 by 800 1`] = `
 
 exports[`the lists hidden at 519 by 800 1`] = `
 "id("collie-panel")
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -2131,9 +1988,26 @@ exports[`the lists hidden at 519 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(30)
+        id("collie-running-line") h(29)
+            "▸ RUNNING · 2"
+            ""
+            ""
     id("collie-bottom-line")
-        id("collie-running")
-          "⟳ 2 running"
+          id("collie-hint-j")
+            "j"
+          id("collie-hint-k")
+            "k"
+            "move"
+          id("collie-hint-enter")
+            "enter"
+            "fold"
+          id("collie-hint-z")
+            "z"
+            "sidebar"
+          id("collie-hint-cmd-c")
+            "cmd-c"
+            "copy"
       id("collie-help")
           "?"
         "keys"
@@ -2143,10 +2017,6 @@ exports[`the lists hidden at 519 by 800 1`] = `
 
 exports[`the lists hidden at 520 by 800 1`] = `
 "id("collie-panel")
-            id("collie-lists")
-              "☰"
-            id("collie-running")
-              "⟳ 2 running"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -2198,6 +2068,11 @@ exports[`the lists hidden at 520 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(30)
+        id("collie-running-line") h(29)
+            "▸ RUNNING · 2"
+            ""
+            ""
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -2222,10 +2097,6 @@ exports[`the lists hidden at 520 by 800 1`] = `
 
 exports[`the lists hidden at 859 by 800 1`] = `
 "id("collie-panel")
-            id("collie-lists")
-              "☰"
-            id("collie-running")
-              "⟳ 2 running"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -2277,6 +2148,11 @@ exports[`the lists hidden at 859 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(30)
+        id("collie-running-line") h(29)
+            "▸ RUNNING · 2"
+            ""
+            ""
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -2307,8 +2183,6 @@ exports[`the lists hidden at 859 by 800 1`] = `
 
 exports[`the lists hidden at 860 by 800 1`] = `
 "id("collie-panel")
-            id("collie-lists")
-              "☰"
             id("collie-running")
               "⟳ 2 running"
             id("collie-name")
@@ -2392,8 +2266,6 @@ exports[`the lists hidden at 860 by 800 1`] = `
 
 exports[`the lists hidden at 1400 by 800 1`] = `
 "id("collie-panel")
-            id("collie-lists")
-              "☰"
             id("collie-running")
               "⟳ 2 running"
             id("collie-name")
@@ -2477,8 +2349,6 @@ exports[`the lists hidden at 1400 by 800 1`] = `
 
 exports[`the lists hidden at 280 by 300 1`] = `
 "id("collie-panel")
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -2510,9 +2380,17 @@ exports[`the lists hidden at 280 by 300 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(30)
+        id("collie-running-line") h(29)
+            "▸ RUNNING · 2"
+            ""
+            ""
     id("collie-bottom-line")
-        id("collie-running")
-          "⟳ 2 running"
+          id("collie-hint-j")
+            "j"
+          id("collie-hint-k")
+            "k"
+            "move"
       id("collie-help")
           "?"
         "keys"
@@ -2522,10 +2400,6 @@ exports[`the lists hidden at 280 by 300 1`] = `
 
 exports[`the lists hidden at 520 by 240 1`] = `
 "id("collie-panel")
-            id("collie-lists")
-              "☰"
-            id("collie-running")
-              "⟳ 2 running"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -2554,6 +2428,11 @@ exports[`the lists hidden at 520 by 240 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(30)
+        id("collie-running-line") h(29)
+            "▸ RUNNING · 2"
+            ""
+            ""
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -2578,8 +2457,6 @@ exports[`the lists hidden at 520 by 240 1`] = `
 
 exports[`the lists hidden at 1400 by 200 1`] = `
 "id("collie-panel")
-            id("collie-lists")
-              "☰"
             id("collie-running")
               "⟳ 2 running"
             id("collie-name")
@@ -2640,41 +2517,6 @@ exports[`the lists hidden at 1400 by 200 1`] = `
 
 exports[`the ended runs open at 280 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▾ RECENT"
-              h(26) id("collie-run-unit-3")
-                h(18)
-                    "unit"
-                    "✗ 34 failed"
-                    "4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -2727,6 +2569,32 @@ exports[`the ended runs open at 280 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(142)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▾ RECENT"
+            h(26) id("collie-run-unit-3")
+              h(18)
+                  "unit"
+                  "✗ 34 failed"
+                  "4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -2742,41 +2610,6 @@ exports[`the ended runs open at 280 by 800 1`] = `
 
 exports[`the ended runs open at 368 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▾ RECENT"
-              h(26) id("collie-run-unit-3")
-                h(18)
-                    "unit"
-                    "✗ 34 failed"
-                    "4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -2828,6 +2661,32 @@ exports[`the ended runs open at 368 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(142)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▾ RECENT"
+            h(26) id("collie-run-unit-3")
+              h(18)
+                  "unit"
+                  "✗ 34 failed"
+                  "4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -2848,41 +2707,6 @@ exports[`the ended runs open at 368 by 800 1`] = `
 
 exports[`the ended runs open at 519 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▾ RECENT"
-              h(26) id("collie-run-unit-3")
-                h(18)
-                    "unit"
-                    "✗ 34 failed"
-                    "4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -2934,6 +2758,32 @@ exports[`the ended runs open at 519 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(142)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▾ RECENT"
+            h(26) id("collie-run-unit-3")
+              h(18)
+                  "unit"
+                  "✗ 34 failed"
+                  "4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -2960,41 +2810,6 @@ exports[`the ended runs open at 519 by 800 1`] = `
 
 exports[`the ended runs open at 520 by 800 1`] = `
 "id("collie-panel")
-      h(260)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(234)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▾ RECENT"
-              h(26) id("collie-run-unit-3")
-                h(18)
-                    "unit"
-                    "✗ 34 failed"
-                    "4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -3046,6 +2861,32 @@ exports[`the ended runs open at 520 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(142)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▾ RECENT"
+            h(26) id("collie-run-unit-3")
+              h(18)
+                  "unit"
+                  "✗ 34 failed"
+                  "4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -3072,41 +2913,6 @@ exports[`the ended runs open at 520 by 800 1`] = `
 
 exports[`the ended runs open at 859 by 800 1`] = `
 "id("collie-panel")
-      h(260)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(387)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▾ RECENT"
-              h(26) id("collie-run-unit-3")
-                h(18)
-                    "unit"
-                    "✗ 34 failed"
-                    "4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -3158,6 +2964,32 @@ exports[`the ended runs open at 859 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(142)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▾ RECENT"
+            h(26) id("collie-run-unit-3")
+              h(18)
+                  "unit"
+                  "✗ 34 failed"
+                  "4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -3190,41 +3022,36 @@ exports[`the ended runs open at 859 by 800 1`] = `
 
 exports[`the ended runs open at 860 by 800 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▾ RECENT"
-              h(26) id("collie-run-unit-3")
-                h(18)
-                    "unit"
-                    "✗ 34 failed"
-                    "4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▾ RECENT"
+            h(26) id("collie-run-unit-3")
+              h(18)
+                  "unit"
+                  "✗ 34 failed"
+                  "4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -3308,41 +3135,36 @@ exports[`the ended runs open at 860 by 800 1`] = `
 
 exports[`the ended runs open at 1400 by 800 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▾ RECENT"
-              h(26) id("collie-run-unit-3")
-                h(18)
-                    "unit"
-                    "✗ 34 failed"
-                    "4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▾ RECENT"
+            h(26) id("collie-run-unit-3")
+              h(18)
+                  "unit"
+                  "✗ 34 failed"
+                  "4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -3426,41 +3248,6 @@ exports[`the ended runs open at 1400 by 800 1`] = `
 
 exports[`the ended runs open at 280 by 300 1`] = `
 "id("collie-panel")
-      h(121)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▾ RECENT"
-              h(26) id("collie-run-unit-3")
-                h(18)
-                    "unit"
-                    "✗ 34 failed"
-                    "4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -3489,6 +3276,32 @@ exports[`the ended runs open at 280 by 300 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(130)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▾ RECENT"
+            h(26) id("collie-run-unit-3")
+              h(18)
+                  "unit"
+                  "✗ 34 failed"
+                  "4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -3504,41 +3317,6 @@ exports[`the ended runs open at 280 by 300 1`] = `
 
 exports[`the ended runs open at 520 by 240 1`] = `
 "id("collie-panel")
-      h(83)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(234)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▾ RECENT"
-              h(26) id("collie-run-unit-3")
-                h(18)
-                    "unit"
-                    "✗ 34 failed"
-                    "4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -3567,6 +3345,32 @@ exports[`the ended runs open at 520 by 240 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(70)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▾ RECENT"
+            h(26) id("collie-run-unit-3")
+              h(18)
+                  "unit"
+                  "✗ 34 failed"
+                  "4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -3593,41 +3397,36 @@ exports[`the ended runs open at 520 by 240 1`] = `
 
 exports[`the ended runs open at 1400 by 200 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▾ RECENT"
-              h(26) id("collie-run-unit-3")
-                h(18)
-                    "unit"
-                    "✗ 34 failed"
-                    "4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▾ RECENT"
+            h(26) id("collie-run-unit-3")
+              h(18)
+                  "unit"
+                  "✗ 34 failed"
+                  "4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -3688,39 +3487,6 @@ exports[`the ended runs open at 1400 by 200 1`] = `
 
 exports[`the tests at 280 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "unit"
                   "▾"
@@ -3780,6 +3546,30 @@ exports[`the tests at 280 by 800 1`] = `
                 w(48)
                   "12ms"
                   "a::two"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -3795,39 +3585,6 @@ exports[`the tests at 280 by 800 1`] = `
 
 exports[`the tests at 368 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "unit"
                   "▾"
@@ -3886,6 +3643,30 @@ exports[`the tests at 368 by 800 1`] = `
                 w(48)
                   "12ms"
                   "a::two"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -3904,39 +3685,6 @@ exports[`the tests at 368 by 800 1`] = `
 
 exports[`the tests at 519 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "unit"
                   "▾"
@@ -3995,6 +3743,30 @@ exports[`the tests at 519 by 800 1`] = `
                 w(48)
                   "12ms"
                   "a::two"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -4016,39 +3788,6 @@ exports[`the tests at 519 by 800 1`] = `
 
 exports[`the tests at 520 by 800 1`] = `
 "id("collie-panel")
-      h(260)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(234)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "unit"
                   "▾"
@@ -4107,6 +3846,30 @@ exports[`the tests at 520 by 800 1`] = `
                 w(48)
                   "12ms"
                   "a::two"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -4128,39 +3891,6 @@ exports[`the tests at 520 by 800 1`] = `
 
 exports[`the tests at 859 by 800 1`] = `
 "id("collie-panel")
-      h(260)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(387)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "unit"
                   "▾"
@@ -4219,6 +3949,30 @@ exports[`the tests at 859 by 800 1`] = `
                 w(48)
                   "12ms"
                   "a::two"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -4249,39 +4003,34 @@ exports[`the tests at 859 by 800 1`] = `
 
 exports[`the tests at 860 by 800 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "unit"
                   "▾"
@@ -4370,39 +4119,34 @@ exports[`the tests at 860 by 800 1`] = `
 
 exports[`the tests at 1400 by 800 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "unit"
                   "▾"
@@ -4491,39 +4235,6 @@ exports[`the tests at 1400 by 800 1`] = `
 
 exports[`the tests at 280 by 300 1`] = `
 "id("collie-panel")
-      h(121)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "unit"
                   "▾"
@@ -4580,6 +4291,30 @@ exports[`the tests at 280 by 300 1`] = `
                 w(48)
                   "12ms"
                   "a::two"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -4595,39 +4330,6 @@ exports[`the tests at 280 by 300 1`] = `
 
 exports[`the tests at 520 by 240 1`] = `
 "id("collie-panel")
-      h(83)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(234)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "unit"
                   "▾"
@@ -4684,6 +4386,30 @@ exports[`the tests at 520 by 240 1`] = `
                 w(48)
                   "12ms"
                   "a::two"
+      id("collie-running-block") h(70)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -4705,39 +4431,34 @@ exports[`the tests at 520 by 240 1`] = `
 
 exports[`the tests at 1400 by 200 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "unit"
                   "▾"
@@ -4824,39 +4545,6 @@ exports[`the tests at 1400 by 200 1`] = `
 
 exports[`the list of targets at 280 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -4909,6 +4597,30 @@ exports[`the list of targets at 280 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
             "type"
             "filter"
@@ -4941,39 +4653,6 @@ exports[`the list of targets at 280 by 800 1`] = `
 
 exports[`the list of targets at 368 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -5025,6 +4704,30 @@ exports[`the list of targets at 368 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
             "type"
             "filter"
@@ -5062,39 +4765,6 @@ exports[`the list of targets at 368 by 800 1`] = `
 
 exports[`the list of targets at 519 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -5146,6 +4816,30 @@ exports[`the list of targets at 519 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
             "type"
             "filter"
@@ -5189,39 +4883,6 @@ exports[`the list of targets at 519 by 800 1`] = `
 
 exports[`the list of targets at 520 by 800 1`] = `
 "id("collie-panel")
-      h(260)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(234)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -5273,6 +4934,30 @@ exports[`the list of targets at 520 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
             "type"
             "filter"
@@ -5316,39 +5001,6 @@ exports[`the list of targets at 520 by 800 1`] = `
 
 exports[`the list of targets at 859 by 800 1`] = `
 "id("collie-panel")
-      h(260)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(387)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -5400,6 +5052,30 @@ exports[`the list of targets at 859 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
             "type"
             "filter"
@@ -5443,39 +5119,34 @@ exports[`the list of targets at 859 by 800 1`] = `
 
 exports[`the list of targets at 860 by 800 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -5570,39 +5241,34 @@ exports[`the list of targets at 860 by 800 1`] = `
 
 exports[`the list of targets at 1400 by 800 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -5697,39 +5363,6 @@ exports[`the list of targets at 1400 by 800 1`] = `
 
 exports[`the list of targets at 280 by 300 1`] = `
 "id("collie-panel")
-      h(121)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -5758,6 +5391,30 @@ exports[`the list of targets at 280 by 300 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
             "type"
             "filter"
@@ -5790,39 +5447,6 @@ exports[`the list of targets at 280 by 300 1`] = `
 
 exports[`the list of targets at 520 by 240 1`] = `
 "id("collie-panel")
-      h(83)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(234)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -5851,6 +5475,30 @@ exports[`the list of targets at 520 by 240 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(70)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
             "type"
             "filter"
@@ -5894,39 +5542,34 @@ exports[`the list of targets at 520 by 240 1`] = `
 
 exports[`the list of targets at 1400 by 200 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -5998,39 +5641,6 @@ exports[`the list of targets at 1400 by 200 1`] = `
 
 exports[`the problems at 280 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -6096,6 +5706,30 @@ exports[`the problems at 280 by 800 1`] = `
                     "▸"
                     "src/money.rs"
                     "lint 1"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -6111,39 +5745,6 @@ exports[`the problems at 280 by 800 1`] = `
 
 exports[`the problems at 368 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -6208,6 +5809,30 @@ exports[`the problems at 368 by 800 1`] = `
                     "▸"
                     "src/money.rs"
                     "lint 1"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -6226,39 +5851,6 @@ exports[`the problems at 368 by 800 1`] = `
 
 exports[`the problems at 519 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -6323,6 +5915,30 @@ exports[`the problems at 519 by 800 1`] = `
                     "▸"
                     "src/money.rs"
                     "lint 1"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -6347,39 +5963,6 @@ exports[`the problems at 519 by 800 1`] = `
 
 exports[`the problems at 520 by 800 1`] = `
 "id("collie-panel")
-      h(260)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(234)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -6444,6 +6027,30 @@ exports[`the problems at 520 by 800 1`] = `
                     "▸"
                     "src/money.rs"
                     "lint 1"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -6468,39 +6075,6 @@ exports[`the problems at 520 by 800 1`] = `
 
 exports[`the problems at 859 by 800 1`] = `
 "id("collie-panel")
-      h(260)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(387)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -6565,6 +6139,30 @@ exports[`the problems at 859 by 800 1`] = `
                     "▸"
                     "src/money.rs"
                     "lint 1"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -6595,39 +6193,34 @@ exports[`the problems at 859 by 800 1`] = `
 
 exports[`the problems at 860 by 800 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -6722,39 +6315,34 @@ exports[`the problems at 860 by 800 1`] = `
 
 exports[`the problems at 1400 by 800 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -6849,39 +6437,6 @@ exports[`the problems at 1400 by 800 1`] = `
 
 exports[`the problems at 280 by 300 1`] = `
 "id("collie-panel")
-      h(121)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -6944,6 +6499,30 @@ exports[`the problems at 280 by 300 1`] = `
                     "▸"
                     "src/money.rs"
                     "lint 1"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -6959,39 +6538,6 @@ exports[`the problems at 280 by 300 1`] = `
 
 exports[`the problems at 520 by 240 1`] = `
 "id("collie-panel")
-      h(83)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(234)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -7054,6 +6600,30 @@ exports[`the problems at 520 by 240 1`] = `
                     "▸"
                     "src/money.rs"
                     "lint 1"
+      id("collie-running-block") h(70)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -7078,39 +6648,34 @@ exports[`the problems at 520 by 240 1`] = `
 
 exports[`the problems at 1400 by 200 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -7203,39 +6768,6 @@ exports[`the problems at 1400 by 200 1`] = `
 
 exports[`the help at 280 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -7288,6 +6820,30 @@ exports[`the help at 280 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -7319,7 +6875,7 @@ exports[`the help at 280 by 800 1`] = `
                       "tab"
                     id("collie-help-anywhere-⇧tab")
                       "⇧tab"
-                    "next / previous block"
+                    "next block"
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
@@ -7335,7 +6891,7 @@ exports[`the help at 280 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "dibs"
+                    "next dib in the list"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -7526,11 +7082,20 @@ exports[`the help at 280 by 800 1`] = `
                     id("collie-help-problems-cmd-c")
                       "cmd-c"
                     "copy the selection or the problem, or all of a file"
-                  "DIBS TAB"
+                  "A SELECTED DIB"
                   w(88)
-                    id("collie-help-dibs tab-enter")
-                      "enter"
-                    "release (x) / renew (n)"
+                    id("collie-help-a selected dib-x")
+                      "x"
+                    "release it"
+                      "stops its run, deletes its simulator or database"
+                  w(88)
+                    id("collie-help-a selected dib-n")
+                      "n"
+                    "renew it for 2h"
+                  w(88)
+                    id("collie-help-a selected dib-esc")
+                      "esc"
+                    "back to the run on show"
                   "SIMULATOR"
                   w(88)
                     id("collie-help-simulator-d")
@@ -7588,39 +7153,6 @@ exports[`the help at 280 by 800 1`] = `
 
 exports[`the help at 368 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -7672,6 +7204,30 @@ exports[`the help at 368 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -7706,7 +7262,7 @@ exports[`the help at 368 by 800 1`] = `
                       "tab"
                     id("collie-help-anywhere-⇧tab")
                       "⇧tab"
-                    "next / previous block"
+                    "next block"
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
@@ -7722,7 +7278,7 @@ exports[`the help at 368 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "dibs"
+                    "next dib in the list"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -7913,11 +7469,20 @@ exports[`the help at 368 by 800 1`] = `
                     id("collie-help-problems-cmd-c")
                       "cmd-c"
                     "copy the selection or the problem, or all of a file"
-                  "DIBS TAB"
+                  "A SELECTED DIB"
                   w(88)
-                    id("collie-help-dibs tab-enter")
-                      "enter"
-                    "release (x) / renew (n)"
+                    id("collie-help-a selected dib-x")
+                      "x"
+                    "release it"
+                      "stops its run, deletes its simulator or database"
+                  w(88)
+                    id("collie-help-a selected dib-n")
+                      "n"
+                    "renew it for 2h"
+                  w(88)
+                    id("collie-help-a selected dib-esc")
+                      "esc"
+                    "back to the run on show"
                   "SIMULATOR"
                   w(88)
                     id("collie-help-simulator-d")
@@ -7975,39 +7540,6 @@ exports[`the help at 368 by 800 1`] = `
 
 exports[`the help at 519 by 800 1`] = `
 "id("collie-panel")
-      h(340)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -8059,6 +7591,30 @@ exports[`the help at 519 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -8093,7 +7649,7 @@ exports[`the help at 519 by 800 1`] = `
                       "tab"
                     id("collie-help-anywhere-⇧tab")
                       "⇧tab"
-                    "next / previous block"
+                    "next block"
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
@@ -8109,7 +7665,7 @@ exports[`the help at 519 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "dibs"
+                    "next dib in the list"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -8300,11 +7856,20 @@ exports[`the help at 519 by 800 1`] = `
                     id("collie-help-problems-cmd-c")
                       "cmd-c"
                     "copy the selection or the problem, or all of a file"
-                  "DIBS TAB"
+                  "A SELECTED DIB"
                   w(88)
-                    id("collie-help-dibs tab-enter")
-                      "enter"
-                    "release (x) / renew (n)"
+                    id("collie-help-a selected dib-x")
+                      "x"
+                    "release it"
+                      "stops its run, deletes its simulator or database"
+                  w(88)
+                    id("collie-help-a selected dib-n")
+                      "n"
+                    "renew it for 2h"
+                  w(88)
+                    id("collie-help-a selected dib-esc")
+                      "esc"
+                    "back to the run on show"
                   "SIMULATOR"
                   w(88)
                     id("collie-help-simulator-d")
@@ -8362,39 +7927,6 @@ exports[`the help at 519 by 800 1`] = `
 
 exports[`the help at 520 by 800 1`] = `
 "id("collie-panel")
-      h(260)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(234)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -8446,6 +7978,30 @@ exports[`the help at 520 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -8480,7 +8036,7 @@ exports[`the help at 520 by 800 1`] = `
                       "tab"
                     id("collie-help-anywhere-⇧tab")
                       "⇧tab"
-                    "next / previous block"
+                    "next block"
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
@@ -8496,7 +8052,7 @@ exports[`the help at 520 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "dibs"
+                    "next dib in the list"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -8687,11 +8243,20 @@ exports[`the help at 520 by 800 1`] = `
                     id("collie-help-problems-cmd-c")
                       "cmd-c"
                     "copy the selection or the problem, or all of a file"
-                  "DIBS TAB"
+                  "A SELECTED DIB"
                   w(88)
-                    id("collie-help-dibs tab-enter")
-                      "enter"
-                    "release (x) / renew (n)"
+                    id("collie-help-a selected dib-x")
+                      "x"
+                    "release it"
+                      "stops its run, deletes its simulator or database"
+                  w(88)
+                    id("collie-help-a selected dib-n")
+                      "n"
+                    "renew it for 2h"
+                  w(88)
+                    id("collie-help-a selected dib-esc")
+                      "esc"
+                    "back to the run on show"
                   "SIMULATOR"
                   w(88)
                     id("collie-help-simulator-d")
@@ -8749,39 +8314,6 @@ exports[`the help at 520 by 800 1`] = `
 
 exports[`the help at 859 by 800 1`] = `
 "id("collie-panel")
-      h(260)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(387)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -8833,6 +8365,30 @@ exports[`the help at 859 by 800 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -8867,7 +8423,7 @@ exports[`the help at 859 by 800 1`] = `
                       "tab"
                     id("collie-help-anywhere-⇧tab")
                       "⇧tab"
-                    "next / previous block"
+                    "next block"
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
@@ -8883,7 +8439,7 @@ exports[`the help at 859 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "dibs"
+                    "next dib in the list"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -9074,11 +8630,20 @@ exports[`the help at 859 by 800 1`] = `
                     id("collie-help-problems-cmd-c")
                       "cmd-c"
                     "copy the selection or the problem, or all of a file"
-                  "DIBS TAB"
+                  "A SELECTED DIB"
                   w(88)
-                    id("collie-help-dibs tab-enter")
-                      "enter"
-                    "release (x) / renew (n)"
+                    id("collie-help-a selected dib-x")
+                      "x"
+                    "release it"
+                      "stops its run, deletes its simulator or database"
+                  w(88)
+                    id("collie-help-a selected dib-n")
+                      "n"
+                    "renew it for 2h"
+                  w(88)
+                    id("collie-help-a selected dib-esc")
+                      "esc"
+                    "back to the run on show"
                   "SIMULATOR"
                   w(88)
                     id("collie-help-simulator-d")
@@ -9136,39 +8701,34 @@ exports[`the help at 859 by 800 1`] = `
 
 exports[`the help at 860 by 800 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -9254,7 +8814,7 @@ exports[`the help at 860 by 800 1`] = `
                       "tab"
                     id("collie-help-anywhere-⇧tab")
                       "⇧tab"
-                    "next / previous block"
+                    "next block"
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
@@ -9270,7 +8830,7 @@ exports[`the help at 860 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "dibs"
+                    "next dib in the list"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -9461,11 +9021,20 @@ exports[`the help at 860 by 800 1`] = `
                     id("collie-help-problems-cmd-c")
                       "cmd-c"
                     "copy the selection or the problem, or all of a file"
-                  "DIBS TAB"
+                  "A SELECTED DIB"
                   w(88)
-                    id("collie-help-dibs tab-enter")
-                      "enter"
-                    "release (x) / renew (n)"
+                    id("collie-help-a selected dib-x")
+                      "x"
+                    "release it"
+                      "stops its run, deletes its simulator or database"
+                  w(88)
+                    id("collie-help-a selected dib-n")
+                      "n"
+                    "renew it for 2h"
+                  w(88)
+                    id("collie-help-a selected dib-esc")
+                      "esc"
+                    "back to the run on show"
                   "SIMULATOR"
                   w(88)
                     id("collie-help-simulator-d")
@@ -9523,39 +9092,34 @@ exports[`the help at 860 by 800 1`] = `
 
 exports[`the help at 1400 by 800 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -9641,7 +9205,7 @@ exports[`the help at 1400 by 800 1`] = `
                       "tab"
                     id("collie-help-anywhere-⇧tab")
                       "⇧tab"
-                    "next / previous block"
+                    "next block"
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
@@ -9657,7 +9221,7 @@ exports[`the help at 1400 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "dibs"
+                    "next dib in the list"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -9848,11 +9412,20 @@ exports[`the help at 1400 by 800 1`] = `
                     id("collie-help-problems-cmd-c")
                       "cmd-c"
                     "copy the selection or the problem, or all of a file"
-                  "DIBS TAB"
+                  "A SELECTED DIB"
                   w(88)
-                    id("collie-help-dibs tab-enter")
-                      "enter"
-                    "release (x) / renew (n)"
+                    id("collie-help-a selected dib-x")
+                      "x"
+                    "release it"
+                      "stops its run, deletes its simulator or database"
+                  w(88)
+                    id("collie-help-a selected dib-n")
+                      "n"
+                    "renew it for 2h"
+                  w(88)
+                    id("collie-help-a selected dib-esc")
+                      "esc"
+                    "back to the run on show"
                   "SIMULATOR"
                   w(88)
                     id("collie-help-simulator-d")
@@ -9910,39 +9483,6 @@ exports[`the help at 1400 by 800 1`] = `
 
 exports[`the help at 280 by 300 1`] = `
 "id("collie-panel")
-      h(121)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -9971,6 +9511,30 @@ exports[`the help at 280 by 300 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(116)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -10002,7 +9566,7 @@ exports[`the help at 280 by 300 1`] = `
                       "tab"
                     id("collie-help-anywhere-⇧tab")
                       "⇧tab"
-                    "next / previous block"
+                    "next block"
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
@@ -10018,7 +9582,7 @@ exports[`the help at 280 by 300 1`] = `
                   w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "dibs"
+                    "next dib in the list"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -10209,11 +9773,20 @@ exports[`the help at 280 by 300 1`] = `
                     id("collie-help-problems-cmd-c")
                       "cmd-c"
                     "copy the selection or the problem, or all of a file"
-                  "DIBS TAB"
+                  "A SELECTED DIB"
                   w(88)
-                    id("collie-help-dibs tab-enter")
-                      "enter"
-                    "release (x) / renew (n)"
+                    id("collie-help-a selected dib-x")
+                      "x"
+                    "release it"
+                      "stops its run, deletes its simulator or database"
+                  w(88)
+                    id("collie-help-a selected dib-n")
+                      "n"
+                    "renew it for 2h"
+                  w(88)
+                    id("collie-help-a selected dib-esc")
+                      "esc"
+                    "back to the run on show"
                   "SIMULATOR"
                   w(88)
                     id("collie-help-simulator-d")
@@ -10271,39 +9844,6 @@ exports[`the help at 280 by 300 1`] = `
 
 exports[`the help at 520 by 240 1`] = `
 "id("collie-panel")
-      h(83)
-              id("collie-tab-dibs")
-                "Dibs"
-            id("collie-tab-remark")
-                "no dibs"
-        id("collie-running-block") w(234)
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "last: unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -10332,6 +9872,30 @@ exports[`the help at 520 by 240 1`] = `
               "GET /cart 200"
             h(20)
               "slow query"
+      id("collie-running-block") h(70)
+        id("collie-running-line") h(29)
+            "▾ RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(26) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                h(18)
+                    "running :8080"
+                    "12m"
+            h(26) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+                    "quiet 9m"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "last: unit"
+                    "✗ 34 failed"
+                  " · 4m"
     id("collie-bottom-line")
           id("collie-hint-j")
             "j"
@@ -10366,7 +9930,7 @@ exports[`the help at 520 by 240 1`] = `
                       "tab"
                     id("collie-help-anywhere-⇧tab")
                       "⇧tab"
-                    "next / previous block"
+                    "next block"
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
@@ -10382,7 +9946,7 @@ exports[`the help at 520 by 240 1`] = `
                   w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "dibs"
+                    "next dib in the list"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -10573,11 +10137,20 @@ exports[`the help at 520 by 240 1`] = `
                     id("collie-help-problems-cmd-c")
                       "cmd-c"
                     "copy the selection or the problem, or all of a file"
-                  "DIBS TAB"
+                  "A SELECTED DIB"
                   w(88)
-                    id("collie-help-dibs tab-enter")
-                      "enter"
-                    "release (x) / renew (n)"
+                    id("collie-help-a selected dib-x")
+                      "x"
+                    "release it"
+                      "stops its run, deletes its simulator or database"
+                  w(88)
+                    id("collie-help-a selected dib-n")
+                      "n"
+                    "renew it for 2h"
+                  w(88)
+                    id("collie-help-a selected dib-esc")
+                      "esc"
+                    "back to the run on show"
                   "SIMULATOR"
                   w(88)
                     id("collie-help-simulator-d")
@@ -10635,39 +10208,34 @@ exports[`the help at 520 by 240 1`] = `
 
 exports[`the help at 1400 by 200 1`] = `
 "id("collie-panel")
-      w(290)
-            id("collie-tab-dibs")
-              "Dibs"
-          id("collie-tab-remark")
-              "no dibs"
-        id("collie-running-block")
-              "RUNNING · 2"
-              ""
-            id("collie-running")
-              h(22)
-                "yours"
-              h(46) id("collie-run-web-1")
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "12m"
-                h(18)
-                    "running :8080"
-              h(22)
-                "agents"
-              h(46) id("collie-run-cargo test-2")
-                h(18)
-                    "cargo test"
-                    "quiet 9m"
-                h(18)
-                    "running · exec · claude:12 (reviewer)"
-              h(28)
-                id("collie-recent")
-                    "▸ RECENT"
-                    "unit"
-                      "✗ 34 failed"
-                    " · 4m"
-            id("collie-lists")
-              "☰"
+      id("collie-running-block") w(290)
+        id("collie-running-line")
+            "RUNNING · 2"
+            ""
+            ""
+          id("collie-running")
+            h(22)
+              "yours"
+            h(46) id("collie-run-web-1")
+              h(18)
+                  "a-target-with-a-very-long-name-文字"
+                  "12m"
+              h(18)
+                  "running :8080"
+            h(22)
+              "agents"
+            h(46) id("collie-run-cargo test-2")
+              h(18)
+                  "cargo test"
+                  "quiet 9m"
+              h(18)
+                  "running · exec · claude:12 (reviewer)"
+            h(28)
+              id("collie-recent")
+                  "▸ RECENT"
+                  "unit"
+                    "✗ 34 failed"
+                  " · 4m"
             id("collie-name")
                   "a-target-with-a-very-long-name-文字"
                   "▾"
@@ -10730,7 +10298,7 @@ exports[`the help at 1400 by 200 1`] = `
                       "tab"
                     id("collie-help-anywhere-⇧tab")
                       "⇧tab"
-                    "next / previous block"
+                    "next block"
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
@@ -10746,7 +10314,7 @@ exports[`the help at 1400 by 200 1`] = `
                   w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "dibs"
+                    "next dib in the list"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -10937,11 +10505,20 @@ exports[`the help at 1400 by 200 1`] = `
                     id("collie-help-problems-cmd-c")
                       "cmd-c"
                     "copy the selection or the problem, or all of a file"
-                  "DIBS TAB"
+                  "A SELECTED DIB"
                   w(88)
-                    id("collie-help-dibs tab-enter")
-                      "enter"
-                    "release (x) / renew (n)"
+                    id("collie-help-a selected dib-x")
+                      "x"
+                    "release it"
+                      "stops its run, deletes its simulator or database"
+                  w(88)
+                    id("collie-help-a selected dib-n")
+                      "n"
+                    "renew it for 2h"
+                  w(88)
+                    id("collie-help-a selected dib-esc")
+                      "esc"
+                    "back to the run on show"
                   "SIMULATOR"
                   w(88)
                     id("collie-help-simulator-d")

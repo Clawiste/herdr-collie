@@ -237,7 +237,7 @@ function drawFacts(facts, room) {
 }
 
 /**
- * What the chosen run or target is, and what can be done with it. Its first button hides the lists and shows them again.
+ * What the chosen run or target is, and what can be done with it.
  *
  * @param {Subject | null} subject  Null while nothing is chosen.
  * @param {{
@@ -255,14 +255,10 @@ function drawFacts(facts, room) {
 export function header(subject, { state, machine, snapshot, bar, connected, now }, layout, actions, palette) {
   const isNarrow = layout.kind === "narrow";
   const isBare = layout.chrome === "bare";
-  const isHidden = (layout.kind === "wide" ? layout.sidebar : layout.lists) === null;
   const running = state.rows.filter(({ kind }) => kind === "run").length;
-  const hasCount = isHidden && !isNarrow;
+  const hasCount = layout.kind === "wide" && layout.sidebar === null;
   const at = machine === null || palette.docked ? "" : cut(machine, FACT.size, MOST_MACHINE);
   const menu = [
-    secondaryButton("collie-lists", "\u2630", palette, (cx) => {
-      actions.frame("sidebar", cx);
-    }).tooltip(isHidden ? "Show the lists (z)" : "Hide the lists (z)"),
     ...(hasCount ? [runningCount("collie-running", running, actions, palette)] : []),
     ...(at === ""
       ? []
@@ -273,10 +269,7 @@ export function header(subject, { state, machine, snapshot, bar, connected, now 
         ]),
   ];
   const menuWidth =
-    32 +
-    GAP +
-    (hasCount ? widthOf(`\u27f3 ${String(running)} running  `, FACT.size) + GAP : 0) +
-    (at === "" ? 0 : widthOf(at, FACT.size) + GAP);
+    (hasCount ? widthOf(`\u27f3 ${String(running)} running  `, FACT.size) + GAP : 0) + (at === "" ? 0 : widthOf(at, FACT.size) + GAP);
   const box = v_flex()
     .flex_none()
     .w_full()

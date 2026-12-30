@@ -49,7 +49,6 @@ const ACTIONS = {
  */
 export function knowing(runs, others = {}, read = {}) {
   const snapshot = { processes: new Map(runs.map((run) => [run.id, run])), leases: [], queue: [], builds: null, ...others };
-  const { processes, leases } = snapshot;
   const empty = initialState(
     { folder: "/code/app", root: "/code/app", repo: "/code/app/.git" },
     0,
@@ -58,7 +57,7 @@ export function knowing(runs, others = {}, read = {}) {
     { kind: "folded" },
     null,
   );
-  const said = reduce(empty, { kind: "processes", processes, leases, terminals: new Set(), completeAt: AT }).state;
+  const said = reduce(empty, { ...snapshot, kind: "processes", terminals: new Set(), completeAt: AT }).state;
   /** @type {import("../../mods/collie/flows/reads.js").FolderReads} */
   const reads = {
     targets: { kind: "ready", value: read.targets ?? [] },
@@ -101,7 +100,6 @@ export function drawPanel({ dock = null, ...shown }) {
         log: list(),
         report: list(),
         problems: list(),
-        dibs: list(),
         sims: box(),
         help: box(),
       },

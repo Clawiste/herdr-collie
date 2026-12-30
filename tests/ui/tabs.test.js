@@ -16,7 +16,7 @@ const TARGETS = [
   target("gen", { kind: "build" }),
   target("docs", { dir: "/code/app/docs" }),
 ];
-const WEB = process("web-1", { port: 8080, since: AT - 12 * MINUTE });
+const WEB = process("web-1", { port: 8080, since: AT - 12 * MINUTE, leases: [4] });
 
 /** @param {string} id @param {Parameters<typeof process>[1]} different */
 function past(id, different) {
@@ -65,7 +65,32 @@ const LEASES = [
     agent: "reviewer",
     acquired_at: AT - MINUTE,
   },
+  {
+    id: 6,
+    resource: "simulator",
+    simulator: { name: "collie-pad", udid: "U-2", device: "iPad Air", runtime: "iOS 26.5" },
+    holder: "claude:12",
+    agent: null,
+    acquired_at: AT - 20 * MINUTE,
+  },
 ];
+const IOS_RUN = process("ios-app-2", {
+  kind: "app",
+  state: "building",
+  progress: { done: 31, total: 126, unit: "crates" },
+  since: AT - 2 * MINUTE,
+  output_at: AT,
+  leases: [5],
+});
+const WAITING = process("docs-3", { state: "queued", awaits_slot: true, holder: "claude:12", since: AT - MINUTE });
+/** Two runs that hold something, one that waits, and a dib and a waiting agent without a run. */
+const HOLDING = [WEB, IOS_RUN, WAITING];
+const BUILDS = {
+  cap: 2,
+  running: ["ios-app-2"],
+  short_of: null,
+  remote: { host: "macmini", cap: 2, running: 1, queued: 0 },
+};
 const QUEUE = [{ resource: "device", holder: "claude:14", agent: null, device: { name: "Test phone" } }];
 
 /** @param {ReturnType<typeof knowing>} what @param {Message[]} messages  What the person does. */
@@ -95,6 +120,55 @@ describe.each([280, 700, 1400])("at %d", (width) => {
   test("the open ended runs say how each one ended, and in which other worktree", () => {
     expect(list(key("3"), { kind: "run-pressed", run: "worker-6" })).toMatchSnapshot();
   });
+
+  const holding = knowing(HOLDING, { leases: LEASES, queue: QUEUE, builds: BUILDS }, { targets: TARGETS, history: HISTORY });
+  /** @param {Message[]} messages */
+  const held = (...messages) => runningList(drawPanel({ ...shown(holding, ...messages), width, height: 800 }));
+
+  test("what the runs hold, who waits, and what is held without a run", () => {
+    expect(held()).toMatchSnapshot();
+  });
+
+  test("the selected dib has its buttons in its place, under a run and without one", () => {
+    expect(held(key("4"), key("4"))).toMatchSnapshot();
+    expect(held(key("4"), key("4"), key("4"))).toMatchSnapshot();
+  });
+
+  test("the selected dib has both buttons and its whole name in a tooltip, however long that is", () => {
+    const device = "iPad Pro 13-inch (M4) with a long name of its own";
+    const leases = LEASES.map((lease) => ("simulator" in lease ? { ...lease, simulator: { ...lease.simulator, device } } : lease));
+    const long = knowing(HOLDING, { leases, queue: QUEUE, builds: BUILDS }, { targets: TARGETS, history: HISTORY });
+    for (const presses of [2, 3]) {
+      const messages = Array.from({ length: presses }, () => key("4"));
+      const drawing = runningList(drawPanel({ ...shown(long, ...messages), width, height: 800 }));
+      expect(drawing).toContain('id("collie-renew")');
+      expect(drawing).toContain('id("collie-release")');
+      expect(drawing).toContain(`tooltip("${device} · 26.5`);
+    }
+  });
+
+  test("a dib that is gone leaves no row selected but the run on show", () => {
+    const { snapshot } = holding.known;
+    const drawing = held(key("4"), key("4"), {
+      ...snapshot,
+      kind: "processes",
+      leases: LEASES.filter(({ id }) => id !== 5),
+      terminals: new Set(),
+      completeAt: AT,
+    });
+    expect(drawing).not.toContain("collie-release");
+    expect(drawing).not.toContain("iPhone 17 Pro");
+    expect(drawing?.match(/bg\("#selected"\)/g)).toHaveLength(1);
+  });
+});
+
+test.each([280, 700])("folded at %d, the running list is one line that says how many run and how many wait", (width) => {
+  const what = knowing(HOLDING, { leases: LEASES, builds: BUILDS }, { targets: TARGETS, history: HISTORY });
+  const drawing = drawPanel({ ...shown(what, key("z")), width, height: 800 });
+  expect(drawing).toContain('"\u25b8 RUNNING \u00b7 3"');
+  expect(drawing).toContain('"1 waiting"');
+  expect(drawing).not.toContain("RECENT");
+  expect(drawing).not.toContain('id("collie-running")');
 });
 
 test("more ended runs are offered only while there are some, and one of only some tests says so", () => {
@@ -106,21 +180,22 @@ test("more ended runs are offered only while there are some, and one of only som
   expect(all).not.toContain('"shop"');
 });
 
-test("dibs: who holds what, and who waits", () => {
-  const drawing = drawPanel(shown(knowing([WEB], { leases: LEASES, queue: QUEUE }, { targets: TARGETS }), key("4")));
-  expect(drawing).toContain('"Dibs 2"');
-  expect(drawing).toMatchSnapshot();
+test("the bottom line names the keys of a selected dib, and what else its release does", () => {
+  const what = knowing([WEB], { leases: LEASES }, { targets: TARGETS });
+  const hints = (/** @type {Message[]} */ ...messages) =>
+    [...drawPanel(shown(what, ...messages)).matchAll(/id\("collie-hint-([^"]+)"\)/g)].map(([, cap]) => cap);
+  expect(hints(key("4")).slice(0, 3)).toEqual(["x", "n", "4"]);
+  expect(hints()).not.toContain("x");
+  expect(drawPanel(shown(what, key("4")))).toContain('"release, stops web"');
+  expect(drawPanel(shown(what, key("4"), key("4")))).toContain('"release, deletes the simulator"');
 });
 
-test("an open lease asks what to do with it", () => {
-  const drawing = drawPanel(shown(knowing([WEB], { leases: LEASES }, { targets: TARGETS }), { kind: "lease-pressed", lease: 4 }));
-  expect(drawing).toMatchSnapshot();
-});
-
-test("without dibs their tab says so, and without ended runs there is no line for them", () => {
+test("without dibs and ended runs, the running list has no line about either", () => {
   const live = knowing([WEB]);
-  expect(drawPanel(shown(live, key("4")))).toContain('"no dibs"');
-  expect(drawPanel(shown(live, key("3")))).not.toContain("RECENT");
+  const drawing = drawPanel(shown(live, key("4"), key("3")));
+  expect(drawing).not.toContain("held without a run");
+  expect(drawing).not.toContain("holds ");
+  expect(drawing).not.toContain("RECENT");
 });
 
 /** @param {string} error @param {ReturnType<typeof knowing>} what */
@@ -189,12 +264,6 @@ test("a read that fails keeps the rows of the one before and says why", () => {
   });
 });
 
-test("the line under the tab of the dibs has the accent while the keys go to them", () => {
-  const what = knowing([WEB], {}, { targets: TARGETS });
-  expect(drawPanel(what)).not.toContain('border_b(1) border_color("#accent")');
-  expect(drawPanel(shown(what, key("4")))).toContain('border_b(1) border_color("#accent")');
-});
-
 test("on the first screen, with nothing running, the line under the content's tabs has the accent, since that has the keys", () => {
   const ended = { ...WEB, state: /** @type {const} */ ("exited"), code: 0, ended_at: AT - MINUTE };
   const accents = (/** @type {string} */ drawing) => drawing.match(/border_b\(1\) border_color\("#accent"\)/g)?.length;
@@ -215,10 +284,11 @@ test("a target that never ran has the accent under the content's tabs, and the b
 });
 
 test("who waits is news also when the leases stay the same", () => {
-  const what = shown(knowing([WEB], { leases: LEASES }, { targets: TARGETS }), key("4"));
+  const what = knowing([WEB], { leases: LEASES }, { targets: TARGETS });
   expect(drawPanel(what)).not.toContain("claude:14");
-  const waiting = { ...what.known, snapshot: { ...what.known.snapshot, queue: QUEUE } };
-  expect(drawPanel({ ...what, known: waiting })).toContain("claude:14");
+  /** @type {Message} */
+  const queued = { ...what.known.snapshot, kind: "processes", queue: QUEUE, terminals: new Set(), completeAt: AT };
+  expect(drawPanel(shown(what, queued))).toContain("claude:14");
 });
 
 const IOS = target("ios", { kind: "app", sim: choice() });

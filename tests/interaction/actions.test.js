@@ -341,10 +341,11 @@ test("a panel that closes while its run starts changes nothing in the other one"
   expect(on(other)).toContain('"iPhone 17 Pro \u25be"');
 });
 
-test("s stops no run that appeared by itself while the keys were in a tab", async () => {
+test("s stops no run that appeared by itself while a dib was selected", async () => {
   targets = [];
-  const panel = await live();
+  const panel = await live([], { leases: [LEASE] });
   await press(panel, "4");
+  expect(on(panel)).toContain("collie-release");
   await say({ processes: [process("api-1", { holder: "claude:12" })] });
   await press(panel, "s");
   expect(asked("stop")).toEqual([]);
@@ -506,28 +507,43 @@ test("the list goes to its highlight when it opens, and when that or the text ch
 
 const LEASE = { id: 5, resource: "port", port: 8080, holder: "herdr-collie", agent: null, acquired_at: 0 };
 
-test("4 or a click gives the dibs the keys", async () => {
-  const panel = await live([process("web-1")], { leases: [LEASE] });
-  expect(on(panel)).toContain('"Dibs 1"');
-  await press(panel, "4", "enter");
-  expect(on(panel)).toContain("collie-answer-x");
-  await press(panel, "escape", "tab");
-  await click(panel, "collie-tab-dibs");
-  await press(panel, "enter");
-  expect(on(panel)).toContain("collie-answer-x");
+test("4 or a click selects a dib under its run, and neither changes the run on show, starts or stops anything", async () => {
+  const panel = await live([process("web-1"), process("gen-2", { since: app.now, leases: [5] })], { leases: [LEASE] });
+  const followed = asked("follow");
+  expect(on(panel)).not.toContain("collie-release");
+  await press(panel, "4");
+  expect(on(panel)).toContain("collie-release");
+  await press(panel, "escape");
+  expect(on(panel)).not.toContain("collie-release");
+  await click(panel, "collie-dib-5-gen-2");
+  expect(on(panel)).toContain("collie-release");
+  expect(asked("follow")).toEqual(followed);
+  expect([...runs(), ...asked("stop"), ...asked("lease.release"), ...asked("lease.renew")]).toEqual([]);
 });
 
-test("tab goes through the dibs, the running list and the log, and back", async () => {
-  const panel = await live([process("api-1"), process("gen-2", { since: 1 })], { leases: [LEASE] });
+test("4 goes through all the dibs and then to the first again, and s still stops the run on show", async () => {
+  const loose = { ...LEASE, id: 6, port: 9090 };
+  const panel = await live([process("web-1"), process("gen-2", { since: app.now, leases: [5] })], { leases: [loose, LEASE] });
+  app.answers.set("lease.renew", () => ({ result: {} }));
+  for (const id of [5, 6, 5]) {
+    await press(panel, "4", "n");
+    expect(asked("lease.renew").at(-1)).toEqual({ id });
+  }
+  await press(panel, "s");
+  expect(asked("stop")).toEqual([{ cwd: "/code/app", target: "web-1" }]);
+});
+
+test("tab goes between the running list and the log", async () => {
+  const panel = await live([process("api-1"), process("gen-2", { since: app.now })], { leases: [LEASE] });
   const followed = () => asked("follow").at(-1);
-  await press(panel, "tab", "tab", "down");
-  expect(followed()).toEqual({ logs: ["gen-2"] });
   await press(panel, "tab", "down");
   expect(followed()).toEqual({ logs: ["api-1"] });
-  await press(panel, "shift-tab", "shift-tab", "up");
-  expect(followed()).toEqual({ logs: ["api-1"] });
-  await press(panel, "tab", "tab", "up");
+  await press(panel, "tab", "down");
   expect(followed()).toEqual({ logs: ["gen-2"] });
+  await press(panel, "shift-tab", "up");
+  expect(followed()).toEqual({ logs: ["gen-2"] });
+  await press(panel, "shift-tab", "up");
+  expect(followed()).toEqual({ logs: ["api-1"] });
 });
 
 test("the recent runs open by key and by click, show an ended run's log, and leave out other projects", async () => {
@@ -565,39 +581,115 @@ test("the recent runs open by key and by click, show an ended run's log, and lea
   expect(runs()).toEqual([]);
 });
 
-test("enter opens a lease; x releases, n renews and esc only closes, by key and by mouse", async () => {
+test("the runs of a deleted worktree in the repo's folder stay with the repo, those of another repo in there do not", async () => {
+  app.files.set("/code/app/vendor/lib/.git/HEAD", "ref: refs/heads/main\n");
+  const gone = { dir: "/code/app/.claude/worktrees/x", worktree: "/code/app/.claude/worktrees/x" };
+  const lib = { dir: "/code/app/vendor/lib", worktree: "/code/app/vendor/lib" };
+  const ended = /** @type {const} */ ({ state: "exited", code: 0, since: 0, ended_at: 10 });
+  past = [process("gone-1", { ...ended, ...gone }), process("lib-2", { ...ended, ...lib })];
+  const panel = await live([process("api-3"), process("bot-4", gone)]);
+  await press(panel, "3");
+  expect(on(panel)).toContain("collie-run-gone-1");
+  expect(on(panel)).not.toContain("collie-run-lib-2");
+  expect(on(panel)).toContain("other worktrees");
+  expect(on(panel)).not.toContain("other projects");
+});
+
+test("n renews the selected dib and a click releases it", async () => {
   const panel = await live([], { leases: [LEASE] });
   app.answers.set("lease.release", () => ({ result: {} }));
   app.answers.set("lease.renew", () => ({ result: {} }));
-  await press(panel, "4", "enter", "escape");
-  expect(asked("lease.release")).toEqual([]);
-  await press(panel, "enter", "n");
+  await press(panel, "4", "n");
   expect(asked("lease.renew")).toEqual([{ id: 5 }]);
-  expect(on(panel)).toContain('"renewed dibs 5 for 2h"');
-  await panel.does("collie-tab-rows-dibs", "on_item_click", JSON.stringify({ kind: "lease-pressed", lease: 5 }));
-  await click(panel, "collie-answer-x");
+  expect(asked("lease.release")).toEqual([]);
+  expect(on(panel)).toContain('"renewed port 8080 for 2h"');
+  await click(panel, "collie-release");
   expect(asked("lease.release")).toEqual([{ id: 5 }]);
-  expect(on(panel)).toContain('"released dibs 5"');
+  expect(on(panel)).toContain('"released port 8080"');
 });
 
-test("x releases a lease by key, and a click on the other button renews it", async () => {
+test("a click renews the selected dib and x releases it", async () => {
   const panel = await live([], { leases: [LEASE] });
   app.answers.set("lease.release", () => ({ result: {} }));
   app.answers.set("lease.renew", () => ({ result: {} }));
-  await press(panel, "4", "enter");
-  await click(panel, "collie-answer-n");
+  await press(panel, "4");
+  await click(panel, "collie-renew");
   expect(asked("lease.renew")).toEqual([{ id: 5 }]);
   expect(asked("lease.release")).toEqual([]);
-  await press(panel, "enter", "x");
+  await press(panel, "x");
   expect(asked("lease.release")).toEqual([{ id: 5 }]);
 });
 
-test("the open question of a lease goes with the lease", async () => {
+test("x releases nothing without a selected dib, and does not go on to the next one when the selected one is gone", async () => {
+  const panel = await live([], { leases: [LEASE, { ...LEASE, id: 6, port: 9090 }] });
+  await press(panel, "x", "4");
+  expect(on(panel)).toContain("collie-release");
+  await say({ leases: [{ ...LEASE, id: 6, port: 9090 }] });
+  expect(on(panel)).not.toContain("collie-release");
+  await press(panel, "x");
+  expect(asked("lease.release")).toEqual([]);
+});
+
+test("the second click of a double-click on a dib does not press the button that the first one brought", async () => {
   const panel = await live([], { leases: [LEASE] });
-  await press(panel, "4", "enter");
-  expect(on(panel)).toContain("collie-question");
-  await say({ leases: [] });
-  expect(on(panel)).not.toContain("collie-question");
+  await panel.does("collie-dib-5", "on_click", { click_count: 1 });
+  await panel.does("collie-release", "on_click", { click_count: 2 });
+  await panel.does("collie-renew", "on_click", { click_count: 2 });
+  expect([...asked("lease.release"), ...asked("lease.renew")]).toEqual([]);
+  await panel.does("collie-release", "on_click", { click_count: 1 });
+  expect(asked("lease.release")).toEqual([{ id: 5 }]);
+});
+
+test("x and n on a dib that was scrolled out of view only bring it back, and act when pressed again", async () => {
+  const panel = await live([], { leases: [LEASE] });
+  app.answers.set("lease.release", () => ({ result: {} }));
+  app.answers.set("lease.renew", () => ({ result: {} }));
+  await press(panel, "4");
+  const list = panel.scrollOf("list");
+  for (const [keystroke, method] of /** @type {const} */ ([
+    ["n", "lease.renew"],
+    ["x", "lease.release"],
+  ])) {
+    Object.assign(list, { y: 500, height: 100, wanted: null });
+    await press(panel, keystroke);
+    expect(asked(method)).toEqual([]);
+    expect(list.wanted).not.toBe(null);
+    expect(on(panel)).toContain(`port 8080 was out of view: press ${keystroke} again`);
+    Object.assign(list, { y: 0 });
+    await press(panel, keystroke);
+    expect(asked(method)).toEqual([{ id: 5 }]);
+  }
+});
+
+test("x releases no dib that new runs above it pushed out of view", async () => {
+  const panel = await live([], { leases: [LEASE] });
+  await press(panel, "4");
+  Object.assign(panel.scrollOf("list"), { height: 100 });
+  await say({ processes: ["a-1", "b-2", "c-3", "d-4", "e-5"].map((id) => process(id)) });
+  await press(panel, "x");
+  expect(asked("lease.release")).toEqual([]);
+  expect(on(panel)).toContain("was out of view");
+});
+
+test("x releases nothing while the panel is too low for a row of the running list", async () => {
+  const panel = await live([], { leases: [LEASE] });
+  await press(panel, "4");
+  Object.assign(panel.scrollOf("list"), { height: 0 });
+  await press(panel, "x");
+  expect(asked("lease.release")).toEqual([]);
+  expect(on(panel)).toContain("the panel is too low to show the selected dib");
+});
+
+test("x releases no other dib that got the number of the selected one after collie was started again", async () => {
+  const panel = await live([], { leases: [LEASE] });
+  await press(panel, "4");
+  const other = { ...LEASE, port: 9090, acquired_at: 7 };
+  app.peer.say({ ...QUIET, cursor: "c2", reset: true, leases: [other] });
+  await pass(0);
+  await press(panel, "x");
+  expect(asked("lease.release")).toEqual([]);
+  await pass(1000);
+  expect(on(panel)).not.toContain("collie-release");
   await press(panel, "x");
   expect(asked("lease.release")).toEqual([]);
 });

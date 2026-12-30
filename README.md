@@ -67,10 +67,11 @@ a tab" and "Collie: open over the window". To have it beside Files and Changes, 
 1. Go to a terminal in the folder of a project that has, for example, a `package.json` with a `dev` script.
 2. Open the panel: "Collie: open beside the terminal" in the command palette, or `cmd-j`. It starts collie's daemon when none runs.
 3. Press `1` for the targets of that folder, type a part of a name, such as `de`, and press `enter`: the panel shows that target. Then `r`
-   starts it. The run comes up in the list and its log beside it.
+   starts it. The run comes up in the running list and its log beside or above that.
 4. Press `s` to stop it. `q` closes the panel, and what still runs goes on.
 
-`?` shows every key, and a click on one of them does what it does. `z` hides the lists, so that a narrow panel shows only the log.
+`?` shows every key, and a click on one of them does what it does. `z` hides the running list; a narrow panel folds
+it to one line below the log.
 
 ## Update and remove
 

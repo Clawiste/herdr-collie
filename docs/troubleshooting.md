@@ -66,7 +66,6 @@ fills the panel. Where it says that it tries again by itself, you need not do an
 - **"nothing matches the filter"** The run has lines, but none that fits. Press `f` and empty the field, or click the chip `All`.
 - **"not run · r to run all"** The tests of that target have no results yet.
 - **"no test results: see the logs (t)"** The run ended before collie could read results from it. `t` shows its log.
-- **"no dibs"** Nobody holds a port, a simulator or anything else.
 - **"no builds in this worktree yet · u to scan TODOs"** Errors and warnings come from builds. Run a target, or press `u` for the TODOs.
 - **"no problems"** The last builds named none.
 - **"nothing new on this branch"** There are problems, but this branch added none of them. `b` shows all.
@@ -105,11 +104,17 @@ About a run or a target:
 - **"still reading the targets"** The panel was just opened and does not know yet what the target is. Press the key again in a moment.
 - **"couldn't read the targets: `<reason>`"** The reason is collie's own. Fix that, then press `1`, which reads them again.
 - **"no finished runs in this repository"** You pressed `3`, but nothing that ran in this worktree or in another one of its repository has
-  ended yet, so the running list has no RECENT line. Finished runs of other projects are not listed. Neither is one whose worktree was
-  deleted.
+  ended yet, so the running list has no RECENT line. Finished runs of other projects are not listed. With collie
+  0.2.0, neither is one whose worktree was deleted, unless that lay inside the repository's folder.
 - **"still reading the finished runs"** You pressed `3` before collie answered. The RECENT line comes with its answer.
 - **"couldn't read the history: `<reason>`"** You pressed `3`, but collie could not say what ended earlier. The reason is collie's own. The
   panel reads again when it is shown again or gets the keyboard.
+- **"no dibs"** You pressed `4`, but nobody holds a port, a simulator or anything else.
+- **"that dib is already gone"** You released or renewed it just when its run ended or somebody else released it. There is nothing left to do.
+- **"`<dib>` was out of view: press `<key>` again"** You pressed `x` or `n` while the selected dib was scrolled out of the running list, so
+  nothing was released or renewed. It is in view now: check it, then press the key again.
+- **"the panel is too low to show the selected dib"** You pressed `x` or `n`, but the running list has no room for one line. Nothing was
+  released or renewed. Make the panel higher.
 - **"no target matching "`<text>`""** You pressed `enter`, but no target of this folder has that text in its name. Type less, or press `esc`.
 - **"the highlighted target is gone: move to another first"** It went away while the list was open. Move with `↑` and `↓`, then press `enter`.
 - **"`<target>` is gone: choose another"** The target that you clicked went away just before. The list shows those that are there now.
@@ -157,6 +162,7 @@ About the panel and its connection:
 - **"can't start `<target>`: `<machine>` can't be reached"** Wait until the machine is back.
 - **"There is no connection to collie."**, **"The connection to collie closed before the answer came."** What you asked for may not have
   happened. The panel connects again by itself; look at the running list, then press the key again.
+  With the first message, a dib was not released or renewed, and will not be later either, since by then its number could be another dib's.
 - **"Herdr interrupted Collie: look whether your last key or click did anything"**, **"Herdr interrupted Collie, so it may not have been
   sent"**, **"Herdr interrupted Collie: look whether `<target>` started before you start it again"**, **"Herdr interrupted Collie: `<path>`
   may not have opened"**, **"Herdr interrupted Collie: port `<port>` may not have opened"** The computer was so busy that Herdr broke the
@@ -173,7 +179,7 @@ About the panel and its connection:
   that key, or with "Close pane" in the palette when no key is set.
 - **"this layout gives the panel no column to hide"** You put the panel into a place of your own. Take it out of your layout, or hide the
   place with your own key.
-- **"couldn't save the metadata choice: `<reason>`"**, **"couldn't save whether the lists are shown: `<reason>`"**, **"couldn't save whether the recent runs are open: `<reason>`"** The choice counts until the
+- **"couldn't save the metadata choice: `<reason>`"**, **"couldn't save whether the running list is shown: `<reason>`"**, **"couldn't save whether the recent runs are open: `<reason>`"** The choice counts until the
   panel is closed. Herdr could not write its storage.
 
 ## When a key that works everywhere can't

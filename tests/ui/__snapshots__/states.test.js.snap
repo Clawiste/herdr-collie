@@ -453,27 +453,19 @@ exports[`connecting for longer than 300 ms, over the last known data 1`] = `
       "Reconnecting to collie… Last update 14:02:11."
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
               h_flex min_w(0) gap(6) items_center
                 div min_w(0) truncate text_size(16) font_weight(650)
@@ -526,27 +518,19 @@ exports[`silent, over the last known data 1`] = `
       "Try now"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
               h_flex min_w(0) gap(6) items_center
                 div min_w(0) truncate text_size(16) font_weight(650)
@@ -599,27 +583,19 @@ exports[`the daemon is gone, over the last known data 1`] = `
       "Try now"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
               h_flex min_w(0) gap(6) items_center
                 div min_w(0) truncate text_size(16) font_weight(650)
@@ -672,27 +648,19 @@ exports[`collie does not answer, over the last known data 1`] = `
       "Try now"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
               h_flex min_w(0) gap(6) items_center
                 div min_w(0) truncate text_size(16) font_weight(650)
@@ -747,27 +715,19 @@ exports[`not installed, over the last known data 1`] = `
       "Try again"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
               h_flex min_w(0) gap(6) items_center
                 div min_w(0) truncate text_size(16) font_weight(650)
@@ -820,27 +780,19 @@ exports[`did not start, over the last known data 1`] = `
       "Try again"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
               h_flex min_w(0) gap(6) items_center
                 div min_w(0) truncate text_size(16) font_weight(650)
@@ -895,27 +847,19 @@ exports[`port off, over the last known data 1`] = `
       "Try again"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
               h_flex min_w(0) gap(6) items_center
                 div min_w(0) truncate text_size(16) font_weight(650)
@@ -968,27 +912,19 @@ exports[`an older collie, over the last known data 1`] = `
       "Try again"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
               h_flex min_w(0) gap(6) items_center
                 div min_w(0) truncate text_size(16) font_weight(650)
@@ -1043,27 +979,19 @@ exports[`a newer collie, over the last known data 1`] = `
       "Try again"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
               h_flex min_w(0) gap(6) items_center
                 div min_w(0) truncate text_size(16) font_weight(650)
@@ -1116,27 +1044,19 @@ exports[`token refused, over the last known data 1`] = `
       "Try again"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
               h_flex min_w(0) gap(6) items_center
                 div min_w(0) truncate text_size(16) font_weight(650)
@@ -1673,27 +1593,19 @@ exports[`another machine, over the last known data 1`] = `
       "Try again"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             div flex_none text_color("#dim")
               "macmini"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
@@ -1750,27 +1662,19 @@ exports[`a login that a person must type, over the last known data 1`] = `
       "Try again"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             div flex_none text_color("#dim")
               "macmini"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
@@ -1825,27 +1729,19 @@ exports[`another machine is frozen, over the last known data 1`] = `
       "Try now"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             div flex_none text_color("#dim")
               "macmini"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
@@ -1902,27 +1798,19 @@ exports[`no collie there, over the last known data 1`] = `
       "Try again"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             div flex_none text_color("#dim")
               "macmini"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
@@ -1979,27 +1867,19 @@ exports[`a collie there without collie events, over the last known data 1`] = `
       "Try again"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             div flex_none text_color("#dim")
               "macmini"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
@@ -2054,27 +1934,19 @@ exports[`an older collie there, over the last known data 1`] = `
       "Try again"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             div flex_none text_color("#dim")
               "macmini"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
@@ -2131,27 +2003,19 @@ exports[`a newer collie there, over the last known data 1`] = `
       "Try again"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             div flex_none text_color("#dim")
               "macmini"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
@@ -2206,27 +2070,19 @@ exports[`the daemon there is gone, over the last known data 1`] = `
       "Try now"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             div flex_none text_color("#dim")
               "macmini"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
@@ -2281,27 +2137,19 @@ exports[`the daemon there did not start, over the last known data 1`] = `
       "Try again"
   v_flex flex_1 w_full min_h(0) opacity(0.62)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             div flex_none text_color("#dim")
               "macmini"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
@@ -2349,27 +2197,19 @@ exports[`live, the panel shows the data and nothing else 1`] = `
 "v_flex id("collie-panel") on_size_change(fn) size_full bg("#background") text_color("#foreground")
   v_flex flex_1 w_full min_h(0)
     h_flex items_stretch flex_1 w_full min_h(0)
-      v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
-        v_flex w_full flex_1 min_h(0) overflow_hidden
-          h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Dibs"
-          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_size(13) line_height("18px") text_color("#muted")
-              "no dibs"
-        v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
-          h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
-            div flex_1 font_weight(600)
-              "RUNNING"
-            div flex_none
-              ""
-          div flex_none px(14) pb(6) text_color("#dim")
-            "nothing running"
+      v_flex id("collie-running-block") flex_none overflow_hidden text_size(13) line_height("18px") bg("#canvas") w(290) h_full pb(6) border_r(1) border_color("#border")
+        h_flex id("collie-running-line") flex_none px(14) gap(10) items_center text_size(11) text_color("#muted") pt(8) pb(4)
+          div flex_none font_weight(600)
+            "RUNNING"
+          div flex_1 text_size(12) text_color("#dim")
+            ""
+          div flex_none
+            ""
+        div flex_none px(14) pb(6) text_color("#dim")
+          "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
-            h_flex id("collie-lists") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
-              "☰"
             h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
               h_flex min_w(0) gap(6) items_center
                 div min_w(0) truncate text_size(16) font_weight(650)

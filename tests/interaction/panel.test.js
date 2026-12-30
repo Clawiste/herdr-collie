@@ -513,7 +513,7 @@ test.each([
 
 test("keys pressed before the panel has anything to show are done in order, each once", async () => {
   const panel = await openSecond();
-  const keys = ["4", "3", "z", "v", "j"];
+  const keys = ["3", "4", "z", "z", "v", "j"];
   for (const key of keys) {
     await panel.press(key);
   }
@@ -539,7 +539,7 @@ test("a key that starts or stops something does nothing before the panel has any
   await panel.press("z");
   await pass(5000);
   expect(ordered()).toEqual([]);
-  expect(drawn(panel.tree)).not.toContain('"Dibs"');
+  expect(drawn(panel.tree)).not.toContain('id("collie-running-block")');
 });
 
 test("/run typed at once opens the search with the text and runs no command", async () => {
@@ -552,7 +552,7 @@ test("/run typed at once opens the search with the text and runs no command", as
   expect(ordered()).toEqual([]);
   expect(panel.input("search").focused).toBe(true);
   expect(panel.input("search").value()).toBe(typed.join(""));
-  expect(drawn(panel.tree)).toContain('"Dibs"');
+  expect(drawn(panel.tree)).toContain('id("collie-running-block")');
 });
 
 /** The first panel, which has had its first drawing. Its folder has the target "web". */
@@ -762,10 +762,10 @@ test("backspace takes back neither the / of a waiting search nor the key before 
   await pass(1000);
   expect(panel.input("search").focused).toBe(true);
   expect(panel.input("search").value()).toBe("u");
-  expect(drawn(panel.tree)).not.toContain('"Dibs"');
+  expect(drawn(panel.tree)).not.toContain('id("collie-running-block")');
   await panel.press("escape");
   await panel.press("z");
-  expect(drawn(panel.tree)).toContain('"Dibs"');
+  expect(drawn(panel.tree)).toContain('id("collie-running-block")');
 });
 
 test("backspace behind the enter that ends a waiting search changes nothing", async () => {

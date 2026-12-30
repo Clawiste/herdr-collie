@@ -11,9 +11,6 @@ import { choice, problem, problems, process, result, SIMULATORS, target } from "
 const HERE = { folder: "/code/app", root: "/code/app", repo: "/code/app/.git" };
 const HELD = /** @type {const} */ ({ kind: "held", cursor: 3, top: { record: 1, part: 0 } });
 
-/** @type {import("../../mods/collie/core/protocol.js").Lease[]} */
-const LEASES = [];
-
 /** @param {import("../../mods/collie/core/protocol.js").Process[]} runs @returns {Message} */
 function news(...runs) {
   return newsAt(1, ...runs);
@@ -21,7 +18,8 @@ function news(...runs) {
 
 /** @param {number} completeAt @param {import("../../mods/collie/core/protocol.js").Process[]} runs @returns {Extract<Message, { kind: "processes" }>} */
 function newsAt(completeAt, ...runs) {
-  return { kind: "processes", processes: new Map(runs.map((run) => [run.id, run])), leases: LEASES, terminals: new Set(), completeAt };
+  const processes = new Map(runs.map((run) => [run.id, run]));
+  return { kind: "processes", processes, leases: [], queue: [], builds: null, terminals: new Set(), completeAt };
 }
 
 /** @param {Message[]} messages @returns {PanelState} */
@@ -197,6 +195,8 @@ test("the repo of a worktree is read once, and only for a run outside the panel'
   const known = reduce(again.state, { kind: "repo", worktree: "/code/fix", repo: "/code/app/.git" }).state;
   expect(known.rows).toContainEqual({ kind: "section", section: "other worktrees" });
   expect(known.rows).not.toContainEqual({ kind: "section", section: "other projects" });
+  const named = process("e-5", { dir: "/code/new", worktree: "/code/new", repo: HERE.repo });
+  expect(reduce(known, news(process("a-1"), away, named)).effects).toEqual([]);
 });
 
 const OPENED = after(TWO);
@@ -385,21 +385,86 @@ const READ = {
 };
 const ON_IOS = after({ kind: "reads", reads: READ }, news(process("ios-2", { kind: "app" })));
 
-test("a run that appears by itself is not chosen once the person put the keys elsewhere, so s stops nothing", () => {
-  for (const { state } of [then(after(news()), ...keys("4")), then(after(news()), { kind: "dibs-pressed" })]) {
-    const appeared = then(state, news(process("a-1")));
-    expect(appeared.state).toMatchObject({ focus: "tab", chosen: null });
-    expect(then(appeared.state, ...keys("s")).effects).toEqual([]);
-  }
-  expect(then(REOPENED, ...keys("4"), newsAt(150, ...endedAt(60))).state).toMatchObject({ focus: "tab", chosen: { id: "a-1" } });
+/** @param {number} id @returns {import("../../mods/collie/core/protocol.js").Lease} */
+function dib(id) {
+  return { id, resource: "port", port: 8000 + id, holder: "claude:12", agent: null, acquired_at: 0 };
+}
+
+/** @param {number[]} ids @param {import("../../mods/collie/core/protocol.js").Process[]} runs @returns {Message} */
+function holding(ids, ...runs) {
+  return { ...newsAt(1, ...runs), leases: ids.map(dib), builds: { cap: 2, running: ["a-1"], short_of: null } };
+}
+
+const HOLDERS = [process("a-1", { since: 1, leases: [1] }), process("b-2", { since: 2, leases: [2, 3] })];
+/** `a-1`, on show, has a build slot and holds 1; `b-2` holds 2 and 3; nobody holds 4. */
+const HOLDING = after(past(jobs(8)), holding([1, 2, 3, 4], ...HOLDERS));
+
+test("a run that appears by itself is not chosen once a dib is selected, so s stops nothing", () => {
+  const { state } = then(after(holding([4])), ...keys("4"));
+  expect(state).toMatchObject({ focus: "list", lease: 4, chosen: null });
+  const appeared = then(state, holding([4], process("a-1")));
+  expect(appeared.state).toMatchObject({ lease: 4, chosen: null });
+  expect(then(appeared.state, ...keys("s")).effects).toEqual([]);
 });
 
-test("the dibs opened by their number, a click or tab leave the run on show", () => {
-  const leased = { ...ON_IOS, leases: [{ id: 1, resource: "build", holder: "you", agent: null, acquired_at: 0 }] };
-  for (const message of /** @type {Message[]} */ ([{ kind: "dibs-pressed" }, ...keys("4", "shift-tab")])) {
-    const opened = then(leased, message);
-    expect(opened.state).toMatchObject({ focus: "tab", chosen: { id: "ios-2" }, aim: null });
-    expect(opened.effects).toEqual([]);
+test("4 goes through every dib in the list and round, passes over the build slot, and leaves the run on show for s", () => {
+  let state = HOLDING;
+  for (const lease of [1, 2, 3, 4, 1]) {
+    const next = then(state, ...keys("4"));
+    expect(next.state).toMatchObject({ focus: "list", lease, chosen: { id: "a-1", chosenBy: "panel" } });
+    expect(next.effects).toEqual([{ kind: "reveal-dib", lease }]);
+    state = next.state;
+  }
+  expect(then(state, ...keys("s")).effects).toMatchObject([{ kind: "ask", request: { kind: "stop", run: "a-1" } }]);
+  expect(then(OPENED, ...keys("4"))).toEqual({ state: OPENED, effects: [{ kind: "say", text: "no dibs" }] });
+});
+
+test("j and k pass over the dibs, going on from the selected one, and choosing a run drops the selected dib", () => {
+  expect(then(HOLDING, ...keys("j")).state).toMatchObject({ chosen: { id: "b-2" }, lease: null });
+  expect(then(HOLDING, ...keys("4", "j")).state).toMatchObject({ chosen: { id: "b-2" }, lease: null });
+  const onDib = then(HOLDING, ...keys("4", "4")).state;
+  expect(onDib.lease).toBe(2);
+  expect(then(onDib, ...keys("k")).state).toMatchObject({ chosen: { id: "b-2" }, lease: null });
+  expect(then(onDib, ...keys("j")).state).toMatchObject({ chosen: { id: "a-1" }, lease: 2 });
+  expect(then(onDib, { kind: "run-pressed", run: "a-1" }).state).toMatchObject({ chosen: { id: "a-1" }, lease: null });
+  expect(then(onDib, ...keys("escape")).state).toMatchObject({ chosen: { id: "a-1" }, lease: null });
+});
+
+test("x and n act on the selected dib alone, and n means the older match again without one", () => {
+  const onDib = then(HOLDING, { kind: "lease-pressed", lease: 2 }).state;
+  expect(onDib).toMatchObject({ lease: 2, focus: "list", chosen: { id: "a-1" } });
+  expect(then(onDib, ...keys("x")).effects).toEqual([
+    { kind: "ask", request: { kind: "release", lease: 2, name: "port 8002", also: { stops: "b", deletes: null } } },
+  ]);
+  expect(then(onDib, ...keys("n")).effects).toEqual([{ kind: "ask", request: { kind: "renew", lease: 2, name: "port 8002" } }]);
+  expect(then(HOLDING, ...keys("x")).effects).toEqual([]);
+  expect(then(HOLDING, ...keys("n")).effects).toEqual([{ kind: "move-log", move: "older-match" }]);
+});
+
+test("a dib that goes while it is selected takes the selection with it, so x and n release and renew nothing", () => {
+  const onDib = then(HOLDING, { kind: "lease-pressed", lease: 2 }).state;
+  const gone = then(onDib, holding([1, 3, 4], ...HOLDERS)).state;
+  expect(gone).toMatchObject({ lease: null, chosen: { id: "a-1" } });
+  expect(then(gone, ...keys("x")).effects).toEqual([]);
+  expect(then(gone, ...keys("n")).effects).not.toContainEqual(expect.objectContaining({ kind: "ask" }));
+  for (const kind of /** @type {const} */ (["release-pressed", "renew-pressed"])) {
+    expect(then(gone, { kind, lease: 2 }).effects).toEqual([{ kind: "say", text: "that dib is already gone" }]);
+  }
+});
+
+test("another dib with the number of the selected one is not selected, but a renewed one stays so", () => {
+  const onDib = then(HOLDING, { kind: "lease-pressed", lease: 2 }).state;
+  const dibs = holding([1, 2, 3, 4], ...HOLDERS);
+  /** @param {object} changes @returns {Message} */
+  const changed = (changes) => {
+    const message = /** @type {Extract<Message, { kind: "processes" }>} */ (dibs);
+    return { ...message, leases: message.leases.map((each) => (each.id === 2 ? { ...each, ...changes } : each)) };
+  };
+  expect(then(onDib, changed({ expires_at: 99 })).state.lease).toBe(2);
+  for (const other of [{ acquired_at: 7 }, { resource: "simulator" }]) {
+    const next = then(onDib, changed(other)).state;
+    expect(next).toMatchObject({ lease: null, chosen: { id: "a-1" } });
+    expect(then(next, { kind: "release-pressed", lease: 2 }).effects).toEqual([{ kind: "say", text: "that dib is already gone" }]);
   }
 });
 
@@ -433,7 +498,7 @@ test("the ended runs are one folded line, which 3 or a click opens and folds", (
     expect(opened.state.focus).toBe("list");
     expect(opened.effects).toEqual([
       { kind: "want", names: ["history"] },
-      { kind: "reveal-from", row: 2 },
+      { kind: "reveal-recent", rows: 7 },
       { kind: "save-recent", recent: "open" },
     ]);
     const folded = then(opened.state, message);
@@ -475,7 +540,7 @@ test("more ended runs come by a click, or by moving down past the last row", () 
   const clicked = then(opened, { kind: "more-pressed" });
   expect(recent(clicked.state)).toEqual([...LAST_SIX, "job-2", "job-1"]);
   expect(clicked.state.chosen?.id).toBe("a-1");
-  expect(clicked.effects).toEqual([{ kind: "reveal-from", row: opened.rows.length }]);
+  expect(clicked.effects).toEqual([{ kind: "reveal-recent", rows: 2 }]);
   expect(clicked.state.rows).toContainEqual({ kind: "recent-open", hasMore: false });
   const moved = then(opened, { kind: "run-pressed", run: "job-3" }, ...keys("j")).state;
   expect(recent(moved)).toHaveLength(8);
@@ -578,9 +643,11 @@ test("a run on show says whether the panel or the person chose it", () => {
   expect(then(ON_IOS, ...choosing("ios")).state.chosen).toMatchObject({ id: "ios-2", chosenBy: "person" });
 });
 
-test("tab passes over the dibs while there are none", () => {
+test("tab goes between the running list and the content, and keeps the selected dib", () => {
   expect(then(OPENED, ...keys("shift-tab")).state.focus).toBe("log");
   expect(then(OPENED, ...keys("tab", "tab")).state.focus).toBe("list");
+  expect(then(HOLDING, ...keys("4", "4", "tab", "tab")).state).toMatchObject({ focus: "list", lease: 2 });
+  expect(then(HOLDING, ...keys("4", "4", "tab", "x")).effects).not.toContainEqual(expect.objectContaining({ kind: "ask" }));
 });
 
 test("in a simulator list j and k stop at the ends, the arrows and tab go round, and page keys stay inside", () => {
@@ -724,11 +791,11 @@ test("hiding the sidebar keeps the run, the place in the log and what is typed, 
   expect(shown.state).toEqual({ ...used, focus: "log" });
 });
 
-test("while the sidebar is hidden no key goes to a list that nobody sees; the number of the dibs shows it again", () => {
+test("while the sidebar is hidden no key goes to a list that nobody sees; the key of the next dib shows it again", () => {
   const hidden = then(OPENED, ...keys("z")).state;
   expect(then(hidden, ...keys("tab", "shift-tab", "escape"))).toEqual({ state: hidden, effects: [] });
-  const dibs = then(hidden, ...keys("4"));
-  expect(dibs.state).toMatchObject({ sidebar: true, focus: "tab" });
+  const dibs = then(then(HOLDING, ...keys("z")).state, ...keys("4"));
+  expect(dibs.state).toMatchObject({ sidebar: true, focus: "list", lease: 1 });
   expect(dibs.effects).toContainEqual({ kind: "save-sidebar", shown: true });
 });
 
@@ -894,9 +961,11 @@ test("on the first screen a click in the log keeps the keys there too", () => {
   }
 });
 
-test("on the first screen esc gives the keys to the dibs, or to the ended runs while they are open", () => {
+test("on the first screen esc selects the first dib if there is one, or gives the keys to the ended runs while they are open", () => {
   expect(FIRST_SCREEN.focus).toBe("list");
-  expect(then(FIRST_SCREEN, ...keys("escape")).state).toMatchObject({ focus: "tab", chosen: { id: "web-1" } });
+  const ended = process("web-1", { since: 5, state: "exited", code: 0, ended_at: 6 });
+  const held = then(FIRST_SCREEN, holding([4], ended), ...keys("escape")).state;
+  expect(held).toMatchObject({ focus: "list", lease: 4, chosen: { id: "web-1" } });
   const inLog = then(FIRST_SCREEN, ...keys("3"), { kind: "log-pressed", log: HELD }).state;
   expect(inLog.focus).toBe("log");
   expect(then(inLog, ...keys("escape")).state).toMatchObject({ focus: "list", chosen: { id: "web-1" } });
@@ -1012,6 +1081,8 @@ const WITH_TESTS = { ...READ, targets: { kind: "ready", value: [target("web"), t
 const SHOWN = after({ kind: "reads", reads: WITH_TESTS }, news(ENDED), { kind: "tests", results: RESULTS }, ...choosing("unit"));
 /** The same, with the keys in its tests. */
 const TESTS = then(SHOWN, ...keys("2")).state;
+/** The same, with a server that runs, so the running list can have the keys. */
+const BESIDE_WEB = then(TESTS, news(process("web-1", { since: 5 }), ENDED)).state;
 
 /** The lines that can be selected.  @param {PanelState} state */
 function labels(state) {
@@ -1325,7 +1396,7 @@ test("r runs the marked tests, else the row while the tests have the keys, else 
     [TESTS, "all", [], "Run"],
     [then(TESTS, ...keys("j")).state, "row", ["a::one"], "Rerun it"],
     [then(TESTS, ...keys("j", "j", "j")).state, "row", ["a::"], "Rerun it"],
-    [then(TESTS, ...keys("j", "escape")).state, "all", [], "Run"],
+    [then(BESIDE_WEB, ...keys("j", "escape")).state, "all", [], "Run"],
     [then(TESTS, ...keys("j", "space", "j", "j", "space", "k")).state, "marked", ["a::one", "a::"], "Run 2 marked"],
     [then(TESTS, ...keys("j", "space", "t")).state, "marked", ["a::one"], "Run 1 marked"],
   ];
@@ -1357,11 +1428,11 @@ test("with the help open, the first button keeps what r starts once it is closed
 
 test("marks of another target neither count nor hold up escape", () => {
   const e2e = { name: "e2e", dir: "/code/app" };
-  const state = { ...TESTS, marks: { target: e2e, ids: new Set(["a::one"]) } };
+  const state = { ...BESIDE_WEB, marks: { target: e2e, ids: new Set(["a::one"]) } };
   expect(contentOf(state)).toMatchObject({ marked: [] });
   expect(toRun(state)).toMatchObject({ kind: "all", only: [] });
   const left = then(state, ...keys("escape")).state;
-  expect(left.focus).not.toBe("log");
+  expect(left.focus).toBe("list");
   expect(left.marks).not.toBeNull();
 });
 
@@ -1376,11 +1447,12 @@ test("the chosen test stays chosen when a rerun of its target comes on show, and
   expect(other.test).toBeNull();
 });
 
-test("space needs a row to mark; escape takes the marks off first, then gives the keys to the sidebar", () => {
+test("space needs a row to mark; escape takes the marks off first, then gives the keys to the running list, if anything is in it", () => {
   expect(then(TESTS, ...keys("space")).effects).toEqual([{ kind: "say", text: "no test selected to mark" }]);
-  const marked = then(TESTS, ...keys("j", "space", "escape")).state;
+  const marked = then(BESIDE_WEB, ...keys("j", "space", "escape")).state;
   expect(marked).toMatchObject({ marks: null, focus: "log" });
-  expect(then(marked, ...keys("escape")).state.focus).not.toBe("log");
+  expect(then(marked, ...keys("escape")).state.focus).toBe("list");
+  expect(then(TESTS, ...keys("escape")).state.focus).toBe("log");
 });
 
 test("marks go once their run has started, and stay when it did not", () => {
@@ -1689,9 +1761,9 @@ test("tests that fail while the problems are on show leave them there", () => {
 });
 
 test("the keys stay where the person put them since the problems were opened", () => {
-  const moved = after(TWO, PROBLEMS, { kind: "key", keystroke: "p" }, { kind: "dibs-pressed" });
+  const moved = after(holding([4], ...HOLDERS), PROBLEMS, { kind: "key", keystroke: "p" }, { kind: "lease-pressed", lease: 4 });
   const { focus } = moved;
-  expect(focus).not.toBe("log");
+  expect(focus).toBe("list");
   expect(reduce(moved, { kind: "key", keystroke: "p" }).state.focus).toBe(focus);
 });
 
