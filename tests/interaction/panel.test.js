@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { app, Collie, command, openPanel, pass, print } from "../support/app.js";
 import { drawn } from "../support/kit.js";
-import { problem, problems, process } from "../support/samples.js";
+import { problem, problems, process, target } from "../support/samples.js";
 
 /** @typedef {Awaited<ReturnType<typeof openPanel>>} Panel */
 
@@ -542,16 +542,225 @@ test("a key that starts or stops something does nothing before the panel has any
   expect(drawn(panel.tree)).not.toContain('"Dibs"');
 });
 
-test("/run typed at once opens the search and runs no command", async () => {
+test("/run typed at once opens the search with the text and runs no command", async () => {
   const panel = await openSecond();
-  for (const key of ["/", "r", "u", "n", "z"]) {
+  const typed = ["r", "u", "n", "z"];
+  for (const key of ["/", ...typed]) {
     await panel.press(key);
   }
   await pass(5000);
   expect(ordered()).toEqual([]);
   expect(panel.input("search").focused).toBe(true);
-  expect(panel.input("search").value()).toBe("");
+  expect(panel.input("search").value()).toBe(typed.join(""));
   expect(drawn(panel.tree)).toContain('"Dibs"');
+});
+
+/** The first panel, which has had its first drawing. Its folder has the target "web". */
+async function openFirst() {
+  app.answers.set("targets", () => ({ result: { targets: [target("web")] } }));
+  app.answers.set("history", () => ({ result: { runs: [] } }));
+  restores.push(() => {
+    app.answers.delete("targets");
+    app.answers.delete("history");
+  });
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  app.started.length = 0;
+  return panel;
+}
+
+/** Collie's first answer. @param {object[]} processes */
+function answer(processes) {
+  app.peer.say({ ...QUIET, cursor: "c1", reset: true, processes });
+}
+
+/** @param {Panel} panel @param {string[]} keys */
+async function pressAll(panel, keys) {
+  for (const key of keys) {
+    await panel.press(key);
+  }
+}
+
+const ENDED = process("web-1", { state: "exited", code: 0, ended_at: 2 });
+
+for (const [when, run] of /** @type {const} */ ([
+  ["a live run", process("web-1")],
+  ["an ended run", ENDED],
+])) {
+  for (const [key, field] of /** @type {const} */ ([
+    ["/", "search"],
+    ["f", "filter"],
+  ])) {
+    test.each([
+      [0, 0],
+      [150, 0],
+      [150, 1],
+      [300, 0],
+      [300, 2],
+      [300, 3],
+      [2000, 1],
+    ])(
+      `${key} pressed %i ms after the first drawing and %i letters before collie answers with ${when}: "run" is in the field`,
+      async (after, before) => {
+        const panel = await openFirst();
+        await pass(after);
+        await panel.press(key);
+        await pressAll(panel, ["r", "u", "n"].slice(0, before));
+        await pass(1000);
+        answer([run]);
+        await pressAll(panel, ["r", "u", "n"].slice(before));
+        await pass(1000);
+        expect(ordered()).toEqual([]);
+        expect(panel.input(field).focused).toBe(true);
+        expect(panel.input(field).value()).toBe("run");
+      },
+    );
+  }
+}
+
+test.each([
+  [150, "a live run", process("web-1")],
+  [300, "a live run", process("web-1")],
+  [150, "an ended run", ENDED],
+  [300, "an ended run", ENDED],
+])("/ pressed %i ms after the first drawing, and r once %s is on show: nothing starts", async (after, _, run) => {
+  const panel = await openFirst();
+  await pass(after);
+  await panel.press("/");
+  await pass(300);
+  answer([run]);
+  await pass(500);
+  await panel.press("r");
+  await pass(1000);
+  expect(ordered()).toEqual([]);
+  expect(panel.input("search").focused).toBe(true);
+});
+
+test("/ pressed after collie's runs came, but not its targets yet, waits for the target on show", async () => {
+  const panel = await openFirst();
+  await pass(300);
+  answer([ENDED]);
+  await pass(20);
+  await pressAll(panel, ["/", "r"]);
+  await pass(1000);
+  expect(ordered()).toEqual([]);
+  expect(panel.input("search").value()).toBe("r");
+});
+
+test("/ and f open at once while a run is on show, also when the connection is lost", async () => {
+  const panel = await live([process("web-1")], lines(3));
+  app.connectTakes = 5000;
+  app.peer.drop();
+  await pass(500);
+  await panel.press("/");
+  expect(panel.input("search").focused).toBe(true);
+  await panel.press("escape");
+  await panel.press("f");
+  expect(panel.input("filter").focused).toBe(true);
+  app.connectTakes = 0;
+  await pass(10_000);
+});
+
+test("esc forgets a waiting search with its letters, and later keys work", async () => {
+  const panel = await openFirst();
+  await pass(300);
+  await pressAll(panel, ["/", "r", "escape"]);
+  await pass(100);
+  answer([process("web-1")]);
+  await pass(1000);
+  expect(panel.input("search").focused).toBe(false);
+  expect(panel.input("search").value()).toBe("");
+  expect(ordered()).toEqual([]);
+  await panel.press("v");
+  expect(drawn(panel.tree)).toContain('"Metadata"');
+});
+
+test("enter behind a waiting search ends its text: the search is on, and what follows is no text and no command", async () => {
+  const panel = await openFirst();
+  await pass(300);
+  await pressAll(panel, ["/", "q", "enter", "r", "enter"]);
+  await pass(100);
+  answer([process("web-1")]);
+  await pass(1000);
+  expect(ordered()).toEqual([]);
+  expect(panel.input("search").focused).toBe(false);
+  expect(panel.input("search").value()).toBe("q");
+  await panel.press("v");
+  expect(drawn(panel.tree)).toContain('"Metadata"');
+});
+
+test("a waiting search is given up when the connection fails, and nothing of it is done once collie is back", async () => {
+  const panel = await openFirst();
+  await pass(300);
+  await pressAll(panel, ["/", "r", "enter"]);
+  app.listening = false;
+  app.peer.drop();
+  await pass(30_000);
+  app.listening = true;
+  await pass(60_000);
+  answer([process("web-1")]);
+  await pass(1000);
+  expect(drawn(panel.tree)).toContain('"web"');
+  expect(ordered()).toEqual([]);
+  expect(panel.input("search").focused).toBe(false);
+  expect(panel.input("search").value()).toBe("");
+});
+
+test("without any run there is nothing to search: the letters that waited behind / do nothing", async () => {
+  const panel = await openFirst();
+  await pass(300);
+  await pressAll(panel, ["/", "r", "enter"]);
+  answer([]);
+  await pass(1000);
+  expect(drawn(panel.tree)).toContain('"web"');
+  expect(ordered()).toEqual([]);
+  expect(panel.input("search").focused).toBe(false);
+});
+
+test("a chord behind a waiting search is no text", async () => {
+  const panel = await openFirst();
+  await pass(300);
+  await pressAll(panel, ["/", "cmd-c", "tab", "r"]);
+  answer([process("web-1")]);
+  await pass(1000);
+  expect(panel.input("search").value()).toBe("r");
+});
+
+test("backspace behind a waiting search takes back its last letter", async () => {
+  const panel = await openFirst();
+  await pass(300);
+  await pressAll(panel, ["/", "r", "x", "backspace", "u", "n"]);
+  answer([process("web-1")]);
+  await pass(1000);
+  expect(panel.input("search").value()).toBe("run");
+  expect(panel.input("search").focused).toBe(true);
+  expect(ordered()).toEqual([]);
+});
+
+test("backspace takes back neither the / of a waiting search nor the key before it", async () => {
+  const panel = await openFirst();
+  await pressAll(panel, ["z", "/", "r", "backspace", "backspace", "backspace", "u"]);
+  await pass(300);
+  answer([process("web-1")]);
+  await pass(1000);
+  expect(panel.input("search").focused).toBe(true);
+  expect(panel.input("search").value()).toBe("u");
+  expect(drawn(panel.tree)).not.toContain('"Targets"');
+  await panel.press("escape");
+  await panel.press("z");
+  expect(drawn(panel.tree)).toContain('"Targets"');
+});
+
+test("backspace behind the enter that ends a waiting search changes nothing", async () => {
+  const panel = await openFirst();
+  await pass(300);
+  await pressAll(panel, ["/", "r", "enter", "backspace"]);
+  answer([process("web-1")]);
+  await pass(1000);
+  expect(panel.input("search").value()).toBe("r");
+  expect(panel.input("search").focused).toBe(false);
+  expect(ordered()).toEqual([]);
 });
 
 test("/run typed at once in the first panel waits for collie's runs, and runs no command", async () => {

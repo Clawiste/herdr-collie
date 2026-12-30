@@ -3,7 +3,7 @@ import { InputState, ScrollHandle, VirtualListScrollHandle } from "gpui-base";
 import { checking, nextCommand, settings, theme } from "herdr";
 import { urlThere } from "./core/actions.js";
 import { FOLLOWING, LogRows } from "./core/log-rows.js";
-import { actsOutside, canWait, commandOf, opensField } from "./core/commands.js";
+import { actsOutside, commandOf, opensField, waitsAs } from "./core/commands.js";
 import { belongs } from "./core/errand.js";
 import { searchHint } from "./core/layout.js";
 import { valueOf } from "./core/loaded.js";
@@ -238,7 +238,7 @@ export default class Collie extends View {
   hint = "";
   /** @type {import("./state/reducer.js").PanelState | null} */
   state = null;
-  /** @type {string[]}  Keys that wait until the panel can do what they ask for, in order. */
+  /** @type {import("./core/commands.js").Waiting[]}  Keys that wait until the panel can do what they ask for, in order. */
   early = [];
   /** @type {LogRows | null}  The chosen run's log, as lines. */
   rows = null;
@@ -558,16 +558,23 @@ export default class Collie extends View {
       },
     },
   };
-  /** @type {(event: { keystroke: string }, cx: import("gpui-kit").Context) => void} */
-  keyPressed = ({ keystroke }, cx) => {
+  /** @type {(event: { keystroke: string, key_char?: string }, cx: import("gpui-kit").Context) => void} */
+  keyPressed = ({ keystroke, key_char }, cx) => {
     const kind = commandOf(keystroke)?.kind;
-    if (kind === "quit" || kind === "back") {
+    if (kind === "back" || (kind === "quit" && !this.early.some((each) => each.kind === "field"))) {
       this.early = [];
     }
-    if (this.state === null || this.early.length > 0) {
-      if (canWait(keystroke, this.early)) {
-        this.early.push(keystroke);
+    if (this.state === null || this.early.length > 0 || (opensField(keystroke) && this.awaitsData)) {
+      const waiting = waitsAs(keystroke, key_char, this.early);
+      if (keystroke === "backspace" && this.early.at(-1)?.kind === "text") {
+        this.early.pop();
         cx.stop_propagation();
+      } else if (waiting !== null) {
+        this.early.push(waiting);
+        cx.stop_propagation();
+      }
+      if (this.state !== null) {
+        this.loop(cx, "early", (host, own) => this.pressWaiting(host, own));
       }
       this.used();
       return;
@@ -913,30 +920,42 @@ export default class Collie extends View {
       await this.begin(host, own, at, folder, machine, openedAt);
       this.pressEarly(own);
       this.wake();
-      while (this.early.length > 0) {
-        await host.sleep(UNSEEN_MS);
-        this.pressEarly(own);
-      }
+      await this.pressWaiting(host, own);
     });
+  }
+
+  /** @param {Host} host @param {import("gpui-kit").AsyncContext} cx */
+  async pressWaiting(host, cx) {
+    while (this.early.length > 0) {
+      await host.sleep(UNSEEN_MS);
+      this.pressEarly(cx);
+    }
   }
 
   /** @param {import("gpui-kit").AsyncContext} cx  Does what the waiting keys ask for, once there is a state and what they need. */
   pressEarly(cx) {
-    const { link } = this;
     if (this.hidden || this.isAway || !this.focus?.is_focused()) {
       this.early = [];
     }
-    if (this.state === null || link === null || this.early.length === 0) {
-      return;
-    }
-    const isAnswering = this.isConnecting || link.connection.kind === "live";
-    if (isAnswering && !link.current && this.early.some(opensField)) {
+    if (this.state === null || this.link === null || this.early.length === 0) {
       return;
     }
     this.read(cx);
-    for (let [keystroke] = this.early; keystroke !== undefined; [keystroke] = this.early) {
+    if (this.awaitsData && this.early.some(({ kind }) => kind === "field")) {
+      return;
+    }
+    for (let [next] = this.early; next !== undefined; [next] = this.early) {
       this.early = this.early.slice(1);
-      this.act({ kind: "key", keystroke }, cx);
+      const opened = this.state.open?.kind;
+      if (next.kind === "key" || next.kind === "field") {
+        this.act({ kind: "key", keystroke: next.keystroke }, cx);
+      } else if (next.kind === "text") {
+        if (opened === "filter" || opened === "search" || opened === "devices") {
+          this.inputs?.[opened === "devices" ? "device" : opened].replace(next.text);
+        }
+      } else if (opened === "filter" || opened === "search") {
+        this.act({ kind: "key", keystroke: "enter" }, cx);
+      }
     }
   }
 
@@ -1306,6 +1325,16 @@ export default class Collie extends View {
   get isConnecting() {
     const kind = this.link?.connection.kind;
     return kind === "paused" || kind === "connecting";
+  }
+
+  /** Whether nothing is on show yet only because collie has not said what there is. A connection that failed ends that. */
+  get awaitsData() {
+    const { link, state } = this;
+    if (link === null || state?.open !== null || state.chosen !== null || state.aim !== null) {
+      return false;
+    }
+    const { kind } = state.reads.targets;
+    return this.isConnecting || (link.connection.kind === "live" && (!link.current || kind === "idle" || kind === "loading"));
   }
 
   /** Whether something the person asked for waits for a connection. A log page is asked for by the panel. */

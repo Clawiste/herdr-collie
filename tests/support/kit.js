@@ -180,6 +180,10 @@ export class InputStand {
   set_value(text) {
     this.text = text;
   }
+  /** @param {string} text  What the mod types at the cursor, which is at the end here. */
+  replace(text) {
+    this.type(this.text + text);
+  }
   release() {
     return true;
   }
