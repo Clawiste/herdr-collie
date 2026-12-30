@@ -4,6 +4,7 @@ import {
   jumping,
   newestRun,
   opening,
+  pinning,
   starting,
   stopping,
   subjectOf,
@@ -169,6 +170,15 @@ test("the take-over question names who holds the target, where and for how long"
   expect(takeOver(START, "", [held], { root: "/code/fix", now: MINUTE }).text).toBe(
     "claude:12 (reviewer) in app has been running it for a minute. Taking over stops their process.",
   );
+});
+
+test("a pin goes to the other state; without the field collie has no pins, and without a target there is nothing to pin", () => {
+  const web = target("web", { pinned: false });
+  const api = target("api", { pinned: true });
+  expect(pinning(web)).toEqual({ ok: true, value: { target: web, pinned: true } });
+  expect(pinning(api)).toEqual({ ok: true, value: { target: api, pinned: false } });
+  expect(pinning(target("web"))).toEqual({ ok: false, error: "pins need a newer collie" });
+  expect(pinning(null)).toEqual({ ok: false, error: "only a target of this folder can be pinned" });
 });
 
 test("without a run in sight, the question says what collie said, without its flag", () => {

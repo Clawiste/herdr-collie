@@ -577,6 +577,30 @@ both("the simulators are read, and a choice is stored for its target", "sims", a
   });
 });
 
+both("a pin is stored for the repository and taken away again; a collie without pins says nothing of them", "pins", async (collie) => {
+  const { folder, ask } = await project(collie, TASKS);
+  const pinned = async () => {
+    const answer = await ask("targets", { cwd: folder });
+    const { targets } = /** @type {{ targets: import("../../mods/collie/core/protocol.js").Target[] }} */ (answer.ok ? answer.value : {});
+    return targets.find(({ name }) => name === "web")?.pinned;
+  };
+  const before = await pinned();
+  const stored = await ask("pin.set", { target: "web", cwd: folder, pinned: true });
+  if (before === undefined) {
+    expect(stored).toMatchObject({ ok: false });
+    expect(await pinned()).toBeUndefined();
+    return;
+  }
+  expect(stored).toEqual({ ok: true, value: { target: "web", pinned: true } });
+  expect(await pinned()).toBe(true);
+  expect(await ask("pin.set", { target: "web", cwd: folder, pinned: false })).toEqual({
+    ok: true,
+    value: { target: "web", pinned: false },
+  });
+  expect(await pinned()).toBe(false);
+  expect(await ask("pin.set", { target: "nope", cwd: folder, pinned: true })).toMatchObject({ ok: false });
+});
+
 /** A target whose build says what the file `said` of its folder holds, and fails when that has an error in it. */
 const LINT = `[tasks.lint]
 cmd = "cat said; ! grep -q error said"

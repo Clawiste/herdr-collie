@@ -5,6 +5,7 @@ import {
   jumping,
   newestRun,
   opening,
+  pinning,
   starting,
   startKey,
   stopping,
@@ -129,7 +130,8 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  * @typedef {{ kind: "stop", run: string, name: string, dir: string }
  *   | { kind: "release", lease: number, name: string, also: ReturnType<typeof releaseAlso> }
  *   | { kind: "renew", lease: number, name: string }
- *   | { kind: "sim", target: { name: string, dir: string }, params: Record<string, unknown>, change: Parameters<typeof chosenText>[0] }} Request
+ *   | { kind: "sim", target: { name: string, dir: string }, params: Record<string, unknown>, change: Parameters<typeof chosenText>[0] }
+ *   | { kind: "pin", target: { name: string, dir: string }, pinned: boolean }} Request
  */
 
 /**
@@ -149,7 +151,7 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "recent-pressed" | "more-pressed" }
  *   | { kind: "lease-pressed" | "release-pressed" | "renew-pressed", lease: number }
  *   | { kind: "row-picked", at: number }
- *   | { kind: "target-picked", name: string, dir: string }
+ *   | { kind: "target-picked" | "star-pressed", name: string, dir: string }
  *   | { kind: "slim-pressed" }
  *   | { kind: "started", start: import("../core/actions.js").Start, turn: number, ran: import("../flows/run.js").Ran, now: number, left?: boolean }
  *   | { kind: "answered", request: Request, result: import("../core/result.js").Result<unknown, import("../core/protocol.js").CollieError> }
@@ -195,6 +197,7 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "start", start: import("../core/actions.js").Start, take: boolean, turn: number }
  *   | { kind: "ask", request: Request }
  *   | { kind: "store-sim", target: { name: string, dir: string }, sim: SimChoice }
+ *   | { kind: "store-pin", target: { name: string, dir: string }, pinned: boolean }
  *   | { kind: "browse", opening: import("../core/actions.js").Opening }
  *   | { kind: "focus-terminal", terminal: string }
  *   | { kind: "say", text: string, isLong?: boolean }
@@ -634,7 +637,8 @@ function requestKey(request) {
     case "renew":
       return `lease ${String(request.lease)}`;
     case "sim":
-      return `sim ${request.target.dir} ${request.target.name}`;
+    case "pin":
+      return `${request.kind} ${request.target.dir} ${request.target.name}`;
   }
 }
 
@@ -664,7 +668,9 @@ function start(state, start, take) {
 function ask(state, request) {
   const key = requestKey(request);
   if (state.pending.has(key)) {
-    return request.kind === "sim" ? say(state, `${request.target.name}'s simulator is already being changed`) : { state, effects: [] };
+    return request.kind === "sim" || request.kind === "pin"
+      ? say(state, `${request.target.name}'s ${request.kind === "sim" ? "simulator" : "pin"} is already being changed`)
+      : { state, effects: [] };
   }
   return { state: { ...state, pending: new Set([...state.pending, key]) }, effects: [{ kind: "ask", request }] };
 }
@@ -899,8 +905,8 @@ function runHere({ rows }) {
 }
 
 /**
- * Keeps the chosen target's newest run on show. With nothing on show, it chooses the first live run of this worktree, else the first target.
- * While the list of targets is open, all of this waits.
+ * Keeps the chosen target's newest run on show. With nothing on show, it chooses the first live run of this worktree, else the first target:
+ * a pinned one, if there is any. While the list of targets is open, all of this waits.
  *
  * @param {PanelState} state
  * @returns {Step}
@@ -1691,6 +1697,22 @@ function flipSim(state, wanted) {
 }
 
 /**
+ * Pins a target, or unpins it. What is on show stays.
+ *
+ * @param {PanelState} state
+ * @param {import("../core/protocol.js").Target | null} target
+ * @returns {Step}
+ */
+function flipPin(state, target) {
+  const allowed = pinning(target);
+  if (!allowed.ok) {
+    return say(state, allowed.error);
+  }
+  const { name, dir } = allowed.value.target;
+  return ask(state, { kind: "pin", target: { name, dir }, pinned: allowed.value.pinned });
+}
+
+/**
  * @param {PanelState} state
  * @param {readonly string[]} only  Empty for the whole target.
  * @returns {Step}
@@ -1761,7 +1783,7 @@ function prefer(state, content) {
 
 /**
  * @param {PanelState} state
- * @param {"stop" | "browse" | "jump"} what
+ * @param {"stop" | "browse" | "jump" | "pin"} what
  * @returns {Step}
  */
 function act(state, what) {
@@ -1785,6 +1807,13 @@ function act(state, what) {
     case "jump": {
       const allowed = jumping(chosen, state.machine, state.terminals);
       return allowed.ok ? { state, effects: [{ kind: "focus-terminal", terminal: allowed.value }] } : say(state, allowed.error);
+    }
+    case "pin": {
+      const { targets } = state.reads;
+      if (valueOf(targets) === null) {
+        return say(state, targets.kind === "failed" ? `couldn't read the targets: ${targets.error}` : "still reading the targets");
+      }
+      return flipPin(state, chosen.target);
     }
   }
 }
@@ -1867,6 +1896,7 @@ function press(before, keystroke) {
     case "stop":
     case "browse":
     case "jump":
+    case "pin":
       return act(state, action.kind);
     case "tests":
       return prefer(state, "tests");
@@ -2177,6 +2207,16 @@ function answered(state, { request, result }) {
   const after = { ...state, pending: new Set([...state.pending].filter((key) => key !== requestKey(request))) };
   if (!result.ok) {
     const { code, message } = result.error;
+    if (request.kind === "pin") {
+      const { name } = request.target;
+      return {
+        state: after,
+        effects: [
+          { kind: "want", names: ["targets"] },
+          { kind: "say", text: code === "closed" ? `${request.pinned ? "pin" : "unpin"} ${name}: ${message}` : message },
+        ],
+      };
+    }
     if (code !== "closed") {
       return say(after, message);
     }
@@ -2203,6 +2243,16 @@ function answered(state, { request, result }) {
         effects: [
           { kind: "store-sim", target, sim },
           { kind: "say", text: chosenText(change, sim, live) },
+        ],
+      };
+    }
+    case "pin": {
+      const { target, pinned } = request;
+      return {
+        state: after,
+        effects: [
+          { kind: "store-pin", target, pinned },
+          { kind: "say", text: `${pinned ? "pinned" : "unpinned"} ${target.name}` },
         ],
       };
     }
@@ -2334,6 +2384,10 @@ function take(state, message) {
       return state.open.rows.some(({ target }) => target.name === message.name && target.dir === message.dir)
         ? aimAt(state, message)
         : say(state, `${message.name} is gone: choose another`);
+    case "star-pressed": {
+      const target = targetsOf(state).find(({ name, dir }) => name === message.name && dir === message.dir);
+      return target === undefined ? say(state, `${message.name} is gone: choose another`) : flipPin(state, target);
+    }
     case "slim-pressed":
       return flipSim(state, "slim");
     case "started":

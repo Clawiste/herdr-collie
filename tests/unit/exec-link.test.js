@@ -448,6 +448,8 @@ test("a request is one program with each value as its own argument, and an open 
     ["stop", { target: TARGET }],
     ["lease.release", { id: "l1" }],
     ["sim.set", { target: TARGET, device: "iPhone 17", head: false }],
+    ["pin.set", { target: TARGET, pinned: true }],
+    ["pin.set", { target: TARGET, pinned: false }],
   ];
   for (const [method, params] of requests) {
     await there.link.request(method, { cwd: "/code", ...params });
@@ -460,6 +462,8 @@ test("a request is one program with each value as its own argument, and an open 
     `stop -- ${TARGET}`,
     "dibs release l1",
     `sims set --device=iPhone 17 --head=off -- ${TARGET}`,
+    `pin -- ${TARGET}`,
+    `pin --rm -- ${TARGET}`,
   ]);
   const open = there.link.request("targets", {});
   there.link.close();

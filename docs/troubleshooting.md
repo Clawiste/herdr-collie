@@ -87,7 +87,12 @@ About a run or a target:
 - **"An exec run cannot be run again: `<run>` has no target. Run its command again with collie exec."** Collie keeps no target for such a run,
   so there is nothing that `r` could start.
 - **"`<target>` is not running"**, **"this run of `<target>` has ended"** There is nothing to stop or to open.
-- **"`<target>` is already starting"**, **"`<target>`'s simulator is already being changed"** Your first press counts. Wait for it.
+- **"`<target>` is already starting"**, **"`<target>`'s simulator is already being changed"**, **"`<target>`'s pin is already being
+  changed"** Your first press counts. Wait for it.
+- **"pins need a newer collie"** Collie 0.2.0 has no pins. Update it. When you have, its old daemon may still run: see "the daemon is an older
+  build" above.
+- **"only a target of this folder can be pinned"** What is on show is a run of another folder, or a command that `collie exec` started.
+  Choose a target with `1`, then press `P`.
 - **"still starting `<target>`"** Collie has not said yet that it runs. A long build does this; its log says how far it is.
 - **"collie did not start `<target>` in time"** Collie did not say within 10 minutes that it runs. Look at `collie status`, then press `r` again.
 - **"without the variables from your shell's startup files: `<shell>` did not finish them in 10 s"**, **"without the variables from your
@@ -163,6 +168,7 @@ About the panel and its connection:
 - **"There is no connection to collie."**, **"The connection to collie closed before the answer came."** What you asked for may not have
   happened. The panel connects again by itself; look at the running list, then press the key again.
   With the first message, a dib was not released or renewed, and will not be later either, since by then its number could be another dib's.
+  After a pin, the panel reads the targets again, so the star shows whether it worked.
 - **"Herdr interrupted Collie: look whether your last key or click did anything"**, **"Herdr interrupted Collie, so it may not have been
   sent"**, **"Herdr interrupted Collie: look whether `<target>` started before you start it again"**, **"Herdr interrupted Collie: `<path>`
   may not have opened"**, **"Herdr interrupted Collie: port `<port>` may not have opened"** The computer was so busy that Herdr broke the

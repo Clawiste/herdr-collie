@@ -246,6 +246,28 @@ test("the open list of targets stays on its folder, and enter shows a target of 
   expect(text(panel)).toMatch(/id\("collie-name"\)[^]*?"of-app"/);
 });
 
+test("back in a folder, the target chosen there last goes before a pin; a folder seen for the first time shows its first pin", async () => {
+  app.answers.set("targets", ({ cwd }) => {
+    const dir = String(cwd);
+    return { result: { targets: [target("first", { dir, pinned: false }), target("star", { dir, pinned: true })] } };
+  });
+  const panel = await openLive();
+  await panel.press("1");
+  await panel.type("first");
+  await panel.press("enter");
+  goTo(THIRD);
+  app.peer.say({
+    ...QUIET,
+    cursor: "c3",
+    processes: [process("doc-1", { dir: THIRD, worktree: THIRD, state: "exited", code: 0, ended_at: 9 })],
+  });
+  await pass(1500);
+  expect(text(panel)).toMatch(/id\("collie-name"\)[^]*?"\u2605"[^]*?"star"/);
+  goTo(APP);
+  await pass(1500);
+  expect(text(panel)).toMatch(/id\("collie-name"\)[^]*?"\u2606"[^]*?"first"/);
+});
+
 test("a shell that moves takes no search away that is being typed", async () => {
   const panel = await openLive();
   await panel.press("/");

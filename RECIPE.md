@@ -34,7 +34,9 @@ the right-hand panel it has a 32 px header, "Collie" and the folder in `dim`, an
 - **Simulator bar** for an iOS target: the runtime, the device, and whether its window shows.
 - **Bottom line**, 12 px: the keys of the focused part and "? all keys", or for 4 seconds what an action did or why it could not.
 - **Sheets** lie over the dimmed panel, one at a time: all keys, a picker with a filter for targets (`1`) and simulators, "Take over
-  web?" with who holds it. A target's row has a dot, its name, and its last result and age, as in `✗ 2 failed · 4m`.
+  web?" with who holds it. A target's row has a star, a dot, its name, and its last result and age, as in `✗ 2 failed · 4m`. The star
+  is `★` in `working` for a pinned target, and those stand first; else it is a dim `☆`. The header has it before the name. A collie
+  without pins gets no stars.
 - **Empty and broken states** stand in the middle, at most 360 px wide: a 24 px mark, a 15 px title, a sentence that says what to do, and
   its button. For example "Turn on collie's port" with the two config lines and "Copy the lines".
 
@@ -45,12 +47,12 @@ the right-hand panel it has a 32 px header, "Collie" and the folder in `dim`, an
 - **The log follows its end.** Scrolled up, it stays on the same record while new lines come, and counts them: `↑12 (G to follow)`. It
   keeps the last 5,000 records and draws only the rows on screen, so a flood of lines does not slow Herdr down.
 - **Keys**: `j` `k` move, `tab` goes to the next part, `r` runs or restarts, `s` stops, `o` opens the port or simulator, `a` goes to the
-  terminal that started the run, `f` filters, `/` searches, `t` switches tests and log, `p` shows the problems, `z` hides the
-  running list, `?` lists every key, `q` closes the panel and leaves the runs alone. Every action is also a `collie.<command>`.
+  terminal that started the run, `P` pins the target, `f` filters, `/` searches, `t` switches tests and log, `p` shows the problems,
+  `z` hides the running list, `?` lists every key, `q` closes the panel and leaves the runs alone. Every action is also a `collie.<command>`.
 - **Mouse**: everything a key does can be clicked. A click on a key in the list of keys does what that key does.
-- **Keys from anywhere**: `cmd-r` runs, `cmd-u` tests and `cmd-.` stops the target selected in the panel, else the folder's last
-  one, else a short list asks. The cursor stays in the terminal, and one of Herdr's small messages says what happened. A held key counts
-  once.
+- **Keys from anywhere**: `cmd-r` runs, `cmd-u` tests and `cmd-.` stops the target selected in the panel, else the folder's first
+  pinned one (not for `cmd-.`), else its last one, else a short list asks. The cursor stays in the terminal, and one of
+  Herdr's small messages says what happened. A held key counts once.
 - **Dibs are respected.** A target that somebody else holds is taken over only after `y`.
 - **The right-hand panel goes along** to the folder of the terminal you work in, and each of the last five folders keeps its run, tab,
   filter and search.

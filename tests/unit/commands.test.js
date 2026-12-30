@@ -22,7 +22,7 @@ const SPEC = (await Bun.file(new URL("../../docs/parity.md", import.meta.url)).t
 const HELPED = HELP.flatMap(({ place, keys }) => keys.map(({ keys: caps, words }) => `${place}: ${caps.join(" ")}: ${words}`));
 
 test("the help has every key of docs/parity.md once, with the same words, and no other", () => {
-  expect(SPEC).toHaveLength(63);
+  expect(SPEC).toHaveLength(64);
   expect([...HELPED].sort()).toEqual([...SPEC].sort());
 });
 
@@ -136,6 +136,7 @@ test("a key that starts, stops, marks or opens something never waits for the pan
     "stop",
     "open",
     "terminal",
+    "pin",
     "mark-test",
     "head",
     "rescan",
@@ -169,6 +170,7 @@ test("only a command that closes or covers the panel, or can start, stop or open
     "stop",
     "open",
     "terminal",
+    "pin",
     "targets",
     "device",
     "runtime",

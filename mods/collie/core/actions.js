@@ -197,6 +197,17 @@ export function choosing({ name, target }, what) {
 }
 
 /**
+ * @param {Target | null} target  Null when what is on show is of no target of this folder.
+ * @returns {Allowed<{ target: Target, pinned: boolean }>}  `pinned`: what it is to become.
+ */
+export function pinning(target) {
+  if (target === null) {
+    return fail("only a target of this folder can be pinned");
+  }
+  return target.pinned === undefined ? fail("pins need a newer collie") : ok({ target, pinned: !target.pinned });
+}
+
+/**
  * @typedef {{ start: Start, title: string, text: string }} TakeOver
  *   The question before a run is taken from who holds its target. Only its "yes" sends `--take`.
  */

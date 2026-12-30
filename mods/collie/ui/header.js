@@ -283,6 +283,8 @@ export function header(subject, { state, machine, snapshot, bar, connected, now 
     .text_color(palette.muted);
   const line = () => h_flex().w_full().items_center().gap(GAP).overflow_hidden();
   const nameSize = palette.docked ? 13 : NAME_SIZE;
+  const pinned = subject?.target?.pinned;
+  const star = pinned === undefined ? [] : [pinned ? "\u2605" : "\u2606"];
   /** @param {string} text */
   const nameButton = (text) =>
     secondaryButton(
@@ -291,6 +293,15 @@ export function header(subject, { state, machine, snapshot, bar, connected, now 
         .min_w(0)
         .gap(BUTTON.gap)
         .items_center()
+        .children(
+          star.map((mark) =>
+            div()
+              .flex_none()
+              .text_size(nameSize)
+              .text_color(pinned === true ? palette.working : palette.muted)
+              .child(mark),
+          ),
+        )
         .child(
           div()
             .min_w(0)
@@ -376,7 +387,11 @@ export function header(subject, { state, machine, snapshot, bar, connected, now 
   const all = [...(facts === null ? [idle] : [facts.state, ...facts.more]), ...place];
   const barOf = facts?.share === null || facts?.share === undefined ? [] : [progressBar(facts.share, palette)];
   const barWidth = barOf.length * (BAR + GAP);
-  const nameWidth = widthOf(subject.name, nameSize) + rowWidth(["\u25be"], BUTTON) + BUTTON.gap;
+  const nameWidth =
+    star.reduce((sum, mark) => sum + widthOf(mark, nameSize) + BUTTON.gap, 0) +
+    widthOf(subject.name, nameSize) +
+    rowWidth(["\u25be"], BUTTON) +
+    BUTTON.gap;
   const factsWidth =
     barWidth +
     rowWidth(

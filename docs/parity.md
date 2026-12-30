@@ -41,18 +41,22 @@ Rows marked **D1** to **D9** work differently from the TUI on purpose; the reaso
 
 ## Target list (`1`)
 
-The TUI has it since [collie's pull request 9](https://github.com/Clawiste/collie/pull/9), later than the commit named above.
+The TUI has it since [collie's pull request 9](https://github.com/Clawiste/collie/pull/9), and pins since
+[pull request 7](https://github.com/Clawiste/collie/pull/7), later than the commit named above.
 
-| Id  | In the TUI                                                                             | In the panel                                                                                 | Test                                                            |
-| --- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| T1  | This folder's targets with their last result and its age; those that only build last   | Same; targets with the same name also say their folder                                       | `unit/tabs`, `ui/targets`; e2e 04                               |
-| T2  | Picks up new targets and `collie.toml` edits within 2 s                                | When shown or focused, after a run here, when the list opens, and on "↻ Look again" (**D2**) | `reads`, `shared-link`, `interaction/actions`                   |
-| T3  | "no targets found in …", with the error when there is one                              | Same                                                                                         | `unit/tabs`, `ui/targets`, `ui/tabs`; e2e 04                    |
-| T4  | "Project.swift found, run `tuist generate`"                                            | Same                                                                                         | `unit/tabs`, `ui/tabs`; e2e 04                                  |
-| T5  | A broken `collie.toml`: the error and "fix it; the pane picks it up"                   | Same                                                                                         | `ui/targets`, `interaction/actions`; `integration/link`; e2e 04 |
-| T6  | `1` or a click on the name in the header opens it, with the target on show highlighted | Same                                                                                         | `reducer`, `ui/targets`, `interaction/actions`; e2e 04          |
-| T7  | What you type narrows it by name, and the highlight goes to the first one              | Same, with a count as in "2 of 8"                                                            | `reducer`, `ui/targets`, `interaction/actions`; e2e 04          |
-| T8  | `enter` or a click shows the target and starts nothing. `esc` changes nothing          | Same                                                                                         | `reducer`, `interaction/actions`, `interaction/dock`; e2e 04    |
+| Id  | In the TUI                                                                                                                                            | In the panel                                                                                 | Test                                                                               |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| T1  | This folder's targets with their last result and its age; the pinned ones first, those that only build last                                           | Same; targets with the same name also say their folder                                       | `unit/tabs`, `ui/targets`; e2e 04                                                  |
+| T2  | Picks up new targets, pins and `collie.toml` edits within 2 s                                                                                         | When shown or focused, after a run here, when the list opens, and on "↻ Look again" (**D2**) | `reads`, `shared-link`, `interaction/actions`                                      |
+| T3  | "no targets found in …", with the error when there is one                                                                                             | Same                                                                                         | `unit/tabs`, `ui/targets`, `ui/tabs`; e2e 04                                       |
+| T4  | "Project.swift found, run `tuist generate`"                                                                                                           | Same                                                                                         | `unit/tabs`, `ui/tabs`; e2e 04                                                     |
+| T5  | A broken `collie.toml`: the error and "fix it; the pane picks it up"                                                                                  | Same                                                                                         | `ui/targets`, `interaction/actions`; `integration/link`; e2e 04                    |
+| T6  | `1` or a click on the name in the header opens it, with the target on show highlighted                                                                | Same                                                                                         | `reducer`, `ui/targets`, `interaction/actions`; e2e 04                             |
+| T7  | What you type narrows it by name, and the highlight goes to the first one                                                                             | Same, with a count as in "2 of 8"                                                            | `reducer`, `ui/targets`, `interaction/actions`; e2e 04                             |
+| T8  | `enter` or a click shows the target and starts nothing. `esc` changes nothing                                                                         | Same                                                                                         | `reducer`, `interaction/actions`, `interaction/dock`; e2e 04                       |
+| T9  | A star in each row and before the name in the header: `★` pinned, dim `☆` not. `P` or a click on it pins or unpins that target; the run on show stays | Same, but the header's star is part of the name's button: a click there opens the list       | `unit/actions`, `reducer`, `ui/targets`, `interaction/actions`; `integration/link` |
+| T10 | With nothing chosen: the first live run here, else the first pinned target, else the first one                                                        | Same; a folder shows what you last chose there                                               | `reducer`, `interaction/dock`                                                      |
+| T11 | The daemon has no pins yet: every star is `☆`, and `P` says to restart it                                                                             | No stars, and `P` says "pins need a newer collie"                                            | `unit/actions`, `reducer`, `ui/targets`; `integration/link`                        |
 
 ## Tests tab, beside the logs (`2`)
 
@@ -257,6 +261,7 @@ also with the panel closed, once they are in Herdr's `keys.json`. [Keys and comm
 | K61 | anywhere            | `4`             | next dib in the list            | Same                                                                                                  | `reducer`, `interaction/actions`; e2e 04                                 |
 | K62 | a selected dib      | `n`             | renew it for 2h                 | Same                                                                                                  | `reducer`, `interaction/actions`; `integration/link`                     |
 | K63 | a selected dib      | `esc`           | back to the run on show         | Same                                                                                                  | `reducer`                                                                |
+| K64 | anywhere            | `P`             | pin / unpin the target          | Same                                                                                                  | `reducer`, `interaction/actions`; `integration/link`                     |
 
 ## Mouse
 
@@ -296,8 +301,8 @@ also with the panel closed, once they are in Herdr's `keys.json`. [Keys and comm
   of the mod's own: it has the keyboard at once, `esc` closes only what is open in it, and a click beside it does not close it. `q`, its ×,
   or the key that opened it does.
 - **D2 No polling for targets.** The TUI asks every 2 s. The panel reads the targets again when it is shown or gets the
-  keyboard, when a run here starts or ends, when the list of targets opens, and on a click on "↻ Look again". So a target added while
-  you look at the panel shows after one of those, not within 2 s.
+  keyboard, when a run here starts or ends, when the list of targets opens, on a click on "↻ Look again", and after a pin that failed or
+  whose answer was lost. So a target added, or pinned elsewhere, while you look at the panel shows after one of those, not within 2 s.
 - **D3 `r` runs `collie run` through your own shell**, so the run gets the variables that a new terminal of yours has, those of
   `.zshrc` included, also on another machine. So does every other start: a restart, taking over, selected tests, and the keys that work
   everywhere. The TUI passes the environment of the terminal it was started in, which a panel does not have: a variable you exported by

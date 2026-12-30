@@ -159,14 +159,16 @@ test("history is read again once collie forgot a run, but only where it was look
   expect(asked.slice(2).map(({ method, cwd }) => `${method} ${cwd}`)).toEqual(["history /code/app"]);
 });
 
-test("a stored simulator changes only its target, and a folder without a panel is forgotten", () => {
+test("a stored simulator or pin changes only its target, and a folder without a panel is forgotten", () => {
   const { reads, asked, send } = asking();
   reads.want("/code/app", "targets", 1, "panel");
   send();
   answer(asked, { ok: true, value: { targets: [WEB, target("ios", { sim: null })] } });
   const sim = choice({ device: "x" });
-  reads.choose("/code/app", target("ios"), sim, 2);
+  reads.choose("/code/app", target("ios"), { sim }, 2);
   expect(reads.of("/code/app").targets).toMatchObject({ value: [WEB, { name: "ios", sim }] });
+  reads.choose("/code/app", target("ios"), { pinned: true }, 2);
+  expect(reads.of("/code/app").targets).toEqual({ kind: "ready", value: [WEB, target("ios", { sim, pinned: true })] });
   send(3);
   expect(asked.length).toBe(1);
   reads.keep(new Set(), 0);
@@ -220,7 +222,7 @@ test.each(LATE_ANSWERS)(
     reads.want("/code/app", "targets", 2, "panel");
     send(2);
     const sim = choice({ device: "x" });
-    reads.choose("/code/app", target("ios"), sim, 3);
+    reads.choose("/code/app", target("ios"), { sim }, 3);
     answer(asked, late);
     const { targets } = reads.of("/code/app");
     expect(targets.kind).toBe(/** @type {any} */ (kind));

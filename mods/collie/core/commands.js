@@ -6,7 +6,7 @@ import { cut, rowWidth, widthOf } from "./layout.js";
  * @typedef {{ kind: "step", by: 1 | -1 }
  *   | { kind: "section", by: 1 | -1 }
  *   | { kind: "open", what: "filter" | "search" | "columns" | "targets" | "devices" | "runtimes" }
- *   | { kind: "run" | "failed" | "stop" | "browse" | "jump" | "block" | "tests" | "recent" | "dibs" | "content" | "problems" | "only-new" | "next-kind" | "rescan" | "head" | "enter" | "copy" | "check" | "back" | "quit" | "help" | "sidebar" }
+ *   | { kind: "run" | "failed" | "stop" | "browse" | "jump" | "pin" | "block" | "tests" | "recent" | "dibs" | "content" | "problems" | "only-new" | "next-kind" | "rescan" | "head" | "enter" | "copy" | "check" | "back" | "quit" | "help" | "sidebar" }
  *   | LogAction} CommandAction
  */
 /**
@@ -31,6 +31,7 @@ export const COMMANDS = [
   { name: "stop", keys: ["s"], does: { kind: "stop" } },
   { name: "open", keys: ["o"], does: { kind: "browse" } },
   { name: "terminal", keys: ["a"], does: { kind: "jump" } },
+  { name: "pin", keys: ["shift-p"], does: { kind: "pin" } },
   { name: "report", keys: ["t"], does: { kind: "content" } },
   { name: "problems", keys: ["p"], does: { kind: "problems" } },
   { name: "next-block", keys: ["tab"], does: { kind: "block" } },
@@ -80,7 +81,7 @@ export function commandOf(word) {
 }
 
 /** @type {ReadonlySet<CommandAction["kind"]>} */
-const OUTSIDE = new Set(/** @type {const} */ (["run", "failed", "stop", "browse", "jump", "head", "enter", "copy", "quit", "help"]));
+const OUTSIDE = new Set(/** @type {const} */ (["run", "failed", "stop", "browse", "jump", "pin", "head", "enter", "copy", "quit", "help"]));
 
 /**
  * Whether a command can change something outside the panel, at once or by the question it opens, or closes the panel or covers it with a
@@ -175,6 +176,7 @@ export const HELP = [
       { keys: ["?"], words: "these keys; ? or esc closes" },
       { keys: ["tab", "\u21e7tab"], words: "next block" },
       { keys: ["1"], words: "choose a target" },
+      { keys: ["P"], words: "pin / unpin the target" },
       { keys: ["2"], words: "the target's tests" },
       { keys: ["3"], words: "open / fold the recent runs" },
       { keys: ["4"], words: "next dib in the list" },

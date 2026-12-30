@@ -108,6 +108,25 @@ test("the header names the target on a button that opens the list, also with not
   expect(none).toContain('"choose a target"');
 });
 
+test("a collie with pins has a star in each row and before the header's name, and the pinned targets first; one without has none", () => {
+  const pins = ["ios", "docs"];
+  const targets = TARGETS.map((each) => ({ ...each, pinned: pins.includes(each.name) }));
+  const drawing = drawPanel({ ...listed(knowing(RUNS, {}, { targets })), width: 1180, height: 760 });
+  const rows = sheetIn(drawing).split('id("collie-pick-').slice(1);
+  expect(rows.map((row) => [row.slice(0, row.indexOf('"')), row.includes('"\u2605"')])).toEqual([
+    ["list", false],
+    ["/code/app/ios", true],
+    ["/code/app/docs", true],
+    ...["api", "site", "seed", "lint", "unit", "gen"].map((name) => [`/code/app/${name}`, false]),
+  ]);
+  expect(rows[1]).toMatchSnapshot();
+  expect(rows[3]).toMatchSnapshot();
+  const name = (/** @type {string} */ all) => all.slice(all.indexOf('id("collie-name")'), all.indexOf('"\u25be"'));
+  expect(name(drawing)).toMatchSnapshot();
+  expect(name(drawPanel(knowing(RUNS, {}, { targets: targets.map((each) => ({ ...each, pinned: true })) })))).toContain('"\u2605"');
+  expect(drawPanel({ ...listed(KNOWN), width: 1180, height: 760 })).not.toMatch(/\u2605|\u2606/);
+});
+
 test("a list with no row says why", () => {
   expect(textIn(sheetIn(drawPanel(listed(KNOWN, typed("zz")))))).toContain('no target matching "zz"');
   const empty = knowing(RUNS);

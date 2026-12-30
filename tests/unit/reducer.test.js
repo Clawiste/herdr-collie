@@ -757,6 +757,86 @@ test("before the targets are read, or when that failed, the simulator's switches
   ]);
 });
 
+/** @param {import("../../mods/collie/core/protocol.js").Target[]} value @returns {Message} */
+const targetsRead = (...value) => ({ kind: "reads", reads: { ...READ, targets: { kind: "ready", value } } });
+const WITH_PINS = after(
+  targetsRead(target("web", { pinned: false }), target("ios", { kind: "app", pinned: true })),
+  news(process("web-1", { since: 5 }), process("ios-2", { kind: "app", since: 6 })),
+);
+
+test("shift-p and a click on a star pin a target or unpin it; what is on show stays, and nothing starts or stops", () => {
+  const listOpen = then(WITH_PINS, ...keys("1"), { kind: "typed", field: "target", text: "i" }).state;
+  const onIos = then(WITH_PINS, { kind: "run-pressed", run: "ios-2" }).state;
+  /** @type {[PanelState, Message, string, boolean][]} */
+  const presses = [
+    [WITH_PINS, { kind: "key", keystroke: "shift-p" }, "web", true],
+    [onIos, { kind: "key", keystroke: "shift-p" }, "ios", false],
+    [listOpen, { kind: "star-pressed", name: "ios", dir: "/code/app" }, "ios", false],
+  ];
+  for (const [before, message, name, pinned] of presses) {
+    const request = /** @type {const} */ ({ kind: "pin", target: { name, dir: "/code/app" }, pinned });
+    const pressed = then(before, message);
+    expect(pressed.effects).toEqual([{ kind: "ask", request }]);
+    const { state, effects } = then(pressed.state, { kind: "answered", request, result: { ok: true, value: { target: name, pinned } } });
+    expect(effects).toEqual([
+      { kind: "store-pin", target: request.target, pinned },
+      { kind: "say", text: `${pinned ? "pinned" : "unpinned"} ${name}` },
+    ]);
+    expect(state).toEqual(before);
+    const read = then(state, targetsRead(target("web", { pinned }), target("ios", { kind: "app", pinned })));
+    expect(read.state).toMatchObject({ chosen: { id: before.chosen?.id }, aim: before.aim, focus: before.focus });
+    expect(read.effects).toEqual([]);
+  }
+  expect(then(listOpen, { kind: "star-pressed", name: "gone", dir: "/code/app" }).effects).toEqual([
+    { kind: "say", text: "gone is gone: choose another" },
+  ]);
+});
+
+test("while a pin is on its way another press only says so; whatever fails has the targets read again and is not sent again", () => {
+  const pressed = then(WITH_PINS, ...keys("shift-p"));
+  expect(then(pressed.state, ...keys("shift-p")).effects).toEqual([{ kind: "say", text: "web's pin is already being changed" }]);
+  const request = /** @type {const} */ ({ kind: "pin", target: { name: "web", dir: "/code/app" }, pinned: true });
+  for (const [code, text] of [
+    ["closed", "pin web: the connection closed"],
+    ["not_found", "the connection closed"],
+  ]) {
+    const error = { code: /** @type {"closed"} */ (code), message: "the connection closed" };
+    const { state, effects } = then(pressed.state, { kind: "answered", request, result: { ok: false, error } });
+    expect(effects).toEqual([
+      { kind: "want", names: ["targets"] },
+      { kind: "say", text: String(text) },
+    ]);
+    expect(state).toEqual(WITH_PINS);
+  }
+});
+
+test("shift-p says why it cannot pin", () => {
+  /** @param {PanelState} state */
+  const said = (state) => then(state, ...keys("shift-p")).effects;
+  expect(said(WEB_AND_IOS)).toEqual([{ kind: "say", text: "pins need a newer collie" }]);
+  expect(
+    said(then(WITH_PINS, news(process("cargo test-4", { kind: "exec" })), { kind: "run-pressed", run: "cargo test-4" }).state),
+  ).toEqual([{ kind: "say", text: "only a target of this folder can be pinned" }]);
+  expect(said(UNREAD)).toEqual([{ kind: "say", text: "still reading the targets" }]);
+  expect(said(then(UNREAD, read({ targets: { kind: "failed", last: null, error: "collie.toml: no" } })).state)).toEqual([
+    { kind: "say", text: "couldn't read the targets: collie.toml: no" },
+  ]);
+});
+
+test("a panel where nothing was chosen shows this worktree's live run, else the first pin, else the first target", () => {
+  const pinned = targetsRead(target("web", { pinned: false }), target("ios", { kind: "app", pinned: true }));
+  const none = targetsRead(target("web", { pinned: false }), target("ios", { kind: "app", pinned: false }));
+  const ended = process("web-1", { since: 5, state: "exited", code: 0, ended_at: 6 });
+  expect(after(pinned, news(ended)).aim).toMatchObject({ name: "ios", chosenBy: "panel" });
+  expect(after(none, news(ended)).aim).toMatchObject({ name: "web" });
+  expect(after(targetsRead(target("web"), target("ios")), news(ended)).aim).toMatchObject({ name: "web" });
+  expect(after(pinned, news(process("web-1", { since: 5 }))).chosen?.id).toBe("web-1");
+  const chosen = then(after(pinned, news(ended)), ...choosing("web")).state;
+  expect(then(chosen, pinned).state.aim).toMatchObject({ name: "web", chosenBy: "person" });
+  const later = then(after(none, news(ended)), pinned).state;
+  expect(later.aim).toMatchObject({ name: "web" });
+});
+
 test("q asks to close the panel, but is a letter while the person types", () => {
   expect(then(OPENED, ...keys("q")).effects).toEqual([{ kind: "quit" }]);
   expect(then(OPENED, ...keys("f", "q")).effects).toEqual([{ kind: "type", field: "filter" }]);

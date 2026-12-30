@@ -388,3 +388,42 @@ exports[`docked at 900, the list opens below the panel's header 1`] = `
             "esc"
           "close""
 `;
+
+exports[`a collie with pins has a star in each row and before the header's name, and the pinned targets first; one without has none 1`] = `
+"/code/app/ios") flex_none h(28) mx(4) pl(6) pr(10) rounded(6) gap(6) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              h_flex id("collie-star-/code/app/ios") flex_none size(22) items_center justify_center rounded(4) text_size(14) text_color("#working") hover(bg("#raised")) on_click(fn) tooltip("Unpin")
+                "★"
+              div flex_none size(7) rounded_full bg("#blocked")
+              div min_w(0) truncate text_color("#foreground")
+                "ios"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#blocked")
+                "✗ 65 · 2h0m"
+            h_flex "
+`;
+
+exports[`a collie with pins has a star in each row and before the header's name, and the pinned targets first; one without has none 2`] = `
+"/code/app/api") flex_none h(28) mx(4) pl(6) pr(10) rounded(6) gap(6) items_center text_size(13) cursor_pointer on_click(fn) bg("#selected")
+              h_flex id("collie-star-/code/app/api") flex_none size(22) items_center justify_center rounded(4) text_size(14) text_color("#muted") hover(bg("#raised")) on_click(fn) tooltip("Pin")
+                "☆"
+              div flex_none size(7) rounded_full bg("#ansi2")
+              div min_w(0) truncate text_color("#foreground")
+                "api"
+              div flex_none text_color("#accent")
+                "•"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "running · 12m"
+            h_flex "
+`;
+
+exports[`a collie with pins has a star in each row and before the header's name, and the pinned targets first; one without has none 3`] = `
+"id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
+              h_flex min_w(0) gap(6) items_center
+                div flex_none text_size(16) text_color("#muted")
+                  "☆"
+                div min_w(0) truncate text_size(16) font_weight(650)
+                  "api"
+                div flex_none text_color("#muted")
+                  "
+`;

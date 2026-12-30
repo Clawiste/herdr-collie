@@ -203,20 +203,21 @@ export class Reads {
   }
 
   /**
-   * Puts a stored simulator choice into the targets that were read. They are read again only when that is under way or failed.
+   * Puts a stored simulator choice or pin into the targets that were read. They are read again only when that is under way or failed.
    *
    * @param {string} folder
    * @param {{ name: string, dir: string }} target
-   * @param {import("../core/protocol.js").SimChoice} sim
+   * @param {Pick<Target, "sim"> | Pick<Target, "pinned">} choice
    * @param {number} at  Unix milliseconds.
    */
-  choose(folder, target, sim, at) {
+  choose(folder, target, choice, at) {
     const entry = this.#folders.get(folder);
     if (entry === undefined || entry.reads.targets.kind === "idle") {
       return;
     }
     const { targets } = entry.reads;
-    const value = valueOf(targets)?.map((each) => (each.name === target.name && each.dir === target.dir ? { ...each, sim } : each)) ?? null;
+    const value =
+      valueOf(targets)?.map((each) => (each.name === target.name && each.dir === target.dir ? { ...each, ...choice } : each)) ?? null;
     if (targets.kind !== "ready") {
       entry.reads = { ...entry.reads, targets: { ...targets, last: value } };
       this.want(folder, "targets", at, "person");

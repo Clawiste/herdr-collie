@@ -122,6 +122,30 @@ test("the tests key takes only test targets: the remembered one, else the one th
   expect(chosen("test", { runs: [process("web-9")] })).toBeNull();
 });
 
+test("the first pin goes before the last run and after the remembered target; the tests key takes the first pinned tests, and stop no pin", () => {
+  const targets = [
+    target("web", { pinned: false }),
+    target("lint", { kind: "task", pinned: true }),
+    target("api", { pinned: true }),
+    target("unit", { kind: "test", pinned: true }),
+  ];
+  const runs = [process("web-9", { since: 9 }), process("e2e-3", { kind: "test", since: 8 })];
+  expect(chosen("run", { targets })).toBe("lint");
+  expect(chosen("run", { targets, runs })).toBe("lint");
+  expect(chosen("run", { targets, runs, remembered: WEB })).toBe("web");
+  expect(chosen("test", { targets, runs })).toBe("unit");
+  expect(chosen("test", { targets, runs, remembered: WEB })).toBe("unit");
+  expect(chosen("test", { targets: targets.slice(0, 3), runs: [] })).toBeNull();
+  expect(chosen("stop", { targets, runs })).toBe("web");
+  expect(chosen("stop", { targets })).toBeNull();
+});
+
+test("the first pin brings its own newest run along", () => {
+  const targets = [target("web"), target("lint", { kind: "task", pinned: true })];
+  const runs = [process("lint-1", { since: 1, ...ENDED }), process("lint-2", { since: 2 }), process("web-9", { since: 9 })];
+  expect(usual("run", knowing({ targets, runs }))).toMatchObject({ name: "lint", run: { id: "lint-2" } });
+});
+
 test("what is selected counts, but the tests key passes over anything that is no test", () => {
   const web = usual("run", knowing({ remembered: WEB }));
   const unit = usual("run", knowing({ remembered: { name: "unit", dir: "/code/app" } }));
