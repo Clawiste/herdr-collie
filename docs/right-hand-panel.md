@@ -4,7 +4,8 @@ Collie can also stand where Herdr shows Files and Changes, to the right of your 
 work in: go to a terminal in another folder and the panel goes along. Which run, tab, filter and search you had is kept for each of the
 last five folders. While you type in its filter or search, while its list of targets is open, or while it asks you something, it stays
 where it is. A target you choose then stays chosen for that folder, although the terminal has moved to another one: once the list closes,
-the panel goes along to the terminal's folder, and `r` runs what is on show there.
+the panel goes along to the terminal's folder, and `r` runs what is on show there. In a folder where you chose nothing yet and nothing
+runs, that is the first pinned target.
 
 It has no ×: `q` closes the right-hand panel, never one of your terminals. While the panel is closed or shows Files or Changes, Collie
 lets go of its connection within about a minute. When you come back, it catches up.

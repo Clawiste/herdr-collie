@@ -164,7 +164,7 @@ function targetSheet(state, open, { layout, top, now }, actions, scrolls, inputs
       at: open.at,
       list: {
         rows: open.rows.map((row) => {
-          const { name, dir } = row.target;
+          const { name, dir, pinned } = row.target;
           const { facts, tone } = lastRun(row, now);
           const parts = dir.split("/");
           const twins = open.rows.flatMap(({ target }) => (target.name === name && target.dir !== dir ? [target.dir.split("/")] : []));
@@ -178,6 +178,16 @@ function targetSheet(state, open, { layout, top, now }, actions, scrolls, inputs
             tone,
             current: row.target === current,
             pick: { ok: true },
+            ...(pinned === undefined
+              ? {}
+              : {
+                  star: {
+                    on: pinned,
+                    press: (/** @type {import("gpui-kit").Context} */ cx) => {
+                      actions.tell({ kind: "star-pressed", name, dir }, cx);
+                    },
+                  },
+                }),
           };
         }),
         split: open.rows.length,

@@ -128,9 +128,9 @@ function isStillThere(run, { place, targets }) {
 }
 
 /**
- * What the key works on when no panel says it: the target last chosen for the folder, else that of the last run there
- * of the folder's own worktree.
- * For a stop, a target that no longer runs does not count: then it is the newest run there that still does.
+ * What the key works on when no panel says it: the target last chosen for the folder, else the first pinned one, else that of the last
+ * run there of the folder's own worktree. For a stop, a pin or a target that no longer runs does not count: then it is the newest run
+ * there that still does.
  *
  * @param {Deed} does
  * @param {Known} known
@@ -148,6 +148,10 @@ export function usual(does, known) {
     if (subject !== null && !gone && meant(does, subject) !== null) {
       return subject;
     }
+  }
+  const pin = does === "stop" ? undefined : targets.find(({ pinned, kind }) => pinned === true && (does === "run" || kind === "test"));
+  if (pin !== undefined) {
+    return subjectOf(newestRun(runs, pin), pin, targets, processes);
   }
   /** @type {Process | null} */
   let last = null;

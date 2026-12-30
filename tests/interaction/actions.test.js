@@ -803,6 +803,45 @@ test("a refused simulator choice says why and keeps the old one", async () => {
   expect(on(panel)).toContain('"Head off"');
 });
 
+test("P pins the target on show and unpins it; a click on a star does it for its row, and the run on show stays", async () => {
+  targets = [target("web", { pinned: false }), target("ios", { kind: "app", pinned: false })];
+  app.answers.set("pin.set", ({ target: name, pinned }) => ({ result: { target: name, pinned } }));
+  const panel = await live([process("web-1")]);
+  await press(panel, "shift-p");
+  expect(on(panel)).toContain('"pinned web"');
+  expect(on(panel)).toMatch(/id\("collie-name"\)[^]*?"\u2605"[^]*?"web"/);
+  await press(panel, "shift-p");
+  expect(on(panel)).toContain('"unpinned web"');
+  await press(panel, "1");
+  await click(panel, "collie-star-/code/app/ios");
+  expect(on(panel)).toContain('"collie-target-input"');
+  expect(on(panel)).toMatch(/id\("collie-star-\/code\/app\/ios"\)[^]*?"\u2605"[^]*?id\("collie-star-\/code\/app\/web"\)[^]*?"\u2606"/);
+  await press(panel, "escape");
+  expect(on(panel)).toMatch(/id\("collie-name"\)[^]*?"\u2606"[^]*?"web"/);
+  expect(asked("pin.set")).toEqual([
+    { target: "web", cwd: "/code/app", pinned: true },
+    { target: "web", cwd: "/code/app", pinned: false },
+    { target: "ios", cwd: "/code/app", pinned: true },
+  ]);
+  expect([...asked("stop"), ...runs()]).toEqual([]);
+});
+
+test("a pin whose answer is lost is read again and not sent again", async () => {
+  targets = [target("web", { pinned: false })];
+  app.answers.set("pin.set", () => {
+    targets = [target("web", { pinned: true })];
+    return null;
+  });
+  const panel = await live([process("web-1")]);
+  await press(panel, "shift-p");
+  app.peer.drop();
+  await pass(5000);
+  app.peer.say({ ...QUIET, cursor: "c2", reset: true, processes: [process("web-1")] });
+  await pass(1000);
+  expect(on(panel)).toMatch(/id\("collie-name"\)[^]*?"\u2605"[^]*?"web"/);
+  expect(asked("pin.set")).toHaveLength(1);
+});
+
 test("a mistake in collie.toml is said, and gone once the panel looks again", async () => {
   app.answers.set("targets", () => ({ error: { code: "config", message: "collie.toml: expected `=`" } }));
   const panel = await live();

@@ -63,7 +63,9 @@ Two things a terminal has are missing in a run:
 
 - In Herdr's storage for the mod: which metadata columns you picked, whether the running list is hidden, and which build of the daemon collie warned
   about.
-- In Herdr's shared state: the target that you last selected, for each folder. The keys that work everywhere read it.
+- In Herdr's shared state: the target that was on show when you last used the panel, for each folder. The keys that work everywhere read it.
+
+Pins are not the panel's: collie stores them for the repository.
 
 Logs, tests and problems are only in memory, at most the last 5,000 lines of each run on show. Collie keeps its own logs.
 

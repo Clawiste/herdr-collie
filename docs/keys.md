@@ -30,6 +30,7 @@ that only moves or filters, such as `collie.next`, acts in all of them.
 | `collie.next-block`       | `tab`           | Next part of the panel: the running list or the log, tests or problems        |
 | `collie.previous-block`   | `shift-tab`     | Previous part                                                                 |
 | `collie.targets`          | `1`             | Choose one of this folder's targets in a list                                 |
+| `collie.pin`              | `shift-p`       | Pin the target, or unpin it                                                   |
 | `collie.tests`            | `2`             | The tests of the target on show, beside its log                               |
 | `collie.history`          | `3`             | Open or fold the recent runs, those of this repository that ended             |
 | `collie.dibs`             | `4`             | Next dib in the running list: a port, simulator, device or database           |
@@ -67,6 +68,9 @@ that only moves or filters, such as `collie.next`, acts in all of them.
   ×, or `cmd-j` again. In the [right-hand panel](right-hand-panel.md), `q` closes that panel.
 - `1`, or a click on the name in the header, opens the list of targets. Type to narrow it: `1`, `ap`, `enter` shows `api`. Neither the
   list nor `enter` in it starts or stops anything.
+- `P` pins the target on show; press it again to unpin it. In the list, a click on the star of a row does that. Pinned targets stand first
+  there, as in `★ api`. Without a live run, a panel where you chose nothing yet shows the first one. The pins are collie's, shared with
+  `collie tui` and by all worktrees of the repository; `collie pin api` sets one too. Collie 0.2.0 has none, so there are no stars.
 - `3`, or a click on RECENT at the end of the running list, opens the last six ended runs and folds them again. Moving down past the last
   one shows six more. For example, `3`, then `j` until `core tests ✗ 2 failed` is chosen, shows how that run ended. Opening and folding
   leave the run on show as it is.
@@ -128,8 +132,9 @@ the kitty keyboard protocol, as some editors do, got `cmd-r`, `cmd-u` and `cmd-.
 line another key, such as `"cmd-shift-r"`.
 
 **Which target.** With the panel on screen it is the one shown there, also when the panel picked it by itself; with several panels, in
-the one you used last. Else it is the one you last selected for the folder of the focused terminal, else the last one that ran there,
-else a short list asks. `cmd-u` does the same with tests only: a selected dev server is passed over for the folder's last test. `cmd-.`
+the one you used last. Else it is the one that was on show when you last used the panel in the folder of the focused terminal, else the
+first pinned one, else the last one that ran there, else a short list asks. `cmd-u` does the same with tests only: a selected dev server
+is passed over for the first pinned tests, else the folder's last ones. `cmd-.` does not look at pins. It
 stops the newest run there that still goes on when nothing is selected, or when the target you last selected has ended. It does so too
 when the panel shows a target by itself that is not running. On one that you chose in the panel and that has ended, it only says so.
 A run of another worktree inside the folder does not count as the last or newest one: in `app`, one in `app/.claude/worktrees/fix` is

@@ -251,11 +251,11 @@ export class SharedLink {
   /**
    * @param {string} folder
    * @param {{ name: string, dir: string }} target
-   * @param {import("../core/protocol.js").SimChoice} sim  What collie stored for it.
+   * @param {Parameters<Reads["choose"]>[2]} choice  What collie stored for it.
    * @param {number} at  Unix milliseconds.
    */
-  choose(folder, target, sim, at) {
-    this.#reads.choose(folder, target, sim, at);
+  choose(folder, target, choice, at) {
+    this.#reads.choose(folder, target, choice, at);
     this.#wake();
   }
 

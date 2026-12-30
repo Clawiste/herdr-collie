@@ -104,6 +104,8 @@ function asked(request) {
       return { method: `lease.${request.kind}`, params: { id: request.lease } };
     case "sim":
       return { method: "sim.set", params: { target: request.target.name, cwd: request.target.dir, ...request.params } };
+    case "pin":
+      return { method: "pin.set", params: { target: request.target.name, cwd: request.target.dir, pinned: request.pinned } };
   }
 }
 
@@ -2036,7 +2038,12 @@ export default class Collie extends View {
       }
       case "store-sim":
         if (this.state !== null) {
-          this.link?.choose(this.state.place.folder, effect.target, effect.sim, Date.now());
+          this.link?.choose(this.state.place.folder, effect.target, { sim: effect.sim }, Date.now());
+        }
+        break;
+      case "store-pin":
+        if (this.state !== null) {
+          this.link?.choose(this.state.place.folder, effect.target, { pinned: effect.pinned }, Date.now());
         }
         break;
       case "browse": {

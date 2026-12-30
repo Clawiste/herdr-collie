@@ -172,6 +172,8 @@ function argsOf(method, params) {
         "--",
         text("target"),
       ];
+    case "pin.set":
+      return ["pin", ...(params["pinned"] === true ? [] : ["--rm"]), "--", text("target")];
     default:
       return [method];
   }

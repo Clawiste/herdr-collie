@@ -345,8 +345,8 @@ export function simSheet(shown, layout, actions, scroll, palette) {
 }
 
 /** @typedef {Pick<ReturnType<typeof import("../state/reducer.js").simRows>, "split" | "total"> & {
- *   rows: { id: string, name: string, facts: string, current: boolean, pick: { ok: boolean }, tone?: Parameters<typeof colorOf>[0] }[] }} PickList
- *   `tone`: of the dot before the name; without one there is no dot. */
+ *   rows: { id: string, name: string, facts: string, current: boolean, pick: { ok: boolean }, tone?: Parameters<typeof colorOf>[0], star?: { on: boolean, press: (cx: Context) => void } }[] }} PickList
+ *   `tone`: of the dot before the name; without one there is no dot. `star`: of a target that can be pinned. */
 
 /**
  * A list to pick one row from: those from `split` on are under their own title.
@@ -358,10 +358,12 @@ export function simSheet(shown, layout, actions, scroll, palette) {
  */
 export function pickBox({ title, at, list, input, empty, targets }, onPick, scroll, palette) {
   const { rows, split, total } = list;
-  const drawn = rows.map(({ id, name, facts, current, pick, tone }, index) => {
+  const drawn = rows.map(({ id, name, facts, current, pick, tone, star }, index) => {
     const line = h_flex().id(`collie-pick-${id}`).flex_none().h(SIM_ROW);
-    const row = (targets === undefined ? line.w_full().px(12) : line.mx(4).px(10).rounded(6))
-      .gap(8)
+    const row = (
+      targets === undefined ? line.w_full().px(12) : (star === undefined ? line.mx(4).px(10) : line.mx(4).pl(6).pr(10)).rounded(6)
+    )
+      .gap(star === undefined ? 8 : 6)
       .items_center()
       .text_size(13)
       .cursor_pointer()
@@ -369,6 +371,28 @@ export function pickBox({ title, at, list, input, empty, targets }, onPick, scro
         onPick(index, cx);
         cx.stop_propagation();
       })
+      .children(
+        star === undefined
+          ? []
+          : [
+              h_flex()
+                .id(`collie-star-${id}`)
+                .flex_none()
+                .size(22)
+                .items_center()
+                .justify_center()
+                .rounded(4)
+                .text_size(14)
+                .text_color(star.on ? palette.working : palette.muted)
+                .hover((style) => style.bg(palette.raised))
+                .on_click((_event, cx) => {
+                  star.press(cx);
+                  cx.stop_propagation();
+                })
+                .tooltip(star.on ? "Unpin" : "Pin")
+                .child(star.on ? "\u2605" : "\u2606"),
+            ],
+      )
       .children(tone === undefined ? [] : [div().flex_none().size(7).rounded_full().bg(colorOf(tone, palette))])
       .child(div().min_w(0).truncate().text_color(palette.foreground).child(name))
       .children(current ? [div().flex_none().text_color(palette.accent).child("\u2022")] : [])

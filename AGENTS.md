@@ -20,7 +20,8 @@ touch `mods/collie/`. Every `AGENTS.md` under `.tmp/` is a copy that a test's He
 - Do what was asked. List other fixes you would make instead of making them.
 - Fix a bug where it starts, and add the test that would have caught it.
 - Say what you ran and what you saw. Do not call a screen or a key working when only its unit test ran.
-- The mod needs no change in collie. In `docs/parity.md`, fill in only the Test column.
+- The mod needs no change in collie, except for pins, which collie 0.2.0 lacks: a target without the field `pinned` says so.
+  In `docs/parity.md`, fill in only the Test column.
 - The mod never edits collie's config, never restarts or stops its daemon, and never starts it again once collie answered that it runs.
   "Other machines" names the one moment there in which that can still happen.
 
@@ -95,7 +96,7 @@ COLLIE_HOLDER=herdr-collie collie …`, so its CLI calls and its requests have o
   counts them, so a hung shell is ended also after Herdr dropped the call. Before the signal, ending means the whole tree; after it, only
   collie's own process: a daemon that `collie run` started has its own session, but is its child until it exits.
 - Panel props are `{ cwd: string, machine: string | null }`. Opened from the palette it gets none, and takes the focused space's.
-  Commands are `collie.<name>`, one for each of K1 to K51 and K61; `core/commands.js` lists them, and the other keys too. Herdr hands a
+  Commands are `collie.<name>`, one for each of K1 to K51, K61 and K64; `core/commands.js` lists them, and the other keys too. Herdr hands a
   command to every panel on screen, not only the focused one. One that acts outside the panel, closes it or covers it with a sheet,
   such as the help or the list of targets (`actsOutside`), runs only in the panel that `lastUsed` names: all are asked to draw,
   and of those that did, the one the person used last. Others move every panel, and the one that `lastUsed` names remembers its new choice.
@@ -158,15 +159,17 @@ A reopened panel first chooses from what the link still knows. If that run had e
 live one at collie's first whole answer (`completeAt`), unless the person chose a run or moved in the log before that.
 
 A run is chosen by itself only while the keys are in the running list and neither a target nor a dib is chosen: otherwise `s` could stop a run that
-the person never chose. It is this worktree's first live one; without one the panel shows the first target. For the same reason, a number
-key, `tab` or a click on a tab leaves the run on show. With nothing running, the keys go to the content, and the first key or
-click used there gives it the focus for good.
+the person never chose. It is this worktree's first live one; without one the panel shows the first pinned target, else the first one.
+For the same reason, a number key, `tab`, a click on a tab, or pinning leaves the run on show. With nothing running, the keys go
+to the content, and the first key or click used there gives it the focus for good.
 
 The same holds for the list of targets: opening it, typing in it and closing it leave the run on show, and only `enter` or a click on a row
 chooses. While it is open, `track` in the reducer waits, and a run that would be shown waits in `next` of `open`, so nothing that collie
 says changes the run under it; on closing it catches up. The rows are kept in `open` and made in the reducer, so that drawing only reads
 them and the highlight stays on its target. When that is gone, nothing is highlighted, and `enter` says so. A click names its target, not
 its row, since the rows can change after they were drawn.
+
+When a pin is refused or its answer is lost, the targets are read again and the pin is not sent again.
 
 ## In Herdr's right-hand panel
 

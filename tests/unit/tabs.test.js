@@ -112,6 +112,18 @@ test("targets that only build come last, in their own order", () => {
   ]);
 });
 
+test("pinned targets come first, in collie's order, also one that only builds", () => {
+  const list = [
+    target("web"),
+    target("gen", { kind: "build", pinned: true }),
+    target("docs", { kind: "build" }),
+    target("api", { pinned: true }),
+  ];
+  const names = (/** @type {typeof list} */ targets) => targetRows(targets, new Map(), []).map((row) => row.target.name);
+  expect(names(list)).toEqual(["gen", "api", "web", "docs"]);
+  expect(names(list.map((each) => ({ ...each, pinned: false })))).toEqual(["web", "api", "gen", "docs"]);
+});
+
 test("a target shows how its newest run stands", () => {
   const web = target("web");
   expect(standing(web, null)).toBe("\u2013");

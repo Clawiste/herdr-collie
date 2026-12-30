@@ -168,6 +168,7 @@ export const PROTOCOL = 1;
  * @property {string} kind
  * @property {{ kind: string }[]} [needs]
  * @property {SimChoice | null} [sim]  Null when no runtime is installed. Absent when it needs no simulator.
+ * @property {boolean} [pinned]  Absent from a collie that has no pins.
  */
 
 /** @typedef {{ id: string, name: string }} DeviceType */

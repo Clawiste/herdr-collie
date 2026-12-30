@@ -10,7 +10,7 @@ import { ago } from "./age.js";
  */
 
 /**
- * Those that only build come last.
+ * The pinned ones come first, and of the others those that only build last. Each part is in collie's order.
  *
  * @param {readonly Target[]} targets
  * @param {ReadonlyMap<string, Process>} processes
@@ -19,10 +19,13 @@ import { ago } from "./age.js";
  */
 export function targetRows(targets, processes, history) {
   const runs = [...processes.values(), ...(history ?? [])];
-  return [...targets.filter(({ kind }) => kind !== "build"), ...targets.filter(({ kind }) => kind === "build")].map((target) => {
-    const run = newestRun(runs, target);
-    return { target, run: run ?? (history === null ? "unknown" : null), text: standing(target, run) };
-  });
+  const place = (/** @type {Target} */ { pinned, kind }) => (pinned === true ? 0 : kind === "build" ? 2 : 1);
+  return [...targets]
+    .sort((left, right) => place(left) - place(right))
+    .map((target) => {
+      const run = newestRun(runs, target);
+      return { target, run: run ?? (history === null ? "unknown" : null), text: standing(target, run) };
+    });
 }
 
 /**

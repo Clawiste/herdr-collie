@@ -6881,6 +6881,10 @@ exports[`the help at 280 by 800 1`] = `
                       "1"
                     "choose a target"
                   w(88)
+                    id("collie-help-anywhere-P")
+                      "P"
+                    "pin / unpin the target"
+                  w(88)
                     id("collie-help-anywhere-2")
                       "2"
                     "the target's tests"
@@ -7267,6 +7271,10 @@ exports[`the help at 368 by 800 1`] = `
                     id("collie-help-anywhere-1")
                       "1"
                     "choose a target"
+                  w(88)
+                    id("collie-help-anywhere-P")
+                      "P"
+                    "pin / unpin the target"
                   w(88)
                     id("collie-help-anywhere-2")
                       "2"
@@ -7655,6 +7663,10 @@ exports[`the help at 519 by 800 1`] = `
                       "1"
                     "choose a target"
                   w(88)
+                    id("collie-help-anywhere-P")
+                      "P"
+                    "pin / unpin the target"
+                  w(88)
                     id("collie-help-anywhere-2")
                       "2"
                     "the target's tests"
@@ -8042,6 +8054,10 @@ exports[`the help at 520 by 800 1`] = `
                       "1"
                     "choose a target"
                   w(88)
+                    id("collie-help-anywhere-P")
+                      "P"
+                    "pin / unpin the target"
+                  w(88)
                     id("collie-help-anywhere-2")
                       "2"
                     "the target's tests"
@@ -8428,6 +8444,10 @@ exports[`the help at 859 by 800 1`] = `
                     id("collie-help-anywhere-1")
                       "1"
                     "choose a target"
+                  w(88)
+                    id("collie-help-anywhere-P")
+                      "P"
+                    "pin / unpin the target"
                   w(88)
                     id("collie-help-anywhere-2")
                       "2"
@@ -8820,6 +8840,10 @@ exports[`the help at 860 by 800 1`] = `
                       "1"
                     "choose a target"
                   w(88)
+                    id("collie-help-anywhere-P")
+                      "P"
+                    "pin / unpin the target"
+                  w(88)
                     id("collie-help-anywhere-2")
                       "2"
                     "the target's tests"
@@ -9211,6 +9235,10 @@ exports[`the help at 1400 by 800 1`] = `
                       "1"
                     "choose a target"
                   w(88)
+                    id("collie-help-anywhere-P")
+                      "P"
+                    "pin / unpin the target"
+                  w(88)
                     id("collie-help-anywhere-2")
                       "2"
                     "the target's tests"
@@ -9571,6 +9599,10 @@ exports[`the help at 280 by 300 1`] = `
                     id("collie-help-anywhere-1")
                       "1"
                     "choose a target"
+                  w(88)
+                    id("collie-help-anywhere-P")
+                      "P"
+                    "pin / unpin the target"
                   w(88)
                     id("collie-help-anywhere-2")
                       "2"
@@ -9935,6 +9967,10 @@ exports[`the help at 520 by 240 1`] = `
                     id("collie-help-anywhere-1")
                       "1"
                     "choose a target"
+                  w(88)
+                    id("collie-help-anywhere-P")
+                      "P"
+                    "pin / unpin the target"
                   w(88)
                     id("collie-help-anywhere-2")
                       "2"
@@ -10303,6 +10339,10 @@ exports[`the help at 1400 by 200 1`] = `
                     id("collie-help-anywhere-1")
                       "1"
                     "choose a target"
+                  w(88)
+                    id("collie-help-anywhere-P")
+                      "P"
+                    "pin / unpin the target"
                   w(88)
                     id("collie-help-anywhere-2")
                       "2"
