@@ -77,6 +77,37 @@ test("the last run is the newest of the folder, not of the machine, and never on
   expect(chosen("run", { runs: [...runs].reverse() })).toBe("lint");
 });
 
+test("no key takes a newer run of a worktree inside the folder", () => {
+  const nested = { dir: "/code/app/.claude/worktrees/fix", worktree: "/code/app/.claude/worktrees/fix" };
+  const runs = [
+    process("web-1", { since: 1 }),
+    process("unit-2", { since: 2, kind: "test", ...ENDED }),
+    process("dev-3", { since: 3, ...nested }),
+    process("check-4", { since: 4, kind: "test", ...nested }),
+  ];
+  expect(["run", "test", "stop"].map((does) => chosen(/** @type {"run" | "test" | "stop"} */ (does), { runs }))).toEqual([
+    "unit",
+    "unit",
+    "web",
+  ]);
+  expect(chosen("stop", { runs: runs.slice(1) })).toBeNull();
+  const place = { ...PLACE, folder: nested.dir, root: nested.dir };
+  expect(chosen("stop", { runs, place })).toBe("check");
+});
+
+test("in a subfolder, the worktree's own run in a folder beside it does not count, one above it does", () => {
+  const place = { ...PLACE, folder: "/code/app/web" };
+  const runs = [process("web-1", { since: 1 }), process("api-2", { since: 2, dir: "/code/app/api" })];
+  expect(chosen("stop", { runs, place })).toBe("web");
+});
+
+test("outside git, a run in a folder below counts, though collie names that folder as its worktree", () => {
+  const place = { folder: "/code/app", root: "/code/app", repo: "/code/app" };
+  const runs = [process("api-1", { dir: "/code/app/api", worktree: "/code/app/api" })];
+  expect(chosen("run", { runs, place })).toBe("api");
+  expect(chosen("stop", { runs, place })).toBe("api");
+});
+
 test("stop takes the last one that still runs, and one of collie exec too", () => {
   expect(chosen("stop", { runs: [process("web-1"), process("lint-2", { since: 90_000, ...ENDED })] })).toBe("web");
   expect(chosen("stop", { runs: [process("cargo test-4", { kind: "exec" })] })).toBe("cargo test");
