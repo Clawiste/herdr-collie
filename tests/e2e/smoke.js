@@ -252,7 +252,8 @@ async function look(picture, words) {
           return {
             text: ObjC.unwrap(line.topCandidates(1))[0].string.js,
             left: part.origin.x + origin.x * part.size.width,
-            middle: part.origin.y + (origin.y + size.height / 2) * part.size.height,
+            right: part.origin.x + (origin.x + size.width) * part.size.width,
+            edges: [origin.y, origin.y + size.height].map((y) => part.origin.y + y * part.size.height),
           };
         });
       });
@@ -260,10 +261,14 @@ async function look(picture, words) {
       const at = text.indexOf(words);
       if (at === -1) return JSON.stringify({ text, ground: null });
       let end = 0;
-      const { left, middle } = lines.find((line) => (end += line.text.length + 1) > at);
+      const { left, right, edges } = lines.find((line) => (end += line.text.length + 1) > at);
       const pixels = $.NSBitmapImageRep.imageRepWithContentsOfFile(path);
-      const beside = pixels.colorAtXY(Math.max(0, left - 4), pixels.pixelsHigh - middle);
-      return JSON.stringify({ text, ground: beside.brightnessComponent > 0.5 ? "light" : "dark" });
+      // One pixel can be part of a letter or an icon. Few of those reach the upper and lower edge of a line, so most pixels there are its ground.
+      const along = edges.flatMap((y) =>
+        Array.from({ length: 50 }, (_, at) => pixels.colorAtXY(left + ((right - left) * at) / 50, pixels.pixelsHigh - y)),
+      );
+      const light = along.filter((pixel) => pixel.brightnessComponent > 0.5);
+      return JSON.stringify({ text, ground: light.length > along.length / 2 ? "light" : "dark" });
     }`;
   /** @type {unknown} */
   const seen = JSON.parse(await succeed(["osascript", "-l", "JavaScript", "-e", script, picture, words]));
@@ -1355,9 +1360,9 @@ async function sized() {
     }
     await reloadMod();
     await pause(DRAWN_MS);
-    await bothThemes(`05-${width}-log`, "GET /api/items", { also: ["RUNNING", "RECENT"] });
+    await bothThemes(`05-${width}-log`, "GET /api/items", { also: ["RUNNING", "words"] });
     await press("z");
-    await bothThemes(`05-${width}-hidden`, "GET /api/items", { without: width === "full" ? ["RUNNING", "RECENT"] : ["RECENT"] });
+    await bothThemes(`05-${width}-hidden`, "GET /api/items", { without: width === "full" ? ["RUNNING", "words"] : ["words"] });
     await press("z");
     await openTests();
     await bothThemes(`05-${width}-tests`, "ALL TESTS", { also: ["RUNNING"] });
@@ -1541,7 +1546,6 @@ async function docked(port) {
       ])) {
         await choose(child);
         await pause(KEY_MS);
-        // The colours are read beside the first words: beside a file's name that can be its icon.
         await shot(`06-dock-${String(px)}-${child}-${appearance}.png`, "Agents show up here", appearance, { also: [words] });
       }
     }
