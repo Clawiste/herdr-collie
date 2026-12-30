@@ -57,7 +57,8 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   releases it and `n` renews it for 2 hours, or its two buttons do. The bottom line says what else `x` does, as in `x release, stops web`.
   Selecting one leaves the run on show as it is.
 - `r` or `R` runs, builds or restarts the chosen target, `s` stops it, `o` opens its port or simulator, and `a` goes to the terminal that
-  started it; the header has a button for each. A target that somebody else holds is taken over only after `y`.
+  started it; the header has a button for each. On an ended run, `r` starts nothing while a newer run of the target is live, and says so.
+  A target that somebody else holds is taken over only after `y`.
 - Each start goes through your own shell, here and on another machine, so a run has the variables of a new terminal, those of `.zshrc`
   included. This works with zsh, bash and fish. When the shell takes longer than 10 seconds or ends too early, the target starts without
   them and a message says so; [Your shell](docs/safety.md#your-shell) has the details.

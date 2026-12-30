@@ -7,9 +7,9 @@ import { fail, ok } from "./result.js";
 /**
  * What the header shows and the actions work on: a run, a target, or a run with the target it is of.
  *
- * @typedef {{ name: string, dir: string, kind: string, run: Process | null, live: Process | null, target: Target | null }} Subject
+ * @typedef {{ name: string, dir: string, kind: string, run: Process | null, live: Process | null, replaces: boolean, target: Target | null }} Subject
  *   `target` is null when its run is not of this folder. `run` is null for a target that never ran. `live` is the run while collie still
- *   has it running: a run that collie lost never got an end.
+ *   has it running: a run that collie lost never got an end. `replaces`: a start would stop a live run, which need not be the one on show.
  */
 /**
  * What an action would do, or why it may not.
@@ -70,10 +70,15 @@ export function newestRun(processes, target) {
  */
 export function subjectOf(run, target, targets, processes) {
   const live = run !== null && isLive(run) && processes.has(run.id) ? run : null;
+  const named = target ?? (run && { name: run.target, dir: run.dir });
+  const replaces =
+    named !== null && [...processes.values()].some((each) => isLive(each) && each.scope !== "build-only" && isOf(each, named));
   if (target !== null) {
-    return { name: target.name, dir: target.dir, kind: target.kind, run, live, target };
+    return { name: target.name, dir: target.dir, kind: target.kind, run, live, replaces, target };
   }
-  return run && { name: run.target, dir: run.dir, kind: run.kind, run, live, target: targets.find((each) => isOf(run, each)) ?? null };
+  return (
+    run && { name: run.target, dir: run.dir, kind: run.kind, run, live, replaces, target: targets.find((each) => isOf(run, each)) ?? null }
+  );
 }
 
 /**
@@ -88,17 +93,21 @@ export function startKey({ name, dir }) {
 /**
  * @param {Subject} subject
  * @param {readonly string[]} only  Empty for the whole target.
- * @param {string | null} away  The machine it would run on, while that one cannot be reached.
+ * @param {{ away: string | null } | null} press  A press in the panel, which is about the run on show; `away` is the machine it would run on,
+ *   while that one cannot be reached. Null for a start of the target whatever is on show, and to ask only what a press is called.
  * @returns {Allowed<Start>}
  */
-export function starting({ name, dir, kind, live }, only, away) {
+export function starting({ name, dir, kind, run, live, replaces }, only, press) {
   if (kind === "exec") {
     return fail(`An exec run cannot be run again: ${name} has no target. Run its command again with collie exec.`);
   }
-  if (away !== null) {
-    return fail(unreachable(name, away));
+  if (press !== null && press.away !== null) {
+    return fail(unreachable(name, press.away));
   }
-  return ok({ verb: live !== null ? "Restart" : kind === "build" ? "Build" : "Run", name, dir, only });
+  if (press !== null && run !== null && live === null && replaces) {
+    return fail(`this run of ${name} has ended: a newer one is live`);
+  }
+  return ok({ verb: live !== null && replaces ? "Restart" : kind === "build" ? "Build" : "Run", name, dir, only });
 }
 
 /**

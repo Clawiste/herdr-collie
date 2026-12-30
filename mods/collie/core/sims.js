@@ -23,9 +23,10 @@ import { fail, ok } from "./result.js";
  *
  * @param {SimChoice} sim
  * @param {Process | null} live
+ * @param {boolean} restarts
  * @returns {string[]}
  */
-function runningNotes(sim, live) {
+function runningNotes(sim, live, restarts) {
   const { physical } = sim;
   const simulator = live?.simulator;
   /** @type {(string | undefined)[]} */
@@ -44,7 +45,7 @@ function runningNotes(sim, live) {
   return [
     ...(elsewhere.length === 0 ? [] : [`running: ${elsewhere.filter(Boolean).join(" \u00b7 ")}`]),
     ...(Array.isArray(simulator?.slim) ? ["running slim"] : []),
-    ...(elsewhere.length === 0 ? [] : ["applies on next run (r to restart)"]),
+    ...(elsewhere.length === 0 ? [] : [`applies on next run${restarts ? " (r to restart)" : ""}`]),
   ];
 }
 
@@ -52,13 +53,14 @@ function runningNotes(sim, live) {
  * @param {SimChoice | null} sim
  * @param {import("./loaded.js").Loaded<Simulators>} sims
  * @param {Process | null} live  The run on show, while it runs.
+ * @param {boolean} restarts  Whether `r` restarts it.
  * @returns {SimBar}
  */
-export function simBar(sim, sims, live) {
+export function simBar(sim, sims, live, restarts) {
   if (sim?.physical) {
     const { name, model, state } = sim.physical;
     const facts = [model, state].filter((part) => typeof part === "string").join(" \u00b7 ");
-    return { kind: "physical", name, facts, notes: runningNotes(sim, live) };
+    return { kind: "physical", name, facts, notes: runningNotes(sim, live, restarts) };
   }
   const simulators = valueOf(sims);
   if (simulators !== null && (sim === null || simulators.runtimes.length === 0)) {
@@ -73,7 +75,7 @@ export function simBar(sim, sims, live) {
     runtime: sim.runtime_name,
     installed: sim.installed,
     device: sim.device_name,
-    notes: [...(sim.default ? ["default"] : []), ...(sim.template ? ["template"] : []), ...runningNotes(sim, live)],
+    notes: [...(sim.default ? ["default"] : []), ...(sim.template ? ["template"] : []), ...runningNotes(sim, live, restarts)],
     head: sim.head,
     slim: Array.isArray(sim.slim) ? { on: true, label: `Slim on${except}` } : { on: false, label: "Slim off" },
   };
@@ -166,9 +168,10 @@ export function deviceRows({ runtimes, physical }, sim, text) {
  * @param {{ wanted: "place", from: SimChoice | null } | { wanted: "head" } | { wanted: "slim" }} change
  * @param {SimChoice} sim  The choice collie stored.
  * @param {boolean} live  Whether the target runs now, still with the choice before.
+ * @param {boolean} restarts  Whether `r` restarts it.
  */
-export function chosenText(change, sim, live) {
-  const later = live ? " \u2014 applies on next run (r to restart)" : "";
+export function chosenText(change, sim, live, restarts) {
+  const later = live ? ` \u2014 applies on next run${restarts ? " (r to restart)" : ""}` : "";
   if (sim.physical) {
     const { name, model, os } = sim.physical;
     return `${[name, model, os].filter((part) => typeof part === "string").join(" \u00b7 ")}${later}`;

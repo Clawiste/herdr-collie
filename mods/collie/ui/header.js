@@ -56,7 +56,7 @@ function buttonsOf(subject, { machine, away, terminals, start, failed, connected
   const buttons = [];
   if (start !== null) {
     const { kind, verb, label, only } = start;
-    const canStart = starting(subject, only, away).ok;
+    const canStart = starting(subject, only, { away }).ok;
     const plain = canStart ? "plain" : "dim";
     const isAgain = verb === "Restart" || kind === "row";
     const sign = isAgain ? "\u21bb" : "\u25b6";

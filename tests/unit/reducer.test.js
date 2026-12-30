@@ -1499,6 +1499,51 @@ test("while the target runs, each start of its tests says that it restarts the r
   expect(contentOf(marked)).toMatchObject({ marked: ["a::one"], rerun: { kind: "row", only: ["a::one"] } });
 });
 
+test("while a newer run is live, nothing of an ended run's tests is run again: r, F and the button only say so", () => {
+  const newer = process("unit-2", { kind: "test", since: 90 });
+  const old = then(after({ kind: "reads", reads: WITH_TESTS }, news(ENDED, newer), { kind: "tests", results: RESULTS }), {
+    kind: "recent-pressed",
+  }).state;
+  const inTests = then(old, { kind: "run-pressed", run: "unit-1" }, ...keys("2")).state;
+  const picked = then(inTests, ...keys("j")).state;
+  const marked = then(picked, ...keys("space")).state;
+  expect(toRun(inTests)).toMatchObject({ verb: "Run", label: "Run" });
+  expect(toRun(picked)).toMatchObject({ verb: "Run", label: "Rerun it" });
+  expect(toRun(marked)).toMatchObject({ verb: "Run", label: "Run 1 marked" });
+  const refused = /** @type {const} */ ({ kind: "say", text: "this run of unit has ended: a newer one is live" });
+  for (const state of [inTests, picked, marked]) {
+    expect(then(state, ...keys("r")).effects).toEqual([refused]);
+    expect(then(state, ...keys("shift-f")).effects).toEqual([refused]);
+  }
+  expect(then(picked, { kind: "button-pressed", does: "rerun-failure" }).effects).toEqual([refused]);
+  const alone = then(picked, news(ENDED, { ...newer, state: "exited", code: 0, ended_at: 95 })).state;
+  expect(startsOf(then(alone, ...keys("shift-f")))).toEqual([["unit", ["a::one", "three"]]]);
+});
+
+test("while only a build of the target is live, each start of its tests says that it runs them", () => {
+  const build = process("unit-2", { kind: "test", since: 90, scope: "build-only" });
+  const live = then(TESTS, news(build, ENDED), { kind: "run-pressed", run: "unit-2" }, ...keys("2", "j")).state;
+  expect(toRun(live)).toMatchObject({ verb: "Run", label: "Rerun it" });
+  expect(toRun(then(live, ...keys("space")).state)).toMatchObject({ verb: "Run", label: "Run 1 marked" });
+  expect(startsOf(then(live, ...keys("r")))).toEqual([["unit", ["a::one"]]]);
+});
+
+test("an answer about a simulator names r only while its own target is on show", () => {
+  const onIos = then(WEB_AND_IOS, { kind: "run-pressed", run: "ios-2" });
+  const asked = then(onIos.state, ...keys("h"));
+  const [ask] = asked.effects;
+  if (ask?.kind !== "ask") {
+    throw new Error("The choice is asked for.");
+  }
+  /** @type {Message} */
+  const answer = { kind: "answered", request: ask.request, result: { ok: true, value: { sim: choice({ head: true }) } } };
+  const later = "iPhone 17 Pro \u00b7 iOS 26.5 \u00b7 head on \u2014 applies on next run";
+  expect(then(asked.state, answer).effects).toContainEqual({ kind: "say", text: `${later} (r to restart)` });
+  const onWeb = then(asked.state, { kind: "run-pressed", run: "web-1" }).state;
+  expect(toRun(onWeb)).toMatchObject({ verb: "Restart" });
+  expect(then(onWeb, answer).effects).toContainEqual({ kind: "say", text: later });
+});
+
 test("with the help open, the first button keeps what r starts once it is closed", () => {
   const picked = then(TESTS, ...keys("j")).state;
   const helped = then(picked, ...keys("?")).state;
