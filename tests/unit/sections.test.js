@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { ago } from "../../mods/collie/core/age.js";
 import { repoOf } from "../../mods/collie/core/repos.js";
-import { badge, progress, quiet, runningRows, tone, waiting, who } from "../../mods/collie/core/sections.js";
+import { badge, progress, quiet, runningRows, tone, waiting, waits, who } from "../../mods/collie/core/sections.js";
 import { process } from "../support/samples.js";
 
 /** @typedef {import("../../mods/collie/core/protocol.js").Process} Process */
@@ -36,6 +36,37 @@ test("every live run is in its section, the oldest first, however collie sends t
   ];
   expect(listed(runs, repos)).toEqual(expected);
   expect(listed([...runs].reverse(), repos)).toEqual(expected);
+});
+
+test("a run belongs to the worktree it ran in, not to the folder that this one lies in", () => {
+  const nested = { dir: "/code/app/.claude/worktrees/x", worktree: "/code/app/.claude/worktrees/x" };
+  const runs = [
+    process("own-1"),
+    process("sub-2", { dir: "/code/app/crates/x" }),
+    process("mine-3", { ...nested, since: 3 }),
+    process("bot-4", { ...nested, holder: "claude:12", since: 4 }),
+    process("fix-5", { dir: "/code/fix", worktree: "/code/fix", since: 5 }),
+  ];
+  /** @type {[string, string][]} */
+  const repos = [nested.worktree, "/code/fix"].map((worktree) => [worktree, HERE.repo]);
+  expect(listed(runs, repos)).toEqual(["# yours", "own-1", "sub-2", "# other worktrees", "mine-3", "bot-4", "fix-5"]);
+});
+
+test("the repo that collie names for a run counts before the one that its folder has now", () => {
+  const gone = { dir: "/code/gone", worktree: "/code/gone" };
+  const runs = [process("ours-1", { ...gone, repo: HERE.repo }), process("theirs-2", { ...gone, repo: "/code/shop/.git" })];
+  for (const now of [null, "/code/gone/.git", HERE.repo]) {
+    expect(listed(runs, [["/code/gone", now]])).toEqual(["# other worktrees", "ours-1", "# other projects", "theirs-2"]);
+  }
+});
+
+test("outside git a run in a folder of the panel's is yours", () => {
+  const rows = runningRows(
+    [process("sub-1", { dir: "/notes/site", worktree: "/notes/site" }), process("b-2")],
+    { folder: "/notes", root: "/notes", repo: "/notes" },
+    new Map(),
+  );
+  expect(rows.map((row) => "section" in row && row.section)).toEqual(["yours", "yours", "other projects", "other projects"]);
 });
 
 test("the sections have names only when there is more than yours", () => {
@@ -169,6 +200,21 @@ const WAITS = [
 
 test.each(WAITS)("what a run waits for: %p", (text, different, snapshot) => {
   expect(waiting(process("a-1", different), { processes: new Map(), leases: [], queue: [], builds: null, ...snapshot })).toBe(text);
+});
+
+/** @type {[string | null, Partial<Process>][]} */
+const SHORT_WAITS = [
+  [null, {}],
+  [null, { state: "queued" }],
+  ["waits for a build slot", { state: "queued", awaits_slot: true }],
+  ["waits for a build slot on macmini", { awaits_slot: true, remote: { name: "macmini", id: "x-1" } }],
+  ["waits for a lock", { state: "building", blocked: true }],
+  ["waits for iPhone", { state: "queued", device: { name: "iPhone", udid: "U" } }],
+  [null, { device: { name: "iPhone", udid: "U" } }],
+];
+
+test.each(SHORT_WAITS)("what a run's row says it waits for: %p", (text, different) => {
+  expect(waits(process("a-1", different))).toBe(text);
 });
 
 test("an age moves in steps of ten seconds, then of a minute", () => {

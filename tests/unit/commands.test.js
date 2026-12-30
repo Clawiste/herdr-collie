@@ -22,7 +22,7 @@ const SPEC = (await Bun.file(new URL("../../docs/parity.md", import.meta.url)).t
 const HELPED = HELP.flatMap(({ place, keys }) => keys.map(({ keys: caps, words }) => `${place}: ${caps.join(" ")}: ${words}`));
 
 test("the help has every key of docs/parity.md once, with the same words, and no other", () => {
-  expect(SPEC).toHaveLength(61);
+  expect(SPEC).toHaveLength(63);
   expect([...HELPED].sort()).toEqual([...SPEC].sort());
 });
 
@@ -32,7 +32,7 @@ test("every command has a key in the help", () => {
 });
 
 test("every key of the help that the whole panel knows has a command", () => {
-  const known = HELP.filter(({ place }) => !["all of Herdr", "lists, prompts"].includes(place));
+  const known = HELP.filter(({ place }) => !["all of Herdr", "lists, prompts", "a selected dib"].includes(place));
   const keys = known.flatMap(({ keys }) => keys.flatMap(({ keys: caps }) => caps.map((cap) => keystrokeOf(cap) ?? cap)));
   expect(keys.filter((key) => commandOf(key) === null)).toEqual([]);
 });
@@ -49,6 +49,16 @@ test("the bottom line takes as many keys as fit whole, and never tells of one th
   expect(caps(1000, false)).toEqual(["j k", "enter", "z", "cmd-c", "1", "/"]);
   expect(caps(200, true)).toEqual(["j k", "enter"]);
   expect(caps(20, true)).toEqual([]);
+});
+
+test("the bottom line begins with what x does to a selected dib, and cuts that when there is no room for all of it", () => {
+  const said = (/** @type {number} */ room) =>
+    hintsIn("dibs", room, true, { x: "release, stops ios-app, deletes the simulator" }).map(
+      ({ caps, words }) => `${caps.join(" ")} ${words}`,
+    );
+  expect(said(1000).slice(0, 3)).toEqual(["x release, stops ios-app, deletes the simulator", "n renew 2h", "4 next dib"]);
+  expect(said(200)).toHaveLength(1);
+  expect(said(200)[0]).toMatch(/^x release, stops ios-app.*\u2026$/);
 });
 
 test("the bottom line says what a key does now, and leaves out one that does nothing now", () => {
@@ -85,8 +95,8 @@ const KEYS = [
   ["2", { kind: "tests" }],
   ["3", { kind: "recent" }],
   ["4", { kind: "dibs" }],
-  ["tab", { kind: "block", by: 1 }],
-  ["shift-tab", { kind: "block", by: -1 }],
+  ["tab", { kind: "block" }],
+  ["shift-tab", { kind: "block" }],
   ["left", { kind: "section", by: -1 }],
   ["right", { kind: "section", by: 1 }],
   ["r", { kind: "run" }],

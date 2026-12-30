@@ -1,10 +1,12 @@
 import { wrap } from "./log-rows.js";
 
-/** From which width the lists stand beside the content, and from which the tabs stand beside the running list, in points. */
+/** From which width the running list stands beside the content, and from which its rows have room for what their runs hold, in points. */
 const WIDE = 860;
 const MEDIUM = 520;
 
 const SIDEBAR = 290;
+/** How high the running list's own line is, all that is left of a folded one below the content, in points. */
+export const LIST_LINE = 30;
 const LINE = 20;
 /** What the parts of the content take at most, in points. */
 const PART = { name: 42, header: 104, tabs: 36, tools: 44, stackedTools: 78, bottom: 32 };
@@ -17,18 +19,17 @@ const PART = { name: 42, header: 104, tabs: 36, tools: 44, stackedTools: 78, bot
  */
 
 /**
- * Where the parts of the panel are, in points. `room` is the content's width, `sidebar` the width of the lists beside it and `lists`
- * the height of the lists above it; these two are null while the lists are hidden.
+ * Where the parts of the panel are, in points. `room` is the content's width, `sidebar` the width of the running list beside it, null
+ * while it is hidden, and `list` the height of the running list below it, folded or not.
  *
  * `tools` says whether the log's tools stand in one row or in two.
  *
  * @typedef {{ room: number, chrome: Chrome, tools: "row" | "stacked" }} ContentLayout
  */
 /**
- * @typedef {ContentLayout & ({ kind: "wide", sidebar: number | null }
- *   | { kind: "medium", lists: number | null }
- *   | { kind: "narrow", lists: number | null })} Layout
+ * @typedef {ContentLayout & ({ kind: "wide", sidebar: number | null } | { kind: "medium" | "narrow", list: number })} Layout
  */
+/** @typedef {{ kind: "open", height: number } | { kind: "folded" } | { kind: "none" }} RunningList  `height`: what all its rows would take below the content. */
 
 /** How wide the content must be for the log's tools to stand in one row with their widest counts, in points. */
 const ROW_OF_TOOLS = 700;
@@ -48,20 +49,26 @@ function contentIn(height, room) {
 /**
  * @param {number} width  Of the panel; 0 until it is laid out, which counts as a wide one.
  * @param {number} height
- * @param {boolean} sidebar  Whether the person has it shown.
+ * @param {RunningList} running
  * @returns {Layout}
  */
-export function layoutOf(width, height, sidebar) {
-  const left = (height === 0 ? 800 : height) - PART.bottom;
-  if (width === 0 || width >= WIDE) {
+export function layoutOf(width, height, running) {
+  const tall = height === 0 ? 800 : height;
+  const left = tall - PART.bottom;
+  if (isWide(width)) {
     const whole = width === 0 ? 1200 : width;
-    return { kind: "wide", sidebar: sidebar ? SIDEBAR : null, ...contentIn(left, sidebar ? whole - SIDEBAR : whole) };
+    const sidebar = running.kind === "open" ? SIDEBAR : null;
+    return { kind: "wide", sidebar, ...contentIn(left, whole - (sidebar ?? 0)) };
   }
-  const kind = width >= MEDIUM ? "medium" : "narrow";
-  const [share, most, least] = kind === "medium" ? [0.4, 260, 84] : [0.45, 340, 120];
   const spare = left - PART.name - PART.tabs - 3 * LINE;
-  const lists = sidebar ? Math.round(Math.min(most, share * left, Math.max(least, spare))) : null;
-  return { kind, lists, ...contentIn(left - (lists ?? 0), width) };
+  const wanted = running.kind === "open" ? running.height : running.kind === "folded" ? LIST_LINE : 0;
+  const list = Math.floor(Math.min(wanted, tall / 2, Math.max(LIST_LINE, spare)));
+  return { kind: width >= MEDIUM ? "medium" : "narrow", list, ...contentIn(left - list, width) };
+}
+
+/** @param {number} width  Of the panel; 0 until it is laid out, which counts as a wide one. */
+export function isWide(width) {
+  return width === 0 || width >= WIDE;
 }
 
 /** From which width on a panel has room for a word in its search field, in points. */

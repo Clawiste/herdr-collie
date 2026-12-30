@@ -5,8 +5,8 @@ import { cutText } from "./drawing.js";
 
 /** @typedef {import("../core/layout.js").Layout} Layout */
 /**
- * @typedef {{ kind: "message", text: string } | { kind: "keys", block: import("../core/commands.js").Block, doing: import("../core/commands.js").Doing } | { kind: "running", count: number } | { kind: "none" }} Bottom
- *   `running`: how many runs there are, for a narrow panel that hides its lists. `none`: there is nothing that the keys could work on.
+ * @typedef {{ kind: "message", text: string } | { kind: "keys", block: import("../core/commands.js").Block, doing: import("../core/commands.js").Doing } | { kind: "none" }} Bottom
+ *   `none`: there is nothing that the keys could work on.
  */
 /** @typedef {(size: { width: number, height: number }, cx: import("gpui-kit").Context) => void} Resized */
 /**
@@ -58,7 +58,7 @@ export function keyButton(id, cap, palette, mono, press) {
 }
 
 /**
- * How many runs there are, which also shows the hidden lists.
+ * How many runs there are, which also shows the hidden running list.
  *
  * @param {string} id
  * @param {number} count
@@ -92,8 +92,6 @@ function bottomStart(bottom, { room, sidebar }, actions, palette, mono) {
       return [cutText("collie-message", bottom.text, TEXT_SIZE, room).text_color(palette.working)];
     case "none":
       return [];
-    case "running":
-      return [runningCount("collie-running", bottom.count, actions, palette)];
     case "keys":
       return hintsIn(bottom.block, room, sidebar, bottom.doing).map(({ caps, words }) =>
         h_flex()
@@ -180,20 +178,21 @@ export function bottomLine(bottom, { room, sidebar }, actions, palette, mono) {
 }
 
 /**
- * The lists beside the content or above it, and the bottom line.
+ * The running list beside the content or below it, and the bottom line.
  *
  * @param {Layout} layout
- * @param {import("gpui-kit").Element | null} lists  Null while they are hidden.
+ * @param {{ list: import("gpui-kit").Element | null, isOpen: boolean }} running  `list` is null while it is hidden.
  * @param {import("gpui-kit").Element[]} content  From top to bottom.
  * @param {Bottom} bottom
  * @param {FrameActions} actions
  * @param {import("./palette.js").Palette} palette
  * @param {string} mono
  */
-export function frame(layout, lists, content, bottom, actions, palette, mono) {
+export function frame(layout, { list, isOpen }, content, bottom, actions, palette, mono) {
   const isWide = layout.kind === "wide";
   const body = isWide ? h_flex().items_stretch() : v_flex();
   const rest = v_flex().flex_1().min_w(0).min_h(0).overflow_hidden().children(content);
+  const parts = [isWide ? rest.h_full() : rest.w_full(), ...(list === null ? [] : [list])];
   const room = layout.kind === "wide" ? layout.room + (layout.sidebar ?? 0) : layout.room;
   return v_flex()
     .flex_1()
@@ -204,8 +203,7 @@ export function frame(layout, lists, content, bottom, actions, palette, mono) {
         .flex_1()
         .w_full()
         .min_h(0)
-        .children(lists === null ? [] : [lists])
-        .child(isWide ? rest.h_full() : rest.w_full()),
+        .children(isWide ? parts.reverse() : parts),
     )
-    .child(bottomLine(bottom, { room, sidebar: lists !== null }, actions, palette, mono));
+    .child(bottomLine(bottom, { room, sidebar: isOpen }, actions, palette, mono));
 }

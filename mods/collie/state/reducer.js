@@ -16,6 +16,7 @@ import {
   withReason,
 } from "../core/actions.js";
 import { commandOf } from "../core/commands.js";
+import { dibName, isSameDib, releaseAlso, withDibs } from "../core/dibs.js";
 import { pastRuns, RECENT_STEP, recentRows } from "../core/history.js";
 import { valueOf } from "../core/loaded.js";
 import { FOLLOWING } from "../core/log-rows.js";
@@ -23,7 +24,7 @@ import { COLUMNS } from "../core/log-view.js";
 import { PROBLEM_KINDS, problemRows, problemText } from "../core/problems.js";
 import { failureText, isTestRun, reportOf, showsReport } from "../core/report.js";
 import { fail } from "../core/result.js";
-import { inside, runningRows } from "../core/sections.js";
+import { isOwn, runningRows } from "../core/sections.js";
 import { chosenText, deviceRows, runtimeRows } from "../core/sims.js";
 import { noTargets, targetRows } from "../core/targets.js";
 import { failedIn, markedIn, marking, testLines } from "../core/test-tree.js";
@@ -66,6 +67,8 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  * @property {import("../core/history.js").PastRun[]} past  All of them; `rows` has the part that `recent` shows.
  * @property {Recent} recent
  * @property {Lease[]} leases
+ * @property {import("../core/snapshot.js").Snapshot["queue"]} queue
+ * @property {import("../core/snapshot.js").Snapshot["builds"]} builds
  * @property {ReadonlySet<string>} terminals  Those the app has.
  * @property {import("../flows/reads.js").FolderReads} reads  What collie was asked about the panel's folder.
  * @property {ReadonlyMap<string, import("../core/test-tree.js").Results>} results  The tests that were read, by `testsKey`.
@@ -87,14 +90,14 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  * @property {string | null} tuist  The Tuist file in a folder without targets.
  * @property {{ name: string, dir: string, chosenBy: ChosenBy } | null} aim
  *   The target chosen among the targets: `chosen` is always its newest run, if any.
- * @property {number | null} lease  The one chosen among the dibs; the first one when it is not held any more.
+ * @property {number | null} lease  The dib selected in the running list, one that is held; null for none.
  * @property {ReadonlySet<string>} pending  The actions under way: none starts twice.
  * @property {number} turn  Counts the presses that start something: an answer to an older one changes nothing.
  * @property {(Process & { chosenBy: ChosenBy }) | null} chosen  The run on show, as collie last gave it; it stays when the run is gone.
  * @property {boolean} settled
  *   False while the panel may still choose another run by itself: its first choice is from what collie said before the panel was opened.
- * @property {"tab" | "list" | "log"} focus  "tab": the dibs. A list without a run hands the keys to the content, see
- *   `blockOf`, and the first one used there makes this "log".
+ * @property {"list" | "log"} focus  A list without a run or a selected dib hands the keys to the content, see `blockOf`, and the first one
+ *   used there makes this "log".
  * @property {import("../core/log-rows.js").LogPlace} log
  * @property {LogView} view
  * @property {Open | null} open
@@ -115,8 +118,7 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "targets", at: number | null, text: string, rows: PanelState["targets"], next: PanelState["chosen"] }
  *   | { kind: "runtimes", at: number }
  *   | { kind: "devices", at: number, text: string }
- *   | { kind: "take", question: import("../core/actions.js").TakeOver }
- *   | { kind: "lease", lease: number }} Open
+ *   | { kind: "take", question: import("../core/actions.js").TakeOver }} Open
  *   `rows`: the targets with `text` in their name. `at` is null once the highlighted one is gone. `next`: the run that comes on show when the
  *   list closes without a choice; null while the one on show stays.
  */
@@ -125,12 +127,13 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  * What the panel asks collie to do, over the port.
  *
  * @typedef {{ kind: "stop", run: string, name: string, dir: string }
- *   | { kind: "release" | "renew", lease: number }
+ *   | { kind: "release", lease: number, name: string, also: ReturnType<typeof releaseAlso> }
+ *   | { kind: "renew", lease: number, name: string }
  *   | { kind: "sim", target: { name: string, dir: string }, params: Record<string, unknown>, change: Parameters<typeof chosenText>[0] }} Request
  */
 
 /**
- * @typedef {{ kind: "processes", processes: ReadonlyMap<string, Process>, leases: Lease[], terminals: ReadonlySet<string>, completeAt: number }
+ * @typedef {({ kind: "processes", terminals: ReadonlySet<string>, completeAt: number } & import("../core/snapshot.js").Snapshot)
  *   | { kind: "away", machine: string | null }
  *   | { kind: "reads", reads: import("../flows/reads.js").FolderReads }
  *   | { kind: "tests", results: PanelState["results"] }
@@ -143,8 +146,8 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "button-pressed", does: "run" | "failed" | "mark" | "unmark" | "open-errors" | "open-failure" | "rerun-failure" | "rescan" }
  *   | { kind: "frame-pressed", does: "quit" | "help" | "sidebar" | "targets" }
  *   | { kind: "tuist", file: string | null }
- *   | { kind: "dibs-pressed" | "recent-pressed" | "more-pressed" }
- *   | { kind: "lease-pressed", lease: number }
+ *   | { kind: "recent-pressed" | "more-pressed" }
+ *   | { kind: "lease-pressed" | "release-pressed" | "renew-pressed", lease: number }
  *   | { kind: "row-picked", at: number }
  *   | { kind: "target-picked", name: string, dir: string }
  *   | { kind: "slim-pressed" }
@@ -180,8 +183,8 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "find-tuist" }
  *   | { kind: "follow", run: string | null }
  *   | { kind: "reveal", run: string }
- *   | { kind: "reveal-from", row: number }
- *   | { kind: "reveal-row", row: number }
+ *   | { kind: "reveal-recent", rows: number }
+ *   | { kind: "reveal-dib", lease: number }
  *   | { kind: "reveal-test", row: number }
  *   | { kind: "reveal-problem" | "keep-problem", at: number }
  *   | { kind: "rescan" }
@@ -209,7 +212,7 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   where a move ends, which record the cursor is on and how many there are. `want-sims` reads them only if nobody has yet. `read-from`
  *   shows the chosen run's log from the cursor on, or its whole log again. `read-record` does the same for a run that may have just been
  *   chosen, and asks collie only for the last one of many in a row. `keep-problem` leaves a list alone that the person scrolled.
- *   `reveal-from` brings that row of the running list into view with as many after it as fit, `reveal-row` one of the dibs.
+ *   `reveal-recent` brings the first of that many last rows of the running list into view with as many after it as fit.
  *   Text that the person selected by dragging goes before what `copy` and `copy-text` name.
  */
 
@@ -237,6 +240,8 @@ export function initialState(place, opened, columns, sidebar, recent, machine) {
     past: [],
     recent,
     leases: [],
+    queue: [],
+    builds: null,
     terminals: new Set(),
     reads: NOTHING_READ,
     results: new Map(),
@@ -602,19 +607,11 @@ export function blockOf(state) {
   if (state.open !== null) {
     return state.open.kind === "filter" || state.open.kind === "search" ? "input" : state.open.kind;
   }
-  if (state.focus === "log" || !state.sidebar || (state.focus === "list" && listedRuns(state.rows).length === 0)) {
+  if (state.focus === "log" || !state.sidebar || (state.lease === null && listedRuns(state.rows).length === 0)) {
     const kind = contentOf(state)?.kind ?? "empty";
     return kind === "logs" ? "log" : kind;
   }
-  return state.focus === "list" ? "runs" : "dibs";
-}
-
-/**
- * @param {PanelState} state
- * @returns {Lease | null}
- */
-export function chosenLease({ leases, lease }) {
-  return leases.find(({ id }) => id === lease) ?? leases[0] ?? null;
+  return state.lease === null ? "runs" : "dibs";
 }
 
 /**
@@ -792,11 +789,6 @@ function keyIn(state, opened, keystroke) {
         );
       }
       return word === "n" ? close(state) : { state, effects: [] };
-    case "lease":
-      if (word === "x" || word === "n") {
-        return then(close(state), (closed) => ask(closed, { kind: word === "x" ? "release" : "renew", lease: opened.lease }));
-      }
-      return { state, effects: [] };
     case "help":
       switch (word) {
         case "help":
@@ -921,7 +913,7 @@ function track(state) {
   const { chosen } = state;
   const here = runHere(state);
   // Not once the person put the keys elsewhere: "s" would stop a run they did not choose.
-  if (state.aim === null && chosen === null && here !== undefined && state.focus === "list") {
+  if (state.aim === null && chosen === null && here !== undefined && state.focus === "list" && state.lease === null) {
     return choose(state, here, "panel");
   }
   const lost =
@@ -970,7 +962,7 @@ function leaveProblems(before, { state, effects }) {
  * @returns {Step}
  */
 function choose(state, run, chosenBy) {
-  return then(leaveProblems(state, withSims(show({ ...state, aim: null, focus: "list" }, run, chosenBy))), (next) => ({
+  return then(leaveProblems(state, withSims(show({ ...state, aim: null, lease: null, focus: "list" }, run, chosenBy))), (next) => ({
     state: next,
     effects: [{ kind: "reveal", run: run.id }],
   }));
@@ -985,7 +977,7 @@ function choose(state, run, chosenBy) {
  */
 function aimAt(state, { name, dir }) {
   return then(close(state), (closed) =>
-    leaveProblems(closed, track({ ...closed, aim: { name, dir, chosenBy: "person" }, focus: "log", settled: true })),
+    leaveProblems(closed, track({ ...closed, aim: { name, dir, chosenBy: "person" }, lease: null, focus: "log", settled: true })),
   );
 }
 
@@ -1351,7 +1343,8 @@ function rescan(state) {
 }
 
 /**
- * The state with the ended runs so under the live ones. While they are open, the run on show stays among them when others end after it.
+ * The state with the rows of the running list, the ended runs so under the live ones. While they are open, the run on show stays among them
+ * when others end after it.
  *
  * @param {PanelState} state
  * @param {Recent} recent
@@ -1365,7 +1358,7 @@ export function withRecent(state, recent) {
     recent.kind === "open" && upToChosen <= recent.shown + RECENT_REACH
       ? { kind: "open", shown: Math.max(recent.shown, upToChosen) }
       : recent;
-  return { ...state, recent: shown, rows: [...runningRows(processes.values(), place, repos), ...recentRows(past, shown)] };
+  return { ...state, recent: shown, rows: [...withDibs(runningRows(processes.values(), place, repos), state), ...recentRows(past, shown)] };
 }
 
 /**
@@ -1397,7 +1390,7 @@ function flipRecent(state) {
       return {
         state: { ...opened, focus: "list", settled: true },
         effects: [
-          { kind: "reveal-from", row: opened.rows.findIndex(({ kind }) => kind === "recent-open") },
+          { kind: "reveal-recent", rows: opened.rows.length - opened.rows.findIndex(({ kind }) => kind === "recent-open") },
           { kind: "save-recent", recent: "open" },
         ],
       };
@@ -1406,43 +1399,79 @@ function flipRecent(state) {
 }
 
 /**
- * Gives the dibs the keys. What is on show stays.
+ * Selects a dib in the running list. What is on show stays.
  *
  * @param {PanelState} state
+ * @param {number} lease
  * @returns {Step}
  */
-function openDibs(state) {
-  return { state: { ...state, focus: "tab", settled: true }, effects: [] };
+function selectDib(state, lease) {
+  return { state: { ...state, lease, focus: "list", settled: true }, effects: [{ kind: "reveal-dib", lease }] };
 }
 
 /**
- * Gives the keys to the next block that has something in it. What is on show stays.
+ * Selects the next dib below the selected one, or below the run on show, and after the last one the first.
  *
  * @param {PanelState} state
- * @param {1 | -1} by
  * @returns {Step}
  */
-function nextBlock(state, by) {
+function nextDib(state) {
+  const { rows, chosen } = state;
+  const at =
+    state.lease === null
+      ? rows.findIndex((row) => (row.kind === "run" || row.kind === "recent-run") && row.run.id === chosen?.id)
+      : rows.findIndex((row) => "lease" in row && row.lease.id === state.lease);
+  const below = [...rows.slice(at + 1), ...rows].flatMap((row) => ("lease" in row ? [row.lease.id] : []));
+  const next = below.find((id) => id !== state.lease) ?? below[0];
+  if (next === undefined) {
+    return say(state, "no dibs");
+  }
+  return then(state.sidebar ? { state, effects: [] } : flipSidebar(state), (shown) => selectDib(shown, next));
+}
+
+/**
+ * @param {PanelState} state
+ * @param {"release" | "renew"} kind
+ * @param {number} id
+ * @returns {Step}
+ */
+function askForDib(state, kind, id) {
+  const lease = state.leases.find((each) => each.id === id && id === state.lease);
+  if (lease === undefined) {
+    return say(state, "that dib is already gone");
+  }
+  const named = { lease: id, name: dibName(lease) };
+  return ask(state, kind === "renew" ? { kind, ...named } : { kind, ...named, also: releaseAlso(lease, state.processes.values()) });
+}
+
+/**
+ * Gives the keys to the running list, or with nothing in it that can be chosen leaves them. Without a run its first dib is selected.
+ *
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function enterList(state) {
+  if (state.lease !== null || listedRuns(state.rows).length > 0) {
+    return { state: { ...state, focus: "list", settled: true }, effects: [] };
+  }
+  return state.leases.length > 0 ? nextDib(state) : { state, effects: [] };
+}
+
+/**
+ * Gives the keys to the content or back to the running list, if there is something in it. What is on show stays.
+ *
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function nextBlock(state) {
   if (!state.sidebar) {
     return { state, effects: [] };
   }
-  const blocks = /** @type {const} */ (["tab", "list", "log"]);
-  const filled = {
-    tab: state.leases.length > 0,
-    list: listedRuns(state.rows).length > 0,
-    log: contentOf(state) !== null,
-  };
-  const at = blocks.indexOf(state.focus === "list" && !filled.list ? "log" : state.focus);
-  const next = [blocks[(at + by + 3) % 3], blocks[(at + 2 * by + 3) % 3]].find((block) => block !== undefined && filled[block]);
-  switch (next) {
-    case "tab":
-      return openDibs(state);
-    case "list":
-    case "log":
-      return { state: { ...state, focus: next, settled: true }, effects: [] };
-    case undefined:
-      return { state, effects: [] };
+  const block = blockOf(state);
+  if (block !== "runs" && block !== "dibs") {
+    return enterList(state);
   }
+  return { state: contentOf(state) === null ? state : { ...state, focus: "log", settled: true }, effects: [] };
 }
 
 /**
@@ -1486,11 +1515,9 @@ function step(state, by) {
     case "problems":
       return pickProblem(state, state.problems.at + by);
     case "dibs": {
-      const from = chosenLease(state);
-      const lease = beside(state.leases, ({ id }) => id === from?.id, by);
-      return lease === undefined
-        ? { state, effects: [] }
-        : { state: { ...state, lease: lease.id, focus: "tab" }, effects: [{ kind: "reveal-row", row: state.leases.indexOf(lease) }] };
+      const at = state.rows.findIndex((row) => "lease" in row && row.lease.id === state.lease);
+      const run = by === 1 ? listedRuns(state.rows.slice(at + 1))[0] : listedRuns(state.rows.slice(0, at)).at(-1);
+      return run === undefined ? { state, effects: [] } : choose({ ...state, settled: true }, run, "person");
     }
     case "log":
     case "empty":
@@ -1500,7 +1527,6 @@ function step(state, by) {
     case "devices":
     case "runtimes":
     case "take":
-    case "lease":
     case "help":
       return state.chosen === null ? { state, effects: [] } : { state, effects: [{ kind: "move-log", move: by === 1 ? "down" : "up" }] };
   }
@@ -1545,7 +1571,7 @@ function stepSection(state, by) {
   if (block === "problems") {
     return stepFile(state, by);
   }
-  if (block !== "runs") {
+  if (block !== "runs" && block !== "dibs") {
     return { state, effects: [] };
   }
   const runs = state.rows.flatMap((row) =>
@@ -1796,7 +1822,7 @@ const IN_CONTENT = new Set([
  * @returns {PanelState}
  */
 function keepKeys(state) {
-  return state.focus === "list" && listedRuns(state.rows).length === 0 && contentOf(state) !== null
+  return state.focus === "list" && state.lease === null && listedRuns(state.rows).length === 0 && contentOf(state) !== null
     ? { ...state, focus: "log", settled: true }
     : state;
 }
@@ -1809,6 +1835,9 @@ function keepKeys(state) {
  * @returns {Step}
  */
 function press(before, keystroke) {
+  if (before.lease !== null && (keystroke === "x" || keystroke === "n") && blockOf(before) === "dibs") {
+    return askForDib(before, keystroke === "x" ? "release" : "renew", before.lease);
+  }
   const action = commandOf(keystroke);
   if (action === null) {
     return { state: before, effects: [] };
@@ -1820,11 +1849,11 @@ function press(before, keystroke) {
     case "section":
       return stepSection(state, action.by);
     case "block":
-      return nextBlock(state, action.by);
+      return nextBlock(state);
     case "recent":
       return flipRecent(state);
     case "dibs":
-      return then(state.sidebar ? { state, effects: [] } : flipSidebar(state), openDibs);
+      return nextDib(state);
     case "quit":
       return { state, effects: [{ kind: "quit" }] };
     case "help":
@@ -1891,10 +1920,10 @@ function press(before, keystroke) {
       if (blockOf(state) === "tests" && markedIn(state.marks, subject(state)).length > 0) {
         return { state: { ...state, marks: null }, effects: [] };
       }
-      if (state.focus !== "log" || !state.sidebar) {
-        return { state, effects: [] };
+      if (blockOf(state) === "dibs") {
+        return { state: { ...state, lease: null }, effects: [] };
       }
-      return listedRuns(state.rows).length > 0 ? { state: { ...state, focus: "list" }, effects: [] } : openDibs(state);
+      return state.focus === "log" && state.sidebar ? enterList(state) : { state, effects: [] };
     }
   }
 }
@@ -1919,10 +1948,6 @@ function flipSidebar(state) {
  */
 function enter(state) {
   switch (blockOf(state)) {
-    case "dibs": {
-      const lease = chosenLease(state);
-      return lease === null ? { state, effects: [] } : open({ ...state, focus: "tab" }, { kind: "lease", lease: lease.id });
-    }
     case "tests":
       return enterTests(state);
     case "problems":
@@ -1930,6 +1955,7 @@ function enter(state) {
     case "log":
       return { state, effects: state.chosen === null ? [] : [{ kind: "fold" }] };
     case "runs":
+    case "dibs":
     case "targets":
     case "empty":
     case "input":
@@ -1937,7 +1963,6 @@ function enter(state) {
     case "devices":
     case "runtimes":
     case "take":
-    case "lease":
     case "help":
       return { state, effects: [] };
   }
@@ -2045,7 +2070,7 @@ function withRows(state, processes, repos, reads) {
  * @returns {{ repos: PanelState["repos"], effects: Effect[] }}
  */
 function withRepos({ place, repos }, runs) {
-  const outside = new Set(runs.filter((run) => !inside(place.root, run.dir)).map((run) => run.worktree));
+  const outside = new Set(runs.filter((run) => !run.repo && !isOwn(run, place)).map((run) => run.worktree));
   const missing = [...outside].filter((worktree) => !repos.has(worktree));
   return {
     repos: missing.length === 0 ? repos : new Map([...repos, ...missing.map((worktree) => /** @type {const} */ ([worktree, null]))]),
@@ -2155,16 +2180,20 @@ function answered(state, { request, result }) {
     if (code !== "closed") {
       return say(after, message);
     }
-    const what = request.kind === "stop" ? request.name : request.kind === "sim" ? "simulator" : `dibs ${String(request.lease)}`;
-    return say(after, `${request.kind === "sim" ? "choose" : request.kind} ${what}: ${message}`);
+    return say(after, `${request.kind === "sim" ? "choose simulator" : `${request.kind} ${request.name}`}: ${message}`);
   }
   switch (request.kind) {
     case "stop":
       return say(after, `stopped ${request.name}`);
-    case "release":
-      return say(after, `released dibs ${String(request.lease)}`);
+    case "release": {
+      const { stops, deletes } = request.also;
+      return say(
+        { ...after, lease: after.lease === request.lease ? null : after.lease },
+        `released ${request.name}${stops === null ? "" : `, stopped ${stops}`}${deletes === null ? "" : `, deleted the ${deletes}`}`,
+      );
+    }
     case "renew":
-      return say(after, `renewed dibs ${String(request.lease)} for 2h`);
+      return say(after, `renewed ${request.name} for 2h`);
     case "sim": {
       const { sim } = /** @type {{ sim: SimChoice }} */ (result.value);
       const { target, change } = request;
@@ -2200,25 +2229,23 @@ export function reduce(state, message) {
 function take(state, message) {
   switch (message.kind) {
     case "processes": {
-      const { processes, leases, terminals } = message;
+      const { processes, leases, queue, builds, terminals } = message;
       const settled = state.settled || message.completeAt >= state.opened;
-      if (processes === state.processes && settled === state.settled && leases === state.leases) {
+      const sameDibs = leases === state.leases && queue === state.queue && builds === state.builds;
+      if (processes === state.processes && settled === state.settled && sameDibs) {
         return { state: terminals === state.terminals ? state : { ...state, terminals }, effects: [] };
       }
       const live = [...processes.values()].filter((run) => run.ended_at === null);
       const { repos, effects } = withRepos(state, live);
       const now = state.chosen === null ? undefined : processes.get(state.chosen.id);
       const endedBefore = now === undefined || (now.ended_at !== null && now.ended_at < state.opened);
+      const dib = state.leases.find(({ id }) => id === state.lease);
       const next = {
-        ...withRows(state, processes, repos, state.reads),
-        leases,
+        ...withRows({ ...state, leases, queue, builds }, processes, repos, state.reads),
+        lease: dib !== undefined && leases.some((each) => isSameDib(each, dib)) ? dib.id : null,
         terminals,
         chosen: now === undefined ? state.chosen : state.chosen && { ...now, chosenBy: state.chosen.chosenBy },
         settled,
-        open:
-          state.open?.kind === "lease" && !leases.some(({ id }) => state.open?.kind === "lease" && id === state.open.lease)
-            ? null
-            : state.open,
       };
       const first = !state.settled && settled && endedBefore && next.aim === null && state.focus === "list" ? runHere(next) : undefined;
       return then({ state: keepLog(state, next), effects }, (listed) =>
@@ -2280,21 +2307,22 @@ function take(state, message) {
       return pressButton(state, message.does);
     case "tuist":
       return { state: { ...state, tuist: message.file }, effects: [] };
-    case "dibs-pressed":
-      return openDibs(state);
     case "recent-pressed":
       return flipRecent(state);
     case "more-pressed": {
       const { recent, rows } = state;
-      return recent.kind === "folded"
-        ? { state, effects: [] }
-        : {
-            state: withRecent(state, { kind: "open", shown: recent.shown + RECENT_STEP }),
-            effects: [{ kind: "reveal-from", row: rows.length }],
-          };
+      if (recent.kind === "folded") {
+        return { state, effects: [] };
+      }
+      const more = withRecent(state, { kind: "open", shown: recent.shown + RECENT_STEP });
+      return { state: more, effects: [{ kind: "reveal-recent", rows: more.rows.length - rows.length }] };
     }
     case "lease-pressed":
-      return open({ ...state, lease: message.lease, focus: "tab" }, { kind: "lease", lease: message.lease });
+      return state.leases.some(({ id }) => id === message.lease) ? selectDib(state, message.lease) : { state, effects: [] };
+    case "release-pressed":
+      return askForDib(state, "release", message.lease);
+    case "renew-pressed":
+      return askForDib(state, "renew", message.lease);
     case "row-picked":
       return state.open?.kind === "runtimes" || state.open?.kind === "devices"
         ? pick(state, state.open, message.at)

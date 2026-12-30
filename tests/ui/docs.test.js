@@ -81,15 +81,18 @@ const NEEDS_NO_HELP = [
   "started <>",
   "started <> (<> of its tests)",
   "stopped <>",
-  "released dibs <>",
-  "renewed dibs <> for 2h",
+  "released <>",
+  "released <>, stopped <>",
+  "released <>, deleted the <>",
+  "released <>, stopped <>, deleted the <>",
+  "renewed <> for 2h",
   "opening\u2026",
   "opened <>",
   "opened DeviceHub on <>",
   "copied the record",
   "copied the selection",
   "nothing to copy",
-  "choose <>: <>",
+  "choose simulator: <>",
 ];
 
 const NOTHING = /^(?:not running$|(?:no|nothing|not run|loading|couldn't read)[ \u2026])/i;

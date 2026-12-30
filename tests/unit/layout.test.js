@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
 import { cut, firstFit, fitting, layoutOf, rowWidth, searchHint, widthOf } from "../../mods/collie/core/layout.js";
 
+const OPEN = /** @type {const} */ ({ kind: "open", height: 1000 });
+const FOLDED = /** @type {const} */ ({ kind: "folded" });
+
 test.each(
   /** @type {[number, string][]} */ ([
     [0, "wide"],
@@ -12,27 +15,31 @@ test.each(
     [1400, "wide"],
   ]),
 )("a panel of %d px is %s", (width, kind) => {
-  expect(layoutOf(width, 800, true).kind).toBe(/** @type {any} */ (kind));
+  expect(layoutOf(width, 800, OPEN).kind).toBe(/** @type {any} */ (kind));
 });
 
-test("the lists stand beside the content when wide, else above it, and leave it all the room when hidden", () => {
-  expect(layoutOf(1400, 800, true)).toMatchObject({ sidebar: 290, room: 1110 });
-  expect(layoutOf(1400, 800, false)).toMatchObject({ sidebar: null, room: 1400 });
-  expect(layoutOf(600, 800, true)).toMatchObject({ lists: 260, room: 600 });
-  expect(layoutOf(600, 800, false)).toMatchObject({ lists: null, room: 600 });
-  expect(layoutOf(368, 800, true)).toMatchObject({ lists: 340, room: 368 });
+test("the running list stands beside the content when wide and leaves it all the room when hidden", () => {
+  expect(layoutOf(1400, 800, OPEN)).toMatchObject({ sidebar: 290, room: 1110 });
+  expect(layoutOf(1400, 800, FOLDED)).toMatchObject({ sidebar: null, room: 1400 });
+});
+
+test.each([368, 600])("below the content of %d the running list is as high as its rows, but at most half of the panel", (width) => {
+  expect(layoutOf(width, 800, { kind: "open", height: 120 })).toMatchObject({ list: 120, room: width });
+  expect(layoutOf(width, 800, OPEN)).toMatchObject({ list: 400, room: width });
+  expect(layoutOf(width, 800, FOLDED)).toMatchObject({ list: 30, room: width });
+  expect(layoutOf(width, 800, { kind: "none" })).toMatchObject({ list: 0, room: width });
 });
 
 test("the tools stand in one row where they fit it, and in two otherwise", () => {
-  expect(layoutOf(990, 800, true).tools).toBe("row");
-  expect(layoutOf(989, 800, true).tools).toBe("stacked");
-  expect(layoutOf(860, 800, false).tools).toBe("row");
+  expect(layoutOf(990, 800, OPEN).tools).toBe("row");
+  expect(layoutOf(989, 800, OPEN).tools).toBe("stacked");
+  expect(layoutOf(860, 800, FOLDED).tools).toBe("row");
 });
 
-test("a lower panel gives up its tools, then its header, and the lists above it get less", () => {
-  expect([800, 340, 270, 200].map((height) => layoutOf(1400, height, true).chrome)).toEqual(["whole", "whole", "plain", "bare"]);
-  const heights = [800, 500, 300, 220].map((height) => layoutOf(368, height, true));
-  expect(heights.map((layout) => layout.kind !== "wide" && layout.lists)).toEqual([340, 211, 121, 85]);
+test("a lower panel gives up its tools, then its header, and the running list below it gets less", () => {
+  expect([800, 340, 270, 200].map((height) => layoutOf(1400, height, OPEN).chrome)).toEqual(["whole", "whole", "plain", "bare"]);
+  const heights = [800, 500, 300, 220].map((height) => layoutOf(368, height, OPEN));
+  expect(heights.map((layout) => layout.kind !== "wide" && layout.list)).toEqual([400, 250, 130, 50]);
 });
 
 test("no height leaves less than three lines of the log, down to 220 px", () => {
@@ -41,9 +48,9 @@ test("no height leaves less than three lines of the log, down to 220 px", () => 
   const short = [];
   for (const width of [280, 368, 519, 520, 859, 860, 1400]) {
     for (let height = 220; height <= 1200; height += 1) {
-      const layout = layoutOf(width, height, true);
-      const above = layout.kind === "wide" ? 0 : (layout.lists ?? 0);
-      if (height - 32 - above - taken[layout.chrome] < (layout.chrome === "bare" ? 24 : 60)) {
+      const layout = layoutOf(width, height, OPEN);
+      const below = layout.kind === "wide" ? 0 : layout.list;
+      if (height - 32 - below - taken[layout.chrome] < (layout.chrome === "bare" ? 24 : 60)) {
         short.push([width, height]);
       }
     }

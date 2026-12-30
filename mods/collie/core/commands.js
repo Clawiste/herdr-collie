@@ -1,13 +1,12 @@
-import { rowWidth, widthOf } from "./layout.js";
+import { cut, rowWidth, widthOf } from "./layout.js";
 
 /**
  * What a command does. The panel's state decides whether it can do it now.
  *
  * @typedef {{ kind: "step", by: 1 | -1 }
  *   | { kind: "section", by: 1 | -1 }
- *   | { kind: "block", by: 1 | -1 }
  *   | { kind: "open", what: "filter" | "search" | "columns" | "targets" | "devices" | "runtimes" }
- *   | { kind: "run" | "failed" | "stop" | "browse" | "jump" | "tests" | "recent" | "dibs" | "content" | "problems" | "only-new" | "next-kind" | "rescan" | "head" | "enter" | "copy" | "check" | "back" | "quit" | "help" | "sidebar" }
+ *   | { kind: "run" | "failed" | "stop" | "browse" | "jump" | "block" | "tests" | "recent" | "dibs" | "content" | "problems" | "only-new" | "next-kind" | "rescan" | "head" | "enter" | "copy" | "check" | "back" | "quit" | "help" | "sidebar" }
  *   | LogAction} CommandAction
  */
 /**
@@ -34,8 +33,8 @@ export const COMMANDS = [
   { name: "terminal", keys: ["a"], does: { kind: "jump" } },
   { name: "report", keys: ["t"], does: { kind: "content" } },
   { name: "problems", keys: ["p"], does: { kind: "problems" } },
-  { name: "next-block", keys: ["tab"], does: { kind: "block", by: 1 } },
-  { name: "previous-block", keys: ["shift-tab"], does: { kind: "block", by: -1 } },
+  { name: "next-block", keys: ["tab"], does: { kind: "block" } },
+  { name: "previous-block", keys: ["shift-tab"], does: { kind: "block" } },
   { name: "targets", keys: ["1"], does: { kind: "open", what: "targets" } },
   { name: "tests", keys: ["2"], does: { kind: "tests" } },
   { name: "history", keys: ["3"], does: { kind: "recent" } },
@@ -161,7 +160,7 @@ export const EVERYWHERE = [
   { key: "cmd-.", mod: "collie-stop", does: "stop", help: "stop" },
 ];
 
-/** @typedef {"runs" | "dibs" | "log" | "tests" | "problems" | "empty" | "input" | "columns" | "targets" | "devices" | "runtimes" | "take" | "lease" | "help"} Block  Where the keys go. "empty" is the content without a run. */
+/** @typedef {"runs" | "dibs" | "log" | "tests" | "problems" | "empty" | "input" | "columns" | "targets" | "devices" | "runtimes" | "take" | "help"} Block  Where the keys go. "dibs" is the running list with a dib selected, "empty" the content without a run. */
 
 /**
  * Every key by where it works, in the words of docs/parity.md. `note` is what these words leave open.
@@ -174,11 +173,11 @@ export const HELP = [
     keys: [
       { keys: ["q"], words: "quit" },
       { keys: ["?"], words: "these keys; ? or esc closes" },
-      { keys: ["tab", "\u21e7tab"], words: "next / previous block" },
+      { keys: ["tab", "\u21e7tab"], words: "next block" },
       { keys: ["1"], words: "choose a target" },
       { keys: ["2"], words: "the target's tests" },
       { keys: ["3"], words: "open / fold the recent runs" },
-      { keys: ["4"], words: "dibs" },
+      { keys: ["4"], words: "next dib in the list" },
       { keys: ["z"], words: "hide / show the sidebar" },
       { keys: ["j", "k", "\u2191", "\u2193"], words: "move in the focused list" },
       { keys: ["r"], words: "run, build or restart" },
@@ -239,7 +238,14 @@ export const HELP = [
       { keys: ["cmd-c"], words: "copy the selection or the problem, or all of a file" },
     ],
   },
-  { place: "dibs tab", keys: [{ keys: ["enter"], words: "release (x) / renew (n)" }] },
+  {
+    place: "a selected dib",
+    keys: [
+      { keys: ["x"], words: "release it", note: "stops its run, deletes its simulator or database" },
+      { keys: ["n"], words: "renew it for 2h" },
+      { keys: ["esc"], words: "back to the run on show" },
+    ],
+  },
   {
     place: "simulator",
     keys: [
@@ -316,7 +322,7 @@ const TESTS = /** @type {const} */ ([
 /** @type {Record<Block, readonly (readonly [keys: string, words: string])[]>}  The keys that matter most in each block, first ones first. */
 const HINTS = {
   runs: [MOVE, ["\u2190 \u2192", "section"], ["1", "target"], ...ACT, ...LOG],
-  dibs: [MOVE, ["enter", "release or renew"], ["1", "target"], ["tab", "next"]],
+  dibs: [["x", "release"], ["n", "renew 2h"], ["4", "next dib"], MOVE, ["esc", "back"], ["tab", "next"]],
   log: [MOVE, ["enter", "fold"], ["esc", "back"], ["cmd-c", "copy"], ["1", "target"], ...LOG],
   tests: [...TESTS, ["cmd-c", "copy"], ["t", "logs"], ["\u2190 \u2192", "fold"], ["esc", "back"], ["tab", "next"]],
   problems: [
@@ -357,11 +363,6 @@ const HINTS = {
     ["y", "take over"],
     ["n", "cancel"],
   ],
-  lease: [
-    ["x", "release"],
-    ["n", "renew 2h"],
-    ["esc", "cancel"],
-  ],
   help: [
     ["j k", "scroll"],
     ["esc", "close"],
@@ -378,7 +379,7 @@ const HINT = { size: 12, box: 12, gap: 14, key: 3 };
 /** @typedef {Readonly<Partial<Record<string, string | null>>>} Doing  What some keys do now, in place of the usual. Null for nothing. */
 
 /**
- * The most used keys of a block that fit a line, none of them cut.
+ * The most used keys of a block that fit a line, none of them cut but what the release of a dib does.
  *
  * @param {Block} block
  * @param {number} room
@@ -399,6 +400,9 @@ export function hintsIn(block, room, sidebar, doing) {
     const caps = keys.split(" ");
     left -= rowWidth(caps, { size: HINT.size, box: HINT.box, gap: HINT.key }) + HINT.key + widthOf(words, HINT.size) + HINT.gap;
     if (left < 0) {
+      if (block === "dibs" && shown.length === 0) {
+        shown.push({ caps, words: cut(words, HINT.size, left + widthOf(words, HINT.size)) });
+      }
       break;
     }
     shown.push({ caps, words });

@@ -52,8 +52,8 @@ The table is about code that runs; a JSDoc type may come from any layer. ESLint 
   command or help text goes into `commands`. Which parts stand where goes into `layoutOf` of `layout`, and so do the rules that shorten
   text: header facts, messages, notes and buttons are cut there by their estimated width, and the whole is in a tooltip. Names and rows
   of a list are cut by the kit's `truncate`.
-- `ui/`: every sheet goes into `sheets`, one at a time, and `esc` closes it. Use the tab strip, the sidebar row, the banner and the full-pane
-  state that are there. Add no other component and no layer without asking.
+- `ui/`: every sheet goes into `sheets`, one at a time, and `esc` closes it. Use the tab strip of the content, the rows of the running list, the
+  banner and the full-pane state that are there. Add no other component and no layer without asking.
 
 ## Interfaces
 
@@ -110,7 +110,7 @@ Three separate stores, so a log line never passes through the reducer.
 1. The link's, one per machine and shared by all panels: `connection` and `known` of `SharedLink` in `flows/link.js`. "Stale" is
    derived, never stored: `known` is there and the connection is not `live`.
 2. Records: one bounded store per followed run, shared: `SharedLink.log(run)`.
-3. The panel's, one per copy: `PanelState` in the reducer. `contentOf` gives what is beside the sidebar, as a union whose members carry
+3. The panel's, one per copy: `PanelState` in the reducer. `contentOf` gives what is beside or above the running list, as a union whose members carry
    their data: the log, the tests or the problems.
 
 What is selected by dragging is in none of them, but in `selection` of `main.js`: only drawing and `cmd-c` need it. It counts only for the
@@ -133,6 +133,17 @@ The shell gets 3 s. Then `open` takes the file, as text if it can be run: `open`
 Whether a target shows its tests or its log is `showsReport` in `core/report.js`: by itself only an ended run with failures shows its
 tests, but once the person switched, that choice holds for later runs too.
 
+A run belongs to the worktree that collie names for it, not to a folder that it lies under: `isOwn` in `core/sections.js` decides that for the
+live and the ended runs. Agents make worktrees inside the repo, as in `repo/.claude/worktrees/x`, and a run there is not the repo's own.
+Whether it is of the same repo is `isOfRepo`, for both too: by the run's `repo`, else by the repo that its worktree's folder has now.
+
+What a run holds stands under it, made by `withDibs` in `core/dibs.js`. The link between the two is the run's own `leases`, never
+`lease.process`: a dib that no live run names is "held without a run". A build slot is no dib: it has nothing to release, and `4` skips it.
+`PanelState.lease` is the selected dib, or null. When it is gone, the selection is gone too and never moves to the next one: releasing a
+dib stops its run, and deletes the simulator or database that collie made for it. Selecting one leaves the run on show as it is, so `s` still stops that run.
+Collie gives ids again after a restart, so the selection holds only for the same dib by `isSameDib`, and a release or renewal never waits for a
+connection. `x` and `n` act only on a dib that is in view (`placeOfDib`), and the second click of a double-click never presses its buttons.
+
 The ended runs are rows of the running list, and `PanelState.recent` says how many: "folded", or "open" with their number. The running
 list draws every row it has, in view or not, and collie can know 10,000 ended runs, so never hand it all: `recentRows` in
 `core/history.js` cuts them, and the reducer calls it, never `render`. An open list keeps the run on show among its rows when others end
@@ -146,7 +157,7 @@ as it is.
 A reopened panel first chooses from what the link still knows. If that run had ended before the panel was opened, it chooses the first
 live one at collie's first whole answer (`completeAt`), unless the person chose a run or moved in the log before that.
 
-A run is chosen by itself only while the keys are in the running list and no target is chosen: otherwise `s` could stop a run that
+A run is chosen by itself only while the keys are in the running list and neither a target nor a dib is chosen: otherwise `s` could stop a run that
 the person never chose. It is this worktree's first live one; without one the panel shows the first target. For the same reason, a number
 key, `tab` or a click on a tab leaves the run on show. With nothing running, the keys go to the content, and the first key or
 click used there gives it the focus for good.
@@ -168,7 +179,7 @@ never sets `workspace.panels`.
 - What belongs to a folder (run, tab, log place, filter, search) is kept for the last five folders left, and collie's answers for the
   last ten, by `SharedLink.keepLeft`. Each docked panel asks for that by itself and ends it when it closes; other panels leave nothing
   behind. A folder where a run is still being started is kept longer, without its log, since the person is to be told how that ended.
-- While the person types in it, or while it asks whether to take over or release something, it stays on its folder.
+- While the person types in it, or while it asks whether to take something over, it stays on its folder.
 - A refusal of a run opens no question when its folder was left since or the panel is off screen, also not on the way back: it is only said.
 - A run on show says who chose it (`chosenBy`), the person or the panel. A global key passes over a run that the panel chose when
   its target does not belong to the folder (`errand.js`), such as one in a folder beside it in the same worktree. One that the person chose
@@ -235,8 +246,10 @@ after the last change, and only if it differs. A target that the panel shows by 
 warned `built` is saved in localStorage, and the banner shows while the port's answers carry that `built`. The program's own answers carry no
 `built`, so on another machine it goes otherwise: see "Other machines".
 
-The repo of a run: rows carry `worktree` only. Read `<worktree>/.git` once per new worktree and cache it. `gitdir: <common>/worktrees/x`
-gives `<common>`, any other `gitdir:` is itself the repo, and no readable file gives `<worktree>/.git`. The panel's own tick starts the read.
+The repo of a run is its `repo`. An older collie sends `worktree` only: then `readRepo` reads `<worktree>/.git` once per new worktree, and
+the state keeps the answer. `gitdir: <common>/worktrees/x` gives `<common>`, any other `gitdir:` is itself the repo, and a `.git` folder is
+the repo. With neither, the folders above are asked, so a deleted `repo/.claude/worktrees/x` still belongs to `repo`. A deleted worktree
+beside the repo cannot be told from another project then. The panel's own tick starts the read.
 
 ## Other machines
 

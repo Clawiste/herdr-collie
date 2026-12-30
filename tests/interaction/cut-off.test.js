@@ -176,7 +176,7 @@ test("the keys pressed before a panel had anything to show: the one that was cut
   const key = cutAt(Collie.prototype, "act", (/** @type {{ kind: string }} */ { kind }) => kind === "key");
   await pass(2 * SOON_MS);
   expect(key.done).toBe(true);
-  expect(drawn(panel.tree)).toContain('"Dibs"');
+  expect(drawn(panel.tree)).toContain('id("collie-running-block")');
   expect(drawn(panel.tree)).toContain('"Metadata"');
 });
 
@@ -280,7 +280,6 @@ test("the key that releases dibs, cut off after it was handed over: nothing is s
   app.peer.say({ ...QUIET, cursor: "web-1@5", leases: [lease] });
   await pass(1000);
   await panel.press("4");
-  await panel.press("enter");
   const cut = cutAt(Collie.prototype, "redraw");
   await panel.press("x");
   await pass(SOON_MS);

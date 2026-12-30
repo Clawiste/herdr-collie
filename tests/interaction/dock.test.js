@@ -485,6 +485,26 @@ test("a stop pressed while the panel is connecting is sent once collie has answe
   expect(text(panel)).toContain('"stopped web"');
 });
 
+test("a dib is not released while the panel is connecting, nor afterwards, since its number can be another dib's by then", async () => {
+  const panel = await openLive();
+  app.peer.say({
+    ...QUIET,
+    cursor: "c1b",
+    leases: [{ id: 5, resource: "port", port: 8080, holder: "herdr-collie", agent: null, acquired_at: 0 }],
+  });
+  await pass(1000);
+  await panel.press("4");
+  await hide(panel, { child: "files" });
+  app.connectTakes = 4000;
+  show(panel);
+  await pass(1500);
+  await panel.press("x");
+  await pass(500);
+  expect(text(panel)).toContain("release port 8080");
+  await pass(10_000);
+  expect(app.peers.flatMap(({ sent }) => sent).filter(({ method }) => method === "lease.release")).toEqual([]);
+});
+
 test("a stop that is not sent before the panel goes off screen again says so, and is not sent later", async () => {
   const panel = await openLive();
   app.answers.set("stop", () => ({ result: {} }));
@@ -653,7 +673,7 @@ test("a key that works anywhere obeys a run of a folder beside it only once the 
   app.peer.say({ ...QUIET, cursor: "c1", reset: true, processes: [beside] });
   await pass(1000);
   expect(text(panel)).toMatch(/id\("collie-name"\)[^]*?"api"/);
-  await panel.press("4");
+  await panel.press("3");
   await globalKey("collie-run");
   await pass(3000);
   expect(deeds()).toEqual(["run shop"]);

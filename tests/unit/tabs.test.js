@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { leaseRow, waitingLines } from "../../mods/collie/core/dibs.js";
+import { dibName, releaseAlso, slotName, withDibs } from "../../mods/collie/core/dibs.js";
 import { pastRun, pastRuns, recentFrom, recentRows } from "../../mods/collie/core/history.js";
 import { lastRun, noTargets, standing, targetRows } from "../../mods/collie/core/targets.js";
 import { process, target } from "../support/samples.js";
@@ -34,6 +34,26 @@ test("the ended runs of the repo stand together, the last ended first, those of 
     ["short-2", null],
   ]);
   expect(pastRuns([past("fix-3", 7, "/code/fix")], [], HERE, new Map())).toEqual([]);
+  expect(pastRuns([], [{ ...past("fix-3", 7, "/code/fix"), repo: HERE.repo }], HERE, new Map())).toHaveLength(1);
+});
+
+test("an ended run of a worktree in the repo's own folder has its branch, whoever started it; one of a subfolder has none", () => {
+  const nested = { ...past("bot-4", 4, "/code/app/.claude/worktrees/x"), branch: "bot/x" };
+  const runs = [
+    past("own-6", 6),
+    { ...past("sub-5", 5), dir: "/code/app/crates/x" },
+    { ...nested, holder: "claude:12" },
+    { ...nested, id: "mine-3", ended_at: 3 },
+    { ...past("fix-2", 2, "/code/fix"), branch: "fix/total" },
+  ];
+  const repos = new Map([...REPOS, ["/code/app/.claude/worktrees/x", "/code/app/.git"]]);
+  expect(pastRuns(runs, [], HERE, repos).map(({ run, elsewhere }) => [run.id, elsewhere])).toEqual([
+    ["own-6", null],
+    ["sub-5", null],
+    ["bot-4", "bot/x"],
+    ["mine-3", "bot/x"],
+    ["fix-2", "fix/total"],
+  ]);
 });
 
 test("a run in both answers is there once, as the first one has it, and a live one never", () => {
@@ -155,53 +175,89 @@ function lease(different) {
   return { id: 1, resource: "port", acquired_at: 0, holder: "claude:12", agent: "reviewer", ...different };
 }
 
-/** @param {Partial<import("../../mods/collie/core/snapshot.js").Snapshot>} different */
-function snapshot(different) {
-  return { processes: new Map(), leases: [], queue: [], builds: null, ...different };
+/** @param {string} device @param {string} [runtime] */
+function simulator(device, runtime) {
+  return { resource: "simulator", simulator: { name: "collie-ios", udid: "U", device, ...(runtime === undefined ? {} : { runtime }) } };
 }
 
-/** @type {[string, Partial<import("../../mods/collie/core/protocol.js").Lease>, { title: string, facts: string }][]} */
-const LEASES = [
-  ["a port", { port: 8080, process: "web-1" }, { title: "port 8080", facts: "claude:12 (reviewer) \u00b7 web-1" }],
-  ["a service", { resource: "postgres", service: {}, port: 5433 }, { title: "postgres :5433", facts: "claude:12 (reviewer)" }],
-  [
-    "a simulator",
-    { resource: "simulator", simulator: { name: "collie-ios", udid: "U", device: "iPhone 17 Pro", runtime: "iOS 26.5" } },
-    { title: "iPhone 17 Pro \u00b7 iOS 26.5", facts: "claude:12 (reviewer) \u00b7 collie-ios" },
-  ],
-  ["a device", { resource: "device", device: { name: "Test phone", udid: "D-1" } }, { title: "Test phone", facts: "claude:12 (reviewer)" }],
+/** @type {[string, Partial<import("../../mods/collie/core/protocol.js").Lease>][]} */
+const DIBS = [
+  ["port 8080", { port: 8080 }],
+  ["postgres :5433", { resource: "postgres", service: {}, port: 5433 }],
+  ["iPhone 17 Pro \u00b7 26.5", simulator("iPhone 17 Pro", "iOS 26.5")],
+  ["iPhone 17 Pro", simulator("iPhone 17 Pro")],
+  ["Test phone", { resource: "device", device: { name: "Test phone", udid: "D-1" } }],
+  ["build slot ios", { resource: "build", name: "ios" }],
 ];
 
-test.each(LEASES)("dibs on %s", (_what, different, row) => {
-  expect(leaseRow(lease(different), snapshot({}))).toEqual(row);
+test.each(DIBS)("the dib %s", (name, different) => {
+  expect(dibName(lease(different))).toBe(name);
 });
 
-test("a build slot is counted among the slots, not among all dibs", () => {
-  const slot = lease({ id: 3, resource: "build", name: "ios" });
-  const leases = [lease({ port: 8080 }), lease({ id: 2, resource: "build" }), slot];
-  expect(leaseRow(slot, snapshot({ leases, builds: { cap: 3, remote: null, running: ["web", "ios"], short_of: null } }))).toEqual({
-    title: "build slot 2 of 3",
-    facts: "claude:12 (reviewer) \u00b7 ios",
+/**
+ * What stands under the runs web-1 and ios-2, and after them.
+ *
+ * @param {Partial<import("../../mods/collie/core/snapshot.js").Snapshot>} snapshot
+ * @param {number[]} web  The dibs of web-1.
+ */
+function held(snapshot, web = []) {
+  /** @type {import("../../mods/collie/core/sections.js").RunningRow[]} */
+  const runs = [process("web-1", { leases: web }), process("ios-2")].map((run) => ({ kind: "run", run, section: "yours" }));
+  return withDibs(runs, { leases: [], queue: [], builds: null, ...snapshot }).map((row) => {
+    switch (row.kind) {
+      case "run":
+        return row.run.id;
+      case "section":
+        return `# ${row.section}`;
+      case "slot":
+        return `${row.of} ${slotName(row)}`;
+      case "dib":
+        return `${row.of} ${dibName(row.lease)}`;
+      case "loose-dib":
+        return dibName(row.lease);
+      case "note":
+        return row.text;
+      case "recent-folded":
+      case "recent-run":
+      case "recent-open":
+        return row.kind;
+    }
   });
+}
+
+test("a run has its build slot and the dibs that it lists itself under it; a dib that no live run lists comes after the runs", () => {
+  const leases = [lease({ port: 8080 }), lease({ id: 2, port: 8081, process: "web-1" }), lease({ id: 3, port: 8082 })];
+  const builds = { cap: 3, remote: null, running: ["api-9", "ios-2"], short_of: null };
+  expect(held({ leases, builds }, [3, 1, 7])).toEqual([
+    ...["web-1", "web-1 port 8082", "web-1 port 8080"],
+    ...["ios-2", "ios-2 build slot 2 of 3"],
+    ...["# held without a run", "port 8081"],
+  ]);
+  expect(held({ leases: leases.slice(0, 1), builds }, [1])).toEqual(["web-1", "web-1 port 8080", "ios-2", "ios-2 build slot 2 of 3"]);
 });
 
-test("who waits for what, then the slots of the other machine", () => {
+test("who waits without a run, then the slots of the other machine; a run that waits says it itself", () => {
   const you = { holder: "herdr-collie", agent: null };
   const queue = [
     { ...you, resource: "build", process: "web-1", name: "ios" },
     { ...you, resource: "port", preferred: 3000 },
     { ...you, resource: "port" },
-    { ...you, resource: "device", process: "ios-2", device: { name: "Test phone" } },
+    { ...you, resource: "device", process: null, device: { name: "Test phone" } },
   ];
   const builds = { cap: 2, running: [], short_of: null };
-  expect(waitingLines(snapshot({ queue, builds: { ...builds, remote: { host: "macmini", cap: 2, running: 1, queued: 3 } } }))).toEqual([
-    "\u2026 you (web-1) waits for a build slot (ios)",
+  expect(held({ queue, builds: { ...builds, remote: { host: "macmini", cap: 2, running: 1, queued: 3 } } })).toEqual([
+    ...["web-1", "ios-2", "# held without a run"],
     "\u2026 you waits for port 3000",
     "\u2026 you waits for any port",
-    "\u2026 you (ios-2) waits for Test phone",
+    "\u2026 you waits for Test phone",
     "\u21c4 macmini: 1 of 2 slots free, 3 queued",
   ]);
-  expect(waitingLines(snapshot({ builds: { ...builds, remote: { host: "macmini", error: "no answer" } } }))).toEqual([
-    "\u21c4 macmini: no answer",
-  ]);
+  expect(held({ builds: { ...builds, remote: { host: "macmini", error: "no answer" } } }).at(-1)).toBe("\u21c4 macmini: no answer");
+});
+
+test("releasing a dib also stops the live run that lists it, and deletes the simulator or database that collie made", () => {
+  const runs = [process("old-1", { leases: [1], ended_at: 5 }), process("web-2", { target: "web", leases: [1] })];
+  expect(releaseAlso(lease({ port: 8080 }), runs)).toEqual({ stops: "web", deletes: null });
+  expect(releaseAlso(lease({ id: 2, ...simulator("iPhone 17 Pro") }), runs)).toEqual({ stops: null, deletes: "simulator" });
+  expect(releaseAlso(lease({ id: 3, resource: "postgres", service: {}, port: 5433 }), [])).toEqual({ stops: null, deletes: "database" });
 });

@@ -1,5 +1,5 @@
 import { ago } from "./age.js";
-import { inside } from "./sections.js";
+import { isOfRepo, isOwn } from "./sections.js";
 import { ending } from "./targets.js";
 
 /** @typedef {import("./protocol.js").Process} Process */
@@ -34,9 +34,9 @@ export function pastRuns(processes, history, place, repos) {
   return [...listed.filter((run) => run.ended_at !== null), ...history.filter(({ id }) => !known.has(id))]
     .sort((left, right) => (right.ended_at ?? right.since) - (left.ended_at ?? left.since))
     .flatMap((run) => {
-      const isOwn = inside(place.root, run.dir);
-      return isOwn || repos.get(run.worktree) === place.repo
-        ? [{ run, elsewhere: isOwn ? null : (run.branch ?? run.worktree.split("/").at(-1) ?? run.worktree) }]
+      const own = isOwn(run, place);
+      return own || isOfRepo(run, place, repos)
+        ? [{ run, elsewhere: own ? null : (run.branch ?? run.worktree.split("/").at(-1) ?? run.worktree) }]
         : [];
     });
 }

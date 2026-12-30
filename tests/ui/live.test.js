@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { LogRows } from "../../mods/collie/core/log-rows.js";
 import { RunLog } from "../../mods/collie/core/records.js";
 import { reduce } from "../../mods/collie/state/reducer.js";
-import { outOfView } from "../../mods/collie/ui/sidebar.js";
+import { outOfView, rowOfRun } from "../../mods/collie/ui/sidebar.js";
 import { AT, drawPanel, knowing } from "../support/panel.js";
 import { process } from "../support/samples.js";
 
@@ -130,7 +130,7 @@ test("the title counts the runs, and those out of view once half of one is", () 
   const panel = drawPanel({ known, state, listView: { offset: 60, height: 92 } });
   expect(panel).toContain('"RUNNING · 6"');
   expect(panel).toContain('"↑ 1  ↓ 3 more"');
-  expect(outOfView(state.rows, { offset: 0, height: 0 })).toEqual({ above: 0, below: 0 });
+  expect(outOfView(state.rows, true, { offset: 0, height: 0 })).toEqual({ above: 0, below: 0 });
 });
 
 test("ended runs count neither as running nor as out of view", () => {
@@ -138,8 +138,20 @@ test("ended runs count neither as running nor as out of view", () => {
   const { known, state } = knowing([WEB], {}, { history });
   const opened = reduce(state, { kind: "key", keystroke: "3" }).state;
   expect(drawPanel({ known, state: opened, listView: { offset: 0, height: 60 } })).toContain('"RUNNING \u00b7 1"');
-  expect(outOfView(opened.rows, { offset: 0, height: 60 })).toEqual({ above: 0, below: 0 });
-  expect(outOfView(opened.rows, { offset: 60, height: 60 })).toEqual({ above: 1, below: 0 });
+  expect(outOfView(opened.rows, true, { offset: 0, height: 60 })).toEqual({ above: 0, below: 0 });
+  expect(outOfView(opened.rows, true, { offset: 60, height: 60 })).toEqual({ above: 1, below: 0 });
+});
+
+test("a run comes into view with what it holds, and by its own row where there is no room for all of it", () => {
+  const lease = { id: 1, resource: "port", port: 8080, holder: "you", agent: null, acquired_at: 0 };
+  const runs = [process("api-1", { since: 1 }), process("web-2", { since: 2, leases: [1] })];
+  const { rows } = knowing(runs, { leases: [lease] }).state;
+  expect(rows.map(({ kind }) => kind)).toEqual(["run", "run", "dib"]);
+  expect(rowOfRun(rows, true, "web-2", { offset: 0, height: 100 })).toBe(2);
+  expect(rowOfRun(rows, true, "web-2", { offset: 0, height: 60 })).toBe(1);
+  expect(rowOfRun(rows, true, "web-2", { offset: 60, height: 100 })).toBe(1);
+  expect(rowOfRun(rows, true, "api-1", { offset: 0, height: 100 })).toBe(0);
+  expect(rowOfRun(rows, true, "gone-3", { offset: 0, height: 100 })).toBe(-1);
 });
 
 /** @type {[string, Partial<typeof VIEW>][]} */

@@ -1,6 +1,6 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { leaseRow } from "../core/dibs.js";
+import { alsoInWords } from "../core/dibs.js";
 import { layoutOf } from "../core/layout.js";
 import { valueOf } from "../core/loaded.js";
 import { problemCounts } from "../core/problems.js";
@@ -14,9 +14,8 @@ import { contentTitle, logTools, logView } from "./log.js";
 import { problemsView } from "./problems.js";
 import { reportView } from "./report.js";
 import { columnsSheet, helpSheet, questionSheet, simSheet } from "./sheets.js";
-import { sidebar } from "./sidebar.js";
+import { sidebar, wholeHeight } from "./sidebar.js";
 import { banner, dimLine, emptyPane, fullPane, outdatedBanner } from "./states.js";
-import { tabs } from "./tabs.js";
 
 /** @typedef {import("../state/reducer.js").PanelState} PanelState */
 
@@ -61,7 +60,7 @@ const DOCK_HEADER = 32;
  */
 
 /**
- * @typedef {import("./states.js").StateActions & Parameters<typeof sidebar>[2] & Parameters<typeof tabs>[2] & {
+ * @typedef {import("./states.js").StateActions & Parameters<typeof sidebar>[3] & {
  *   problems: Parameters<typeof problemsView>[1]["problems"],
  *   drag: import("./log.js").DragActions,
  *   log: Parameters<typeof logView>[1] & Parameters<typeof logTools>[3] & { toEnd: import("./buttons.js").Press },
@@ -79,7 +78,6 @@ const DOCK_HEADER = 32;
  * @property {import("gpui-base").VirtualListScrollHandle} log
  * @property {import("gpui-base").VirtualListScrollHandle} report
  * @property {import("gpui-base").VirtualListScrollHandle} problems
- * @property {import("gpui-base").VirtualListScrollHandle} dibs
  * @property {import("gpui-base").ScrollHandle} sims
  * @property {import("gpui-base").ScrollHandle} help
  */
@@ -209,7 +207,6 @@ function targetSheet(state, open, { layout, top, now }, actions, scrolls, inputs
  *
  * @param {PanelState} state
  * @param {{
- *   snapshot: import("../core/snapshot.js").Snapshot,
  *   chosen: ReturnType<typeof subject>,
  *   bar: ReturnType<typeof simBar> | null,
  *   layout: import("../core/layout.js").Layout,
@@ -224,8 +221,8 @@ function targetSheet(state, open, { layout, top, now }, actions, scrolls, inputs
  * @param {import("./palette.js").Palette} palette
  * @param {string} mono
  */
-function sheet(state, { snapshot, chosen, bar, layout, width, helpLine, top, now }, actions, scrolls, inputs, palette, mono) {
-  const { open, view, reads, leases } = state;
+function sheet(state, { chosen, bar, layout, width, helpLine, top, now }, actions, scrolls, inputs, palette, mono) {
+  const { open, view, reads } = state;
   switch (open?.kind) {
     case "targets":
       return targetSheet(state, open, { layout, top, now }, actions, scrolls, inputs, palette, mono);
@@ -246,26 +243,6 @@ function sheet(state, { snapshot, chosen, bar, layout, width, helpLine, top, now
         actions.sheet,
         palette,
       );
-    case "lease": {
-      const lease = leases.find(({ id }) => id === open.lease);
-      if (lease === undefined) {
-        return null;
-      }
-      const { title, facts } = leaseRow(lease, snapshot);
-      return questionSheet(
-        {
-          title: `dibs ${String(lease.id)}`,
-          text: `${title} \u00b7 ${facts}`,
-          answers: [
-            { label: "Cancel", key: "escape", main: false },
-            { label: "Renew 2h", key: "n", main: false },
-            { label: "Release", key: "x", main: false },
-          ],
-        },
-        actions.sheet,
-        palette,
-      );
-    }
     case "runtimes":
     case "devices":
       return simSheet(
@@ -371,7 +348,7 @@ export function screen(
   const head = dock === null ? 0 : DOCK_HEADER;
   /** @param {import("gpui-kit").Element[]} content  All there is above the bottom line. */
   const alone = (content) => {
-    const layout = layoutOf(width, height, false);
+    const layout = layoutOf(width, height, { kind: "none" });
     const place = { room: layout.room, sidebar: false };
     const drawn = panel.children(content).child(bottomLine(said ?? { kind: "none" }, place, actions.header, palette, mono));
     if (open?.kind === "targets") {
@@ -392,7 +369,10 @@ export function screen(
     return alone([...banners, emptyPane(why, actions.lookAgain, palette, mono)]);
   }
   const top = head + BANNER * banners.length;
-  const layout = layoutOf(width, height === 0 ? 0 : Math.max(1, height - top), state.sidebar);
+  const running = state.sidebar
+    ? { kind: /** @type {const} */ ("open"), height: wholeHeight(state) }
+    : { kind: /** @type {const} */ ("folded") };
+  const layout = layoutOf(width, height === 0 ? 0 : Math.max(1, height - top), running);
   const block = blockOf(state);
   const cursor = log?.cursor(state.log) ?? null;
   const chosen = subject(state);
@@ -400,7 +380,7 @@ export function screen(
   const sim = chosen?.target?.sim;
   const bar = sim === undefined ? null : simBar(sim, state.reads.sims, chosen?.live ?? null);
   const shown = contentOf(state);
-  const focused = state.focus === "log" || !state.sidebar || (state.focus === "list" && listedRuns(rows).length === 0);
+  const focused = state.focus === "log" || !state.sidebar || (state.lease === null && listedRuns(rows).length === 0);
   const tests = testsOn(state);
   const problems = valueOf(state.reads.problems);
   const typing = open?.kind === "filter" || open?.kind === "search" ? open.kind : null;
@@ -469,21 +449,16 @@ export function screen(
           ),
         ]),
   ];
-  const lists = state.sidebar
-    ? sidebar(
-        { rows, chosen: run?.id ?? null, focused: block === "runs", now, view: listView },
-        layout,
-        actions,
-        tabs(state, { snapshot, focused: block === "dibs", now }, actions, scrolls.dibs, palette),
-        scrolls.list,
-        palette,
-      )
-    : null;
+  const list =
+    layout.kind === "wide" && layout.sidebar === null
+      ? null
+      : sidebar(state, { focused: block, now, view: listView }, layout, actions, scrolls.list, palette);
   const start = toRun(state);
   const r = start === null ? null : start.label.toLowerCase();
+  const dib = block === "dibs" ? state.leases.find(({ id }) => id === state.lease) : undefined;
   const doing =
     block !== "tests" || shown?.kind !== "tests"
-      ? { r }
+      ? { r, ...(dib && { x: ["release", ...alsoInWords(dib, state.processes.values())].join(", ") }) }
       : {
           r,
           enter: { fold: "fold", open: "open in logs", errors: "open in logs", refuse: null }[shown.enter.kind],
@@ -491,13 +466,9 @@ export function screen(
           ...(shown.marked.length > 0 ? { esc: "unmark" } : {}),
         };
   /** @type {import("./frame.js").Bottom} */
-  const bottom =
-    said ??
-    (lists === null && layout.kind === "narrow"
-      ? { kind: "running", count: rows.filter(({ kind }) => kind === "run").length }
-      : { kind: "keys", block, doing });
-  const whole = frame(layout, lists, content, bottom, actions.header, palette, mono);
+  const bottom = said ?? { kind: "keys", block, doing };
+  const whole = frame(layout, { list, isOpen: state.sidebar }, content, bottom, actions.header, palette, mono);
   const drawn = panel.children(banners).child(trouble === null ? whole : whole.opacity(0.62));
-  const over = sheet(state, { snapshot, chosen, bar, layout, width, helpLine, top, now }, actions, scrolls, inputs, palette, mono);
+  const over = sheet(state, { chosen, bar, layout, width, helpLine, top, now }, actions, scrolls, inputs, palette, mono);
   return over === null ? drawn : drawn.relative().child(over);
 }

@@ -764,6 +764,9 @@ function openCopy(view, given) {
       } else {
         view.init({}, cx);
       }
+      if (view.scrolls) {
+        Object.assign(view.scrolls.list, { height: 600 });
+      }
       if (view.inputs) {
         panel.input("filter").cx = cx;
         panel.input("search").cx = cx;
@@ -812,7 +815,7 @@ function openCopy(view, given) {
     get revealedInReport() {
       return /** @type {import("./kit.js").Scroll | undefined} */ (/** @type {unknown} */ (view.scrolls?.report))?.wanted;
     },
-    /** The scroll handle of the report's list, of the problems' or of a list to pick from. @param {"report" | "problems" | "sims"} which */
+    /** The scroll handle of the running list, the report's, the problems' or a list to pick from. @param {"list" | "report" | "problems" | "sims"} which */
     scrollOf: (which) => /** @type {import("./kit.js").Scroll} */ (/** @type {unknown} */ (view.scrolls?.[which])),
     /** @param {number} y  Where the wheel moves the report's list to. */
     wheelReport: (y) => {

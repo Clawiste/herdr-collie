@@ -775,10 +775,14 @@ async function targetless() {
   await reloadMod();
 }
 
-/** The tabs with nothing in them and with rows, the simulator bar with its lists, and the questions. */
+/** The list of targets, the recent runs and the dibs, the simulator bar with its lists, and the questions. */
 async function tabbed() {
-  await press("4");
-  await bothThemes("04-dibs-empty", "no dibs");
+  for (const appearance of /** @type {const} */ (["dark", "light"])) {
+    await setAppearance(appearance);
+    await press("4");
+    await shot(`04-dibs-empty-${appearance}.png`, "no dibs", appearance);
+  }
+  await setAppearance("dark");
   await fakeXcode(BIN, FOLDER);
   await writeFile(join(FOLDER, "collie.toml"), '[tasks.server]\ncmd = "echo serving; sleep 9999"\n\n[tasks.once]\ncmd = "exit 3"\n');
   const from = ["env", "-C", FOLDER, "COLLIE_HOLDER=claude:e2e", "collie", "--json"];
@@ -796,10 +800,10 @@ async function tabbed() {
   await bothThemes("04-recent-open", "GET /api/items", { also: ["RECENT", "once"], without: ["crashed (3)"] });
   await press("next-section", "next-section", "next-section", "next-section");
   await bothThemes("04-recent", "crashed (3)", { also: ["once"] });
-  await press("3", "4");
-  await bothThemes("04-dibs", "claude:e2e", { also: ["port"] });
-  await press("down", "enter");
-  await bothThemes("04-dibs-question", "Renew 2h", { also: ["Release"] });
+  await press("3");
+  await bothThemes("04-dibs", "held without a run", { also: ["port"], without: ["Renew 2h"] });
+  await press("4");
+  await bothThemes("04-dibs-selected", "Renew 2h", { also: ["Release"] });
   await press("escape", "1", "enter");
   await bothThemes("04-simulator", "Phone 17 Pro", { also: ["Slim"] });
   await press("i");
@@ -1351,16 +1355,16 @@ async function sized() {
     }
     await reloadMod();
     await pause(DRAWN_MS);
-    await bothThemes(`05-${width}-log`, "GET /api/items", { also: ["Dibs", "RUNNING"] });
+    await bothThemes(`05-${width}-log`, "GET /api/items", { also: ["RUNNING", "RECENT"] });
     await press("z");
-    await bothThemes(`05-${width}-hidden`, "GET /api/items", { without: ["Dibs", "RUNNING"] });
+    await bothThemes(`05-${width}-hidden`, "GET /api/items", { without: width === "full" ? ["RUNNING", "RECENT"] : ["RECENT"] });
     await press("z");
     await openTests();
-    await bothThemes(`05-${width}-tests`, "ALL TESTS", { also: ["Dibs"] });
+    await bothThemes(`05-${width}-tests`, "ALL TESTS", { also: ["RUNNING"] });
     await press("3");
-    await bothThemes(`05-${width}-recent`, "check", { also: ["Dibs", "RECENT"] });
+    await bothThemes(`05-${width}-recent`, "check", { also: ["RECENT"] });
     await press("3", "4");
-    await bothThemes(`05-${width}-dibs`, "port 3", { also: ["Dibs"] });
+    await bothThemes(`05-${width}-dibs`, "port 3", { also: ["Release"] });
     await press("problems", "home", "right");
     await bothThemes(`05-${width}-problems`, "unused variable");
     await press("problems", "help");
@@ -1982,7 +1986,7 @@ async function invented(scene) {
   await scene(
     {
       processes: [
-        mine("server-12", { holder, agent: "claude", port: 3000, output_at: now }),
+        mine("server-12", { holder, agent: "claude", port: 3000, output_at: now, leases: [3000] }),
         mine("worker-3", { since: now - 5 * 60_000, output_at: now - 60_000 }),
         shop,
         tested,
@@ -2053,8 +2057,8 @@ async function invented(scene) {
       ["report", "not rounded", ["targets", "down", "enter"]],
       ["tests", "adds", ["tests", "next", "next", "next-section"]],
       ["recent", "lint", ["history"], ["history"]],
-      ["dibs", "8025", ["dibs"]],
-      ["dibs-question", "Release", ["enter"], ["back"]],
+      ["dibs", "8025", []],
+      ["dibs-selected", "Release", ["dibs"], ["back"]],
     ],
     [368, 280],
   );

@@ -21,6 +21,7 @@ export const PROTOCOL = 1;
  * @property {string} kind  "server", "app", "build", "test", "task" or "exec".
  * @property {string} dir
  * @property {string} worktree  The top folder of the git worktree that `dir` is in, else `dir`.
+ * @property {string | null} [repo]  The git folder that all worktrees of its repo share. None outside git or from an older collie.
  * @property {string | null} [branch]  The git branch of `dir` when it started. None when detached or outside git.
  * @property {"queued" | "building" | "running" | "exited" | "crashed" | "timed-out" | "stopped"} state
  * @property {number | null} code
@@ -38,6 +39,7 @@ export const PROTOCOL = 1;
  * @property {string} scope  "build-only" for a run that only builds, "some-tests" for one of chosen tests.
  * @property {boolean} blocked  It waits for another program's lock.
  * @property {boolean} awaits_slot
+ * @property {number[]} [leases]  The ids of the leases it holds. None for a run that ended.
  * @property {{ name: string, id: string | null } | null} remote  The machine that runs it; no id while it is being sent there.
  * @property {Progress | null} [progress]
  * @property {string | null} [stage]  "unbuilt" when it ended before it was built.

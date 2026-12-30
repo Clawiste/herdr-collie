@@ -1,6 +1,6 @@
 import { h_flex } from "gpui-base";
 
-/** @typedef {(cx: import("gpui-kit").Context) => void} Press */
+/** @typedef {(cx: import("gpui-kit").Context, event?: import("gpui-kit").ClickEvent) => void} Press */
 
 /**
  * @param {string} id
@@ -14,8 +14,8 @@ function button(id, label, hasBorder, onPress) {
   return (hasBorder ? shaped.border(1) : shaped)
     .text_size(12)
     .cursor_pointer()
-    .on_click((_event, cx) => {
-      onPress(cx);
+    .on_click((event, cx) => {
+      onPress(cx, event);
     })
     .child(label);
 }

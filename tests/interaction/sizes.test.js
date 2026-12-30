@@ -98,19 +98,32 @@ function asked(method) {
 
 /** What only the sidebar beside the content has: its own width. */
 const SIDE = " w(290) ";
-/** What only lists side by side have: a line between them. */
-const BESIDE = " border_l(1)";
+/** What only the running list below the content has: a line on which a click folds it. */
+const BELOW = '"\u25be RUNNING \u00b7 2"';
 
 test("the widths at which the layout changes, and one point below each", async () => {
   const panel = await live();
-  for (const [width, side, beside] of /** @type {const} */ ([
-    [860, true, false],
-    [859, false, true],
-    [520, false, true],
-    [519, false, false],
+  app.peer.say({
+    ...QUIET,
+    cursor: "c3",
+    processes: [process("web-1", { since: 1 }), process("api-2", { since: 2, leases: [5] })],
+    leases: [{ id: 5, resource: "port", port: 8080, holder: "claude:12", agent: null, acquired_at: 0 }],
+  });
+  await pass(1000);
+  for (const [width, side, below, held] of /** @type {const} */ ([
+    [860, true, false, 1],
+    [859, false, true, 1],
+    [520, false, true, 1],
+    [519, false, true, 0],
   ])) {
     await panel.size(width, 700);
-    expect({ width, side: on(panel).includes(SIDE), beside: on(panel).includes(BESIDE) }).toEqual({ width, side, beside });
+    const drawing = on(panel);
+    expect({
+      width,
+      side: drawing.includes(SIDE),
+      below: drawing.includes(BELOW),
+      held: drawing.split('"port 8080"').length - 1,
+    }).toEqual({ width, side, below, held });
   }
 });
 
@@ -176,10 +189,10 @@ test("z hides the sidebar and shows it, a click does the same, and a new panel o
   await press(panel, "z");
   expect(on(panel)).not.toContain(SIDE);
   expect(app.saved.get("sidebar")).toBe("hidden");
-  await click(panel, "collie-lists");
+  await click(panel, "collie-running");
   expect(on(panel)).toContain(SIDE);
   expect(app.saved.get("sidebar")).toBe("shown");
-  await click(panel, "collie-lists");
+  await press(panel, "z");
   expect(on(panel)).not.toContain(SIDE);
 
   const next = await openPanel();
@@ -188,6 +201,20 @@ test("z hides the sidebar and shows it, a click does the same, and a new panel o
   await pass(1000);
   await next.size(1200, 700);
   expect(on(next)).not.toContain(SIDE);
+});
+
+test("below the content, z or a click on its line folds the running list to that line and unfolds it", async () => {
+  const panel = await live();
+  await panel.size(600, 700);
+  expect(on(panel)).toContain('id("collie-run-api-2")');
+  await press(panel, "z");
+  expect(on(panel)).toContain('"\u25b8 RUNNING \u00b7 2"');
+  expect(on(panel)).not.toContain('id("collie-run-api-2")');
+  await click(panel, "collie-running-line");
+  expect(on(panel)).toContain('id("collie-run-api-2")');
+  await click(panel, "collie-running-line");
+  expect(on(panel)).not.toContain('id("collie-run-api-2")');
+  expect(app.saved.get("sidebar")).toBe("hidden");
 });
 
 test("a new panel opens the recent runs as the last one left them, and folded when what is saved is another word", async () => {
@@ -333,13 +360,13 @@ test("of two Collie panes in a tab, q and \u00d7 close none, move no focus, and 
   }
 });
 
-test("while a filter is typed, a click hides the lists or opens the help, and the text stays", async () => {
+test("while a filter is typed, a click folds the running list or opens the help, and the text stays", async () => {
   const panel = await live();
-  await panel.size(1200, 700);
+  await panel.size(800, 700);
   await press(panel, "f");
   await panel.type("line 7");
-  await click(panel, "collie-lists");
-  expect(on(panel)).not.toContain(SIDE);
+  await click(panel, "collie-running-line");
+  expect(on(panel)).not.toContain('id("collie-run-api-2")');
   expect(panel.input("filter").focused).toBe(true);
   await click(panel, "collie-help");
   expect(on(panel)).toContain('id("collie-help-list")');
@@ -350,13 +377,13 @@ test("while a filter is typed, a click hides the lists or opens the help, and th
   expect(on(panel)).not.toContain('"line 8"');
 });
 
-test("while a search is typed, a click hides the lists or opens the help, and the text stays", async () => {
+test("while a search is typed, a click folds the running list or opens the help, and the text stays", async () => {
   const panel = await live();
-  await panel.size(1200, 700);
+  await panel.size(800, 700);
   await press(panel, "/");
   await panel.type("line 7");
-  await click(panel, "collie-lists");
-  expect(on(panel)).not.toContain(SIDE);
+  await click(panel, "collie-running-line");
+  expect(on(panel)).not.toContain('id("collie-run-api-2")');
   expect(panel.input("search").focused).toBe(true);
   expect(panel.input("search").text).toBe("line 7");
   await press(panel, "s");
@@ -463,7 +490,7 @@ test("without a word from collie the panel still has the help and the way out, h
   panels.push(panel);
   panel.draw();
   await pass(1000);
-  expect(on(panel)).not.toContain('id("collie-lists")');
+  expect(on(panel)).not.toContain('id("collie-running-block")');
   await helpAndWayOut(panel);
 });
 
@@ -474,10 +501,10 @@ test("a low panel says what narrows its log, and one click takes all of it off",
   await press(panel, "f");
   await panel.type("line 7");
   await press(panel, "enter");
-  await panel.size(368, 600);
+  await panel.size(368, 400);
   expect(on(panel)).not.toContain('id("collie-source-stdout")');
   expect(on(panel)).toContain('"Out \u00b7 filter line 7 \u00d7"');
-  await panel.size(280, 600);
+  await panel.size(280, 400);
   expect(on(panel)).toContain('"Out +1 \u00d7"');
   expect(on(panel)).toContain("On in this log: Out \u00b7 filter line 7.");
   await click(panel, "collie-show-all");

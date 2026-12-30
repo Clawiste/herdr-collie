@@ -9,19 +9,20 @@ Herdr's right-hand panel, and works the same for a space on another machine.
 
 ## What you see
 
-The panel fills the place it is given, on the theme's `background`, in 13 px text in `foreground`. From 860 px of width the lists stand in a
-sidebar of 290 px left of the content; below that they stand above it, and below 520 px texts get shorter too. It works from 280 px. In
+The panel fills the place it is given, on the theme's `background`, in 13 px text in `foreground`. From 860 px of width the running list
+stands in a sidebar of 290 px left of the content; below that it stands under it, and below 520 px texts get shorter too. It works from 280 px. In
 the right-hand panel it has a 32 px header, "Collie" and the folder in `dim`, and buttons without a border, as Files and Changes have.
 
-- **Header** of the chosen run: ☰, its name in 16 px on a button with ▾ that opens the list of targets, its state as a mark and
+- **Header** of the chosen run: its name in 16 px on a button with ▾ that opens the list of targets, its state as a mark and
   a word, then facts in `muted`: port, folder, holder, age. On another machine its name comes first. Under it or beside it the buttons:
   Restart, Stop, Open, Terminal, and for tests Failed. Buttons are 12 px text, 6 px rounded, with a 1 px `input` border; the main one is
   `accent` with `canvas` text; one that can't act now is `dim`. × closes the panel.
 - **Banner**, only when something is wrong, on `raised` with a `working` line under it: "Collie's daemon is gone", "last update 14:02:11"
   and a button "Try now". What was known stays below it.
-- **Sidebar**: the tab "Dibs", which the key `4` opens, then the running list in the sections yours, agents, other worktrees and other
-  projects. A run is a state mark, the name, its port or progress, who holds it and its age. At the end of the list one line names the
-  last ended run, as in "▸ RECENT core tests ✗ 2 failed · 4m". `3` or a click opens it to six rows of 26 px, with "↓ more" for older ones.
+- **Running list**, in the sections yours, agents, other worktrees and other projects. A run is a state mark, the name, its port or
+  progress, who holds it and its age. What it holds stands under it in 11 px `muted`, as in "holds port 8080", and what no run holds under
+  "held without a run". `4` or a click selects such a line, and it shows "Renew 2h" and "Release". Under the content the list takes at
+  most half of the height, scrolls, and folds to its own line, "▸ RUNNING · 5 1 waiting". At the end of the list one line names the last ended run, as in "▸ RECENT core tests ✗ 2 failed · 4m". `3` or a click opens it to six rows of 26 px, with "↓ more" for older ones.
   The chosen row has the `selected` fill, a hovered one the `hover` fill.
 - **Content**, one of three behind two or three tabs:
   - _Logs_: a filter and a search field, 26 px high, chips that count errors, warnings and each source, and buttons. Then the lines in the
@@ -45,7 +46,7 @@ the right-hand panel it has a 32 px header, "Collie" and the folder in `dim`, an
   keeps the last 5,000 records and draws only the rows on screen, so a flood of lines does not slow Herdr down.
 - **Keys**: `j` `k` move, `tab` goes to the next part, `r` runs or restarts, `s` stops, `o` opens the port or simulator, `a` goes to the
   terminal that started the run, `f` filters, `/` searches, `t` switches tests and log, `p` shows the problems, `z` hides the
-  lists, `?` lists every key, `q` closes the panel and leaves the runs alone. Every action is also a `collie.<command>`.
+  running list, `?` lists every key, `q` closes the panel and leaves the runs alone. Every action is also a `collie.<command>`.
 - **Mouse**: everything a key does can be clicked. A click on a key in the list of keys does what that key does.
 - **Keys from anywhere**: `cmd-r` runs, `cmd-u` tests and `cmd-.` stops the target selected in the panel, else the folder's last
   one, else a short list asks. The cursor stays in the terminal, and one of Herdr's small messages says what happened. A held key counts
