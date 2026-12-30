@@ -399,7 +399,7 @@ export function screen(
       ? { r }
       : {
           r,
-          enter: { fold: "fold", open: "open in logs", refuse: null }[shown.enter.kind],
+          enter: { fold: "fold", open: "open in logs", errors: "open in logs", refuse: null }[shown.enter.kind],
           "cmd-c": failedIn(shown.picked) === null ? null : "copy",
           ...(shown.marked.length > 0 ? { esc: "unmark" } : {}),
         };

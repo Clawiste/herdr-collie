@@ -234,7 +234,7 @@ export function reportView(
     .py(10)
     .text_size(13)
     .line_height("18px")
-    .child(summaryLine(report, now, picked === null && focused, press("open-errors"), palette))
+    .child(summaryLine(report, now, enter.kind === "errors" && focused, press("open-errors"), palette))
     .child(div().flex_1())
     .children(buttons.length === 0 ? [] : [h_flex().flex_wrap().items_center().gap(10).children(buttons)]);
   const said =

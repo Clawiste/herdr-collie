@@ -225,7 +225,8 @@ export class Scroll {
     const [, count, each, list] = /^v_virtual_list\((?:(\d+) x (\d+)|\[(.*)\])\)$/.exec(kind) ?? [];
     const own = calls.flatMap((call) => /^h\((\d+)\)$/.exec(call)?.[1] ?? []).at(-1);
     this.height = own === undefined ? this.height : Number(own);
-    if ((count === undefined && list === undefined) || this.height === 0) {
+    // The mod builds an empty list too, but does not put it on screen.
+    if ((count === undefined && list === undefined) || list === "" || this.height === 0) {
       return;
     }
     const heights = list === undefined ? Array.from({ length: Number(count) }, () => Number(each)) : list.split(" ").map(Number);
