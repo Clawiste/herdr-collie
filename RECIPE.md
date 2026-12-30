@@ -19,9 +19,10 @@ the right-hand panel it has a 32 px header, "Collie" and the folder in `dim`, an
   `accent` with `canvas` text; one that can't act now is `dim`. × closes the panel.
 - **Banner**, only when something is wrong, on `raised` with a `working` line under it: "Collie's daemon is gone", "last update 14:02:11"
   and a button "Try now". What was known stays below it.
-- **Sidebar**: two tabs, "History" and "Dibs", which the keys `3` and `4` open, with rows 18 px high, then the running list in
-  the sections yours, agents, other worktrees and other projects. A run is a state mark, the name, its port or progress, who holds it and
-  its age. The chosen row has the `selected` fill, a hovered one the `hover` fill.
+- **Sidebar**: the tab "Dibs", which the key `4` opens, then the running list in the sections yours, agents, other worktrees and other
+  projects. A run is a state mark, the name, its port or progress, who holds it and its age. At the end of the list one line names the
+  last ended run, as in "▸ RECENT core tests ✗ 2 failed · 4m". `3` or a click opens it to six rows of 26 px, with "↓ more" for older ones.
+  The chosen row has the `selected` fill, a hovered one the `hover` fill.
 - **Content**, one of three behind two or three tabs:
   - _Logs_: a filter and a search field, 26 px high, chips that count errors, warnings and each source, and buttons. Then the lines in the
     12 px mono font, wrapped, with time, level, source and pid in 11 px `muted` under the records that share them. A record of many lines

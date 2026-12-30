@@ -7,32 +7,32 @@ exports[`the totals, the failures, the folded tree and the slowest tests 1`] = `
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
               "Dibs"
-          v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
-            v_virtual_list([46]) id("collie-tab-rows-history") size_full track_scroll(handle) on_item_click(fn)
-              v_flex flex_none h(46) mx(4) px(9) py(4) rounded(6) border(1) border_color("#selected") cursor_pointer bg("#selected")
-                h_flex h(18) gap(7) items_center
-                  div min_w(0) truncate
-                    "unit"
-                  div flex_1
-                  div flex_none text_size(12)
-                    ""
-                  div flex_none text_color("#blocked")
-                    "✗ 101"
-                div h(18) truncate text_size(12) text_color("#muted")
-                  "4m ago · 1m0s"
-            Scrollbar(collie-tab-rows-history) absolute inset_0
+          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
+            div text_size(13) line_height("18px") text_color("#muted")
+              "no dibs"
         v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
             div flex_none
               ""
-          div px(14) pb(6) text_color("#dim")
+          div flex_none px(14) pb(6) text_color("#dim")
             "nothing running"
+          v_flex relative flex_shrink(1) min_h(0)
+            v_flex id("collie-running") w_full min_h(0) overflow_y_scroll track_scroll(handle) on_scroll_wheel(fn) on_size_change(fn)
+              h_flex flex_none h(28) px(14) items_center text_size(12) text_color("#muted")
+                h_flex id("collie-recent") flex_1 min_w(0) h_full gap(8) items_center cursor_pointer on_click(fn) hover(text_color("#foreground"))
+                  div flex_none text_size(11) font_weight(600)
+                    "▸ RECENT"
+                  div min_w(0) truncate
+                    "unit"
+                  h_flex flex_none
+                    div text_color("#blocked")
+                      "✗ 2 failed"
+                    " · 4m"
+            Scrollbar(collie-running) absolute inset_0
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
@@ -204,32 +204,32 @@ exports[`a chosen failure has its buttons, and the first button and the key r na
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
               "Dibs"
-          v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
-            v_virtual_list([46]) id("collie-tab-rows-history") size_full track_scroll(handle) on_item_click(fn)
-              v_flex flex_none h(46) mx(4) px(9) py(4) rounded(6) border(1) border_color("#selected") cursor_pointer bg("#selected")
-                h_flex h(18) gap(7) items_center
-                  div min_w(0) truncate
-                    "unit"
-                  div flex_1
-                  div flex_none text_size(12)
-                    ""
-                  div flex_none text_color("#blocked")
-                    "✗ 101"
-                div h(18) truncate text_size(12) text_color("#muted")
-                  "4m ago · 1m0s"
-            Scrollbar(collie-tab-rows-history) absolute inset_0
+          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
+            div text_size(13) line_height("18px") text_color("#muted")
+              "no dibs"
         v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
             div flex_none
               ""
-          div px(14) pb(6) text_color("#dim")
+          div flex_none px(14) pb(6) text_color("#dim")
             "nothing running"
+          v_flex relative flex_shrink(1) min_h(0)
+            v_flex id("collie-running") w_full min_h(0) overflow_y_scroll track_scroll(handle) on_scroll_wheel(fn) on_size_change(fn)
+              h_flex flex_none h(28) px(14) items_center text_size(12) text_color("#muted")
+                h_flex id("collie-recent") flex_1 min_w(0) h_full gap(8) items_center cursor_pointer on_click(fn) hover(text_color("#foreground"))
+                  div flex_none text_size(11) font_weight(600)
+                    "▸ RECENT"
+                  div min_w(0) truncate
+                    "unit"
+                  h_flex flex_none
+                    div text_color("#blocked")
+                      "✗ 2 failed"
+                    " · 4m"
+            Scrollbar(collie-running) absolute inset_0
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
@@ -406,32 +406,32 @@ exports[`an unfolded group shows what is in it 1`] = `
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
               "Dibs"
-          v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
-            v_virtual_list([46]) id("collie-tab-rows-history") size_full track_scroll(handle) on_item_click(fn)
-              v_flex flex_none h(46) mx(4) px(9) py(4) rounded(6) border(1) border_color("#selected") cursor_pointer bg("#selected")
-                h_flex h(18) gap(7) items_center
-                  div min_w(0) truncate
-                    "unit"
-                  div flex_1
-                  div flex_none text_size(12)
-                    ""
-                  div flex_none text_color("#blocked")
-                    "✗ 101"
-                div h(18) truncate text_size(12) text_color("#muted")
-                  "4m ago · 1m0s"
-            Scrollbar(collie-tab-rows-history) absolute inset_0
+          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
+            div text_size(13) line_height("18px") text_color("#muted")
+              "no dibs"
         v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
             div flex_none
               ""
-          div px(14) pb(6) text_color("#dim")
+          div flex_none px(14) pb(6) text_color("#dim")
             "nothing running"
+          v_flex relative flex_shrink(1) min_h(0)
+            v_flex id("collie-running") w_full min_h(0) overflow_y_scroll track_scroll(handle) on_scroll_wheel(fn) on_size_change(fn)
+              h_flex flex_none h(28) px(14) items_center text_size(12) text_color("#muted")
+                h_flex id("collie-recent") flex_1 min_w(0) h_full gap(8) items_center cursor_pointer on_click(fn) hover(text_color("#foreground"))
+                  div flex_none text_size(11) font_weight(600)
+                    "▸ RECENT"
+                  div min_w(0) truncate
+                    "unit"
+                  h_flex flex_none
+                    div text_color("#blocked")
+                      "✗ 2 failed"
+                    " · 4m"
+            Scrollbar(collie-running) absolute inset_0
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
@@ -624,32 +624,32 @@ exports[`marked tests change the buttons 1`] = `
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
               "Dibs"
-          v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
-            v_virtual_list([46]) id("collie-tab-rows-history") size_full track_scroll(handle) on_item_click(fn)
-              v_flex flex_none h(46) mx(4) px(9) py(4) rounded(6) border(1) border_color("#selected") cursor_pointer bg("#selected")
-                h_flex h(18) gap(7) items_center
-                  div min_w(0) truncate
-                    "unit"
-                  div flex_1
-                  div flex_none text_size(12)
-                    ""
-                  div flex_none text_color("#blocked")
-                    "✗ 101"
-                div h(18) truncate text_size(12) text_color("#muted")
-                  "4m ago · 1m0s"
-            Scrollbar(collie-tab-rows-history) absolute inset_0
+          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
+            div text_size(13) line_height("18px") text_color("#muted")
+              "no dibs"
         v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
             div flex_none
               ""
-          div px(14) pb(6) text_color("#dim")
+          div flex_none px(14) pb(6) text_color("#dim")
             "nothing running"
+          v_flex relative flex_shrink(1) min_h(0)
+            v_flex id("collie-running") w_full min_h(0) overflow_y_scroll track_scroll(handle) on_scroll_wheel(fn) on_size_change(fn)
+              h_flex flex_none h(28) px(14) items_center text_size(12) text_color("#muted")
+                h_flex id("collie-recent") flex_1 min_w(0) h_full gap(8) items_center cursor_pointer on_click(fn) hover(text_color("#foreground"))
+                  div flex_none text_size(11) font_weight(600)
+                    "▸ RECENT"
+                  div min_w(0) truncate
+                    "unit"
+                  h_flex flex_none
+                    div text_color("#blocked")
+                      "✗ 2 failed"
+                    " · 4m"
+            Scrollbar(collie-running) absolute inset_0
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
@@ -830,24 +830,11 @@ exports[`while tests run, their count is over the dim results of the run before 
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
               "Dibs"
-          v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
-            v_virtual_list([46]) id("collie-tab-rows-history") size_full track_scroll(handle) on_item_click(fn)
-              v_flex flex_none h(46) mx(4) px(9) py(4) rounded(6) border(1) border_color("#canvas") cursor_pointer hover(bg("#hover"))
-                h_flex h(18) gap(7) items_center
-                  div min_w(0) truncate
-                    "unit"
-                  div flex_1
-                  div flex_none text_size(12)
-                    ""
-                  div flex_none text_color("#blocked")
-                    "✗ 101"
-                div h(18) truncate text_size(12) text_color("#muted")
-                  "4m ago · 1m0s"
-            Scrollbar(collie-tab-rows-history) absolute inset_0
+          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
+            div text_size(13) line_height("18px") text_color("#muted")
+              "no dibs"
         v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
@@ -866,6 +853,16 @@ exports[`while tests run, their count is over the dim results of the run before 
                 h_flex h(18) pl(14) gap(6) items_center text_size(12) text_color("#muted")
                   div flex_1 min_w(0) truncate
                     "running"
+              h_flex flex_none h(28) px(14) items_center text_size(12) text_color("#muted") mt(8)
+                h_flex id("collie-recent") flex_1 min_w(0) h_full gap(8) items_center cursor_pointer on_click(fn) hover(text_color("#foreground"))
+                  div flex_none text_size(11) font_weight(600)
+                    "▸ RECENT"
+                  div min_w(0) truncate
+                    "unit"
+                  h_flex flex_none
+                    div text_color("#blocked")
+                      "✗ 2 failed"
+                    " · 4m"
             Scrollbar(collie-running) absolute inset_0
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
@@ -1035,43 +1032,32 @@ exports[`a run that did not build leads to the errors, over the results of the r
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
               "Dibs"
-          v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
-            v_virtual_list([46 46]) id("collie-tab-rows-history") size_full track_scroll(handle) on_item_click(fn)
-              v_flex flex_none h(46) mx(4) px(9) py(4) rounded(6) border(1) border_color("#selected") cursor_pointer bg("#selected")
-                h_flex h(18) gap(7) items_center
-                  div min_w(0) truncate
-                    "unit"
-                  div flex_1
-                  div flex_none text_size(12)
-                    ""
-                  div flex_none text_color("#blocked")
-                    "✗ 101"
-                div h(18) truncate text_size(12) text_color("#muted")
-                  "1m ago · 1m0s"
-              v_flex flex_none h(46) mx(4) px(9) py(4) rounded(6) border(1) border_color("#canvas") cursor_pointer hover(bg("#hover"))
-                h_flex h(18) gap(7) items_center
-                  div min_w(0) truncate
-                    "unit"
-                  div flex_1
-                  div flex_none text_size(12)
-                    ""
-                  div flex_none text_color("#blocked")
-                    "✗ 101"
-                div h(18) truncate text_size(12) text_color("#muted")
-                  "4m ago · 1m0s"
-            Scrollbar(collie-tab-rows-history) absolute inset_0
+          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
+            div text_size(13) line_height("18px") text_color("#muted")
+              "no dibs"
         v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
             div flex_none
               ""
-          div px(14) pb(6) text_color("#dim")
+          div flex_none px(14) pb(6) text_color("#dim")
             "nothing running"
+          v_flex relative flex_shrink(1) min_h(0)
+            v_flex id("collie-running") w_full min_h(0) overflow_y_scroll track_scroll(handle) on_scroll_wheel(fn) on_size_change(fn)
+              h_flex flex_none h(28) px(14) items_center text_size(12) text_color("#muted")
+                h_flex id("collie-recent") flex_1 min_w(0) h_full gap(8) items_center cursor_pointer on_click(fn) hover(text_color("#foreground"))
+                  div flex_none text_size(11) font_weight(600)
+                    "▸ RECENT"
+                  div min_w(0) truncate
+                    "unit"
+                  h_flex flex_none
+                    div text_color("#blocked")
+                      "✗ 101"
+                    " · 1m"
+            Scrollbar(collie-running) absolute inset_0
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
@@ -1238,32 +1224,32 @@ exports[`a failed read keeps the results and says why 1`] = `
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
               "Dibs"
-          v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
-            v_virtual_list([46]) id("collie-tab-rows-history") size_full track_scroll(handle) on_item_click(fn)
-              v_flex flex_none h(46) mx(4) px(9) py(4) rounded(6) border(1) border_color("#selected") cursor_pointer bg("#selected")
-                h_flex h(18) gap(7) items_center
-                  div min_w(0) truncate
-                    "unit"
-                  div flex_1
-                  div flex_none text_size(12)
-                    ""
-                  div flex_none text_color("#blocked")
-                    "✗ 101"
-                div h(18) truncate text_size(12) text_color("#muted")
-                  "4m ago · 1m0s"
-            Scrollbar(collie-tab-rows-history) absolute inset_0
+          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
+            div text_size(13) line_height("18px") text_color("#muted")
+              "no dibs"
         v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
             div flex_none
               ""
-          div px(14) pb(6) text_color("#dim")
+          div flex_none px(14) pb(6) text_color("#dim")
             "nothing running"
+          v_flex relative flex_shrink(1) min_h(0)
+            v_flex id("collie-running") w_full min_h(0) overflow_y_scroll track_scroll(handle) on_scroll_wheel(fn) on_size_change(fn)
+              h_flex flex_none h(28) px(14) items_center text_size(12) text_color("#muted")
+                h_flex id("collie-recent") flex_1 min_w(0) h_full gap(8) items_center cursor_pointer on_click(fn) hover(text_color("#foreground"))
+                  div flex_none text_size(11) font_weight(600)
+                    "▸ RECENT"
+                  div min_w(0) truncate
+                    "unit"
+                  h_flex flex_none
+                    div text_color("#blocked")
+                      "✗ 2 failed"
+                    " · 4m"
+            Scrollbar(collie-running) absolute inset_0
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
@@ -1437,32 +1423,32 @@ exports[`a run whose tests are not read yet, but its totals 1`] = `
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
               "Dibs"
-          v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
-            v_virtual_list([46]) id("collie-tab-rows-history") size_full track_scroll(handle) on_item_click(fn)
-              v_flex flex_none h(46) mx(4) px(9) py(4) rounded(6) border(1) border_color("#selected") cursor_pointer bg("#selected")
-                h_flex h(18) gap(7) items_center
-                  div min_w(0) truncate
-                    "unit"
-                  div flex_1
-                  div flex_none text_size(12)
-                    ""
-                  div flex_none text_color("#blocked")
-                    "✗ 101"
-                div h(18) truncate text_size(12) text_color("#muted")
-                  "4m ago · 1m0s"
-            Scrollbar(collie-tab-rows-history) absolute inset_0
+          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
+            div text_size(13) line_height("18px") text_color("#muted")
+              "no dibs"
         v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
             div flex_none
               ""
-          div px(14) pb(6) text_color("#dim")
+          div flex_none px(14) pb(6) text_color("#dim")
             "nothing running"
+          v_flex relative flex_shrink(1) min_h(0)
+            v_flex id("collie-running") w_full min_h(0) overflow_y_scroll track_scroll(handle) on_scroll_wheel(fn) on_size_change(fn)
+              h_flex flex_none h(28) px(14) items_center text_size(12) text_color("#muted")
+                h_flex id("collie-recent") flex_1 min_w(0) h_full gap(8) items_center cursor_pointer on_click(fn) hover(text_color("#foreground"))
+                  div flex_none text_size(11) font_weight(600)
+                    "▸ RECENT"
+                  div min_w(0) truncate
+                    "unit"
+                  h_flex flex_none
+                    div text_color("#blocked")
+                      "✗ 2 failed"
+                    " · 4m"
+            Scrollbar(collie-running) absolute inset_0
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
@@ -1559,32 +1545,32 @@ exports[`a run that left no results 1`] = `
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
               "Dibs"
-          v_flex id("collie-tab-area") relative w_full flex_1 min_h(0) overflow_hidden
-            v_virtual_list([46]) id("collie-tab-rows-history") size_full track_scroll(handle) on_item_click(fn)
-              v_flex flex_none h(46) mx(4) px(9) py(4) rounded(6) border(1) border_color("#selected") cursor_pointer bg("#selected")
-                h_flex h(18) gap(7) items_center
-                  div min_w(0) truncate
-                    "unit"
-                  div flex_1
-                  div flex_none text_size(12)
-                    ""
-                  div flex_none text_color("#blocked")
-                    "✗ 101"
-                div h(18) truncate text_size(12) text_color("#muted")
-                  "4m ago · 1m0s"
-            Scrollbar(collie-tab-rows-history) absolute inset_0
+          v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
+            div text_size(13) line_height("18px") text_color("#muted")
+              "no dibs"
         v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
             div flex_none
               ""
-          div px(14) pb(6) text_color("#dim")
+          div flex_none px(14) pb(6) text_color("#dim")
             "nothing running"
+          v_flex relative flex_shrink(1) min_h(0)
+            v_flex id("collie-running") w_full min_h(0) overflow_y_scroll track_scroll(handle) on_scroll_wheel(fn) on_size_change(fn)
+              h_flex flex_none h(28) px(14) items_center text_size(12) text_color("#muted")
+                h_flex id("collie-recent") flex_1 min_w(0) h_full gap(8) items_center cursor_pointer on_click(fn) hover(text_color("#foreground"))
+                  div flex_none text_size(11) font_weight(600)
+                    "▸ RECENT"
+                  div min_w(0) truncate
+                    "unit"
+                  h_flex flex_none
+                    div text_color("#blocked")
+                      "✗ 101"
+                    " · 4m"
+            Scrollbar(collie-running) absolute inset_0
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
           h_flex w_full items_center gap(10) overflow_hidden
@@ -1672,20 +1658,18 @@ exports[`a target that never ran 1`] = `
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
               "Dibs"
           v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
             div text_size(13) line_height("18px") text_color("#muted")
-              "no ended runs"
+              "no dibs"
         v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
             div flex_none
               ""
-          div px(14) pb(6) text_color("#dim")
+          div flex_none px(14) pb(6) text_color("#dim")
             "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
@@ -1768,20 +1752,18 @@ exports[`a target whose results are being read 1`] = `
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
               "Dibs"
           v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
             div text_size(13) line_height("18px") text_color("#muted")
-              "no ended runs"
+              "no dibs"
         v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
             div flex_none
               ""
-          div px(14) pb(6) text_color("#dim")
+          div flex_none px(14) pb(6) text_color("#dim")
             "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")
@@ -1864,20 +1846,18 @@ exports[`a target whose results can't be read 1`] = `
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "History"
-            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
               "Dibs"
           v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
             div text_size(13) line_height("18px") text_color("#muted")
-              "no ended runs"
+              "no dibs"
         v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#border") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
               "RUNNING"
             div flex_none
               ""
-          div px(14) pb(6) text_color("#dim")
+          div flex_none px(14) pb(6) text_color("#dim")
             "nothing running"
       v_flex flex_1 min_w(0) min_h(0) overflow_hidden h_full
         v_flex flex_none w_full gap(8) px(14) py(12) border_b(1) border_color("#border") text_size(13) line_height("18px") text_color("#muted")

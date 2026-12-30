@@ -27,11 +27,11 @@ that only moves or filters, such as `collie.next`, acts in all of them.
 | `collie.terminal`         | `a`             | Go to the terminal that started it                                            |
 | `collie.report`           | `t`             | Switch between the target's tests and the log                                 |
 | `collie.problems`         | `p`             | Show the problems of this worktree, or go back                                |
-| `collie.next-block`       | `tab`           | Next part of the panel: the tab, the running list, the log                    |
+| `collie.next-block`       | `tab`           | Next part of the panel: the dibs, the running list, the log                   |
 | `collie.previous-block`   | `shift-tab`     | Previous part                                                                 |
 | `collie.targets`          | `1`             | Choose one of this folder's targets in a list                                 |
 | `collie.tests`            | `2`             | The tests of the target on show, beside its log                               |
-| `collie.history`          | `3`             | Ended runs                                                                    |
+| `collie.history`          | `3`             | Open or fold the recent runs, those of this repository that ended             |
 | `collie.dibs`             | `4`             | Who holds which build slot, simulator, device or port                         |
 | `collie.next`             | `j` `down`      | Next row                                                                      |
 | `collie.previous`         | `k` `up`        | Previous row                                                                  |
@@ -67,6 +67,9 @@ that only moves or filters, such as `collie.next`, acts in all of them.
   ×, or `cmd-j` again. In the [right-hand panel](right-hand-panel.md), `q` closes that panel.
 - `1`, or a click on the name in the header, opens the list of targets. Type to narrow it: `1`, `ap`, `enter` shows `api`. Neither the
   list nor `enter` in it starts or stops anything.
+- `3`, or a click on RECENT at the end of the running list, opens the last six ended runs and folds them again. Moving down past the last
+  one shows six more. For example, `3`, then `j` until `core tests ✗ 2 failed` is chosen, shows how that run ended. Opening and folding
+  leave the run on show as it is.
 - `r` runs the marked tests, if there are any. Else, while the tests have the keys, it runs the chosen test or group, and without one the
   whole target. The header's first button says which, as in "Run 2 marked", or "Restart with 2 marked" while the target runs.
 - `enter` on a row of the dibs opens a question. There `x` releases the lease and `n` renews it for 2 hours.

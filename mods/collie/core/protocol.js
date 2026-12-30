@@ -21,6 +21,7 @@ export const PROTOCOL = 1;
  * @property {string} kind  "server", "app", "build", "test", "task" or "exec".
  * @property {string} dir
  * @property {string} worktree  The top folder of the git worktree that `dir` is in, else `dir`.
+ * @property {string | null} [branch]  The git branch of `dir` when it started. None when detached or outside git.
  * @property {"queued" | "building" | "running" | "exited" | "crashed" | "timed-out" | "stopped"} state
  * @property {number | null} code
  * @property {number | null} signal

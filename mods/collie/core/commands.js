@@ -1,16 +1,13 @@
 import { rowWidth, widthOf } from "./layout.js";
 
-/** @typedef {"history" | "dibs"} Tab */
-
 /**
  * What a command does. The panel's state decides whether it can do it now.
  *
  * @typedef {{ kind: "step", by: 1 | -1 }
  *   | { kind: "section", by: 1 | -1 }
  *   | { kind: "block", by: 1 | -1 }
- *   | { kind: "tab", tab: Tab }
  *   | { kind: "open", what: "filter" | "search" | "columns" | "targets" | "devices" | "runtimes" }
- *   | { kind: "run" | "failed" | "stop" | "browse" | "jump" | "tests" | "content" | "problems" | "only-new" | "next-kind" | "rescan" | "head" | "enter" | "copy" | "check" | "back" | "quit" | "help" | "sidebar" }
+ *   | { kind: "run" | "failed" | "stop" | "browse" | "jump" | "tests" | "recent" | "dibs" | "content" | "problems" | "only-new" | "next-kind" | "rescan" | "head" | "enter" | "copy" | "check" | "back" | "quit" | "help" | "sidebar" }
  *   | LogAction} CommandAction
  */
 /**
@@ -41,8 +38,8 @@ export const COMMANDS = [
   { name: "previous-block", keys: ["shift-tab"], does: { kind: "block", by: -1 } },
   { name: "targets", keys: ["1"], does: { kind: "open", what: "targets" } },
   { name: "tests", keys: ["2"], does: { kind: "tests" } },
-  { name: "history", keys: ["3"], does: { kind: "tab", tab: "history" } },
-  { name: "dibs", keys: ["4"], does: { kind: "tab", tab: "dibs" } },
+  { name: "history", keys: ["3"], does: { kind: "recent" } },
+  { name: "dibs", keys: ["4"], does: { kind: "dibs" } },
   { name: "next", keys: ["j", "down"], does: { kind: "step", by: 1 } },
   { name: "previous", keys: ["k", "up"], does: { kind: "step", by: -1 } },
   { name: "next-section", keys: ["right"], does: { kind: "section", by: 1 } },
@@ -102,9 +99,10 @@ const SHOWS = new Set([
   "step",
   "section",
   "block",
-  "tab",
   "open",
   "tests",
+  "recent",
+  "dibs",
   "content",
   "problems",
   "only-new",
@@ -163,7 +161,7 @@ export const EVERYWHERE = [
   { key: "cmd-.", mod: "collie-stop", does: "stop", help: "stop" },
 ];
 
-/** @typedef {"runs" | Tab | "log" | "tests" | "problems" | "empty" | "input" | "columns" | "targets" | "devices" | "runtimes" | "take" | "lease" | "help"} Block  Where the keys go. "empty" is the content without a run. */
+/** @typedef {"runs" | "dibs" | "log" | "tests" | "problems" | "empty" | "input" | "columns" | "targets" | "devices" | "runtimes" | "take" | "lease" | "help"} Block  Where the keys go. "empty" is the content without a run. */
 
 /**
  * Every key by where it works, in the words of docs/parity.md. `note` is what these words leave open.
@@ -179,7 +177,8 @@ export const HELP = [
       { keys: ["tab", "\u21e7tab"], words: "next / previous block" },
       { keys: ["1"], words: "choose a target" },
       { keys: ["2"], words: "the target's tests" },
-      { keys: ["3", "4"], words: "history, dibs" },
+      { keys: ["3"], words: "open / fold the recent runs" },
+      { keys: ["4"], words: "dibs" },
       { keys: ["z"], words: "hide / show the sidebar" },
       { keys: ["j", "k", "\u2191", "\u2193"], words: "move in the focused list" },
       { keys: ["r"], words: "run, build or restart" },
@@ -195,7 +194,7 @@ export const HELP = [
       { keys: ["v"], words: "metadata columns" },
     ],
   },
-  { place: "running, history", keys: [{ keys: ["\u2190", "\u2192"], words: "previous / next section" }] },
+  { place: "running", keys: [{ keys: ["\u2190", "\u2192"], words: "previous / next section" }] },
   {
     place: "logs",
     keys: [
@@ -317,7 +316,6 @@ const TESTS = /** @type {const} */ ([
 /** @type {Record<Block, readonly (readonly [keys: string, words: string])[]>}  The keys that matter most in each block, first ones first. */
 const HINTS = {
   runs: [MOVE, ["\u2190 \u2192", "section"], ["1", "target"], ...ACT, ...LOG],
-  history: [MOVE, ["\u2190 \u2192", "section"], ["1", "target"], ["r", "run"], ["tab", "next"], ...LOG],
   dibs: [MOVE, ["enter", "release or renew"], ["1", "target"], ["tab", "next"]],
   log: [MOVE, ["enter", "fold"], ["esc", "back"], ["cmd-c", "copy"], ["1", "target"], ...LOG],
   tests: [...TESTS, ["cmd-c", "copy"], ["t", "logs"], ["\u2190 \u2192", "fold"], ["esc", "back"], ["tab", "next"]],

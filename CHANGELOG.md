@@ -45,8 +45,11 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   `esc` changes nothing. Open problems stay on show and only the header changes to `api`, but when the last run of `api` ended with
   failed tests, those are shown. Targets with the same name also say their folder, as in `a/web` and `b/web`. Without targets the panel
   says why, such as a mistake in `collie.toml`.
-- Two tabs above the running list: `3` ended runs with how they ended and after how long, `4` dibs: who holds which build slot, simulator,
-  device or port, and who waits. `enter` on a lease releases or renews it.
+- The ended runs of this repository are one line at the end of the running list, about the last of them:
+  `▸ RECENT core tests ✗ 2 failed · 4m`. `3` or a click opens it: the last six, newest end first, with the branch of a run from another
+  worktree. "↓ more", or moving down past the last row, shows older ones. Opening and folding leave the run on show as it is, and the
+  next panel opens the line as you left it.
+- `4` opens the dibs: who holds which build slot, simulator, device or port, and who waits. `enter` on a lease releases or renews it.
 - `r` or `R` runs, builds or restarts the chosen target, `s` stops it, `o` opens its port or simulator, and `a` goes to the terminal that
   started it; the header has a button for each. A target that somebody else holds is taken over only after `y`.
 - Each start goes through your own shell, here and on another machine, so a run has the variables of a new terminal, those of `.zshrc`
@@ -86,7 +89,7 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   refuses the token, is gone or goes silent. What it knew stays on screen, with the time of the last update, and it connects again
   by itself. While collie's daemon is gone or does not answer, a change in collie's folder makes the panel look for the reason again.
 - In a space on another machine the panel shows the collie of that machine, with the machine's name in the header. The log is live, and
-  runs, tests, history, problems and dibs work as they do here, the keys from anywhere included. `o` opens a port under that machine's
+  runs, tests, ended runs, problems and dibs work as they do here, the keys from anywhere included. `o` opens a port under that machine's
   name. A simulator there cannot be opened from here, and its button says so. Collie is looked for on the PATH there, then in
   `~/.local/bin`. When the machine cannot be reached, needs a login, does not answer, or has no collie or a too old one, the panel says
   so with the next step, and after an outage the log goes on without a missing line. While it cannot be reached, needs a login or does not

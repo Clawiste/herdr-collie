@@ -66,7 +66,6 @@ fills the panel. Where it says that it tries again by itself, you need not do an
 - **"nothing matches the filter"** The run has lines, but none that fits. Press `f` and empty the field, or click the chip `All`.
 - **"not run · r to run all"** The tests of that target have no results yet.
 - **"no test results: see the logs (t)"** The run ended before collie could read results from it. `t` shows its log.
-- **"no ended runs"** Nothing that ran here has ended yet.
 - **"no dibs"** Nobody holds a port, a simulator or anything else.
 - **"no builds in this worktree yet · u to scan TODOs"** Errors and warnings come from builds. Run a target, or press `u` for the TODOs.
 - **"no problems"** The last builds named none.
@@ -76,7 +75,7 @@ fills the panel. Where it says that it tries again by itself, you need not do an
 - **"no iOS runtimes installed"** Xcode has no simulator runtime. Add one in Xcode's settings, under Components.
 - **"no device matching "`<text>`""**, **"no device matching "`<text>`" on `<runtime>`"** No simulator has that text in its name. Type less, or
   pick another runtime with `i`.
-- **"couldn't read the targets"**, **"couldn't read the history"**, **"couldn't read the results: `<reason>`"**,
+- **"couldn't read the targets"**, **"couldn't read the results: `<reason>`"**,
   **"couldn't read the problems: `<reason>`"** The reason beside it is collie's own. What was read before stays in the list.
   The panel reads again when it is shown again or gets the keyboard.
 
@@ -105,6 +104,12 @@ About a run or a target:
   when collie said so. Choose the target and press `r`: the panel then asks whether to take it over.
 - **"still reading the targets"** The panel was just opened and does not know yet what the target is. Press the key again in a moment.
 - **"couldn't read the targets: `<reason>`"** The reason is collie's own. Fix that, then press `1`, which reads them again.
+- **"no finished runs in this repository"** You pressed `3`, but nothing that ran in this worktree or in another one of its repository has
+  ended yet, so the running list has no RECENT line. Finished runs of other projects are not listed. Neither is one whose worktree was
+  deleted.
+- **"still reading the finished runs"** You pressed `3` before collie answered. The RECENT line comes with its answer.
+- **"couldn't read the history: `<reason>`"** You pressed `3`, but collie could not say what ended earlier. The reason is collie's own. The
+  panel reads again when it is shown again or gets the keyboard.
 - **"no target matching "`<text>`""** You pressed `enter`, but no target of this folder has that text in its name. Type less, or press `esc`.
 - **"the highlighted target is gone: move to another first"** It went away while the list was open. Move with `↑` and `↓`, then press `enter`.
 - **"`<target>` is gone: choose another"** The target that you clicked went away just before. The list shows those that are there now.
@@ -115,8 +120,8 @@ About its tests:
 - **"no target on show: choose one with 1"** Press `1` and choose a target of tests, then press `2` again.
 - **"this worktree has no tests"** Collie found no targets in this folder at all.
 - **"this run isn't over: F reruns the failed tests once it is"** Wait until the run on show ended, then press `F` again.
-- **"it failed in another run: open that one from the history (3)"** The results are of an older run than the one on show, so its log is not
-  there. Choose that run in the history, then the test.
+- **"it failed in another run: open that one from the recent runs (3)"** The results are of an older run than the one on show, so its log is
+  not there. Choose that run under RECENT, then the test.
 - **"no failed test to open"** None of the results on show failed, so `enter` has nothing to open.
 - **"only a failed test opens in the logs"** The chosen test passed or was skipped, so no place in the log belongs to it. Choose a failed one,
   or press `t` for the whole log.
@@ -168,7 +173,7 @@ About the panel and its connection:
   that key, or with "Close pane" in the palette when no key is set.
 - **"this layout gives the panel no column to hide"** You put the panel into a place of your own. Take it out of your layout, or hide the
   place with your own key.
-- **"couldn't save the metadata choice: `<reason>`"**, **"couldn't save whether the lists are shown: `<reason>`"** The choice counts until the
+- **"couldn't save the metadata choice: `<reason>`"**, **"couldn't save whether the lists are shown: `<reason>`"**, **"couldn't save whether the recent runs are open: `<reason>`"** The choice counts until the
   panel is closed. Herdr could not write its storage.
 
 ## When a key that works everywhere can't

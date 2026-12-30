@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { reduce } from "../../mods/collie/state/reducer.js";
 import { textIn } from "../support/kit.js";
 import { AT, drawPanel, knowing } from "../support/panel.js";
@@ -22,11 +22,38 @@ const WEB = process("web-1", { port: 8080, since: AT - 12 * MINUTE });
 function past(id, different) {
   return process(id, { state: "exited", code: 0, since: AT - 2 * DAY, ended_at: AT - 2 * DAY + 72_000, ...different });
 }
+const HOUR = 60 * MINUTE;
 const HISTORY = [
-  past("web-9", { since: AT - 6 * MINUTE, ended_at: AT - 4 * MINUTE }),
-  past("test-8", { state: "crashed", code: 65, scope: "build-only" }),
-  past("docs-7", { state: "stopped", code: null, worktree: "/code/fix", dir: "/code/fix/docs" }),
+  past("core tests-9", {
+    state: "crashed",
+    code: 101,
+    ended_at: AT - 4 * MINUTE,
+    tests: { passed: 41, failed: 2, skipped: 0, duration_ms: 1800 },
+  }),
+  past("cargo clippy-8", { kind: "exec", ended_at: AT - 11 * MINUTE }),
+  past("api-7", { state: "stopped", code: null, ended_at: AT - 16 * MINUTE }),
+  past("worker-6", { state: "crashed", code: 65, ended_at: AT - 2 * HOUR }),
+  past("api-5", {
+    state: "crashed",
+    code: null,
+    signal: 9,
+    ended_at: AT - 3 * HOUR,
+    worktree: "/code/export",
+    dir: "/code/export",
+    branch: "feature/export",
+  }),
+  past("ios-app-4", {
+    kind: "build",
+    ended_at: AT - 12 * HOUR - 34 * MINUTE,
+    worktree: "/code/login",
+    dir: "/code/login/ios",
+    branch: "fix/login",
+  }),
+  past("shop-3", { ended_at: AT - 13 * HOUR, worktree: "/code/shop", dir: "/code/shop" }),
+  past("unit-2", { scope: "some-tests" }),
 ];
+/** @type {Message[]} */
+const REPOS = ["/code/export", "/code/login"].map((worktree) => ({ kind: "repo", worktree, repo: "/code/app/.git" }));
 const LEASE = { id: 4, resource: "port", port: 8080, holder: "herdr-collie", agent: null, acquired_at: AT - 12 * MINUTE };
 const LEASES = [
   LEASE,
@@ -51,8 +78,32 @@ function key(keystroke) {
   return { kind: "key", keystroke };
 }
 
-test("history: this worktree, then the others, with how each run ended", () => {
-  expect(drawPanel(shown(knowing([], {}, { targets: TARGETS, history: HISTORY }), key("3")))).toMatchSnapshot();
+/** The rows of the running list, without what is around them. @param {string} drawing */
+function runningList(drawing) {
+  return /^( *).*id\("collie-running"\).*\n(?:\1 .*\n)*/m.exec(drawing)?.[0];
+}
+
+describe.each([280, 700, 1400])("at %d", (width) => {
+  const what = shown(knowing([WEB], {}, { targets: TARGETS, history: HISTORY }), ...REPOS);
+  /** @param {Message[]} messages */
+  const list = (...messages) => runningList(drawPanel({ ...shown(what, ...messages), width, height: 800 }));
+
+  test("the folded ended runs are one line, about the last of them", () => {
+    expect(list()).toMatchSnapshot();
+  });
+
+  test("the open ended runs say how each one ended, and in which other worktree", () => {
+    expect(list(key("3"), { kind: "run-pressed", run: "worker-6" })).toMatchSnapshot();
+  });
+});
+
+test("more ended runs are offered only while there are some, and one of only some tests says so", () => {
+  const what = shown(knowing([WEB], {}, { targets: TARGETS, history: HISTORY }), ...REPOS, key("3"));
+  expect(drawPanel(what)).toContain('"\u2193 more"');
+  const all = drawPanel(shown(what, { kind: "more-pressed" }));
+  expect(all).not.toContain('"\u2193 more"');
+  expect(all).toContain('"(only)"');
+  expect(all).not.toContain('"shop"');
 });
 
 test("dibs: who holds what, and who waits", () => {
@@ -66,10 +117,10 @@ test("an open lease asks what to do with it", () => {
   expect(drawing).toMatchSnapshot();
 });
 
-test("empty tabs say so", () => {
+test("without dibs their tab says so, and without ended runs there is no line for them", () => {
   const live = knowing([WEB]);
-  expect(drawPanel(shown(live, key("3")))).toContain('"no ended runs"');
   expect(drawPanel(shown(live, key("4")))).toContain('"no dibs"');
+  expect(drawPanel(shown(live, key("3")))).not.toContain("RECENT");
 });
 
 /** @param {string} error @param {ReturnType<typeof knowing>} what */
@@ -130,13 +181,15 @@ test("a read that fails keeps the rows of the one before and says why", () => {
   expect(textIn(inTargets)).toContain("collie took too long");
   expect(inTargets).not.toContain("No targets found");
   expect(inTargets).toMatch(inRed("couldn't read the targets"));
-  const inHistory = drawPanel(shown(what, failed, key("3")));
-  expect(inHistory).toContain('"test"');
-  expect(textIn(inHistory)).toContain("the database is locked");
-  expect(inHistory).toMatch(inRed("couldn't read the history"));
+  const opened = shown(what, failed, key("3"));
+  expect(drawPanel(opened)).toContain('"cargo clippy"');
+  expect(reduce(shown(what, failed).state, key("3")).effects).toContainEqual({
+    kind: "say",
+    text: "couldn't read the history: the database is locked",
+  });
 });
 
-test("the line under the tabs has the accent while the keys go to them", () => {
+test("the line under the tab of the dibs has the accent while the keys go to them", () => {
   const what = knowing([WEB], {}, { targets: TARGETS });
   expect(drawPanel(what)).not.toContain('border_b(1) border_color("#accent")');
   expect(drawPanel(shown(what, key("4")))).toContain('border_b(1) border_color("#accent")');

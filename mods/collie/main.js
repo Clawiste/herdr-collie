@@ -5,6 +5,7 @@ import { urlThere } from "./core/actions.js";
 import { FOLLOWING, LogRows } from "./core/log-rows.js";
 import { actsOutside, commandOf, opensField, waitsAs } from "./core/commands.js";
 import { belongs } from "./core/errand.js";
+import { recentFrom } from "./core/history.js";
 import { searchHint } from "./core/layout.js";
 import { valueOf } from "./core/loaded.js";
 import { columnsFrom } from "./core/log-view.js";
@@ -43,12 +44,13 @@ import {
   tell,
   terminalNames,
 } from "./host.js";
-import { contentOf, initialState, isTyped, reduce, simRows, subject, testsShown } from "./state/reducer.js";
+import { contentOf, initialState, isTyped, reduce, simRows, subject, testsShown, withRecent } from "./state/reducer.js";
 import { columnsIn, LEFT, LINE_HEIGHT, RIGHT, SAMPLE_LENGTH } from "./ui/log.js";
 import { paletteOf } from "./ui/palette.js";
 import { messageEnd, messageOf, selectedText, showsChosen } from "./ui/problems.js";
 import { QUIET_CONNECTING_MS, screen } from "./ui/screen.js";
 import { HELP_LINE, simChild } from "./ui/sheets.js";
+import { HEIGHTS } from "./ui/sidebar.js";
 
 const TICK_MS = 500;
 /** How often a panel looks whether Herdr cut some of its code off. It takes two looks to tell. */
@@ -81,6 +83,8 @@ const LEFT_ANSWERS = 10;
 const COLUMNS_KEY = "columns";
 /** Holds "hidden" once the person hid the sidebar. */
 const SIDEBAR_KEY = "sidebar";
+/** Holds "open" or "folded", as the person last left the ended runs. */
+const RECENT_KEY = "recent";
 /** Where the build of the daemon that collie warned about is kept: collie says it only once. */
 const OUTDATED_KEY = "outdated-build";
 /** What Tuist makes a project from. */
@@ -600,10 +604,7 @@ export default class Collie extends View {
       log: VirtualListScrollHandle.new(),
       report: VirtualListScrollHandle.new(),
       problems: VirtualListScrollHandle.new(),
-      tabs: {
-        history: VirtualListScrollHandle.new(),
-        dibs: VirtualListScrollHandle.new(),
-      },
+      dibs: VirtualListScrollHandle.new(),
       sims: ScrollHandle.new(),
       help: ScrollHandle.new(),
     };
@@ -1015,7 +1016,8 @@ export default class Collie extends View {
     const isCut = () => machine !== null && this.link?.connection.kind !== "live";
     const isWanted = () => this.at === at && (this.state === null || this.unplaced);
     /** @param {import("./core/sections.js").Place} place */
-    const start = (place) => initialState(place, openedAt, columnsFrom(load(COLUMNS_KEY)), load(SIDEBAR_KEY) !== "hidden", machine);
+    const start = (place) =>
+      initialState(place, openedAt, columnsFrom(load(COLUMNS_KEY)), load(SIDEBAR_KEY) !== "hidden", recentFrom(load(RECENT_KEY)), machine);
     while (isWanted()) {
       if (isCut()) {
         if (this.state === null) {
@@ -1068,8 +1070,9 @@ export default class Collie extends View {
     if (this.link === null || next.machine !== this.machine) {
       this.linkTo(next.machine);
     }
+    const recent = recentFrom(load(RECENT_KEY));
     const shown = back.state && {
-      ...back.state,
+      ...(recent.kind === back.state.recent.kind ? back.state : withRecent(back.state, recent)),
       sidebar: load(SIDEBAR_KEY) !== "hidden",
       view: { ...back.state.view, columns: columnsFrom(load(COLUMNS_KEY)) },
     };
@@ -1100,9 +1103,7 @@ export default class Collie extends View {
     this.scrolls?.list.scroll_to_item(0);
     this.scrolls?.report.scroll_to_item(0);
     this.scrolls?.problems.scroll_to_item(back.state?.problems.at ?? 0);
-    for (const list of Object.values(this.scrolls?.tabs ?? {})) {
-      list.scroll_to_item(0);
-    }
+    this.scrolls?.dibs.scroll_to_item(0);
     this.wake();
   }
 
@@ -1302,7 +1303,7 @@ export default class Collie extends View {
     if (this.state === null) {
       return MINUTE_MS;
     }
-    const { rows, past, leases, tab, problems, open } = this.state;
+    const { rows, leases, problems, open } = this.state;
     const content = contentOf(this.state);
     const read = content?.kind === "problems" ? valueOf(content.read) : null;
     const problem = problems.rows[problems.at];
@@ -1311,11 +1312,13 @@ export default class Collie extends View {
     const young =
       (content?.kind === "tests" && now - (content.run?.ended_at ?? 0) < MINUTE_MS) ||
       (read !== null && [read.scan.scanned_at, builtAt, baseAt].some((at) => now - (at ?? 0) < MINUTE_MS)) ||
-      rows.some((row) => row.kind === "run" && now - row.run.since < MINUTE_MS) ||
+      rows.some((row) => {
+        const run = row.kind === "recent-folded" ? row.last.run : "run" in row ? row.run : null;
+        return run !== null && now - (run.ended_at ?? run.since) < MINUTE_MS;
+      }) ||
       (open?.kind === "targets" &&
         open.rows.some(({ run }) => run !== null && run !== "unknown" && now - (run.ended_at ?? run.since) < MINUTE_MS)) ||
-      (tab === "dibs" && leases.some((lease) => now - lease.acquired_at < MINUTE_MS)) ||
-      (tab === "history" && past.some((row) => row.kind === "run" && now - (row.run.ended_at ?? 0) < MINUTE_MS));
+      leases.some((lease) => now - lease.acquired_at < MINUTE_MS);
     return young ? 10_000 : MINUTE_MS;
   }
 
@@ -1821,16 +1824,21 @@ export default class Collie extends View {
         break;
       case "reveal": {
         const rows = this.state?.rows ?? [];
-        const index = rows.findIndex((row) => row.kind === "run" && row.run.id === effect.run);
+        const index = rows.findIndex((row) => "run" in row && row.run.id === effect.run);
         if (index !== -1) {
           this.scrolls?.list.scroll_to_item(index === 1 && rows[0]?.kind === "section" ? 0 : index);
         }
         break;
       }
+      case "reveal-from": {
+        const list = this.scrolls?.list;
+        const last = (this.state?.rows.length ?? 0) - 1;
+        const fitting = Math.floor(((list?.viewport_size().height ?? 0) - HEIGHTS["recent-open"]) / HEIGHTS["recent-run"]);
+        list?.scroll_to_item(Math.min(last, effect.row + Math.max(0, fitting)));
+        break;
+      }
       case "reveal-row":
-        if (this.state !== null) {
-          this.scrolls?.tabs[this.state.tab].scroll_to_item(effect.row);
-        }
+        this.scrolls?.dibs.scroll_to_item(effect.row);
         break;
       case "reveal-test":
         this.scrolls?.report.scroll_to_item(effect.row);
@@ -2118,6 +2126,13 @@ export default class Collie extends View {
         const saved = save(SIDEBAR_KEY, effect.shown ? "shown" : "hidden");
         if (!saved.ok) {
           this.say(`couldn't save whether the lists are shown: ${saved.error}`, cx);
+        }
+        break;
+      }
+      case "save-recent": {
+        const saved = save(RECENT_KEY, effect.recent);
+        if (!saved.ok) {
+          this.say(`couldn't save whether the recent runs are open: ${saved.error}`, cx);
         }
         break;
       }

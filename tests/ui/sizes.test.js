@@ -83,6 +83,7 @@ const VIEWS = [
   ["the log", []],
   ["the log with a filter being typed", [key("f")]],
   ["the lists hidden", [key("z")]],
+  ["the ended runs open", [key("3")]],
   ["the tests", [RESULTS, key("1"), { kind: "typed", field: "target", text: "unit" }, key("enter"), key("2"), key("j")]],
   ["the list of targets", [key("1")]],
   ["the problems", [key("p")]],

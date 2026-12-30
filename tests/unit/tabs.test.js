@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { leaseRow, waitingLines } from "../../mods/collie/core/dibs.js";
-import { historyRows, pastRun } from "../../mods/collie/core/history.js";
+import { pastRun, pastRuns, recentFrom, recentRows } from "../../mods/collie/core/history.js";
 import { lastRun, noTargets, standing, targetRows } from "../../mods/collie/core/targets.js";
 import { process, target } from "../support/samples.js";
 
@@ -12,32 +12,50 @@ const REPOS = new Map([
   ["/code/shop", "/code/shop/.git"],
 ]);
 
-/** @param {string} id @param {number} since @param {string} folder */
-function past(id, since, folder = "/code/app") {
-  return process(id, { state: "exited", code: 0, since, ended_at: since + 1, dir: folder, worktree: folder });
+/** @param {string} id @param {number} ended_at @param {string} folder */
+function past(id, ended_at, folder = "/code/app") {
+  return process(id, { state: "exited", code: 0, since: ended_at - 1, ended_at, dir: folder, worktree: folder });
 }
 
-/** @param {ReturnType<typeof historyRows>} rows */
-function named(rows) {
-  return rows.map((row) => (row.kind === "section" ? row.section : row.run.id));
-}
-
-test("history has the newest run first in each section, this worktree's before the others", () => {
-  const runs = [past("a-1", 1), past("b-2", 5, "/code/shop"), past("c-3", 3, "/code/fix"), past("d-4", 4), process("live-5")];
-  expect(named(historyRows(runs, [], HERE, REPOS))).toEqual([
-    "this worktree",
-    "d-4",
-    "a-1",
-    "other worktrees",
-    "c-3",
-    "other projects",
-    "b-2",
+test("the ended runs of the repo stand together, the last ended first, those of another worktree with its branch or folder", () => {
+  const long = { ...past("long-1", 9), since: 1, branch: "main" };
+  const runs = [
+    { ...past("short-2", 5), since: 4 },
+    long,
+    { ...past("fix-3", 7, "/code/fix"), branch: "fix/total" },
+    { ...past("fix-6", 6, "/code/fix"), branch: null },
+    past("shop-4", 8, "/code/shop"),
+    process("live-5"),
+  ];
+  expect(pastRuns(runs, [], HERE, REPOS).map(({ run, elsewhere }) => [run.id, elsewhere])).toEqual([
+    ["long-1", null],
+    ["fix-3", "fix/total"],
+    ["fix-6", "fix"],
+    ["short-2", null],
   ]);
+  expect(pastRuns([past("fix-3", 7, "/code/fix")], [], HERE, new Map())).toEqual([]);
 });
 
-test("with runs of this worktree only, history has no section names; a run in both answers is there once", () => {
-  const run = past("a-1", 1);
-  expect(named(historyRows([run], [run, past("b-2", 2)], HERE, REPOS))).toEqual(["b-2", "a-1"]);
+test("a run in both answers is there once, as the first one has it, and a live one never", () => {
+  const run = past("a-1", 3);
+  const runs = pastRuns([run, process("web-3")], [past("a-1", 1), past("b-2", 2), past("web-3", 9)], HERE, REPOS);
+  expect(runs.map((each) => each.run)).toEqual([run, past("b-2", 2)]);
+});
+
+test("the ended runs get no row while there are none, one while they are folded, and no more than those shown while open", () => {
+  const runs = pastRuns([past("a-1", 1), past("b-2", 2), past("c-3", 3)], [], HERE, REPOS);
+  expect(recentRows([], { kind: "open", shown: 6 })).toEqual([]);
+  expect(recentRows(runs, { kind: "folded" })).toEqual([{ kind: "recent-folded", last: { run: past("c-3", 3), elsewhere: null } }]);
+  const kinds = (/** @type {number} */ shown) => recentRows(runs, { kind: "open", shown }).map((row) => ("run" in row ? row.run.id : row));
+  expect(kinds(2)).toEqual([{ kind: "recent-open", hasMore: true }, "c-3", "b-2"]);
+  expect(kinds(3)).toEqual([{ kind: "recent-open", hasMore: false }, "c-3", "b-2", "a-1"]);
+});
+
+test("only a saved open opens the ended runs; nothing saved or another word leaves them folded", () => {
+  expect(recentFrom("open")).toEqual({ kind: "open", shown: 6 });
+  for (const saved of ["folded", "history", "", null]) {
+    expect(recentFrom(saved)).toEqual({ kind: "folded" });
+  }
 });
 
 /** @type {[string, Partial<import("../../mods/collie/core/protocol.js").Process>][]} */
@@ -46,22 +64,22 @@ const ENDS = [
   ["\u2717 65", { state: "crashed", code: 65 }],
   ["\u2717 sig 9", { state: "crashed", signal: 9 }],
   ["\u23f1", { state: "timed-out" }],
-  ["\u25a0", { state: "stopped" }],
+  ["\u25a0 stopped", { state: "stopped" }],
+  ["\u2717 2 failed", { state: "crashed", code: 101, tests: { passed: 1, failed: 2, skipped: 0, duration_ms: 5 } }],
+  ["\u23f1", { state: "timed-out", tests: { passed: 1, failed: 2, skipped: 0, duration_ms: 5 } }],
+  ["\u2713 built", { state: "exited", code: 0, kind: "build" }],
+  ["\u2713 built", { state: "exited", code: 0, scope: "build-only" }],
+  ["\u2717 65", { state: "crashed", code: 65, kind: "build" }],
 ];
 
-test.each(ENDS)("a past run ends with %s, when and after how long", (text, ended) => {
+test.each(ENDS)("an ended run says %s, and when it ended", (text, ended) => {
   const run = process("a-1", { since: 0, ended_at: 72_000, ...ended });
-  const { end, facts, note, here } = pastRun({ kind: "run", run, section: "this worktree" }, 72_000 + 4 * MINUTE);
-  expect([end.text, facts, note, here]).toEqual([text, "4m ago \u00b7 1m12s", null, true]);
+  const { end, age, note } = pastRun(run, 72_000 + 4 * MINUTE);
+  expect([end.text, age, note]).toEqual([text, "4m", null]);
 });
 
-test("a past run says what it was narrowed to, and its folder when it is not of here", () => {
-  const run = { ...past("a-1", 0, "/code/fix"), scope: /** @type {const} */ ("some-tests") };
-  const row = pastRun({ kind: "run", run, section: "other worktrees" }, MINUTE);
-  expect(row.note).toBe("(only)");
-  expect(row.here).toBe(false);
-  expect(row.facts).toEndWith(" \u00b7 fix");
-  expect(pastRun({ kind: "run", run: { ...run, scope: "build-only" }, section: "this worktree" }, 0).note).toBe("(build only)");
+test("an ended run of only some tests says so", () => {
+  expect(pastRun({ ...past("a-1", 0), scope: "some-tests" }, MINUTE).note).toBe("(only)");
 });
 
 test("targets that only build come last, in their own order", () => {
@@ -117,7 +135,7 @@ test("a target's last run comes from the history too, and only a history that wa
   const facts = (processes, history) => targetRows(list, processes, history).map((row) => lastRun(row, 9 * MINUTE).facts);
   expect(facts(new Map(), null)).toEqual(["", ""]);
   expect(facts(live, null)).toEqual(["running \u00b7 4m", ""]);
-  expect(facts(new Map(), [past("web-1", 1), past("web-2", 2 * MINUTE)])).toEqual(["\u2713 \u00b7 6m", "never run"]);
+  expect(facts(new Map(), [past("web-1", 1), past("web-2", 2 * MINUTE)])).toEqual(["\u2713 \u00b7 7m", "never run"]);
   expect(facts(live, [past("web-1", 1)])).toEqual(["running \u00b7 4m", "never run"]);
 });
 

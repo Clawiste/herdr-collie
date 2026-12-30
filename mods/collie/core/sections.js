@@ -18,7 +18,15 @@ const SECTIONS = /** @type {const} */ (["yours", "agents", "other worktrees", "o
  * @property {string} repo
  */
 
-/** @typedef {{ kind: "section", section: Section } | { kind: "run", run: Process, section: Section }} RunningRow */
+/**
+ * A row of the running list. The ended runs stand under the live ones, folded to one line with the last ended or open to a part of them.
+ *
+ * @typedef {{ kind: "section", section: Section }
+ *   | { kind: "run", run: Process, section: Section }
+ *   | { kind: "recent-folded", last: import("./history.js").PastRun }
+ *   | { kind: "recent-open", hasMore: boolean }
+ *   | ({ kind: "recent-run" } & import("./history.js").PastRun)} RunningRow
+ */
 
 /**
  * @param {string} root  Empty when no folder is known: nothing is inside it.
@@ -42,7 +50,7 @@ function sectionOf(run, place, repos) {
 }
 
 /**
- * What the running list shows: every live run by section, and the sections' names once there is more than "yours".
+ * What the running list shows first: every live run by section, and the sections' names once there is more than "yours".
  *
  * @param {Iterable<Process>} processes
  * @param {Place} place

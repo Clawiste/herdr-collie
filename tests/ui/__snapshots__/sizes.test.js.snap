@@ -3,19 +3,10 @@
 exports[`the log at 280 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -36,6 +27,12 @@ exports[`the log at 280 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -106,19 +103,10 @@ exports[`the log at 280 by 800 1`] = `
 exports[`the log at 368 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -139,6 +127,12 @@ exports[`the log at 368 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -213,19 +207,10 @@ exports[`the log at 368 by 800 1`] = `
 exports[`the log at 519 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -246,6 +231,12 @@ exports[`the log at 519 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -326,19 +317,10 @@ exports[`the log at 519 by 800 1`] = `
 exports[`the log at 520 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -359,6 +341,12 @@ exports[`the log at 520 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -439,19 +427,10 @@ exports[`the log at 520 by 800 1`] = `
 exports[`the log at 859 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(387)
               "RUNNING · 2"
               ""
@@ -472,6 +451,12 @@ exports[`the log at 859 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -558,19 +543,10 @@ exports[`the log at 859 by 800 1`] = `
 exports[`the log at 860 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -591,6 +567,12 @@ exports[`the log at 860 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -677,19 +659,10 @@ exports[`the log at 860 by 800 1`] = `
 exports[`the log at 1400 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -710,6 +683,12 @@ exports[`the log at 1400 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -796,19 +775,10 @@ exports[`the log at 1400 by 800 1`] = `
 exports[`the log at 280 by 300 1`] = `
 "id("collie-panel")
       h(121)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -829,6 +799,12 @@ exports[`the log at 280 by 300 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -875,19 +851,10 @@ exports[`the log at 280 by 300 1`] = `
 exports[`the log at 520 by 240 1`] = `
 "id("collie-panel")
       h(83)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -908,6 +875,12 @@ exports[`the log at 520 by 240 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -965,19 +938,10 @@ exports[`the log at 520 by 240 1`] = `
 exports[`the log at 1400 by 200 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -998,6 +962,12 @@ exports[`the log at 1400 by 200 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -1061,19 +1031,10 @@ exports[`the log at 1400 by 200 1`] = `
 exports[`the log with a filter being typed at 280 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -1094,6 +1055,12 @@ exports[`the log with a filter being typed at 280 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -1156,19 +1123,10 @@ exports[`the log with a filter being typed at 280 by 800 1`] = `
 exports[`the log with a filter being typed at 368 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -1189,6 +1147,12 @@ exports[`the log with a filter being typed at 368 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -1255,19 +1219,10 @@ exports[`the log with a filter being typed at 368 by 800 1`] = `
 exports[`the log with a filter being typed at 519 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -1288,6 +1243,12 @@ exports[`the log with a filter being typed at 519 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -1354,19 +1315,10 @@ exports[`the log with a filter being typed at 519 by 800 1`] = `
 exports[`the log with a filter being typed at 520 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -1387,6 +1339,12 @@ exports[`the log with a filter being typed at 520 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -1453,19 +1411,10 @@ exports[`the log with a filter being typed at 520 by 800 1`] = `
 exports[`the log with a filter being typed at 859 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(387)
               "RUNNING · 2"
               ""
@@ -1486,6 +1435,12 @@ exports[`the log with a filter being typed at 859 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -1552,19 +1507,10 @@ exports[`the log with a filter being typed at 859 by 800 1`] = `
 exports[`the log with a filter being typed at 860 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -1585,6 +1531,12 @@ exports[`the log with a filter being typed at 860 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -1651,19 +1603,10 @@ exports[`the log with a filter being typed at 860 by 800 1`] = `
 exports[`the log with a filter being typed at 1400 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -1684,6 +1627,12 @@ exports[`the log with a filter being typed at 1400 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -1750,19 +1699,10 @@ exports[`the log with a filter being typed at 1400 by 800 1`] = `
 exports[`the log with a filter being typed at 280 by 300 1`] = `
 "id("collie-panel")
       h(121)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -1783,6 +1723,12 @@ exports[`the log with a filter being typed at 280 by 300 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -1828,19 +1774,10 @@ exports[`the log with a filter being typed at 280 by 300 1`] = `
 exports[`the log with a filter being typed at 520 by 240 1`] = `
 "id("collie-panel")
       h(83)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -1861,6 +1798,12 @@ exports[`the log with a filter being typed at 520 by 240 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -1911,19 +1854,10 @@ exports[`the log with a filter being typed at 520 by 240 1`] = `
 exports[`the log with a filter being typed at 1400 by 200 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -1944,6 +1878,12 @@ exports[`the log with a filter being typed at 1400 by 200 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -2698,22 +2638,13 @@ exports[`the lists hidden at 1400 by 200 1`] = `
         "×""
 `;
 
-exports[`the tests at 280 by 800 1`] = `
+exports[`the ended runs open at 280 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -2734,6 +2665,1060 @@ exports[`the tests at 280 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▾ RECENT"
+              h(26) id("collie-run-unit-3")
+                h(18)
+                    "unit"
+                    "✗ 34 failed"
+                    "4m"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              "running :8080"
+            id("collie-fact-1")
+              "up 12m"
+              id("collie-run-target")
+                "↻"
+              id("collie-stop")
+                "■"
+              id("collie-open")
+                "↗"
+              id("collie-terminal")
+                "→"
+              id("collie-mark")
+                "⚑"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+                id("collie-all")
+                  "All"
+                id("collie-level-error")
+                  "Err"
+                id("collie-level-warn")
+                  "Warn"
+                id("collie-level-info")
+                  "Info"
+                id("collie-source-build")
+                  "Build"
+                id("collie-source-stdout")
+                  "Out"
+                id("collie-source-stderr")
+                  "Err"
+            id("collie-metadata")
+              "Meta ▾"
+            id("collie-search") w(57.360000000000014) h(26)
+            id("collie-open-filter")
+              "Filter"
+            id("collie-clear")
+              "Clear"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+          id("collie-hint-j")
+            "j"
+          id("collie-hint-k")
+            "k"
+            "move"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×""
+`;
+
+exports[`the ended runs open at 368 by 800 1`] = `
+"id("collie-panel")
+      h(340)
+            id("collie-tab-dibs")
+              "Dibs"
+          id("collie-tab-remark")
+              "no dibs"
+        id("collie-running-block")
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▾ RECENT"
+              h(26) id("collie-run-unit-3")
+                h(18)
+                    "unit"
+                    "✗ 34 failed"
+                    "4m"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              "running :8080"
+              "you · up 12m"
+              id("collie-run-target")
+                "↻"
+              id("collie-stop")
+                "■"
+              id("collie-open")
+                "↗"
+              id("collie-terminal")
+                "→"
+              id("collie-mark")
+                "⚑"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+                id("collie-all")
+                  "All"
+                id("collie-level-error")
+                  "Err"
+                id("collie-level-warn")
+                  "Warn"
+                id("collie-level-info")
+                  "Info 3"
+                id("collie-source-build")
+                  "Build"
+                id("collie-source-stdout")
+                  "Out"
+                id("collie-source-stderr")
+                  "Err"
+            id("collie-metadata")
+              "Meta ▾"
+            id("collie-search") w(130) h(26)
+            id("collie-open-filter")
+              "Filter"
+            id("collie-clear")
+              "Clear"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+          id("collie-hint-j")
+            "j"
+          id("collie-hint-k")
+            "k"
+            "move"
+          id("collie-hint-←")
+            "←"
+          id("collie-hint-→")
+            "→"
+            "section"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×""
+`;
+
+exports[`the ended runs open at 519 by 800 1`] = `
+"id("collie-panel")
+      h(340)
+            id("collie-tab-dibs")
+              "Dibs"
+          id("collie-tab-remark")
+              "no dibs"
+        id("collie-running-block")
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▾ RECENT"
+              h(26) id("collie-run-unit-3")
+                h(18)
+                    "unit"
+                    "✗ 34 failed"
+                    "4m"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              "running :8080"
+              "you · up 12m"
+              id("collie-run-target")
+                "↻"
+              id("collie-stop")
+                "■"
+              id("collie-open")
+                "↗"
+              id("collie-terminal")
+                "→"
+              id("collie-mark")
+                "⚑"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+                id("collie-all")
+                  "All"
+                id("collie-level-error")
+                  "Err"
+                id("collie-level-warn")
+                  "Warn"
+                id("collie-level-info")
+                  "Info 3"
+                id("collie-source-build")
+                  "Build"
+                id("collie-source-stdout")
+                  "Out"
+                id("collie-source-stderr")
+                  "Err"
+            id("collie-metadata")
+              "Meta ▾"
+            id("collie-search") w(130) h(26)
+            id("collie-open-filter")
+              "Filter"
+            id("collie-clear")
+              "Clear"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+          id("collie-hint-j")
+            "j"
+          id("collie-hint-k")
+            "k"
+            "move"
+          id("collie-hint-←")
+            "←"
+          id("collie-hint-→")
+            "→"
+            "section"
+          id("collie-hint-1")
+            "1"
+            "target"
+          id("collie-hint-r")
+            "r"
+            "restart"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×""
+`;
+
+exports[`the ended runs open at 520 by 800 1`] = `
+"id("collie-panel")
+      h(260)
+              id("collie-tab-dibs")
+                "Dibs"
+            id("collie-tab-remark")
+                "no dibs"
+        id("collie-running-block") w(234)
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▾ RECENT"
+              h(26) id("collie-run-unit-3")
+                h(18)
+                    "unit"
+                    "✗ 34 failed"
+                    "4m"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              id("collie-run-target")
+                "↻"
+              id("collie-stop")
+                "■"
+              id("collie-open")
+                "↗"
+              id("collie-terminal")
+                "→"
+              id("collie-mark")
+                "⚑"
+              "running :8080"
+              "you · up 12m"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+                id("collie-all")
+                  "All"
+                id("collie-level-error")
+                  "Err"
+                id("collie-level-warn")
+                  "Warn"
+                id("collie-level-info")
+                  "Info 3"
+                id("collie-source-build")
+                  "Build"
+                id("collie-source-stdout")
+                  "Out"
+                id("collie-source-stderr")
+                  "Err"
+            id("collie-metadata")
+              "Meta ▾"
+            id("collie-search") w(130) h(26)
+            id("collie-open-filter")
+              "Filter"
+            id("collie-clear")
+              "Clear"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+          id("collie-hint-j")
+            "j"
+          id("collie-hint-k")
+            "k"
+            "move"
+          id("collie-hint-←")
+            "←"
+          id("collie-hint-→")
+            "→"
+            "section"
+          id("collie-hint-1")
+            "1"
+            "target"
+          id("collie-hint-r")
+            "r"
+            "restart"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×""
+`;
+
+exports[`the ended runs open at 859 by 800 1`] = `
+"id("collie-panel")
+      h(260)
+              id("collie-tab-dibs")
+                "Dibs"
+            id("collie-tab-remark")
+                "no dibs"
+        id("collie-running-block") w(387)
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▾ RECENT"
+              h(26) id("collie-run-unit-3")
+                h(18)
+                    "unit"
+                    "✗ 34 failed"
+                    "4m"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              id("collie-run-target")
+                "↻ Restart"
+              id("collie-stop")
+                "■ Stop"
+              id("collie-open")
+                "↗ Open :8080"
+              id("collie-terminal")
+                "→ Terminal"
+              id("collie-mark")
+                "⚑ Mark"
+              "running :8080"
+              "you · up 12m"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+                id("collie-all")
+                  "All"
+                id("collie-level-error")
+                  "Err"
+                id("collie-level-warn")
+                  "Warn"
+                id("collie-level-info")
+                  "Info 3"
+                id("collie-source-build")
+                  "Build"
+                id("collie-source-stdout")
+                  "Out"
+                id("collie-source-stderr")
+                  "Err"
+            id("collie-metadata")
+              "Meta ▾"
+            id("collie-search") w(130) h(26)
+            id("collie-open-filter")
+              "Filter"
+            id("collie-clear")
+              "Clear"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+          id("collie-hint-j")
+            "j"
+          id("collie-hint-k")
+            "k"
+            "move"
+          id("collie-hint-←")
+            "←"
+          id("collie-hint-→")
+            "→"
+            "section"
+          id("collie-hint-1")
+            "1"
+            "target"
+          id("collie-hint-r")
+            "r"
+            "restart"
+          id("collie-hint-s")
+            "s"
+            "stop"
+          id("collie-hint-o")
+            "o"
+            "open"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×""
+`;
+
+exports[`the ended runs open at 860 by 800 1`] = `
+"id("collie-panel")
+      w(290)
+            id("collie-tab-dibs")
+              "Dibs"
+          id("collie-tab-remark")
+              "no dibs"
+        id("collie-running-block")
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▾ RECENT"
+              h(26) id("collie-run-unit-3")
+                h(18)
+                    "unit"
+                    "✗ 34 failed"
+                    "4m"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              id("collie-run-target")
+                "↻"
+              id("collie-stop")
+                "■"
+              id("collie-open")
+                "↗"
+              id("collie-terminal")
+                "→"
+              id("collie-mark")
+                "⚑"
+              "running :8080"
+              "you · up 12m"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+                id("collie-all")
+                  "All"
+                id("collie-level-error")
+                  "Err"
+                id("collie-level-warn")
+                  "Warn"
+                id("collie-level-info")
+                  "Info 3"
+                id("collie-source-build")
+                  "Build"
+                id("collie-source-stdout")
+                  "Out"
+                id("collie-source-stderr")
+                  "Err"
+            id("collie-metadata")
+              "Meta ▾"
+            id("collie-search") w(130) h(26)
+            id("collie-open-filter")
+              "Filter"
+            id("collie-clear")
+              "Clear"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+          id("collie-hint-j")
+            "j"
+          id("collie-hint-k")
+            "k"
+            "move"
+          id("collie-hint-←")
+            "←"
+          id("collie-hint-→")
+            "→"
+            "section"
+          id("collie-hint-1")
+            "1"
+            "target"
+          id("collie-hint-r")
+            "r"
+            "restart"
+          id("collie-hint-s")
+            "s"
+            "stop"
+          id("collie-hint-o")
+            "o"
+            "open"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×""
+`;
+
+exports[`the ended runs open at 1400 by 800 1`] = `
+"id("collie-panel")
+      w(290)
+            id("collie-tab-dibs")
+              "Dibs"
+          id("collie-tab-remark")
+              "no dibs"
+        id("collie-running-block")
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▾ RECENT"
+              h(26) id("collie-run-unit-3")
+                h(18)
+                    "unit"
+                    "✗ 34 failed"
+                    "4m"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              "running :8080"
+              "you · up 12m"
+              id("collie-run-target")
+                "↻ Restart"
+              id("collie-stop")
+                "■ Stop"
+              id("collie-open")
+                "↗ Open :8080"
+              id("collie-terminal")
+                "→ Terminal"
+              id("collie-mark")
+                "⚑ Mark"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+                id("collie-all")
+                  "All"
+                id("collie-level-error")
+                  "Err"
+                id("collie-level-warn")
+                  "Warn"
+                id("collie-level-info")
+                  "Info 3"
+                id("collie-source-build")
+                  "Build"
+                id("collie-source-stdout")
+                  "Out"
+                id("collie-source-stderr")
+                  "Err"
+            id("collie-metadata")
+              "Meta ▾"
+            id("collie-search") w(130) h(26)
+            id("collie-open-filter")
+              "Filter"
+            id("collie-clear")
+              "Clear"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+          id("collie-hint-j")
+            "j"
+          id("collie-hint-k")
+            "k"
+            "move"
+          id("collie-hint-←")
+            "←"
+          id("collie-hint-→")
+            "→"
+            "section"
+          id("collie-hint-1")
+            "1"
+            "target"
+          id("collie-hint-r")
+            "r"
+            "restart"
+          id("collie-hint-s")
+            "s"
+            "stop"
+          id("collie-hint-o")
+            "o"
+            "open"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×""
+`;
+
+exports[`the ended runs open at 280 by 300 1`] = `
+"id("collie-panel")
+      h(121)
+            id("collie-tab-dibs")
+              "Dibs"
+          id("collie-tab-remark")
+              "no dibs"
+        id("collie-running-block")
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▾ RECENT"
+              h(26) id("collie-run-unit-3")
+                h(18)
+                    "unit"
+                    "✗ 34 failed"
+                    "4m"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              id("collie-run-target")
+                "↻"
+              id("collie-stop")
+                "■"
+              id("collie-open")
+                "↗"
+              id("collie-terminal")
+                "→"
+              id("collie-mark")
+                "⚑"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+          id("collie-hint-j")
+            "j"
+          id("collie-hint-k")
+            "k"
+            "move"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×""
+`;
+
+exports[`the ended runs open at 520 by 240 1`] = `
+"id("collie-panel")
+      h(83)
+              id("collie-tab-dibs")
+                "Dibs"
+            id("collie-tab-remark")
+                "no dibs"
+        id("collie-running-block") w(234)
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▾ RECENT"
+              h(26) id("collie-run-unit-3")
+                h(18)
+                    "unit"
+                    "✗ 34 failed"
+                    "4m"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              id("collie-run-target")
+                "↻"
+              id("collie-stop")
+                "■"
+              id("collie-open")
+                "↗"
+              id("collie-terminal")
+                "→"
+              id("collie-mark")
+                "⚑"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+          id("collie-hint-j")
+            "j"
+          id("collie-hint-k")
+            "k"
+            "move"
+          id("collie-hint-←")
+            "←"
+          id("collie-hint-→")
+            "→"
+            "section"
+          id("collie-hint-1")
+            "1"
+            "target"
+          id("collie-hint-r")
+            "r"
+            "restart"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×""
+`;
+
+exports[`the ended runs open at 1400 by 200 1`] = `
+"id("collie-panel")
+      w(290)
+            id("collie-tab-dibs")
+              "Dibs"
+          id("collie-tab-remark")
+              "no dibs"
+        id("collie-running-block")
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▾ RECENT"
+              h(26) id("collie-run-unit-3")
+                h(18)
+                    "unit"
+                    "✗ 34 failed"
+                    "4m"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              id("collie-run-target")
+                "↻ Restart"
+              id("collie-stop")
+                "■ Stop"
+              id("collie-open")
+                "↗ Open :8080"
+              id("collie-terminal")
+                "→ Terminal"
+              id("collie-mark")
+                "⚑ Mark"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+          id("collie-hint-j")
+            "j"
+          id("collie-hint-k")
+            "k"
+            "move"
+          id("collie-hint-←")
+            "←"
+          id("collie-hint-→")
+            "→"
+            "section"
+          id("collie-hint-1")
+            "1"
+            "target"
+          id("collie-hint-r")
+            "r"
+            "restart"
+          id("collie-hint-s")
+            "s"
+            "stop"
+          id("collie-hint-o")
+            "o"
+            "open"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×""
+`;
+
+exports[`the tests at 280 by 800 1`] = `
+"id("collie-panel")
+      h(340)
+            id("collie-tab-dibs")
+              "Dibs"
+          id("collie-tab-remark")
+              "no dibs"
+        id("collie-running-block")
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -2811,19 +3796,10 @@ exports[`the tests at 280 by 800 1`] = `
 exports[`the tests at 368 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -2844,6 +3820,12 @@ exports[`the tests at 368 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -2923,19 +3905,10 @@ exports[`the tests at 368 by 800 1`] = `
 exports[`the tests at 519 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -2956,6 +3929,12 @@ exports[`the tests at 519 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -3038,19 +4017,10 @@ exports[`the tests at 519 by 800 1`] = `
 exports[`the tests at 520 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -3071,6 +4041,12 @@ exports[`the tests at 520 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -3153,19 +4129,10 @@ exports[`the tests at 520 by 800 1`] = `
 exports[`the tests at 859 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(387)
               "RUNNING · 2"
               ""
@@ -3186,6 +4153,12 @@ exports[`the tests at 859 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -3277,19 +4250,10 @@ exports[`the tests at 859 by 800 1`] = `
 exports[`the tests at 860 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -3310,6 +4274,12 @@ exports[`the tests at 860 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -3401,19 +4371,10 @@ exports[`the tests at 860 by 800 1`] = `
 exports[`the tests at 1400 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -3434,6 +4395,12 @@ exports[`the tests at 1400 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -3525,19 +4492,10 @@ exports[`the tests at 1400 by 800 1`] = `
 exports[`the tests at 280 by 300 1`] = `
 "id("collie-panel")
       h(121)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -3558,6 +4516,12 @@ exports[`the tests at 280 by 300 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -3632,19 +4596,10 @@ exports[`the tests at 280 by 300 1`] = `
 exports[`the tests at 520 by 240 1`] = `
 "id("collie-panel")
       h(83)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -3665,6 +4620,12 @@ exports[`the tests at 520 by 240 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -3745,19 +4706,10 @@ exports[`the tests at 520 by 240 1`] = `
 exports[`the tests at 1400 by 200 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -3778,6 +4730,12 @@ exports[`the tests at 1400 by 200 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -3867,19 +4825,10 @@ exports[`the tests at 1400 by 200 1`] = `
 exports[`the list of targets at 280 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -3900,6 +4849,12 @@ exports[`the list of targets at 280 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -3987,19 +4942,10 @@ exports[`the list of targets at 280 by 800 1`] = `
 exports[`the list of targets at 368 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -4020,6 +4966,12 @@ exports[`the list of targets at 368 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -4111,19 +5063,10 @@ exports[`the list of targets at 368 by 800 1`] = `
 exports[`the list of targets at 519 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -4144,6 +5087,12 @@ exports[`the list of targets at 519 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -4241,19 +5190,10 @@ exports[`the list of targets at 519 by 800 1`] = `
 exports[`the list of targets at 520 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -4274,6 +5214,12 @@ exports[`the list of targets at 520 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -4371,19 +5317,10 @@ exports[`the list of targets at 520 by 800 1`] = `
 exports[`the list of targets at 859 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(387)
               "RUNNING · 2"
               ""
@@ -4404,6 +5341,12 @@ exports[`the list of targets at 859 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -4501,19 +5444,10 @@ exports[`the list of targets at 859 by 800 1`] = `
 exports[`the list of targets at 860 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -4534,6 +5468,12 @@ exports[`the list of targets at 860 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -4631,19 +5571,10 @@ exports[`the list of targets at 860 by 800 1`] = `
 exports[`the list of targets at 1400 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -4664,6 +5595,12 @@ exports[`the list of targets at 1400 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -4761,19 +5698,10 @@ exports[`the list of targets at 1400 by 800 1`] = `
 exports[`the list of targets at 280 by 300 1`] = `
 "id("collie-panel")
       h(121)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -4794,6 +5722,12 @@ exports[`the list of targets at 280 by 300 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -4857,19 +5791,10 @@ exports[`the list of targets at 280 by 300 1`] = `
 exports[`the list of targets at 520 by 240 1`] = `
 "id("collie-panel")
       h(83)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -4890,6 +5815,12 @@ exports[`the list of targets at 520 by 240 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -4964,19 +5895,10 @@ exports[`the list of targets at 520 by 240 1`] = `
 exports[`the list of targets at 1400 by 200 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -4997,6 +5919,12 @@ exports[`the list of targets at 1400 by 200 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -5071,19 +5999,10 @@ exports[`the list of targets at 1400 by 200 1`] = `
 exports[`the problems at 280 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -5104,6 +6023,12 @@ exports[`the problems at 280 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -5187,19 +6112,10 @@ exports[`the problems at 280 by 800 1`] = `
 exports[`the problems at 368 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -5220,6 +6136,12 @@ exports[`the problems at 368 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -5305,19 +6227,10 @@ exports[`the problems at 368 by 800 1`] = `
 exports[`the problems at 519 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -5338,6 +6251,12 @@ exports[`the problems at 519 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -5429,19 +6348,10 @@ exports[`the problems at 519 by 800 1`] = `
 exports[`the problems at 520 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -5462,6 +6372,12 @@ exports[`the problems at 520 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -5553,19 +6469,10 @@ exports[`the problems at 520 by 800 1`] = `
 exports[`the problems at 859 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(387)
               "RUNNING · 2"
               ""
@@ -5586,6 +6493,12 @@ exports[`the problems at 859 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -5683,19 +6596,10 @@ exports[`the problems at 859 by 800 1`] = `
 exports[`the problems at 860 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -5716,6 +6620,12 @@ exports[`the problems at 860 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -5813,19 +6723,10 @@ exports[`the problems at 860 by 800 1`] = `
 exports[`the problems at 1400 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -5846,6 +6747,12 @@ exports[`the problems at 1400 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -5943,19 +6850,10 @@ exports[`the problems at 1400 by 800 1`] = `
 exports[`the problems at 280 by 300 1`] = `
 "id("collie-panel")
       h(121)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -5976,6 +6874,12 @@ exports[`the problems at 280 by 300 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -6056,19 +6960,10 @@ exports[`the problems at 280 by 300 1`] = `
 exports[`the problems at 520 by 240 1`] = `
 "id("collie-panel")
       h(83)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -6089,6 +6984,12 @@ exports[`the problems at 520 by 240 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -6178,19 +7079,10 @@ exports[`the problems at 520 by 240 1`] = `
 exports[`the problems at 1400 by 200 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -6211,6 +7103,12 @@ exports[`the problems at 1400 by 200 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -6306,19 +7204,10 @@ exports[`the problems at 1400 by 200 1`] = `
 exports[`the help at 280 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -6339,6 +7228,12 @@ exports[`the help at 280 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -6436,9 +7331,11 @@ exports[`the help at 280 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-3")
                       "3"
+                    "open / fold the recent runs"
+                  w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "history, dibs"
+                    "dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -6497,11 +7394,11 @@ exports[`the help at 280 by 800 1`] = `
                     id("collie-help-anywhere-v")
                       "v"
                     "metadata columns"
-                  "RUNNING, HISTORY"
+                  "RUNNING"
                   w(88)
-                    id("collie-help-running, history-←")
+                    id("collie-help-running-←")
                       "←"
-                    id("collie-help-running, history-→")
+                    id("collie-help-running-→")
                       "→"
                     "previous / next section"
                   "LOGS"
@@ -6692,19 +7589,10 @@ exports[`the help at 280 by 800 1`] = `
 exports[`the help at 368 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -6725,6 +7613,12 @@ exports[`the help at 368 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -6824,9 +7718,11 @@ exports[`the help at 368 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-3")
                       "3"
+                    "open / fold the recent runs"
+                  w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "history, dibs"
+                    "dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -6885,11 +7781,11 @@ exports[`the help at 368 by 800 1`] = `
                     id("collie-help-anywhere-v")
                       "v"
                     "metadata columns"
-                  "RUNNING, HISTORY"
+                  "RUNNING"
                   w(88)
-                    id("collie-help-running, history-←")
+                    id("collie-help-running-←")
                       "←"
-                    id("collie-help-running, history-→")
+                    id("collie-help-running-→")
                       "→"
                     "previous / next section"
                   "LOGS"
@@ -7080,19 +7976,10 @@ exports[`the help at 368 by 800 1`] = `
 exports[`the help at 519 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -7113,6 +8000,12 @@ exports[`the help at 519 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -7212,9 +8105,11 @@ exports[`the help at 519 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-3")
                       "3"
+                    "open / fold the recent runs"
+                  w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "history, dibs"
+                    "dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -7273,11 +8168,11 @@ exports[`the help at 519 by 800 1`] = `
                     id("collie-help-anywhere-v")
                       "v"
                     "metadata columns"
-                  "RUNNING, HISTORY"
+                  "RUNNING"
                   w(88)
-                    id("collie-help-running, history-←")
+                    id("collie-help-running-←")
                       "←"
-                    id("collie-help-running, history-→")
+                    id("collie-help-running-→")
                       "→"
                     "previous / next section"
                   "LOGS"
@@ -7468,19 +8363,10 @@ exports[`the help at 519 by 800 1`] = `
 exports[`the help at 520 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -7501,6 +8387,12 @@ exports[`the help at 520 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -7600,9 +8492,11 @@ exports[`the help at 520 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-3")
                       "3"
+                    "open / fold the recent runs"
+                  w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "history, dibs"
+                    "dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -7661,11 +8555,11 @@ exports[`the help at 520 by 800 1`] = `
                     id("collie-help-anywhere-v")
                       "v"
                     "metadata columns"
-                  "RUNNING, HISTORY"
+                  "RUNNING"
                   w(88)
-                    id("collie-help-running, history-←")
+                    id("collie-help-running-←")
                       "←"
-                    id("collie-help-running, history-→")
+                    id("collie-help-running-→")
                       "→"
                     "previous / next section"
                   "LOGS"
@@ -7856,19 +8750,10 @@ exports[`the help at 520 by 800 1`] = `
 exports[`the help at 859 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(387)
               "RUNNING · 2"
               ""
@@ -7889,6 +8774,12 @@ exports[`the help at 859 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -7988,9 +8879,11 @@ exports[`the help at 859 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-3")
                       "3"
+                    "open / fold the recent runs"
+                  w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "history, dibs"
+                    "dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -8049,11 +8942,11 @@ exports[`the help at 859 by 800 1`] = `
                     id("collie-help-anywhere-v")
                       "v"
                     "metadata columns"
-                  "RUNNING, HISTORY"
+                  "RUNNING"
                   w(88)
-                    id("collie-help-running, history-←")
+                    id("collie-help-running-←")
                       "←"
-                    id("collie-help-running, history-→")
+                    id("collie-help-running-→")
                       "→"
                     "previous / next section"
                   "LOGS"
@@ -8244,19 +9137,10 @@ exports[`the help at 859 by 800 1`] = `
 exports[`the help at 860 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -8277,6 +9161,12 @@ exports[`the help at 860 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -8376,9 +9266,11 @@ exports[`the help at 860 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-3")
                       "3"
+                    "open / fold the recent runs"
+                  w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "history, dibs"
+                    "dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -8437,11 +9329,11 @@ exports[`the help at 860 by 800 1`] = `
                     id("collie-help-anywhere-v")
                       "v"
                     "metadata columns"
-                  "RUNNING, HISTORY"
+                  "RUNNING"
                   w(88)
-                    id("collie-help-running, history-←")
+                    id("collie-help-running-←")
                       "←"
-                    id("collie-help-running, history-→")
+                    id("collie-help-running-→")
                       "→"
                     "previous / next section"
                   "LOGS"
@@ -8632,19 +9524,10 @@ exports[`the help at 860 by 800 1`] = `
 exports[`the help at 1400 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -8665,6 +9548,12 @@ exports[`the help at 1400 by 800 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -8764,9 +9653,11 @@ exports[`the help at 1400 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-3")
                       "3"
+                    "open / fold the recent runs"
+                  w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "history, dibs"
+                    "dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -8825,11 +9716,11 @@ exports[`the help at 1400 by 800 1`] = `
                     id("collie-help-anywhere-v")
                       "v"
                     "metadata columns"
-                  "RUNNING, HISTORY"
+                  "RUNNING"
                   w(88)
-                    id("collie-help-running, history-←")
+                    id("collie-help-running-←")
                       "←"
-                    id("collie-help-running, history-→")
+                    id("collie-help-running-→")
                       "→"
                     "previous / next section"
                   "LOGS"
@@ -9020,19 +9911,10 @@ exports[`the help at 1400 by 800 1`] = `
 exports[`the help at 280 by 300 1`] = `
 "id("collie-panel")
       h(121)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -9053,6 +9935,12 @@ exports[`the help at 280 by 300 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -9126,9 +10014,11 @@ exports[`the help at 280 by 300 1`] = `
                   w(88)
                     id("collie-help-anywhere-3")
                       "3"
+                    "open / fold the recent runs"
+                  w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "history, dibs"
+                    "dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -9187,11 +10077,11 @@ exports[`the help at 280 by 300 1`] = `
                     id("collie-help-anywhere-v")
                       "v"
                     "metadata columns"
-                  "RUNNING, HISTORY"
+                  "RUNNING"
                   w(88)
-                    id("collie-help-running, history-←")
+                    id("collie-help-running-←")
                       "←"
-                    id("collie-help-running, history-→")
+                    id("collie-help-running-→")
                       "→"
                     "previous / next section"
                   "LOGS"
@@ -9382,19 +10272,10 @@ exports[`the help at 280 by 300 1`] = `
 exports[`the help at 520 by 240 1`] = `
 "id("collie-panel")
       h(83)
-              id("collie-tab-history")
-                "History"
               id("collie-tab-dibs")
                 "Dibs"
-            id("collie-tab-area")
-              id("collie-tab-rows-history")
-                h(46)
-                  h(18)
-                      "unit"
-                      ""
-                      "✗ 101"
-                  h(18)
-                    "4m ago · 1m0s"
+            id("collie-tab-remark")
+                "no dibs"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -9415,6 +10296,12 @@ exports[`the help at 520 by 240 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "last: unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -9491,9 +10378,11 @@ exports[`the help at 520 by 240 1`] = `
                   w(88)
                     id("collie-help-anywhere-3")
                       "3"
+                    "open / fold the recent runs"
+                  w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "history, dibs"
+                    "dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -9552,11 +10441,11 @@ exports[`the help at 520 by 240 1`] = `
                     id("collie-help-anywhere-v")
                       "v"
                     "metadata columns"
-                  "RUNNING, HISTORY"
+                  "RUNNING"
                   w(88)
-                    id("collie-help-running, history-←")
+                    id("collie-help-running-←")
                       "←"
-                    id("collie-help-running, history-→")
+                    id("collie-help-running-→")
                       "→"
                     "previous / next section"
                   "LOGS"
@@ -9747,19 +10636,10 @@ exports[`the help at 520 by 240 1`] = `
 exports[`the help at 1400 by 200 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-history")
-              "History"
             id("collie-tab-dibs")
               "Dibs"
-          id("collie-tab-area")
-            id("collie-tab-rows-history")
-              h(46)
-                h(18)
-                    "unit"
-                    ""
-                    "✗ 101"
-                h(18)
-                  "4m ago · 1m0s"
+          id("collie-tab-remark")
+              "no dibs"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -9780,6 +10660,12 @@ exports[`the help at 1400 by 200 1`] = `
                     "quiet 9m"
                 h(18)
                     "running · exec · claude:12 (reviewer)"
+              h(28)
+                id("collie-recent")
+                    "▸ RECENT"
+                    "unit"
+                      "✗ 34 failed"
+                    " · 4m"
             id("collie-lists")
               "☰"
             id("collie-name")
@@ -9856,9 +10742,11 @@ exports[`the help at 1400 by 200 1`] = `
                   w(88)
                     id("collie-help-anywhere-3")
                       "3"
+                    "open / fold the recent runs"
+                  w(88)
                     id("collie-help-anywhere-4")
                       "4"
-                    "history, dibs"
+                    "dibs"
                   w(88)
                     id("collie-help-anywhere-z")
                       "z"
@@ -9917,11 +10805,11 @@ exports[`the help at 1400 by 200 1`] = `
                     id("collie-help-anywhere-v")
                       "v"
                     "metadata columns"
-                  "RUNNING, HISTORY"
+                  "RUNNING"
                   w(88)
-                    id("collie-help-running, history-←")
+                    id("collie-help-running-←")
                       "←"
-                    id("collie-help-running, history-→")
+                    id("collie-help-running-→")
                       "→"
                     "previous / next section"
                   "LOGS"

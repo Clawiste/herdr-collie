@@ -808,9 +808,7 @@ function openCopy(view, given) {
       typedIn = panel;
       return panel.does(null, "on_key_down", { keystroke, ...(keystroke.length === 1 ? { key_char: keystroke } : {}) });
     },
-    /** The row that the mod last asked to bring into view, of a tab's list. @param {"history" | "dibs"} tab */
-    revealedIn: (tab) => /** @type {import("./kit.js").Scroll | undefined} */ (/** @type {unknown} */ (view.scrolls?.tabs[tab]))?.wanted,
-    /** The same, of the report's list, since `wheelReport`. */
+    /** The row of the report's list that the mod last asked to bring into view, since `wheelReport`. */
     get revealedInReport() {
       return /** @type {import("./kit.js").Scroll | undefined} */ (/** @type {unknown} */ (view.scrolls?.report))?.wanted;
     },
