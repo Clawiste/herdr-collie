@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { actsOutside, canWait, COMMANDS, commandOf, EVERYWHERE, HELP, hintsIn, keystrokeOf } from "../../mods/collie/core/commands.js";
+import { actsOutside, COMMANDS, commandOf, EVERYWHERE, HELP, hintsIn, keystrokeOf, waitsAs } from "../../mods/collie/core/commands.js";
 
 test("no name and no key means two things", () => {
   const words = COMMANDS.flatMap(({ name, keys }) => [...new Set([name, ...keys])]);
@@ -118,8 +118,8 @@ test("the repo's keys.json binds every key that works everywhere, and nothing el
   });
 });
 
-test("a key that starts, stops, marks or opens something never waits for the panel, and none waits behind one that opens a text field", () => {
-  expect(COMMANDS.map(({ name }) => name).filter((name) => !canWait(name, []))).toEqual([
+test("a key that starts, stops, marks or opens something never waits for the panel, and behind one that opens a text field it is text", () => {
+  expect(COMMANDS.map(({ name }) => name).filter((name) => waitsAs(name, undefined, []) === null)).toEqual([
     "quit",
     "run",
     "failed",
@@ -135,8 +135,19 @@ test("a key that starts, stops, marks or opens something never waits for the pan
     "clear",
     "copy",
   ]);
-  expect(canWait("x", [])).toBe(false);
-  expect(["f", "/", "d", "i", "v", "?", "j"].filter((before) => !canWait("j", [before]))).toEqual(["f", "/", "d"]);
+  expect(waitsAs("x", "x", [])).toBeNull();
+  expect(["f", "/", "d", "i", "v", "?", "j"].filter((key) => waitsAs(key, key, [])?.kind === "field")).toEqual(["f", "/", "d"]);
+  const field = /** @type {const} */ ({ kind: "field", keystroke: "/" });
+  expect(waitsAs("r", "r", [{ kind: "key", keystroke: "4" }])).toBeNull();
+  expect(waitsAs("r", "r", [field])).toEqual({ kind: "text", text: "r" });
+  expect(waitsAs("shift-r", "R", [field])).toEqual({ kind: "text", text: "R" });
+  expect(waitsAs("space", " ", [field])).toEqual({ kind: "text", text: " " });
+  expect(waitsAs("-", "-", [field])).toEqual({ kind: "text", text: "-" });
+  expect(waitsAs("enter", undefined, [field])).toEqual({ kind: "enter" });
+  expect(waitsAs("r", "r", [field, { kind: "enter" }])).toBeNull();
+  expect(waitsAs("tab", "\t", [field])).toBeNull();
+  expect(waitsAs("cmd-c", "c", [field])).toBeNull();
+  expect(waitsAs("down", undefined, [field])).toBeNull();
 });
 
 test("only a command that closes or covers the panel, or can start, stop or open something outside it, is one panel's alone", () => {

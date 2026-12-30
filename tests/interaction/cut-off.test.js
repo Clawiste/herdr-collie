@@ -180,6 +180,30 @@ test("the keys pressed before a panel had anything to show: the one that was cut
   expect(drawn(panel.tree)).toContain('"Metadata"');
 });
 
+for (const [what, name, inside] of /** @type {const} */ ([
+  ["what it waits for is looked at", "read", "pressEarly"],
+  ["the search opens", "act", "pressEarly"],
+])) {
+  test(`/run typed before collie's first answer, cut off while ${what}: nothing starts, and later keys work`, async () => {
+    const panel = await openPanel();
+    panels.push(panel);
+    panel.draw();
+    await pass(300);
+    app.started.length = 0;
+    for (const key of ["/", "r", "u", "n"]) {
+      await panel.press(key);
+    }
+    const cut = cutAt(Collie.prototype, name, within(inside));
+    app.peer.say({ ...QUIET, cursor: "c1", reset: true, processes: [process("web-1")] });
+    await pass(SOON_MS);
+    expect(cut.done).toBe(true);
+    expect(starts()).toEqual([]);
+    await panel.press("escape");
+    await panel.press("v");
+    expect(drawn(panel.tree)).toContain('"Metadata"');
+  });
+}
+
 test("a drawing: Herdr shows the last one that worked, and the next comes by itself", async () => {
   // Nothing about an ended run asks for a drawing later.
   const panel = await live([process("web-1", { state: "exited", code: 0, ended_at: 200_000 })]);

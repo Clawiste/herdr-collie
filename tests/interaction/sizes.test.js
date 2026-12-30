@@ -482,7 +482,7 @@ test("over the window the panel takes the keyboard, esc closes only what is open
   expect(app.overlays).toHaveLength(0);
 });
 
-test("q closes the panel over the window also while a search asked for too early waits for a collie that says nothing", async () => {
+test("while a search asked for too early waits for a collie that says nothing, q is text for it, and esc then q closes the panel", async () => {
   await globalKey("collie");
   const panel = app.overlays[0];
   if (panel === undefined) {
@@ -492,6 +492,10 @@ test("q closes the panel over the window also while a search asked for too early
   await press(panel, "/");
   await press(panel, "?");
   expect(on(panel)).not.toContain('id("collie-help-sheet")');
+  expect(app.overlays).toHaveLength(1);
+  await press(panel, "q");
+  expect(app.overlays).toHaveLength(1);
+  await press(panel, "escape");
   expect(app.overlays).toHaveLength(1);
   await press(panel, "q");
   expect(app.overlays).toHaveLength(0);

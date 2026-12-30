@@ -125,6 +125,21 @@ test("a key pressed right after the first drawing is done while the machine has 
   expect(on(panel)).not.toContain("collie-help-sheet");
 });
 
+test.each([0, 300])("/run typed %i ms after the first drawing waits for the machine's answer and starts nothing there", async (after) => {
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  await pass(after);
+  for (const key of ["/", "r", "u", "n"]) {
+    await panel.press(key);
+  }
+  await collie.say({ reset: true, processes: [process("web-1")] });
+  await pass(1000);
+  expect(told("run")).toEqual([]);
+  expect(panel.input("search").focused).toBe(true);
+  expect(panel.input("search").value()).toBe("run");
+});
+
 test("o opens the port under the host that Herdr knows, else under the machine's own name", async () => {
   const panel = await live([process("web-1", { port: 8080 })]);
   await press(panel, "o");

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
-import { app, Collie, command, globalKey, openPanel, pass, print } from "../support/app.js";
+import { app, Collie, collieThere, command, globalKey, openPanel, pass, print } from "../support/app.js";
 import { drawn } from "../support/kit.js";
 import { problem, problems, process, target } from "../support/samples.js";
 
@@ -259,6 +259,54 @@ test("a key pressed right after the way to another folder waits for that folder,
   await pass(1500);
   expect(yours(panel)).toEqual(["api"]);
   expect(text(panel)).toContain('"Metadata"');
+});
+
+test("a search that waits for collie's first answer is forgotten on the way to another folder", async () => {
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  await pass(1500);
+  await panel.press("/");
+  await panel.press("r");
+  goTo(OTHER);
+  panel.draw();
+  await pass(1500);
+  app.peer.say({ ...QUIET, cursor: "c1", reset: true, processes: RUNS });
+  await pass(1000);
+  expect(yours(panel)).toEqual(["api"]);
+  expect(panel.input("search").focused).toBe(false);
+  expect(panel.input("search").value()).toBe("");
+  await panel.press("v");
+  expect(text(panel)).toContain('"Metadata"');
+});
+
+test("a search that waits for collie's first answer is forgotten on the way to the same folder on another machine", async () => {
+  const { spaces } = app;
+  app.spaces = [...spaces, { id: "s-loft", machine: "loft", folder: APP, tabs: [] }];
+  app.files.set(`loft:${APP}/.git/HEAD`, "ref: refs/heads/main\n");
+  const there = collieThere();
+  await there.say({ reset: true, processes: RUNS });
+  app.programs.set("--json targets", () => ({ code: 0, stdout: JSON.stringify({ targets: [target("web")] }) }));
+  app.programs.set("--json history", () => ({ code: 0, stdout: '{"runs":[]}' }));
+  app.programs.set("--json problems", () => ({ code: 0, stdout: JSON.stringify(problems([])) }));
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  await pass(1500);
+  await panel.press("/");
+  await panel.press("r");
+  app.focused = { ...app.focused, space: "s-loft" };
+  panel.draw();
+  await pass(2500);
+  expect(text(panel)).toContain('"loft · app"');
+  expect(yours(panel)).toEqual(["web"]);
+  expect(panel.input("search").focused).toBe(false);
+  expect(panel.input("search").value()).toBe("");
+  expect(app.started.filter(({ line }) => line.includes("--json run"))).toEqual([]);
+  await panel.press("v");
+  expect(text(panel)).toContain('"Metadata"');
+  await there.say({ reset: true });
+  app.spaces = spaces;
 });
 
 test.each([0, 3000])("a docked panel that goes off screen before it has anything to show forgets its keys (%i ms)", async (slow) => {
