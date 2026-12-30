@@ -133,6 +133,15 @@ test("the title counts the runs, and those out of view once half of one is", () 
   expect(outOfView(state.rows, { offset: 0, height: 0 })).toEqual({ above: 0, below: 0 });
 });
 
+test("ended runs count neither as running nor as out of view", () => {
+  const history = Array.from({ length: 6 }, (_, at) => process(`old-${String(at)}`, { state: "exited", code: 0, ended_at: at }));
+  const { known, state } = knowing([WEB], {}, { history });
+  const opened = reduce(state, { kind: "key", keystroke: "3" }).state;
+  expect(drawPanel({ known, state: opened, listView: { offset: 0, height: 60 } })).toContain('"RUNNING \u00b7 1"');
+  expect(outOfView(opened.rows, { offset: 0, height: 60 })).toEqual({ above: 0, below: 0 });
+  expect(outOfView(opened.rows, { offset: 60, height: 60 })).toEqual({ above: 1, below: 0 });
+});
+
 /** @type {[string, Partial<typeof VIEW>][]} */
 const VIEWS = [
   ["a search", { columns: [], search: "k\u016f\u0148" }],

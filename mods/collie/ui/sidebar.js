@@ -1,21 +1,23 @@
 import { div } from "gpui-kit";
 import { h_flex, Scrollbar, v_flex } from "gpui-base";
 import { ago } from "../core/age.js";
+import { pastRun } from "../core/history.js";
 import { firstFit, widthOf } from "../core/layout.js";
 import { badge, progress, quiet, who } from "../core/sections.js";
-import { progressBar, rowBox, SECTION_HEIGHT, sectionRow, toneColor } from "./drawing.js";
+import { colorOf, progressBar, rowBox, SECTION_HEIGHT, sectionRow, toneColor } from "./drawing.js";
 
 /** @typedef {import("./palette.js").Palette} Palette */
 /** @typedef {import("../core/sections.js").RunningRow} RunningRow */
 
 const LIST = "collie-running";
-const RUN_HEIGHT = 46;
+/** How high each row of the running list is, in points. */
+export const HEIGHTS = { section: SECTION_HEIGHT, run: 46, "recent-folded": 28, "recent-open": 28, "recent-run": 26 };
 const TITLE_SIZE = 11;
 const TITLE_PADDING = 14;
 const TITLE_GAP = 10;
 
 /**
- * How many runs are scrolled out of view.
+ * How many live runs are scrolled out of view.
  *
  * @param {RunningRow[]} rows
  * @param {{ offset: number, height: number }} view  In the points the list is laid out in; a height of 0 when it was not laid out yet.
@@ -25,7 +27,7 @@ export function outOfView(rows, { offset, height }) {
   let below = 0;
   let start = 0;
   for (const row of rows) {
-    const end = start + (row.kind === "run" ? RUN_HEIGHT : SECTION_HEIGHT);
+    const end = start + HEIGHTS[row.kind];
     if (row.kind === "run" && height > 0) {
       const middle = (start + end) / 2;
       above += middle < offset ? 1 : 0;
@@ -74,7 +76,11 @@ function runningWidth(layout) {
 /**
  * @param {{ rows: RunningRow[], chosen: string | null, focused: boolean, now: number, view: { offset: number, height: number } }} list
  * @param {import("../core/layout.js").Layout} layout
- * @param {{ choose: (run: string, cx: import("gpui-kit").Context) => void, scrolled: (cx: import("gpui-kit").Context) => void }} actions
+ * @param {{
+ *   choose: (run: string, cx: import("gpui-kit").Context) => void,
+ *   scrolled: (cx: import("gpui-kit").Context) => void,
+ *   tell: (message: import("../state/reducer.js").Message, cx: import("gpui-kit").Context) => void,
+ * }} actions
  * @param {import("gpui-kit").Element} tabs  What stands above the running list, or beside it.
  * @param {import("gpui-base").ScrollHandle} scroll
  * @param {Palette} palette
@@ -93,9 +99,105 @@ export function sidebar({ rows, chosen, focused, now, view }, layout, actions, t
     if (row.kind === "section") {
       return sectionRow(row.section, palette);
     }
+    if (row.kind === "recent-folded" || row.kind === "recent-open") {
+      const isOpen = row.kind === "recent-open";
+      const line = h_flex()
+        .id("collie-recent")
+        .flex_1()
+        .min_w(0)
+        .h_full()
+        .gap(8)
+        .items_center()
+        .cursor_pointer()
+        .on_click((_event, cx) => {
+          actions.tell({ kind: "recent-pressed" }, cx);
+        })
+        .hover((style) => style.text_color(palette.foreground))
+        .child(
+          div()
+            .flex_none()
+            .text_size(TITLE_SIZE)
+            .font_weight(600)
+            .child(`${isOpen ? "▾" : "▸"} RECENT`),
+        );
+      const box = h_flex().flex_none().h(HEIGHTS[row.kind]).px(TITLE_PADDING).items_center().text_size(12).text_color(palette.muted);
+      if (layout.kind === "wide" && count > 0) {
+        box.mt(8);
+      }
+      if (isOpen) {
+        return box.child(line).children(
+          row.hasMore
+            ? [
+                div()
+                  .id("collie-recent-more")
+                  .flex_none()
+                  .text_size(TITLE_SIZE)
+                  .cursor_pointer()
+                  .on_click((_event, cx) => {
+                    actions.tell({ kind: "more-pressed" }, cx);
+                  })
+                  .hover((style) => style.text_color(palette.foreground))
+                  .child("↓ more"),
+              ]
+            : [],
+        );
+      }
+      const { run, elsewhere } = row.last;
+      const { end, age } = pastRun(run, now);
+      return box.child(
+        line
+          .child(
+            div()
+              .min_w(0)
+              .truncate()
+              .child(`${layout.kind === "wide" ? "" : "last: "}${run.target}${elsewhere === null ? "" : ` ${elsewhere}`}`),
+          )
+          .child(
+            h_flex()
+              .flex_none()
+              .child(
+                div()
+                  .text_color(end.tone === "bad" ? palette.blocked : palette.muted)
+                  .child(end.text),
+              )
+              .child(` · ${age}`),
+          ),
+      );
+    }
+    if (row.kind === "recent-run") {
+      const { run, elsewhere } = row;
+      const { note, end, age } = pastRun(run, now);
+      return rowBox(HEIGHTS[row.kind], { selected: run.id === chosen, focused, dim: false }, palette)
+        .py(0)
+        .justify_center()
+        .id(`collie-run-${run.id}`)
+        .on_click((_event, cx) => {
+          actions.choose(run.id, cx);
+        })
+        .child(
+          h_flex()
+            .h(18)
+            .gap(8)
+            .items_center()
+            .child(div().flex_none().size(7).rounded_full().bg(colorOf(end.tone, palette)))
+            .child(div().min_w(0).truncate().child(run.target))
+            .children(
+              [elsewhere, note].flatMap((text) => (text === null ? [] : [div().min_w(0).truncate().text_color(palette.muted).child(text)])),
+            )
+            .child(div().flex_1())
+            .child(
+              div()
+                .flex_none()
+                .text_size(12)
+                .text_color(end.tone === "bad" ? palette.blocked : palette.muted)
+                .child(end.text),
+            )
+            .child(h_flex().flex_none().min_w(34).justify_end().text_size(12).text_color(palette.muted).child(age)),
+        );
+    }
     const { run } = row;
     const silent = quiet(run, now);
-    return rowBox(RUN_HEIGHT, { selected: run.id === chosen, focused, dim: false }, palette)
+    return rowBox(HEIGHTS.run, { selected: run.id === chosen, focused, dim: false }, palette)
       .id(`collie-run-${run.id}`)
       .on_click((_event, cx) => {
         actions.choose(run.id, cx);
@@ -154,7 +256,8 @@ export function sidebar({ rows, chosen, focused, now, view }, layout, actions, t
         .child(div().flex_1().font_weight(600).child(title))
         .child(div().flex_none().child(outside)),
     )
-    .children(rows.length === 0 ? [div().px(14).pb(6).text_color(palette.dim).child("nothing running")] : [list]);
+    .children(count === 0 ? [div().flex_none().px(14).pb(6).text_color(palette.dim).child("nothing running")] : [])
+    .children(rows.length === 0 ? [] : [list]);
   const box = (layout.kind === "medium" ? h_flex().items_stretch() : v_flex()).flex_none().overflow_hidden();
   if (!palette.docked) {
     box.bg(palette.canvas);

@@ -1,7 +1,7 @@
 # Other machines
 
 In a space on another machine, the panel shows the collie of that machine. Its header names the machine, as in "macmini". For example:
-in a space on `macmini`, `r` starts the target there and its log comes to you live. Tests, history, problems, dibs and the
+in a space on `macmini`, `r` starts the target there and its log comes to you live. Tests, ended runs, problems, dibs and the
 [keys that work everywhere](keys.md#keys-that-work-everywhere) work as they do here.
 
 The panel goes through the connection that Herdr has to that machine. It opens none of its own and needs no port there.
@@ -27,7 +27,7 @@ The panel goes through the connection that Herdr has to that machine. It opens n
 ## When the daemon there was stopped
 
 On another machine the panel works through collie's program, and that starts a daemon for every request but `collie events`. Before the
-panel reads something by itself, such as the history after a run ended, it therefore asks `collie events` whether the daemon still runs.
+panel reads something by itself, such as the list of ended runs after one ended, it therefore asks `collie events` whether the daemon still runs.
 If not, it reads nothing and says that the daemon is gone. The results in the Tests tab wait for that answer too, so they show
 a moment later than on this computer.
 

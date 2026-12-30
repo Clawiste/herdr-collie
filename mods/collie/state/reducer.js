@@ -16,7 +16,7 @@ import {
   withReason,
 } from "../core/actions.js";
 import { commandOf } from "../core/commands.js";
-import { historyRows } from "../core/history.js";
+import { pastRuns, RECENT_STEP, recentRows } from "../core/history.js";
 import { valueOf } from "../core/loaded.js";
 import { FOLLOWING } from "../core/log-rows.js";
 import { COLUMNS } from "../core/log-view.js";
@@ -34,7 +34,7 @@ import { testsKey } from "../flows/test-reads.js";
 
 /** @typedef {import("../core/protocol.js").Lease} Lease */
 /** @typedef {import("../core/protocol.js").SimChoice} SimChoice */
-/** @typedef {import("../core/commands.js").Tab} Tab */
+/** @typedef {import("../core/history.js").Recent} Recent */
 /** @typedef {import("../core/protocol.js").TestResults} TestResults */
 /** @typedef {import("../core/test-tree.js").TestLine} TestLine */
 /** @typedef {import("../core/test-tree.js").TestRow} TestRow */
@@ -42,6 +42,8 @@ import { testsKey } from "../flows/test-reads.js";
 /** @typedef {import("../core/problems.js").ProblemsView} ProblemsView */
 /** @typedef {"person" | "panel"} ChosenBy  "panel": it took the choice by itself, so a key that works anywhere may pass over it. */
 
+/** How many ended runs an open "recent" adds at most to have the run on show among them: its rows are all drawn, in view or not. */
+const RECENT_REACH = 60;
 /** How many rows of a list a page key moves. */
 const LIST_PAGE = 10;
 /** @type {Effect[]} */
@@ -61,7 +63,8 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  * @property {ReadonlyMap<string, Process>} processes  As collie last said.
  * @property {import("../core/sections.js").RunningRow[]} rows
  * @property {import("../core/targets.js").TargetRow[]} targets
- * @property {import("../core/history.js").PastRow[]} past
+ * @property {import("../core/history.js").PastRun[]} past  All of them; `rows` has the part that `recent` shows.
+ * @property {Recent} recent
  * @property {Lease[]} leases
  * @property {ReadonlySet<string>} terminals  Those the app has.
  * @property {import("../flows/reads.js").FolderReads} reads  What collie was asked about the panel's folder.
@@ -90,9 +93,8 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  * @property {(Process & { chosenBy: ChosenBy }) | null} chosen  The run on show, as collie last gave it; it stays when the run is gone.
  * @property {boolean} settled
  *   False while the panel may still choose another run by itself: its first choice is from what collie said before the panel was opened.
- * @property {Tab} tab
- * @property {"tab" | "list" | "log"} focus  An empty list hands the keys to the content, see `blockOf`, and the first one used there makes
- *   this "log".
+ * @property {"tab" | "list" | "log"} focus  "tab": the dibs. A list without a run hands the keys to the content, see
+ *   `blockOf`, and the first one used there makes this "log".
  * @property {import("../core/log-rows.js").LogPlace} log
  * @property {LogView} view
  * @property {Open | null} open
@@ -141,8 +143,7 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "button-pressed", does: "run" | "failed" | "mark" | "unmark" | "open-errors" | "open-failure" | "rerun-failure" | "rescan" }
  *   | { kind: "frame-pressed", does: "quit" | "help" | "sidebar" | "targets" }
  *   | { kind: "tuist", file: string | null }
- *   | { kind: "tab-pressed", tab: Tab }
- *   | { kind: "past-pressed", run: string }
+ *   | { kind: "dibs-pressed" | "recent-pressed" | "more-pressed" }
  *   | { kind: "lease-pressed", lease: number }
  *   | { kind: "row-picked", at: number }
  *   | { kind: "target-picked", name: string, dir: string }
@@ -179,6 +180,7 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "find-tuist" }
  *   | { kind: "follow", run: string | null }
  *   | { kind: "reveal", run: string }
+ *   | { kind: "reveal-from", row: number }
  *   | { kind: "reveal-row", row: number }
  *   | { kind: "reveal-test", row: number }
  *   | { kind: "reveal-problem" | "keep-problem", at: number }
@@ -201,11 +203,13 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "scroll-help", by: 1 | -1 }
  *   | { kind: "quit" }
  *   | { kind: "save-sidebar", shown: boolean }
+ *   | { kind: "save-recent", recent: Recent["kind"] }
  *   | { kind: "save-columns", columns: LogView["columns"] }} Effect
  *   `move-log` comes back as `log-moved`, `fold` as `fold-pressed`, `mark` as `marked` and `clear` as `cleared`: only the log can tell
  *   where a move ends, which record the cursor is on and how many there are. `want-sims` reads them only if nobody has yet. `read-from`
  *   shows the chosen run's log from the cursor on, or its whole log again. `read-record` does the same for a run that may have just been
  *   chosen, and asks collie only for the last one of many in a row. `keep-problem` leaves a list alone that the person scrolled.
+ *   `reveal-from` brings that row of the running list into view with as many after it as fit, `reveal-row` one of the dibs.
  *   Text that the person selected by dragging goes before what `copy` and `copy-text` name.
  */
 
@@ -216,10 +220,11 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  * @param {number} opened  When the panel was opened.
  * @param {LogView["columns"]} columns
  * @param {boolean} sidebar  Whether it was shown last.
+ * @param {Recent} recent  As it was last.
  * @param {string | null} machine  null for this computer.
  * @returns {PanelState}
  */
-export function initialState(place, opened, columns, sidebar, machine) {
+export function initialState(place, opened, columns, sidebar, recent, machine) {
   return {
     machine,
     away: null,
@@ -230,6 +235,7 @@ export function initialState(place, opened, columns, sidebar, machine) {
     rows: [],
     targets: [],
     past: [],
+    recent,
     leases: [],
     terminals: new Set(),
     reads: NOTHING_READ,
@@ -249,7 +255,6 @@ export function initialState(place, opened, columns, sidebar, machine) {
     turn: 0,
     chosen: null,
     settled: false,
-    tab: "history",
     focus: "list",
     log: FOLLOWING,
     view: {
@@ -597,11 +602,11 @@ export function blockOf(state) {
   if (state.open !== null) {
     return state.open.kind === "filter" || state.open.kind === "search" ? "input" : state.open.kind;
   }
-  if (state.focus === "log" || !state.sidebar || (state.focus === "list" && state.rows.length === 0)) {
+  if (state.focus === "log" || !state.sidebar || (state.focus === "list" && listedRuns(state.rows).length === 0)) {
     const kind = contentOf(state)?.kind ?? "empty";
     return kind === "logs" ? "log" : kind;
   }
-  return state.focus === "list" ? "runs" : state.tab;
+  return state.focus === "list" ? "runs" : "dibs";
 }
 
 /**
@@ -1176,7 +1181,7 @@ function enteringTests({ chosen, tests, test }, picked) {
   }
   return process === chosen?.id
     ? { kind: "open", cursor: failure?.cursor ?? null }
-    : { kind: "refuse", why: "it failed in another run: open that one from the history (3)" };
+    : { kind: "refuse", why: "it failed in another run: open that one from the recent runs (3)" };
 }
 
 /**
@@ -1346,36 +1351,68 @@ function rescan(state) {
 }
 
 /**
+ * The state with the ended runs so under the live ones. While they are open, the run on show stays among them when others end after it.
+ *
  * @param {PanelState} state
- * @param {string | undefined} id
- * @returns {Step}
+ * @param {Recent} recent
+ * @returns {PanelState}
  */
-function choosePast(state, id) {
-  const row = state.past.findIndex((each) => each.kind === "run" && each.run.id === id);
-  const found = state.past[row];
-  return found?.kind !== "run"
-    ? { state, effects: [] }
-    : then(
-        leaveProblems(state, withSims(show({ ...state, aim: null, tab: "history", focus: "tab", settled: true }, found.run, "person"))),
-        (next) => ({
-          state: next,
-          effects: [{ kind: "reveal-row", row: row === 1 && next.past[0]?.kind === "section" ? 0 : row }],
-        }),
-      );
+export function withRecent(state, recent) {
+  const { processes, place, repos, past, chosen } = state;
+  const upToChosen = past.findIndex(({ run }) => run.id === chosen?.id) + 1;
+  /** @type {Recent} */
+  const shown =
+    recent.kind === "open" && upToChosen <= recent.shown + RECENT_REACH
+      ? { kind: "open", shown: Math.max(recent.shown, upToChosen) }
+      : recent;
+  return { ...state, recent: shown, rows: [...runningRows(processes.values(), place, repos), ...recentRows(past, shown)] };
 }
 
 /**
- * Opens a tab and gives it the keys. What is on show stays.
+ * Opens or folds the ended runs. What is on show stays.
  *
  * @param {PanelState} state
- * @param {Tab} tab
  * @returns {Step}
  */
-function openTab(state, tab) {
-  return {
-    state: { ...state, tab, focus: "tab", settled: true },
-    effects: tab === "history" ? [{ kind: "want", names: ["history"] }] : [],
-  };
+function flipRecent(state) {
+  const { past, recent, sidebar } = state;
+  const { history } = state.reads;
+  if (recent.kind === "open" && sidebar && past.length > 0) {
+    return { state: { ...withRecent(state, { kind: "folded" }), settled: true }, effects: [{ kind: "save-recent", recent: "folded" }] };
+  }
+  /** @type {Step} */
+  const asked = { state, effects: [{ kind: "want", names: ["history"] }] };
+  const told = history.kind === "failed" ? then(asked, (next) => say(next, `couldn't read the history: ${history.error}`)) : asked;
+  if (past.length === 0) {
+    return history.kind === "failed"
+      ? told
+      : then(told, (next) =>
+          say(next, valueOf(history) === null ? "still reading the finished runs" : "no finished runs in this repository"),
+        );
+  }
+  return then(
+    then(told, (next) => (sidebar ? { state: next, effects: [] } : flipSidebar(next))),
+    (next) => {
+      const opened = withRecent(next, recent.kind === "open" ? recent : { kind: "open", shown: RECENT_STEP });
+      return {
+        state: { ...opened, focus: "list", settled: true },
+        effects: [
+          { kind: "reveal-from", row: opened.rows.findIndex(({ kind }) => kind === "recent-open") },
+          { kind: "save-recent", recent: "open" },
+        ],
+      };
+    },
+  );
+}
+
+/**
+ * Gives the dibs the keys. What is on show stays.
+ *
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function openDibs(state) {
+  return { state: { ...state, focus: "tab", settled: true }, effects: [] };
 }
 
 /**
@@ -1389,18 +1426,17 @@ function nextBlock(state, by) {
   if (!state.sidebar) {
     return { state, effects: [] };
   }
-  const { tab, rows, past, leases } = state;
   const blocks = /** @type {const} */ (["tab", "list", "log"]);
   const filled = {
-    tab: { history: past, dibs: leases }[tab].length > 0,
-    list: rows.length > 0,
+    tab: state.leases.length > 0,
+    list: listedRuns(state.rows).length > 0,
     log: contentOf(state) !== null,
   };
   const at = blocks.indexOf(state.focus === "list" && !filled.list ? "log" : state.focus);
   const next = [blocks[(at + by + 3) % 3], blocks[(at + 2 * by + 3) % 3]].find((block) => block !== undefined && filled[block]);
   switch (next) {
     case "tab":
-      return openTab(state, tab);
+      return openDibs(state);
     case "list":
     case "log":
       return { state: { ...state, focus: next, settled: true }, effects: [] };
@@ -1433,7 +1469,14 @@ function step(state, by) {
   const isChosen = (run) => run.id === state.chosen?.id;
   switch (blockOf(state)) {
     case "runs": {
-      const run = beside(listedRuns(state.rows), isChosen, by);
+      const { chosen, recent } = state;
+      const runs = listedRuns(state.rows);
+      const at = runs.findIndex(isChosen);
+      const hasMore = state.rows.some((row) => row.kind === "recent-open" && row.hasMore);
+      if (recent.kind === "open" && hasMore && by === 1 && at === runs.length - 1) {
+        return step(withRecent(state, { kind: "open", shown: recent.shown + RECENT_STEP }), by);
+      }
+      const run = at === -1 && (chosen?.ended_at ?? null) !== null ? runs.at(-1) : beside(runs, isChosen, by);
       return run === undefined ? { state, effects: [] } : choose({ ...state, settled: true }, run, "person");
     }
     case "tests": {
@@ -1442,8 +1485,6 @@ function step(state, by) {
     }
     case "problems":
       return pickProblem(state, state.problems.at + by);
-    case "history":
-      return choosePast(state, beside(listedRuns(state.past), isChosen, by)?.id);
     case "dibs": {
       const from = chosenLease(state);
       const lease = beside(state.leases, ({ id }) => id === from?.id, by);
@@ -1490,7 +1531,7 @@ function stepFold(state, by) {
 }
 
 /**
- * The first run of the next section; backwards, of this one, or of the one before from its first run.
+ * The first run of the next section; backwards, of this one, or of the one before from its first run. The open "recent" is one too.
  *
  * @param {PanelState} state
  * @param {1 | -1} by
@@ -1504,18 +1545,17 @@ function stepSection(state, by) {
   if (block === "problems") {
     return stepFile(state, by);
   }
-  if (block !== "runs" && block !== "history") {
+  if (block !== "runs") {
     return { state, effects: [] };
   }
-  const runs = (block === "runs" ? state.rows : state.past).flatMap((row) => (row.kind === "run" ? [row] : []));
+  const runs = state.rows.flatMap((row) =>
+    row.kind === "run" || row.kind === "recent-run" ? [{ run: row.run, section: row.kind === "run" ? row.section : "recent" }] : [],
+  );
   const at = runs.findIndex(({ run }) => run.id === state.chosen?.id);
   const firsts = runs.flatMap(({ section }, index) => (section === runs[index - 1]?.section ? [] : [index]));
   const to = by === 1 ? firsts.find((index) => index > at) : firsts.filter((index) => index < at).at(-1);
   const run = to === undefined ? undefined : runs[to]?.run;
-  if (run === undefined) {
-    return { state, effects: [] };
-  }
-  return block === "runs" ? choose({ ...state, settled: true }, run, "person") : choosePast(state, run.id);
+  return run === undefined ? { state, effects: [] } : choose({ ...state, settled: true }, run, "person");
 }
 
 /**
@@ -1723,9 +1763,9 @@ function act(state, what) {
   }
 }
 
-/** @param {readonly ({ kind: "section" } | { kind: "run", run: Process })[]} rows */
-function listedRuns(rows) {
-  return rows.flatMap((row) => (row.kind === "run" ? [row.run] : []));
+/** @param {PanelState["rows"]} rows */
+export function listedRuns(rows) {
+  return rows.flatMap((row) => (row.kind === "run" || row.kind === "recent-run" ? [row.run] : []));
 }
 
 /** What works in the content beside the sidebar when that has the keys. @type {ReadonlySet<string>} */
@@ -1749,14 +1789,16 @@ const IN_CONTENT = new Set([
 ]);
 
 /**
- * After a key or a click in the content that an empty running list hands the keys to: they stay there, so that a run which starts later
- * does not take them.
+ * After a key or a click in the content that a running list without a run hands the keys to: they stay there, so that a run which starts
+ * later does not take them.
  *
  * @param {PanelState} state
  * @returns {PanelState}
  */
 function keepKeys(state) {
-  return state.focus === "list" && state.rows.length === 0 && contentOf(state) !== null ? { ...state, focus: "log", settled: true } : state;
+  return state.focus === "list" && listedRuns(state.rows).length === 0 && contentOf(state) !== null
+    ? { ...state, focus: "log", settled: true }
+    : state;
 }
 
 /**
@@ -1779,8 +1821,10 @@ function press(before, keystroke) {
       return stepSection(state, action.by);
     case "block":
       return nextBlock(state, action.by);
-    case "tab":
-      return then(state.sidebar ? { state, effects: [] } : flipSidebar(state), (shown) => openTab(shown, action.tab));
+    case "recent":
+      return flipRecent(state);
+    case "dibs":
+      return then(state.sidebar ? { state, effects: [] } : flipSidebar(state), openDibs);
     case "quit":
       return { state, effects: [{ kind: "quit" }] };
     case "help":
@@ -1850,10 +1894,7 @@ function press(before, keystroke) {
       if (state.focus !== "log" || !state.sidebar) {
         return { state, effects: [] };
       }
-      const { chosen, rows, tab } = state;
-      return listedRuns(rows).some(({ id }) => id === chosen?.id)
-        ? { state: { ...state, focus: "list" }, effects: [] }
-        : openTab(state, (chosen?.ended_at ?? null) === null ? tab : "history");
+      return listedRuns(state.rows).length > 0 ? { state: { ...state, focus: "list" }, effects: [] } : openDibs(state);
     }
   }
 }
@@ -1890,7 +1931,6 @@ function enter(state) {
       return { state, effects: state.chosen === null ? [] : [{ kind: "fold" }] };
     case "runs":
     case "targets":
-    case "history":
     case "empty":
     case "input":
     case "columns":
@@ -1965,18 +2005,8 @@ function copying(state) {
 }
 
 /**
- * @param {ReadonlyMap<string, Process>} processes
- * @param {PanelState["repos"]} repos
- * @param {PanelState["place"]} place
- * @param {PanelState["reads"]} reads
- */
-function pastOf(processes, repos, place, reads) {
-  return historyRows(processes.values(), valueOf(reads.history) ?? [], place, repos);
-}
-
-/**
- * The state with the tabs' rows of what collie now has. The history is made anew only when an ended run came or went: a build changes its
- * progress often.
+ * The state with the rows of what collie now has. The ended runs are sorted anew only when one came or went: a build changes its progress
+ * often.
  *
  * @param {PanelState} state
  * @param {ReadonlyMap<string, Process>} processes
@@ -1994,16 +2024,19 @@ function withRows(state, processes, repos, reads) {
     repos === state.repos &&
     ended.length === before.length &&
     ended.every((run, index) => run === before[index]);
-  return {
-    ...state,
-    processes,
-    repos,
-    targets:
-      processes === state.processes && targets === valueOf(state.reads.targets) && history === valueOf(state.reads.history)
-        ? state.targets
-        : targetRows(targets ?? [], processes, history),
-    past: same ? state.past : pastOf(processes, repos, state.place, reads),
-  };
+  return withRecent(
+    {
+      ...state,
+      processes,
+      repos,
+      targets:
+        processes === state.processes && targets === valueOf(state.reads.targets) && history === valueOf(state.reads.history)
+          ? state.targets
+          : targetRows(targets ?? [], processes, history),
+      past: same ? state.past : pastRuns(processes.values(), history ?? [], state.place, repos),
+    },
+    state.recent,
+  );
 }
 
 /**
@@ -2178,7 +2211,6 @@ function take(state, message) {
       const endedBefore = now === undefined || (now.ended_at !== null && now.ended_at < state.opened);
       const next = {
         ...withRows(state, processes, repos, state.reads),
-        rows: runningRows(live, state.place, repos),
         leases,
         terminals,
         chosen: now === undefined ? state.chosen : state.chosen && { ...now, chosenBy: state.chosen.chosenBy },
@@ -2248,12 +2280,21 @@ function take(state, message) {
       return pressButton(state, message.does);
     case "tuist":
       return { state: { ...state, tuist: message.file }, effects: [] };
-    case "tab-pressed":
-      return openTab(state, message.tab);
-    case "past-pressed":
-      return choosePast(state, message.run);
+    case "dibs-pressed":
+      return openDibs(state);
+    case "recent-pressed":
+      return flipRecent(state);
+    case "more-pressed": {
+      const { recent, rows } = state;
+      return recent.kind === "folded"
+        ? { state, effects: [] }
+        : {
+            state: withRecent(state, { kind: "open", shown: recent.shown + RECENT_STEP }),
+            effects: [{ kind: "reveal-from", row: rows.length }],
+          };
+    }
     case "lease-pressed":
-      return open({ ...state, lease: message.lease, tab: "dibs", focus: "tab" }, { kind: "lease", lease: message.lease });
+      return open({ ...state, lease: message.lease, focus: "tab" }, { kind: "lease", lease: message.lease });
     case "row-picked":
       return state.open?.kind === "runtimes" || state.open?.kind === "devices"
         ? pick(state, state.open, message.at)
@@ -2273,15 +2314,7 @@ function take(state, message) {
       return answered(state, message);
     case "repo": {
       const repos = new Map([...state.repos, [message.worktree, message.repo]]);
-      return {
-        state: {
-          ...state,
-          repos,
-          rows: runningRows(state.processes.values(), state.place, repos),
-          past: pastOf(state.processes, repos, state.place, state.reads),
-        },
-        effects: [],
-      };
+      return { state: withRows(state, state.processes, repos, state.reads), effects: [] };
     }
     case "key":
       return state.open === null ? press(state, message.keystroke) : keyIn(state, state.open, message.keystroke);

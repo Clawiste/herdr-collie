@@ -2,107 +2,48 @@ import { div } from "gpui-kit";
 import { h_flex, Scrollbar, v_flex, v_virtual_list } from "gpui-base";
 import { ago } from "../core/age.js";
 import { leaseRow, waitingLines } from "../core/dibs.js";
-import { pastRun } from "../core/history.js";
-import { firstFit, widthOf } from "../core/layout.js";
-import { valueOf } from "../core/loaded.js";
 import { chosenLease } from "../state/reducer.js";
-import { colorOf, prose, rowBox, SECTION_HEIGHT, sectionRow } from "./drawing.js";
+import { rowBox } from "./drawing.js";
 
 /** @typedef {import("./palette.js").Palette} Palette */
 /** @typedef {import("gpui-kit").Context} Context */
-/** @typedef {import("../core/commands.js").Tab} Tab */
 /** @typedef {import("../state/reducer.js").PanelState} PanelState */
 /** @typedef {import("../state/reducer.js").Message} Message */
 
-const LIST = "collie-tab-rows";
+const LIST = "collie-tab-rows-dibs";
 const PAIR_HEIGHT = 46;
 const LINE_HEIGHT = 26;
-/** What the strip takes beside the tabs. */
-const STRIP_REST = 18;
-
-/** @type {readonly { tab: Tab, label: string }[]} */
-const TABS = [
-  { tab: "history", label: "History" },
-  { tab: "dibs", label: "Dibs" },
-];
 
 /**
- * @typedef {{ kind: "section" | "line", text: string }
- *   | { kind: "past", row: Extract<import("../core/history.js").PastRow, { kind: "run" }> }
+ * @typedef {{ kind: "line", text: string }
  *   | { kind: "lease", lease: import("../core/protocol.js").Lease }} TabRow
  */
 
 const HEIGHTS = {
-  section: SECTION_HEIGHT,
   line: LINE_HEIGHT,
-  past: PAIR_HEIGHT,
   lease: PAIR_HEIGHT,
 };
-
-/**
- * The upper line of a row: a name that may be cut, and what stands at the right.
- *
- * @param {string} name
- * @param {string | null} note
- * @param {string} right
- * @param {Palette} palette
- */
-function nameLine(name, note, right, palette) {
-  return h_flex()
-    .h(18)
-    .gap(7)
-    .items_center()
-    .child(div().min_w(0).truncate().child(name))
-    .children(note === null ? [] : [div().flex_none().text_color(palette.muted).child(note)])
-    .child(div().flex_1())
-    .child(div().flex_none().text_size(12).child(right));
-}
-
-/**
- * @param {string} text
- * @param {Palette} palette
- */
-function secondLine(text, palette) {
-  return div().h(18).truncate().text_size(12).text_color(palette.muted).child(text);
-}
-
-/**
- * Those that `reveal-row` counts come first, in the reducer's own order.
- *
- * @param {PanelState} state
- * @param {import("../core/snapshot.js").Snapshot} snapshot
- * @returns {TabRow[]}
- */
-function rowsOf({ tab, past }, snapshot) {
-  switch (tab) {
-    case "history":
-      return past.map((row) => (row.kind === "section" ? { kind: "section", text: row.section } : { kind: "past", row }));
-    case "dibs":
-      return [
-        ...snapshot.leases.map((lease) => /** @type {const} */ ({ kind: "lease", lease })),
-        ...waitingLines(snapshot).map((text) => /** @type {const} */ ({ kind: "line", text })),
-      ];
-  }
-}
 
 /** @type {WeakMap<object, { rows: TabRow[], heights: number[] }>} By the data they are made of, so that a redraw makes none. */
 const prepared = new WeakMap();
 
 /**
- * The rows of the open tab.
+ * The rows of the dibs. Those that `reveal-row` counts come first, in the reducer's own order.
  *
- * @param {PanelState} state
  * @param {import("../core/snapshot.js").Snapshot} snapshot
  */
-function listOf(state, snapshot) {
-  const source = { history: state.past, dibs: snapshot }[state.tab];
-  const made = prepared.get(source);
+function listOf(snapshot) {
+  const made = prepared.get(snapshot);
   if (made !== undefined) {
     return made;
   }
-  const rows = rowsOf(state, snapshot);
+  /** @type {TabRow[]} */
+  const rows = [
+    ...snapshot.leases.map((lease) => /** @type {const} */ ({ kind: "lease", lease })),
+    ...waitingLines(snapshot).map((text) => /** @type {const} */ ({ kind: "line", text })),
+  ];
   const list = { rows, heights: rows.map(({ kind }) => HEIGHTS[kind]) };
-  prepared.set(source, list);
+  prepared.set(snapshot, list);
   return list;
 }
 
@@ -114,11 +55,8 @@ function listOf(state, snapshot) {
  */
 function pressOf(row) {
   switch (row?.kind) {
-    case "past":
-      return { kind: "past-pressed", run: row.row.run.id };
     case "lease":
       return { kind: "lease-pressed", lease: row.lease.id };
-    case "section":
     case "line":
     case undefined:
       return null;
@@ -133,88 +71,43 @@ function pressOf(row) {
  */
 function drawRow(row, state, { snapshot, focused, now }, palette) {
   switch (row.kind) {
-    case "section":
-      return sectionRow(row.text, palette);
     case "line":
       return div().h(LINE_HEIGHT).px(14).py(4).truncate().text_size(12).text_color(palette.muted).child(row.text);
-    case "past": {
-      const { run } = row.row;
-      const { note, end, facts, here } = pastRun(row.row, now);
-      return rowBox(PAIR_HEIGHT, { selected: run.id === state.chosen?.id, focused, dim: !here }, palette)
-        .child(nameLine(run.target, note, "", palette).child(div().flex_none().text_color(colorOf(end.tone, palette)).child(end.text)))
-        .child(secondLine(facts, palette));
-    }
     case "lease": {
       const { lease } = row;
       const { title, facts } = leaseRow(lease, snapshot);
       return rowBox(PAIR_HEIGHT, { selected: focused && lease.id === chosenLease(state)?.id, focused, dim: false }, palette)
-        .child(nameLine(title, null, ago(now - lease.acquired_at), palette))
-        .child(secondLine(facts, palette));
+        .child(
+          h_flex()
+            .h(18)
+            .gap(7)
+            .items_center()
+            .child(div().min_w(0).truncate().child(title))
+            .child(div().flex_1())
+            .child(
+              div()
+                .flex_none()
+                .text_size(12)
+                .child(ago(now - lease.acquired_at)),
+            ),
+        )
+        .child(div().h(18).truncate().text_size(12).text_color(palette.muted).child(facts));
     }
   }
 }
 
 /**
- * What the open tab says when it has no row, or beside the ones it had before a mistake.
- *
- * @param {PanelState} state
- * @param {number} count
- * @returns {{ title: string | null, text: string, isError: boolean } | null}
- */
-function remark({ tab, reads: { history } }, count) {
-  if (tab === "dibs") {
-    return count === 0 ? { title: null, text: "no dibs", isError: false } : null;
-  }
-  if (history.kind === "failed") {
-    return { title: "couldn't read the history", text: history.error, isError: true };
-  }
-  if (count > 0) {
-    return null;
-  }
-  return { title: null, text: valueOf(history) === null ? "loading\u2026" : "no ended runs", isError: false };
-}
-
-/**
- * @param {import("../core/layout.js").Layout} layout
- * @param {boolean} runs  Whether the running list stands beside the tabs of a medium panel.
- */
-function stripWidth(layout, runs) {
-  switch (layout.kind) {
-    case "wide":
-      return layout.sidebar ?? 0;
-    case "medium":
-      return runs ? layout.room * 0.55 : layout.room;
-    case "narrow":
-      return layout.room;
-  }
-}
-
-/**
- * The upper part of the sidebar: the tabs and what the open one lists.
+ * The upper part of the sidebar: the tab of the dibs and what it lists.
  *
  * @param {PanelState} state
  * @param {{ snapshot: import("../core/snapshot.js").Snapshot, focused: boolean, now: number }} shown
- * @param {import("../core/layout.js").Layout} layout
  * @param {{ tell: (message: Message, cx: Context) => void }} actions
  * @param {import("gpui-base").VirtualListScrollHandle} scroll
  * @param {Palette} palette
- * @param {string} mono  The font for code.
  */
-export function tabs(state, shown, layout, actions, scroll, palette, mono) {
-  const { rows, heights } = listOf(state, shown.snapshot);
-  const said = remark(state, rows.length);
+export function tabs(state, shown, actions, scroll, palette) {
+  const { rows, heights } = listOf(shown.snapshot);
   const held = state.leases.length > 0 ? ` ${String(state.leases.length)}` : "";
-  const labels = TABS.map(({ label }) => label).join("");
-  const { padding, dibs } = firstFit(
-    [
-      { padding: 8, dibs: held },
-      { padding: 5, dibs: held },
-      { padding: 5, dibs: "" },
-      { padding: 2, dibs: "" },
-    ],
-    (look) =>
-      widthOf(`${labels}${look.dibs}`, 12) + 2 * TABS.length * look.padding + STRIP_REST <= stripWidth(layout, state.rows.length > 0),
-  );
   const strip = h_flex()
     .flex_none()
     .items_center()
@@ -224,28 +117,25 @@ export function tabs(state, shown, layout, actions, scroll, palette, mono) {
     .border_b(1)
     .border_color(shown.focused ? palette.accent : palette.border)
     .gap(2)
-    .children(
-      TABS.map(({ tab, label }) => {
-        const box = h_flex()
-          .id(`collie-tab-${tab}`)
-          .flex_none()
-          .px(padding)
-          .py(4)
-          .rounded(6)
-          .text_size(12)
-          .cursor_pointer()
-          .on_click((_event, cx) => {
-            actions.tell({ kind: "tab-pressed", tab }, cx);
-          })
-          .child(tab === "dibs" ? `${label}${dibs}` : label);
-        return tab === state.tab
-          ? box.bg(palette.selected).text_color(palette.foreground).font_weight(600)
-          : box.text_color(palette.muted).hover((style) => style.bg(palette.hover));
-      }),
+    .child(
+      h_flex()
+        .id("collie-tab-dibs")
+        .flex_none()
+        .px(8)
+        .py(4)
+        .rounded(6)
+        .text_size(12)
+        .cursor_pointer()
+        .on_click((_event, cx) => {
+          actions.tell({ kind: "dibs-pressed" }, cx);
+        })
+        .child(`Dibs${held}`)
+        .bg(palette.selected)
+        .text_color(palette.foreground)
+        .font_weight(600),
     );
-  const id = `${LIST}-${state.tab}`;
   const list = v_virtual_list(
-    id,
+    LIST,
     rows.length,
     heights,
     (index) => {
@@ -269,7 +159,7 @@ export function tabs(state, shown, layout, actions, scroll, palette, mono) {
     .overflow_hidden()
     .child(strip)
     .children(
-      said === null
+      rows.length > 0
         ? []
         : [
             v_flex()
@@ -280,20 +170,7 @@ export function tabs(state, shown, layout, actions, scroll, palette, mono) {
               .px(14)
               .py(6)
               .gap(4)
-              .children(
-                said.title === null
-                  ? []
-                  : [
-                      div()
-                        .text_color(said.isError ? palette.blocked : palette.foreground)
-                        .child(said.title),
-                    ],
-              )
-              .child(
-                said.isError
-                  ? prose(said.text, palette, mono)
-                  : div().text_size(13).line_height("18px").text_color(palette.muted).child(said.text.replaceAll("`", "")),
-              ),
+              .child(div().text_size(13).line_height("18px").text_color(palette.muted).child("no dibs")),
           ],
     )
     .children(
@@ -308,7 +185,7 @@ export function tabs(state, shown, layout, actions, scroll, palette, mono) {
               .min_h(0)
               .overflow_hidden()
               .child(list)
-              .child(Scrollbar.vertical(id).absolute().inset_0()),
+              .child(Scrollbar.vertical(LIST).absolute().inset_0()),
           ],
     );
 }

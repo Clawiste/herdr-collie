@@ -213,21 +213,17 @@ test("an answer that comes after the switch changes nothing in the new folder, a
   expect(text(panel)).toContain('"late"');
 });
 
-test("each folder has its own tab and search, and a return shows them and the last answers before collie says a word", async () => {
+test("each folder has its own search, and a return shows it and the last answers before collie says a word", async () => {
   const panel = await openLive();
-  await panel.press("4");
   await panel.press("/");
   await panel.type("cart");
   await panel.press("enter");
-  expect(text(panel)).toContain('"no dibs"');
   goTo(OTHER);
   await pass(1500);
-  expect(text(panel)).toContain('"no ended runs"');
   expect(panel.input("search").value()).toBe("");
   app.answers.set("targets", () => null);
   goTo(APP);
   await pass(1000);
-  expect(text(panel)).toContain('"no dibs"');
   expect(panel.input("search").value()).toBe("cart");
   await panel.press("1");
   expect(text(panel)).toContain('"of-app"');

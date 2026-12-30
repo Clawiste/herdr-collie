@@ -78,7 +78,11 @@ test("docked, a state over data that is still shown stays a short banner", () =>
 
 test.each(WIDTHS)("docked at %d, the rows of a list are those of Files", (width) => {
   const history = [process("web-9", { state: "exited", code: 0, ended_at: AT - MINUTE })];
-  const [, row] = /id\("collie-tab-rows-history"\)[^]*?\n\s*(.*h\(46\).*)/.exec(docked(width, knowing([], {}, { history }))) ?? [];
-  expect(row).toContain("h(46) mx(6) px(8)");
+  const { known, state } = knowing([], {}, { history });
+  const opened = { known, state: reduce(state, { kind: "key", keystroke: "3" }).state };
+  const row = docked(width, opened)
+    .split("\n")
+    .find((line) => line.includes('id("collie-run-web-9")'));
+  expect(row).toContain("h(26) mx(6) px(8)");
   expect(row).toContain("rounded(7)");
 });

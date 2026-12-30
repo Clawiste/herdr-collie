@@ -22,7 +22,7 @@ const SPEC = (await Bun.file(new URL("../../docs/parity.md", import.meta.url)).t
 const HELPED = HELP.flatMap(({ place, keys }) => keys.map(({ keys: caps, words }) => `${place}: ${caps.join(" ")}: ${words}`));
 
 test("the help has every key of docs/parity.md once, with the same words, and no other", () => {
-  expect(SPEC).toHaveLength(60);
+  expect(SPEC).toHaveLength(61);
   expect([...HELPED].sort()).toEqual([...SPEC].sort());
 });
 
@@ -83,8 +83,8 @@ const KEYS = [
   ["z", { kind: "sidebar" }],
   ["1", { kind: "open", what: "targets" }],
   ["2", { kind: "tests" }],
-  ["3", { kind: "tab", tab: "history" }],
-  ["4", { kind: "tab", tab: "dibs" }],
+  ["3", { kind: "recent" }],
+  ["4", { kind: "dibs" }],
   ["tab", { kind: "block", by: 1 }],
   ["shift-tab", { kind: "block", by: -1 }],
   ["left", { kind: "section", by: -1 }],

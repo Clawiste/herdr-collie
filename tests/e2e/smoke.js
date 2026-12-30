@@ -779,8 +779,6 @@ async function targetless() {
 async function tabbed() {
   await press("4");
   await bothThemes("04-dibs-empty", "no dibs");
-  await press("3");
-  await bothThemes("04-history-empty", "no ended runs");
   await fakeXcode(BIN, FOLDER);
   await writeFile(join(FOLDER, "collie.toml"), '[tasks.server]\ncmd = "echo serving; sleep 9999"\n\n[tasks.once]\ncmd = "exit 3"\n');
   const from = ["env", "-C", FOLDER, "COLLIE_HOLDER=claude:e2e", "collie", "--json"];
@@ -791,10 +789,14 @@ async function tabbed() {
   await press("1");
   await bothThemes("04-targets", "Shop", { also: ["server", "once", "choose"] });
   await press("escape", "3");
-  await bothThemes("04-history-web", "GET /api/items", { also: ["once"], without: ["crashed (3)"] });
-  await press("down");
-  await bothThemes("04-history", "crashed (3)", { also: ["once"] });
-  await press("4");
+  await pause(KEY_MS);
+  await press("3");
+  await bothThemes("04-recent-folded", "GET /api/items", { also: ["RECENT", "once"], without: ["crashed (3)"] });
+  await press("3");
+  await bothThemes("04-recent-open", "GET /api/items", { also: ["RECENT", "once"], without: ["crashed (3)"] });
+  await press("next-section", "next-section", "next-section", "next-section");
+  await bothThemes("04-recent", "crashed (3)", { also: ["once"] });
+  await press("3", "4");
   await bothThemes("04-dibs", "claude:e2e", { also: ["port"] });
   await press("down", "enter");
   await bothThemes("04-dibs-question", "Renew 2h", { also: ["Release"] });
@@ -1356,8 +1358,8 @@ async function sized() {
     await openTests();
     await bothThemes(`05-${width}-tests`, "ALL TESTS", { also: ["Dibs"] });
     await press("3");
-    await bothThemes(`05-${width}-history`, "once", { also: ["Dibs"] });
-    await press("4");
+    await bothThemes(`05-${width}-recent`, "check", { also: ["Dibs", "RECENT"] });
+    await press("3", "4");
     await bothThemes(`05-${width}-dibs`, "port 3", { also: ["Dibs"] });
     await press("problems", "home", "right");
     await bothThemes(`05-${width}-problems`, "unused variable");
@@ -1910,10 +1912,7 @@ async function invented(scene) {
   const tests = sampleTarget("cargo test", { dir: FOLDER, kind: "test" });
 
   await scene({ processes: [shop] }, {});
-  await drawn("15-loading", [
-    ["targets", "loading", ["targets"], ["back"]],
-    ["history", "loading", ["history"]],
-  ]);
+  await drawn("15-loading", [["targets", "loading", ["targets"], ["back"]]]);
   await scene({ processes: [shop, tested] }, { targets: { result: { targets: [{ ...app, sim: null }, tests] } } });
   await drawn("15-loading", [
     ["simulators", "loading simulators", ["targets", "pageup", "enter"]],
@@ -1928,7 +1927,6 @@ async function invented(scene) {
     ["log", "no output yet", ["next"]],
     ["targets", "No targets found", ["targets"], ["back"]],
     ["tests", "has no tests", ["tests"]],
-    ["history", "no ended runs", ["history"]],
     ["dibs", "no dibs", ["dibs"]],
     ["problems", "no problems", ["problems"], ["problems"]],
   ]);
@@ -1953,7 +1951,7 @@ async function invented(scene) {
   await drawn("17-failed", [
     ["simulators", "no simulators found", ["targets", "pageup", "enter"]],
     ["report", "read the results", ["targets", "pagedown", "enter"]],
-    ["history", "cannot open the history", ["history"]],
+    ["recent", "read the history", ["history"], ["history"]],
   ]);
   await scene({ processes: [shop] }, { targets: { error: { code: "error", message: mistake } } });
   await drawn("17-failed", [["targets", "has a mistake", ["targets"], ["back"]]]);
@@ -2054,7 +2052,7 @@ async function invented(scene) {
       ["devices", "Phone 17e", ["device"], ["back"]],
       ["report", "not rounded", ["targets", "down", "enter"]],
       ["tests", "adds", ["tests", "next", "next", "next-section"]],
-      ["history", "lint", ["history"]],
+      ["recent", "lint", ["history"], ["history"]],
       ["dibs", "8025", ["dibs"]],
       ["dibs-question", "Release", ["enter"], ["back"]],
     ],

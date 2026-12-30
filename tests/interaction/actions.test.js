@@ -504,62 +504,66 @@ test("the list goes to its highlight when it opens, and when that or the text ch
   expect(panel.scrollOf("sims").wanted).toBe(0);
 });
 
-test("3 and 4 open the tabs, and a click does too", async () => {
-  past = [process("web-1", { state: "exited", code: 0, ended_at: app.now })];
-  const panel = await live([], {
-    leases: [{ id: 5, resource: "port", port: 8080, holder: "herdr-collie", agent: null, acquired_at: app.now }],
-  });
+const LEASE = { id: 5, resource: "port", port: 8080, holder: "herdr-collie", agent: null, acquired_at: 0 };
+
+test("4 or a click gives the dibs the keys", async () => {
+  const panel = await live([process("web-1")], { leases: [LEASE] });
   expect(on(panel)).toContain('"Dibs 1"');
-  await press(panel, "3");
-  expect(on(panel)).toContain("collie-tab-rows-history");
-  await press(panel, "4");
-  expect(on(panel)).toContain('"port 8080"');
-  await press(panel, "3");
+  await press(panel, "4", "enter");
+  expect(on(panel)).toContain("collie-answer-x");
+  await press(panel, "escape", "tab");
   await click(panel, "collie-tab-dibs");
-  expect(on(panel)).toContain("collie-tab-rows-dibs");
+  await press(panel, "enter");
+  expect(on(panel)).toContain("collie-answer-x");
 });
 
-test("tab goes through the open tab, the running list and the log, and back", async () => {
-  const ended = { state: /** @type {const} */ ("exited"), code: 0, ended_at: app.now };
-  past = [process("web-8", { ...ended, since: 3 }), process("ios-9", { ...ended, since: 2 })];
-  const panel = await live([process("api-1"), process("gen-2", { since: 1 })]);
-  app.programs.set("run ", () => printed("web-1"));
-  await press(panel, "tab", "tab");
-  expect(on(panel)).toMatch(/id\("collie-name"\)[^]*?"gen"/);
-  await press(panel, "down", "r");
-  expect(runs()).toEqual(["run web"]);
-  await press(panel, "tab", "down", "r");
-  expect(runs()).toEqual(["run web", "run gen"]);
-  await press(panel, "shift-tab", "down", "r");
-  expect(runs()).toHaveLength(3);
-});
-
-test("history shows an ended run's log; left and right go by section", async () => {
-  app.files.set("/code/shop/.git/HEAD", "ref: refs/heads/main\n");
-  const ended = { state: /** @type {const} */ ("exited"), code: 0, ended_at: app.now };
-  past = [
-    process("web-1", { ...ended, since: 3 }),
-    process("web-2", { ...ended, since: 2 }),
-    process("shop-3", { ...ended, since: 1, dir: "/code/shop", worktree: "/code/shop" }),
-  ];
-  const panel = await live();
-  await press(panel, "3");
+test("tab goes through the dibs, the running list and the log, and back", async () => {
+  const panel = await live([process("api-1"), process("gen-2", { since: 1 })], { leases: [LEASE] });
   const followed = () => asked("follow").at(-1);
-  expect(followed()).not.toEqual({ logs: ["web-1"] });
+  await press(panel, "tab", "tab", "down");
+  expect(followed()).toEqual({ logs: ["gen-2"] });
+  await press(panel, "tab", "down");
+  expect(followed()).toEqual({ logs: ["api-1"] });
+  await press(panel, "shift-tab", "shift-tab", "up");
+  expect(followed()).toEqual({ logs: ["api-1"] });
+  await press(panel, "tab", "tab", "up");
+  expect(followed()).toEqual({ logs: ["gen-2"] });
+});
+
+test("the recent runs open by key and by click, show an ended run's log, and leave out other projects", async () => {
+  app.files.set("/code/fix/.git", "gitdir: /code/app/.git/worktrees/fix\n");
+  app.files.set("/code/shop/.git/HEAD", "ref: refs/heads/main\n");
+  /** @param {string} id @param {number} ended_at @param {string} folder */
+  const ended = (id, ended_at, folder = "/code/app") =>
+    process(id, { state: "exited", code: 0, since: 0, ended_at, dir: folder, worktree: folder });
+  past = [ended("web-1", 30), ended("web-2", 20), ended("fix-3", 10, "/code/fix"), ended("shop-4", 40, "/code/shop")];
+  past.push(...Array.from({ length: 5 }, (_, at) => ended(`old-${String(at)}`, at)));
+  const panel = await live([process("api-1")]);
+  const followed = () => asked("follow").at(-1);
+  expect(on(panel)).toContain("RECENT");
+  await press(panel, "3");
+  expect(followed()).toEqual({ logs: ["api-1"] });
   await press(panel, "down");
   expect(followed()).toEqual({ logs: ["web-1"] });
   await press(panel, "down");
   expect(followed()).toEqual({ logs: ["web-2"] });
-  await press(panel, "right");
-  expect(followed()).toEqual({ logs: ["shop-3"] });
   await press(panel, "left");
   expect(followed()).toEqual({ logs: ["web-1"] });
-  await panel.does("collie-tab-rows-history", "on_item_click", JSON.stringify({ kind: "past-pressed", run: "shop-3" }));
-  await pass(600);
-  expect(followed()).toEqual({ logs: ["shop-3"] });
+  await press(panel, "left");
+  expect(followed()).toEqual({ logs: ["api-1"] });
+  await press(panel, "right");
+  expect(followed()).toEqual({ logs: ["web-1"] });
+  await click(panel, "collie-run-fix-3");
+  expect(followed()).toEqual({ logs: ["fix-3"] });
+  expect(on(panel)).not.toContain("collie-run-shop-4");
+  expect(on(panel)).not.toContain("collie-run-old-0");
+  await click(panel, "collie-recent-more");
+  expect(on(panel)).toContain("collie-run-old-0");
+  await click(panel, "collie-recent");
+  expect(on(panel)).not.toContain("collie-run-web-1");
+  expect(followed()).toEqual({ logs: ["fix-3"] });
+  expect(runs()).toEqual([]);
 });
-
-const LEASE = { id: 5, resource: "port", port: 8080, holder: "herdr-collie", agent: null, acquired_at: 0 };
 
 test("enter opens a lease; x releases, n renews and esc only closes, by key and by mouse", async () => {
   const panel = await live([], { leases: [LEASE] });

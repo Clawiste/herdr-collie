@@ -11,7 +11,9 @@ const MINUTE = 60_000;
 
 /** @param {Process[]} runs @param {[string, string | null][]} repos */
 function listed(runs, repos = []) {
-  return runningRows(runs, HERE, new Map(repos)).map((row) => (row.kind === "section" ? `# ${row.section}` : row.run.id));
+  return runningRows(runs, HERE, new Map(repos)).map((row) =>
+    row.kind === "section" ? `# ${row.section}` : "run" in row ? row.run.id : row.kind,
+  );
 }
 
 test("every live run is in its section, the oldest first, however collie sends them", () => {
@@ -53,7 +55,7 @@ test("with no folder known, no run is yours or an agent's by its folder", () => 
     { folder: "", root: "", repo: "" },
     new Map([["/code/app", null]]),
   );
-  expect(rows.map((row) => row.section)).toEqual(["other projects", "other projects", "other projects"]);
+  expect(rows.map((row) => "section" in row && row.section)).toEqual(["other projects", "other projects", "other projects"]);
 });
 
 /** @type {[string, string | null, string][]} */

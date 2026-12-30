@@ -302,7 +302,7 @@ test("moving, folding and marking in the tests keep an older run of the target o
   const newer = { state: /** @type {const} */ ("running"), code: null, ended_at: null, tests: null, since: 95_000 };
   const panel = await live([ended(), ended({ id: "unit-2", ...newer })]);
   await press(panel, "3");
-  await panel.does("collie-tab-rows-history", "on_item_click", JSON.stringify({ kind: "past-pressed", run: "unit-1" }));
+  await panel.does("collie-run-unit-1", "on_click", {});
   await press(panel, "2");
   await press(panel, "j", "j", "j", "right", "j", "space");
   expect(tree(panel)).toEqual(["a", "one", "two", "three"]);

@@ -7,7 +7,7 @@ import { problemCounts } from "../core/problems.js";
 import { simBar } from "../core/sims.js";
 import { lastRun, noTargets } from "../core/targets.js";
 import { failedIn } from "../core/test-tree.js";
-import { blockOf, contentOf, failuresOf, simRows, subject, testsOn, toRun } from "../state/reducer.js";
+import { blockOf, contentOf, failuresOf, listedRuns, simRows, subject, testsOn, toRun } from "../state/reducer.js";
 import { bottomLine, frame } from "./frame.js";
 import { header } from "./header.js";
 import { contentTitle, logTools, logView } from "./log.js";
@@ -61,7 +61,7 @@ const DOCK_HEADER = 32;
  */
 
 /**
- * @typedef {import("./states.js").StateActions & Parameters<typeof sidebar>[2] & Parameters<typeof tabs>[3] & {
+ * @typedef {import("./states.js").StateActions & Parameters<typeof sidebar>[2] & Parameters<typeof tabs>[2] & {
  *   problems: Parameters<typeof problemsView>[1]["problems"],
  *   drag: import("./log.js").DragActions,
  *   log: Parameters<typeof logView>[1] & Parameters<typeof logTools>[3] & { toEnd: import("./buttons.js").Press },
@@ -79,7 +79,7 @@ const DOCK_HEADER = 32;
  * @property {import("gpui-base").VirtualListScrollHandle} log
  * @property {import("gpui-base").VirtualListScrollHandle} report
  * @property {import("gpui-base").VirtualListScrollHandle} problems
- * @property {Record<import("../core/commands.js").Tab, import("gpui-base").VirtualListScrollHandle>} tabs
+ * @property {import("gpui-base").VirtualListScrollHandle} dibs
  * @property {import("gpui-base").ScrollHandle} sims
  * @property {import("gpui-base").ScrollHandle} help
  */
@@ -365,7 +365,7 @@ export function screen(
         ? panel
         : panel.child(fullPane(trouble, machine, actions, palette, mono));
   }
-  const { rows, message, open, view, tab } = state;
+  const { rows, message, open, view } = state;
   /** @type {import("./frame.js").Bottom | null} */
   const said = message !== null && message.until > now ? { kind: "message", text: message.text } : null;
   const head = dock === null ? 0 : DOCK_HEADER;
@@ -400,7 +400,7 @@ export function screen(
   const sim = chosen?.target?.sim;
   const bar = sim === undefined ? null : simBar(sim, state.reads.sims, chosen?.live ?? null);
   const shown = contentOf(state);
-  const focused = state.focus === "log" || !state.sidebar || (state.focus === "list" && rows.length === 0);
+  const focused = state.focus === "log" || !state.sidebar || (state.focus === "list" && listedRuns(rows).length === 0);
   const tests = testsOn(state);
   const problems = valueOf(state.reads.problems);
   const typing = open?.kind === "filter" || open?.kind === "search" ? open.kind : null;
@@ -474,7 +474,7 @@ export function screen(
         { rows, chosen: run?.id ?? null, focused: block === "runs", now, view: listView },
         layout,
         actions,
-        tabs(state, { snapshot, focused: block === tab, now }, layout, actions, scrolls.tabs[tab], palette, mono),
+        tabs(state, { snapshot, focused: block === "dibs", now }, actions, scrolls.dibs, palette),
         scrolls.list,
         palette,
       )

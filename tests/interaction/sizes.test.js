@@ -190,6 +190,31 @@ test("z hides the sidebar and shows it, a click does the same, and a new panel o
   expect(on(next)).not.toContain(SIDE);
 });
 
+test("a new panel opens the recent runs as the last one left them, and folded when what is saved is another word", async () => {
+  app.answers.set("history", () => ({ result: { runs: [process("old-1", { state: "exited", code: 0, ended_at: 5 })] } }));
+  const panel = await live();
+  await panel.size(1200, 700);
+  expect(on(panel)).not.toContain("collie-run-old-1");
+  await press(panel, "3");
+  expect(on(panel)).toContain("collie-run-old-1");
+  expect(app.saved.get("recent")).toBe("open");
+  for (const [saved, isOpen] of /** @type {const} */ ([
+    ["open", true],
+    ["history", false],
+  ])) {
+    app.saved.set("recent", saved);
+    const next = await openPanel();
+    panels.push(next);
+    next.draw();
+    await pass(1000);
+    await next.size(1200, 700);
+    expect(on(next)).toContain("collie-recent");
+    expect(on(next).includes("collie-run-old-1")).toBe(isOpen);
+  }
+  await press(panel, "3");
+  expect(app.saved.get("recent")).toBe("folded");
+});
+
 test("? opens the help and closes it, and so do the clicks; its keys move only the help", async () => {
   const panel = await live();
   await panel.size(600, 400);

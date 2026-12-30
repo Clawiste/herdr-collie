@@ -55,6 +55,7 @@ export function knowing(runs, others = {}, read = {}) {
     0,
     ["time", "level", "source"],
     true,
+    { kind: "folded" },
     null,
   );
   const said = reduce(empty, { kind: "processes", processes, leases, terminals: new Set(), completeAt: AT }).state;
@@ -100,7 +101,7 @@ export function drawPanel({ dock = null, ...shown }) {
         log: list(),
         report: list(),
         problems: list(),
-        tabs: { history: list(), dibs: list() },
+        dibs: list(),
         sims: box(),
         help: box(),
       },

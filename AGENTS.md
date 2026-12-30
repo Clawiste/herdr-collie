@@ -95,7 +95,7 @@ COLLIE_HOLDER=herdr-collie collie …`, so its CLI calls and its requests have o
   counts them, so a hung shell is ended also after Herdr dropped the call. Before the signal, ending means the whole tree; after it, only
   collie's own process: a daemon that `collie run` started has its own session, but is its child until it exits.
 - Panel props are `{ cwd: string, machine: string | null }`. Opened from the palette it gets none, and takes the focused space's.
-  Commands are `collie.<name>`, one for each of K1 to K51; `core/commands.js` lists them, and the other keys too. Herdr hands a
+  Commands are `collie.<name>`, one for each of K1 to K51 and K61; `core/commands.js` lists them, and the other keys too. Herdr hands a
   command to every panel on screen, not only the focused one. One that acts outside the panel, closes it or covers it with a sheet,
   such as the help or the list of targets (`actsOutside`), runs only in the panel that `lastUsed` names: all are asked to draw,
   and of those that did, the one the person used last. Others move every panel, and the one that `lastUsed` names remembers its new choice.
@@ -132,6 +132,12 @@ The shell gets 3 s. Then `open` takes the file, as text if it can be run: `open`
 
 Whether a target shows its tests or its log is `showsReport` in `core/report.js`: by itself only an ended run with failures shows its
 tests, but once the person switched, that choice holds for later runs too.
+
+The ended runs are rows of the running list, and `PanelState.recent` says how many: "folded", or "open" with their number. The running
+list draws every row it has, in view or not, and collie can know 10,000 ended runs, so never hand it all: `recentRows` in
+`core/history.js` cuts them, and the reducer calls it, never `render`. An open list keeps the run on show among its rows when others end
+after it, up to 60 rows more. Opening, folding and "↓ more" leave the run on show as it is, and a run on show opens nothing. Only open or
+folded is saved, one for all panels.
 
 The lines of the Tests tab are made in the reducer (`withTests`), and only when the target, its results or an unfolded group changes.
 Drawing, moving, marking and the live counts only read them. Moving, folding and marking there leave the run on show
