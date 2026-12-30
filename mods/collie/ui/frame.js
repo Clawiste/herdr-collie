@@ -12,7 +12,7 @@ import { cutText } from "./drawing.js";
 /**
  * @typedef {{
  *   key: (keystroke: string, cx: import("gpui-kit").Context) => void,
- *   frame: (does: "quit" | "help" | "sidebar", cx: import("gpui-kit").Context) => void,
+ *   frame: (does: "quit" | "help" | "sidebar" | "targets", cx: import("gpui-kit").Context) => void,
  * }} FrameActions
  *   `key`: does what the key does. `frame`: the same, but also while something is open that takes the keys.
  */

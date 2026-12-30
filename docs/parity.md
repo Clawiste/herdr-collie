@@ -8,19 +8,19 @@ Rows marked **D1** to **D9** work differently from the TUI on purpose; the reaso
 
 ## Layout
 
-| Id  | In the TUI                                                                                       | In the panel                                                                                                | Test                                                       |
-| --- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| L1  | From 100 columns: a left column with the tabs above and the running block below                  | Same, from 860 px                                                                                           | `layout`, `sizes`; e2e 05                                  |
-| L2  | Under 100 columns: tabs and running side by side in a band on top                                | Same, from 520 to 860 px                                                                                    | `layout`, `sizes`                                          |
-| L3  | Under 70 columns: chips on their own line, buttons lose their words                              | Same, under 520 px, with icons as buttons; the running list stands under the tabs. A low panel has no chips | `layout`, `sizes`; e2e 05                                  |
-| L4  | The running block takes at most 2/5 of the height                                                | Same                                                                                                        | `live`; e2e 04                                             |
-| L5  | Sidebar hidden: a `☰` button and "⟳ N running" or "nothing running" in the header               | The `☰` is always there; the count is in the header, in a narrow panel on the bottom line                  | `sizes`; e2e 05                                            |
-| L6  | The sidebar choice and the metadata columns are remembered                                       | Same, in Herdr's storage for the mod (not the TUI's `tui.json`)                                             | `log-view`, `panel`, `sizes`; e2e 04 (columns)             |
-| L7  | The focused block has a brighter border                                                          | Same, with the theme's accent                                                                               | `live`, `ui/tabs`; e2e 04                                  |
-| L8  | The terminal's colours                                                                           | The Herdr theme's colours, light and dark                                                                   | e2e, each picture in both                                  |
-| L9  | Bottom line: keys for the focused block, "? keys", messages for 4 s                              | Same                                                                                                        | `commands`, `live`, `sizes`, `interaction/actions`; e2e 05 |
-| L10 | A pane in a terminal, opened with `collie tui`                                                   | A Herdr pane, tab or overlay (**D1**)                                                                       | `sizes`, `dock`; e2e 01, 02, 05, 06                        |
-| L11 | Sidebar hidden: `1`, `3` and `4` bring it back; `2` leaves it hidden, `tab` and `esc` do nothing | Same                                                                                                        | `reducer`                                                  |
+| Id  | In the TUI                                                                                         | In the panel                                                                                                | Test                                                       |
+| --- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| L1  | From 100 columns: a left column with the tabs above and the running block below                    | Same, from 860 px                                                                                           | `layout`, `sizes`; e2e 05                                  |
+| L2  | Under 100 columns: tabs and running side by side in a band on top                                  | Same, from 520 to 860 px                                                                                    | `layout`, `sizes`                                          |
+| L3  | Under 70 columns: chips on their own line, buttons lose their words                                | Same, under 520 px, with icons as buttons; the running list stands under the tabs. A low panel has no chips | `layout`, `sizes`; e2e 05                                  |
+| L4  | The running block takes at most 2/5 of the height                                                  | Same                                                                                                        | `live`; e2e 04                                             |
+| L5  | Sidebar hidden: a `☰` button and "⟳ N running" or "nothing running" in the header                 | The `☰` is always there; the count is in the header, in a narrow panel on the bottom line                  | `sizes`; e2e 05                                            |
+| L6  | The sidebar choice and the metadata columns are remembered                                         | Same, in Herdr's storage for the mod (not the TUI's `tui.json`)                                             | `log-view`, `panel`, `sizes`; e2e 04 (columns)             |
+| L7  | The focused block has a brighter border                                                            | Same, with the theme's accent                                                                               | `live`, `ui/tabs`; e2e 04                                  |
+| L8  | The terminal's colours                                                                             | The Herdr theme's colours, light and dark                                                                   | e2e, each picture in both                                  |
+| L9  | Bottom line: keys for the focused block, "? keys", messages for 4 s                                | Same                                                                                                        | `commands`, `live`, `sizes`, `interaction/actions`; e2e 05 |
+| L10 | A pane in a terminal, opened with `collie tui`                                                     | A Herdr pane, tab or overlay (**D1**)                                                                       | `sizes`, `dock`; e2e 01, 02, 05, 06                        |
+| L11 | Sidebar hidden: `3` and `4` bring it back; `1` and `2` leave it hidden, `tab` and `esc` do nothing | Same                                                                                                        | `reducer`                                                  |
 
 ## Running block
 
@@ -39,15 +39,20 @@ Rows marked **D1** to **D9** work differently from the TUI on purpose; the reaso
 | R11 | Empty: "nothing running"                                                                                  | Same; where the lists stand side by side (**L2**) the empty one is left out          | `live`, `ui/tabs`; e2e 04             |
 | R12 | –                                                                                                         | **new** `a`: go to the terminal that started the run; dim when it is gone or unknown | `unit/actions`, `interaction/actions` |
 
-## Targets tab (`1`)
+## Target list (`1`)
 
-| Id  | In the TUI                                                                   | In the panel                                                            | Test                                                         |
-| --- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------ |
-| T1  | This folder's targets with their state; build-only ones last, marked "build" | Same                                                                    | `unit/tabs`, `ui/tabs`; e2e 04                               |
-| T2  | Picks up new targets and `collie.toml` edits within 2 s                      | When shown or focused, after a run here, and on "↻ Look again" (**D2**) | `reads`, `shared-link`, `interaction/actions`                |
-| T3  | "no targets found in …", with the error when there is one                    | Same                                                                    | `unit/tabs`, `ui/tabs`; e2e 04                               |
-| T4  | "Project.swift found, run `tuist generate`"                                  | Same                                                                    | `unit/tabs`, `ui/tabs`; e2e 04                               |
-| T5  | A broken `collie.toml`: the error and "fix it; the pane picks it up"         | Same                                                                    | `ui/tabs`, `interaction/actions`; `integration/link`; e2e 04 |
+The TUI has it since [collie's pull request 9](https://github.com/Clawiste/collie/pull/9), later than the commit named above.
+
+| Id  | In the TUI                                                                             | In the panel                                                                                 | Test                                                            |
+| --- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| T1  | This folder's targets with their last result and its age; those that only build last   | Same; targets with the same name also say their folder                                       | `unit/tabs`, `ui/targets`; e2e 04                               |
+| T2  | Picks up new targets and `collie.toml` edits within 2 s                                | When shown or focused, after a run here, when the list opens, and on "↻ Look again" (**D2**) | `reads`, `shared-link`, `interaction/actions`                   |
+| T3  | "no targets found in …", with the error when there is one                              | Same                                                                                         | `unit/tabs`, `ui/targets`, `ui/tabs`; e2e 04                    |
+| T4  | "Project.swift found, run `tuist generate`"                                            | Same                                                                                         | `unit/tabs`, `ui/tabs`; e2e 04                                  |
+| T5  | A broken `collie.toml`: the error and "fix it; the pane picks it up"                   | Same                                                                                         | `ui/targets`, `interaction/actions`; `integration/link`; e2e 04 |
+| T6  | `1` or a click on the name in the header opens it, with the target on show highlighted | Same                                                                                         | `reducer`, `ui/targets`, `interaction/actions`; e2e 04          |
+| T7  | What you type narrows it by name, and the highlight goes to the first one              | Same, with a count as in "2 of 8"                                                            | `reducer`, `ui/targets`, `interaction/actions`; e2e 04          |
+| T8  | `enter` or a click shows the target and starts nothing. `esc` changes nothing          | Same                                                                                         | `reducer`, `interaction/actions`, `interaction/dock`; e2e 04    |
 
 ## Tests tab, beside the logs (`2`)
 
@@ -166,7 +171,7 @@ also with the panel closed, once they are in Herdr's `keys.json`. [Keys and comm
 | K1  | anywhere            | `q`             | quit                            | Closes the panel (**D1**)                                                                             | `sizes`, `interaction/dock`; e2e 05, 06                                  |
 | K2  | anywhere            | `?`             | these keys; `?` or `esc` closes | Same                                                                                                  | `commands`, `sizes`; e2e 05                                              |
 | K3  | anywhere            | `tab` `⇧tab`    | next / previous block           | Same                                                                                                  | `reducer`, `interaction/actions`, `interaction/tests`                    |
-| K4  | anywhere            | `1`             | targets                         | Same                                                                                                  | `reducer`, `interaction/tests`; e2e 04                                   |
+| K4  | anywhere            | `1`             | choose a target                 | Same                                                                                                  | `reducer`, `interaction/actions`; e2e 04                                 |
 | K5  | anywhere            | `z`             | hide / show the sidebar         | Same                                                                                                  | `layout`, `sizes`; e2e 05                                                |
 | K6  | anywhere            | `j`/`k` `↑`/`↓` | move in the focused list        | Same                                                                                                  | `reducer`, `panel`                                                       |
 | K7  | anywhere            | `r`             | run, build or restart           | Same (**D3**)                                                                                         | `unit/actions`, `run`; `integration/link`, `shell`; e2e 04, 04-variables |
@@ -208,7 +213,7 @@ also with the panel closed, once they are in Herdr's `keys.json`. [Keys and comm
 | K43 | simulator           | `h`             | head on / off                   | Same                                                                                                  | `interaction/actions`                                                    |
 | K44 | lists, prompts      | `enter`         | pick                            | Same                                                                                                  | `interaction/actions`                                                    |
 | K45 | lists, prompts      | `esc`           | close / cancel                  | Same                                                                                                  | `interaction/actions`, `panel`; e2e 04                                   |
-| K46 | lists, prompts      | type            | filter the devices              | Same                                                                                                  | `sims`, `interaction/actions`; e2e 04                                    |
+| K46 | lists, prompts      | type            | filter the targets or devices   | Same                                                                                                  | `sims`, `interaction/actions`; e2e 04                                    |
 | K47 | lists, prompts      | `space`         | flip a metadata column          | Same                                                                                                  | `reducer`, `panel`; e2e 04                                               |
 | K48 | lists, prompts      | `y`             | take over a held target         | Same                                                                                                  | `interaction/actions`; `integration/link`; e2e 04                        |
 | K49 | lists, prompts      | `n`             | don't take it over              | Same                                                                                                  | `interaction/actions`; e2e 04                                            |
@@ -262,8 +267,8 @@ also with the panel closed, once they are in Herdr's `keys.json`. [Keys and comm
   of the mod's own: it has the keyboard at once, `esc` closes only what is open in it, and a click beside it does not close it. `q`, its ×,
   or the key that opened it does.
 - **D2 No polling for targets.** The TUI asks every 2 s. The panel reads the targets again when it is shown or gets the
-  keyboard, when a run here starts or ends, and on a click on ↻. So a target added while you look at the panel shows after
-  one of those, not within 2 s.
+  keyboard, when a run here starts or ends, when the list of targets opens, and on a click on "↻ Look again". So a target added while
+  you look at the panel shows after one of those, not within 2 s.
 - **D3 `r` runs `collie run` through your own shell**, so the run gets the variables that a new terminal of yours has, those of
   `.zshrc` included, also on another machine. So does every other start: a restart, taking over, selected tests, and the keys that work
   everywhere. The TUI passes the environment of the terminal it was started in, which a panel does not have: a variable you exported by

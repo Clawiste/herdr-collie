@@ -7,20 +7,13 @@ exports[`the header names the machine that the panel is on, and none on this com
       v_flex flex_none overflow_hidden bg("#canvas") border_color("#border") text_size(13) line_height("18px") w(290) h_full border_r(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Targets"
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
               "History"
             h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
               "Dibs"
-            div flex_1
-            h_flex id("collie-look-again") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover"))
-              "↻"
           v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_color("#foreground")
-              "No targets found in /code/app"
             div text_size(13) line_height("18px") text_color("#muted")
-              "Collie finds Cargo, Xcode and npm projects by itself. For anything else, add a collie.toml."
+              "no ended runs"
         v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#accent") w_full max_h("40%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
@@ -47,8 +40,12 @@ exports[`the header names the machine that the panel is on, and none on this com
               "☰"
             div flex_none text_color("#dim")
               "macmini"
-            div min_w(0) truncate text_size(16) font_weight(650) text_color("#foreground")
-              "web"
+            h_flex id("collie-name") flex_none px(9) py(3) items_center rounded(6) border(1) text_size(12) cursor_pointer on_click(fn) border_color("#input") text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
+              h_flex min_w(0) gap(6) items_center
+                div min_w(0) truncate text_size(16) font_weight(650)
+                  "web"
+                div flex_none text_color("#muted")
+                  "▾"
             div flex_none text_color("#ansi2")
               "running :8080"
             div flex_none text_color("#muted")
@@ -119,6 +116,11 @@ exports[`the header names the machine that the panel is on, and none on this com
           div pl(3)
             "section"
         h_flex flex_none gap(3) items_center
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-1") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
+            "1"
+          div pl(3)
+            "target"
+        h_flex flex_none gap(3) items_center
           div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-r") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
             "r"
           div pl(3)
@@ -133,11 +135,6 @@ exports[`the header names the machine that the panel is on, and none on this com
             "o"
           div pl(3)
             "open"
-        h_flex flex_none gap(3) items_center
-          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") id("collie-hint-a") cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
-            "a"
-          div pl(3)
-            "terminal"
       h_flex id("collie-help") flex_none gap(6) items_center rounded(4) cursor_pointer hover(bg("#hover") text_color("#foreground")) on_click(fn)
         div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
           "?"
@@ -158,20 +155,13 @@ exports[`the right-hand panel names the machine before its folder 1`] = `
       v_flex flex_none overflow_hidden border_color("#border") text_size(13) line_height("18px") w_full h(331) border_b(1)
         v_flex w_full flex_1 min_h(0) overflow_hidden
           h_flex flex_none items_center pt(8) px(8) pb(4) border_b(1) border_color("#border") gap(2)
-            h_flex id("collie-tab-targets") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
-              "Targets"
-            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
+            h_flex id("collie-tab-history") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) bg("#selected") text_color("#foreground") font_weight(600)
               "History"
             h_flex id("collie-tab-dibs") flex_none px(8) py(4) rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#muted") hover(bg("#hover"))
               "Dibs"
-            div flex_1
-            h_flex id("collie-look-again") flex_none px(10) py(4) items_center rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#foreground") hover(bg("#hover"))
-              "↻"
           v_flex id("collie-tab-remark") flex_shrink(1) min_h(0) overflow_y_scroll px(14) py(6) gap(4)
-            div text_color("#foreground")
-              "No targets found in /code/app"
             div text_size(13) line_height("18px") text_color("#muted")
-              "Collie finds Cargo, Xcode and npm projects by itself. For anything else, add a collie.toml."
+              "no ended runs"
         v_flex id("collie-running-block") flex_none min_h(0) pb(6) border_color("#accent") w_full max_h("50%") border_t(1)
           h_flex flex_none px(14) pt(8) pb(4) text_size(11) text_color("#muted")
             div flex_1 font_weight(600)
@@ -196,8 +186,12 @@ exports[`the right-hand panel names the machine before its folder 1`] = `
           h_flex w_full items_center gap(10) overflow_hidden
             h_flex id("collie-lists") flex_none px(10) py(4) items_center rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#foreground") hover(bg("#hover")) tooltip("Hide the lists (z)")
               "☰"
-            div min_w(0) truncate text_size(13) font_weight(500) text_color("#foreground") flex_1
-              "web"
+            h_flex id("collie-name") flex_none px(10) py(4) items_center rounded(6) text_size(12) cursor_pointer on_click(fn) text_color("#foreground") hover(bg("#hover")) flex_shrink(1) min_w(0) tooltip("Choose a target (1)")
+              h_flex min_w(0) gap(6) items_center
+                div min_w(0) truncate text_size(13) font_weight(500)
+                  "web"
+                div flex_none text_color("#muted")
+                  "▾"
             div flex_none text_color("#ansi2")
               "running :8080"
           h_flex w_full items_center gap(10) overflow_hidden

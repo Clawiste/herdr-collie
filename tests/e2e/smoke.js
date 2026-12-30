@@ -788,9 +788,9 @@ async function tabbed() {
   await succeed([...from, "run", "once"]);
   await succeed([...from, "dibs", "acquire", "port"]);
   await succeed(["env", "-C", FOLDER, "COLLIE_HOLDER=herdr-collie", "collie", "--json", "dibs", "acquire", "port"]);
-  await press("1", "1");
-  await bothThemes("04-targets", "Shop", { also: ["server", "once"] });
-  await press("3");
+  await press("1");
+  await bothThemes("04-targets", "Shop", { also: ["server", "once", "choose"] });
+  await press("escape", "3");
   await bothThemes("04-history-web", "GET /api/items", { also: ["once"], without: ["crashed (3)"] });
   await press("down");
   await bothThemes("04-history", "crashed (3)", { also: ["once"] });
@@ -798,7 +798,7 @@ async function tabbed() {
   await bothThemes("04-dibs", "claude:e2e", { also: ["port"] });
   await press("down", "enter");
   await bothThemes("04-dibs-question", "Renew 2h", { also: ["Release"] });
-  await press("escape", "1", "up", "up", "up");
+  await press("escape", "1", "enter");
   await bothThemes("04-simulator", "Phone 17 Pro", { also: ["Slim"] });
   await press("i");
   await bothThemes("04-simulator-runtimes", "Test phone", { also: ["disconnected"] });
@@ -806,7 +806,7 @@ async function tabbed() {
   await bothThemes("04-simulator-devices", "Phone 17e");
   await press("escape", "d");
   await bothThemes("04-simulator-no-device", "no device matching");
-  await press("escape", "down", "down", "r");
+  await press("escape", "1", "enter", "r");
   await bothThemes("04-take-over", "Take over server?", { also: ["claude:e2e"] });
   await press("n");
   assert.deepEqual(await holders("server"), ["claude:e2e"], "The panel took a held target without a yes.");
@@ -820,10 +820,10 @@ async function tabbed() {
   await reloadMod();
   await pause(DRAWN_MS);
   await press("1");
-  await bothThemes("04-targets-not-built", "ShopKit", { also: ["build"] });
+  await bothThemes("04-targets-not-built", "ShopKit", { also: ["never run"], without: ["built"] });
   await succeed([...from, "run", "ShopKit"]);
   await succeed([...from, "wait", "--until", "exited", "ShopKit"]);
-  await bothThemes("04-targets-built", "ShopKit", { also: ["build"] });
+  await bothThemes("04-targets-built", "ShopKit", { also: ["built"] });
   await rm(framework);
   await rm(join(BIN, "xcodebuild"));
   await reloadMod();
@@ -832,7 +832,7 @@ async function tabbed() {
 
 /** Chooses `cargo test`, the first of the folder's targets, and opens its tests. */
 async function openTests() {
-  await press("1", ...Array.from({ length: 10 }, () => "up"), "2");
+  await press("1", "pageup", "enter", "2");
 }
 
 /** The tests of the target on show, from a target without any to runs that failed, still run, did not build and gave no results. */
@@ -869,7 +869,7 @@ async function tested() {
   await bothThemes("04-tests-report-scrolled", "first 60 is wrong", { without: ["first 21 is wrong"] });
   await fakeCargo(BIN, FOLDER, { tests: manyFailures("second") });
   await succeed(["env", "-C", FOLDER, "COLLIE_HOLDER=herdr-collie", "collie", "--json", "run", "cargo test"]);
-  await bothThemes("04-tests-report-next", "second 21 is wrong", { without: ["second 60 is wrong"] });
+  await bothThemes("04-tests-report-next", "second 60 is wrong", { without: ["second 21 is wrong"] });
   await press(...Array.from({ length: 40 }, () => "up"), "enter");
   await bothThemes("04-tests-failure-long", "second 21 is wrong", { without: ["second 60 is wrong"] });
   await press("t", ...Array.from({ length: 45 }, () => "down"), "right", ...Array.from({ length: 40 }, () => "down"));
@@ -1254,7 +1254,7 @@ async function fromAnywhere() {
   await app("do", "pane.go", "--direction", "left");
   await app("do", "pane.go", "--direction", "left");
   // The first target of the list; the last run is the server's.
-  await press("1", "1", "up", "up", "up");
+  await press("1", "pageup", "enter");
   await startsOne("cargo test", () => strike("r"));
   await startsOne("cargo test", () => press("r"));
   await messages("04-key-beside-panels", "started cargo test", () => strike("u"));
@@ -1287,7 +1287,7 @@ async function ownVariables() {
   await shot("04-variables-terminal.png", "terminal given", "either");
   await app("do", "pane.split", "--direction", "right", "--mod", "collie");
   await pause(DRAWN_MS);
-  await press("1", "1", "up", "r");
+  await press("1", "pageup", "enter", "r");
   await until("the panel to start herbs", async () => (await holders("herbs", folder)).join(" ") === "herdr-collie");
   await bothThemes("04-variables", "zshrc given, terminal missing");
   await press("s");
@@ -1601,7 +1601,7 @@ async function linked() {
   await followed();
   await interrupted(port);
   await typing(port, { filter: ["K\u016e\u0147 \u72ac", "nowhere", ""], search: ["cart"] }, narrowed);
-  await typing(port, { device: ["", "nothing"] }, tabbed);
+  await typing(port, { target: ["", "Shop", "server"], device: ["", "nothing"] }, tabbed);
   await tested();
   await branched();
   await fromAnywhere();
@@ -1781,7 +1781,7 @@ async function elsewhere() {
   await press("s");
   await until("the panel to stop the run there", async () => (await holdersThere("flood")).length === 0);
   await pause(DRAWN_MS);
-  await press("1", "1", "up", "up", "up", "r");
+  await press("1", "pageup", "enter", "r");
   await until("the panel to start a target there", async () => (await holdersThere("orders")).join(" ") === "herdr-collie");
   assert.equal(await readFile(variables, "utf8"), "there\n", "The run there lacks what the person's .zshrc there sets.");
   await wideAndDocked("live", "order", { also: ["orders", MACHINE] });
@@ -1911,13 +1911,13 @@ async function invented(scene) {
 
   await scene({ processes: [shop] }, {});
   await drawn("15-loading", [
-    ["targets", "loading", ["targets"]],
+    ["targets", "loading", ["targets"], ["back"]],
     ["history", "loading", ["history"]],
   ]);
   await scene({ processes: [shop, tested] }, { targets: { result: { targets: [{ ...app, sim: null }, tests] } } });
   await drawn("15-loading", [
-    ["simulators", "loading simulators", ["targets", "previous", "previous"]],
-    ["report", "loading", ["next", "next"]],
+    ["simulators", "loading simulators", ["targets", "pageup", "enter"]],
+    ["report", "loading", ["targets", "pagedown", "enter"]],
   ]);
 
   await scene(
@@ -1925,8 +1925,8 @@ async function invented(scene) {
     { targets: { result: { targets: [] } }, history: { result: { runs: [] } }, problems: { result: sampleProblems([]) } },
   );
   await drawn("16-empty", [
-    ["log", "no output yet", []],
-    ["targets", "No targets found", ["targets"]],
+    ["log", "no output yet", ["next"]],
+    ["targets", "No targets found", ["targets"], ["back"]],
     ["tests", "has no tests", ["tests"]],
     ["history", "no ended runs", ["history"]],
     ["dibs", "no dibs", ["dibs"]],
@@ -1951,12 +1951,12 @@ async function invented(scene) {
     },
   );
   await drawn("17-failed", [
-    ["simulators", "no simulators found", ["targets", "previous", "previous"]],
-    ["report", "read the results", ["next", "next"]],
+    ["simulators", "no simulators found", ["targets", "pageup", "enter"]],
+    ["report", "read the results", ["targets", "pagedown", "enter"]],
     ["history", "cannot open the history", ["history"]],
   ]);
   await scene({ processes: [shop] }, { targets: { error: { code: "error", message: mistake } } });
-  await drawn("17-failed", [["targets", "has a mistake", ["targets"]]]);
+  await drawn("17-failed", [["targets", "has a mistake", ["targets"], ["back"]]]);
   const warning = { warning: "the collie daemon runs an older build than this collie; restart it with `collie daemon stop`" };
   const running = `echo '{"running":true,"socket":"${COLLIE_SOCKET}"}'`;
   await scene(
@@ -1965,7 +1965,7 @@ async function invented(scene) {
     [],
     `echo '${JSON.stringify(warning)}' >&2; ${running}`,
   );
-  await drawn("17-older-daemon", [["banner", "older build", ["targets"]]]);
+  await drawn("17-older-daemon", [["banner", "older build", []]]);
 
   const holder = "claude:review";
   const server = sampleTarget("server", { dir: FOLDER });
@@ -2038,22 +2038,21 @@ async function invented(scene) {
     ),
     `case "$*" in *run*) echo '${refused}' >&2; exit 1;; *) ${running};; esac`,
   );
-  const toFirst = Array.from({ length: 4 }, () => "previous");
   await press("next");
   await bothThemes("18-gallery", "GET /api", { also: ["RUNNING", "bookshop"] });
   await drawn(
     "18-full",
     [
-      ["log", "GET /api", ["targets", ...toFirst, "previous-block"]],
+      ["log", "GET /api", ["targets", "pageup", "enter"]],
       ["log", "GET /api", ["previous"]],
       ["metadata", "Metadata", ["metadata"], ["back"]],
       ["help", "Keys", ["help"], ["back"]],
       ["problems", "unused variable", ["problems"], ["problems"]],
-      ["targets", "worker", ["targets", ...toFirst]],
+      ["targets", "worker", ["targets"], ["back"]],
       ["take-over", "Take over server", ["run"], ["back"]],
-      ["runtimes", "OS 18.6", ["next", "runtime"], ["back"]],
+      ["runtimes", "OS 18.6", ["targets", "down", "enter", "runtime"], ["back"]],
       ["devices", "Phone 17e", ["device"], ["back"]],
-      ["report", "not rounded", ["targets", "next"]],
+      ["report", "not rounded", ["targets", "down", "enter"]],
       ["tests", "adds", ["tests", "next", "next", "next-section"]],
       ["history", "lint", ["history"]],
       ["dibs", "8025", ["dibs"]],

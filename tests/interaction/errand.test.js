@@ -157,7 +157,7 @@ test("a click in the list picks, escape leaves it", async () => {
   expect(deeds()).toEqual([]);
   expect(app.overlays).toEqual([]);
   await pressed("collie-run");
-  await shown().does("collie-sim-/code/app/web", "on_click", {});
+  await shown().does("collie-pick-/code/app/web", "on_click", {});
   await pass(2000);
   expect(deeds()).toEqual(["run web"]);
 });
@@ -335,6 +335,7 @@ test("with Collie on screen, what is selected there goes before what is remember
   const panel = await openLive();
   await panel.press("1");
   await panel.press("down");
+  await panel.press("enter");
   await pass(1000);
   await pressed("collie-run");
   const [ran] = deeds();
@@ -398,11 +399,25 @@ test("a command that only moves reaches every panel on screen", async () => {
   panels.push(second);
   second.draw();
   await pass(1000);
-  await command("targets");
+  await command("dibs");
   await pass(1000);
   for (const panel of [first, second]) {
-    expect(drawn(panel.tree)).toContain("unit");
+    expect(drawn(panel.tree)).toContain('"no dibs"');
   }
+});
+
+test("the command for the list of targets opens it only in the panel used last", async () => {
+  live = [process("web-1")];
+  const first = await openLive();
+  const second = await openPanel();
+  panels.push(second);
+  second.draw();
+  await pass(1000);
+  await first.press("3");
+  await command("targets");
+  await pass(1000);
+  expect(drawn(first.tree)).toContain("collie-target-input");
+  expect(drawn(second.tree)).not.toContain("collie-target-input");
 });
 
 test("the panel and the global key together start a target once", async () => {
@@ -420,8 +435,7 @@ test("the panel and the global key together start a target once", async () => {
 });
 
 test("going through a list saves the choice once, a second after the last step; the same choice again is not saved", async () => {
-  const panel = await openLive();
-  await panel.press("1");
+  const panel = await openLive([process("web-1"), process("unit-2"), process("lint-3")]);
   for (const key of ["down", "down", "up", "down"]) {
     await panel.press(key);
     await pass(200);
@@ -441,8 +455,7 @@ test("a panel closed before the second is over does not lose the choice", async 
   const panel = await openLive();
   await panel.press("1");
   await panel.press("down");
-  await panel.press("down");
-  await panel.press("up");
+  await panel.press("enter");
   panel.close();
   panels = [];
   expect(app.sharedWrites).toBe(1);
@@ -471,8 +484,9 @@ test("the target that the panel chose by itself counts once the person uses the 
 
 test("of two panels, a command saves the choice of the one used last", async () => {
   await openLive([]);
-  const second = await openLive([]);
+  const second = await openLive([process("web-1", { since: 1 }), process("unit-2", { since: 2 })]);
   await second.press("1");
+  await second.press("escape");
   await command("next");
   await pass(2000);
   const [choice] = /** @type {import("../../mods/collie/core/errand.js").Choice[]} */ (app.shared.get(KEPT));
@@ -766,11 +780,10 @@ test("cmd-r in a window that is late to draw waits for what is selected in Colli
 
 test("a command that moves is remembered by the panel on screen, though another was used last", async () => {
   await openLive([]);
-  const second = await openLive([]);
+  const second = await openLive([process("web-1", { since: 1 }), process("unit-2", { since: 2 })]);
   await second.press("1");
+  await second.press("escape");
   second.shown = false;
-  await command("targets");
-  await pass(1000);
   await command("next");
   await pass(3000);
   const [choice] = /** @type {import("../../mods/collie/core/errand.js").Choice[]} */ (app.shared.get(KEPT));

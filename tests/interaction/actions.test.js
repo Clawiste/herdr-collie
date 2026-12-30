@@ -191,7 +191,7 @@ test("a start that fails without the shell's variables says both reasons", async
 test("nothing but a start goes through the person's shell", async () => {
   const panel = await live([process("web-1", { port: 80 })]);
   hungShell();
-  await press(panel, "2", "3", "4", "1", "s");
+  await press(panel, "2", "3", "4", "1", "escape", "s");
   await pass(60_000);
   expect(app.started.filter(({ line }) => line.includes("SHELL") || line.startsWith("/bin/sh"))).toEqual([]);
 });
@@ -310,7 +310,7 @@ test("the answer to an earlier press changes nothing after a newer one", async (
   const panel = await live();
   const web = slow("run web");
   app.programs.set("run ios", () => printed("ios-2", { target: "ios" }));
-  await press(panel, "r", "down", "r");
+  await press(panel, "r", "1", "down", "enter", "r");
   expect(on(panel)).toContain('"started ios"');
   await web.end({ code: 1, stderr: HELD, stdout: "" });
   expect(on(panel)).not.toContain('"Take over web?"');
@@ -337,7 +337,7 @@ test("a panel that closes while its run starts changes nothing in the other one"
   panel.close();
   await run.end({ code: 1, stderr: HELD, stdout: "" });
   expect(on(other)).not.toContain('"Take over web?"');
-  await press(other, "down");
+  await press(other, "1", "down", "enter");
   expect(on(other)).toContain('"iPhone 17 Pro \u25be"');
 });
 
@@ -454,7 +454,57 @@ test("a goes to the terminal that started the run while it is there", async () =
   expect(on(panel)).toContain('"the terminal that started web is gone"');
 });
 
-test("1, 3 and 4 open the tabs, and a click does too", async () => {
+test("1 and the name in the header open the list of targets; only enter and a click on a row choose, and nothing starts", async () => {
+  const panel = await live([process("api-1")]);
+  const before = on(panel);
+  await press(panel, "1");
+  expect(panel.input("target").focused).toBe(true);
+  expect(on(panel)).toContain('"3 of 3"');
+  await panel.type("io");
+  expect(on(panel)).toContain('"1 of 3"');
+  await press(panel, "down", "escape");
+  expect(on(panel)).toBe(before);
+  await click(panel, "collie-name");
+  expect(panel.input("target").value()).toBe("");
+  await panel.type("io");
+  await press(panel, "enter");
+  expect(on(panel)).not.toContain("collie-target-input");
+  expect(on(panel)).toMatch(/id\("collie-name"\)[^]*?"ios"/);
+  await press(panel, "1");
+  await click(panel, "collie-pick-/code/app/gen");
+  expect(on(panel)).toMatch(/id\("collie-name"\)[^]*?"gen"/);
+  expect(runs()).toEqual([]);
+  expect(asked("stop")).toEqual([]);
+});
+
+test("the list keeps its rows while the targets are read again, and a new answer changes neither the search nor the run on show", async () => {
+  const panel = await live([process("web-1")]);
+  app.answers.set("targets", () => null);
+  await press(panel, "1");
+  await panel.type("g");
+  expect(on(panel)).toContain('"1 of 3"');
+  const question = app.peer.sent.filter(({ method }) => method === "targets").at(-1);
+  app.peer.say({ id: question?.["id"], result: { targets: [...targets, target("gql")] } });
+  await pass(1000);
+  expect(on(panel)).toContain('"2 of 4"');
+  await press(panel, "escape");
+  expect(on(panel)).toMatch(/id\("collie-name"\)[^]*?"web"/);
+});
+
+test("the list goes to its highlight when it opens, and when that or the text changes, not at news", async () => {
+  const panel = await live([process("web-1")]);
+  await press(panel, "1");
+  expect(panel.scrollOf("sims").wanted).toBe(0);
+  await press(panel, "down");
+  expect(panel.scrollOf("sims").wanted).toBe(1);
+  Object.assign(panel.scrollOf("sims"), { wanted: null });
+  await say({ processes: [process("web-1", { port: 8080 })] });
+  expect(panel.scrollOf("sims").wanted).toBeNull();
+  await panel.type("g");
+  expect(panel.scrollOf("sims").wanted).toBe(0);
+});
+
+test("3 and 4 open the tabs, and a click does too", async () => {
   past = [process("web-1", { state: "exited", code: 0, ended_at: app.now })];
   const panel = await live([], {
     leases: [{ id: 5, resource: "port", port: 8080, holder: "herdr-collie", agent: null, acquired_at: app.now }],
@@ -464,21 +514,24 @@ test("1, 3 and 4 open the tabs, and a click does too", async () => {
   expect(on(panel)).toContain("collie-tab-rows-history");
   await press(panel, "4");
   expect(on(panel)).toContain('"port 8080"');
-  await press(panel, "1");
-  expect(on(panel)).toContain("collie-tab-rows-targets");
+  await press(panel, "3");
   await click(panel, "collie-tab-dibs");
   expect(on(panel)).toContain("collie-tab-rows-dibs");
 });
 
 test("tab goes through the open tab, the running list and the log, and back", async () => {
-  const panel = await live([process("api-1")]);
+  const ended = { state: /** @type {const} */ ("exited"), code: 0, ended_at: app.now };
+  past = [process("web-8", { ...ended, since: 3 }), process("ios-9", { ...ended, since: 2 })];
+  const panel = await live([process("api-1"), process("gen-2", { since: 1 })]);
   app.programs.set("run ", () => printed("web-1"));
-  await press(panel, "tab", "tab", "down", "r");
-  expect(runs()).toEqual(["run ios"]);
-  await press(panel, "tab");
-  expect(on(panel)).toContain('"api"');
-  await press(panel, "shift-tab", "up", "r");
-  expect(runs()).toEqual(["run ios", "run web"]);
+  await press(panel, "tab", "tab");
+  expect(on(panel)).toMatch(/id\("collie-name"\)[^]*?"gen"/);
+  await press(panel, "down", "r");
+  expect(runs()).toEqual(["run web"]);
+  await press(panel, "tab", "down", "r");
+  expect(runs()).toEqual(["run web", "run gen"]);
+  await press(panel, "shift-tab", "down", "r");
+  expect(runs()).toHaveLength(3);
 });
 
 test("history shows an ended run's log; left and right go by section", async () => {
@@ -569,7 +622,7 @@ function storing() {
 test("i picks a runtime by key; a device it lacks falls back and says so", async () => {
   storing();
   const panel = await live();
-  await press(panel, "down");
+  await press(panel, "1", "down", "enter");
   await simulatorsRead();
   await press(panel, "i");
   expect(on(panel)).toContain('"iOS 18.6"');
@@ -598,7 +651,7 @@ test("d filters the devices by what is typed; a pick for a live run waits for th
 
 test("typing into the device filter runs no command", async () => {
   const panel = await live();
-  await press(panel, "down");
+  await press(panel, "1", "down", "enter");
   await simulatorsRead();
   await press(panel, "d", "r", "s", "y", "j");
   expect(runs()).toEqual([]);
@@ -608,18 +661,19 @@ test("typing into the device filter runs no command", async () => {
 test("a device or runtime is picked by a click, a physical one too, and an unavailable one says why", async () => {
   storing();
   const panel = await live();
-  await press(panel, "down");
+  await press(panel, "1", "down", "enter");
   await click(panel, "collie-runtime");
-  await click(panel, "collie-sim-D-2");
+  await click(panel, "collie-pick-D-2");
   expect(on(panel)).toContain('"Lab iPad is unavailable: unlock it and bring it onto the Mac\'s network, or connect it by cable"');
-  await click(panel, "collie-sim-D-1");
+  await click(panel, "collie-pick-D-1");
   expect(asked("sim.set")).toEqual([{ cwd: "/code/app", target: "ios", physical: "D-1" }]);
 });
 
 test("h and the slim button flip their mode, and a double press asks once", async () => {
   storing();
   const panel = await live();
-  await press(panel, "down", "h");
+  await press(panel, "1", "down", "enter");
+  await press(panel, "h");
   expect(on(panel)).toContain('"iPhone 17 Pro \u00b7 iOS 26.5 \u00b7 head on"');
   expect(on(panel)).toContain('"Head on"');
   await press(panel, "h");
@@ -648,7 +702,7 @@ test("d, i and h say when a target has no simulator", async () => {
 test("a refused simulator choice says why and keeps the old one", async () => {
   app.answers.set("sim.set", () => ({ error: { code: "sim", message: "simctl is not there" } }));
   const panel = await live();
-  await press(panel, "down", "h");
+  await press(panel, "1", "down", "enter", "h");
   expect(on(panel)).toContain('"simctl is not there"');
   expect(on(panel)).toContain('"Head off"');
 });
@@ -664,7 +718,7 @@ test("a mistake in collie.toml is said, and gone once the panel looks again", as
   expect(on(panel)).toContain('"web"');
 });
 
-test("targets are read when the panel is shown and when a run here starts or ends, never on a timer", async () => {
+test("targets are read when the panel is shown, when a run here starts or ends and when the list is opened, never on a timer", async () => {
   sharedLink(null).known = null;
   const panel = await live([process("web-1")]);
   for (let quiet = 0; quiet < 12; quiet += 1) {
@@ -685,7 +739,6 @@ test("targets are read when the panel is shown and when a run here starts or end
   await pass(2000);
   expect(asked("targets").length).toBe(hidden + 1);
   await press(panel, "1");
-  await click(panel, "collie-look-again");
   expect(asked("targets").length).toBe(hidden + 2);
 });
 

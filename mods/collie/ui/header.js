@@ -289,8 +289,34 @@ export function header(subject, { state, machine, snapshot, bar, connected, now 
     .line_height("18px")
     .text_color(palette.muted);
   const line = () => h_flex().w_full().items_center().gap(GAP).overflow_hidden();
+  const nameSize = palette.docked ? 13 : NAME_SIZE;
+  /** @param {string} text */
+  const nameButton = (text) =>
+    secondaryButton(
+      "collie-name",
+      h_flex()
+        .min_w(0)
+        .gap(BUTTON.gap)
+        .items_center()
+        .child(
+          div()
+            .min_w(0)
+            .truncate()
+            .text_size(nameSize)
+            .font_weight(palette.docked ? 500 : 650)
+            .child(text),
+        )
+        .child(div().flex_none().text_color(palette.muted).child("\u25be")),
+      palette,
+      (cx) => {
+        actions.frame("targets", cx);
+      },
+    )
+      .flex_shrink(1)
+      .min_w(0)
+      .tooltip("Choose a target (1)");
   if (subject === null) {
-    return box.child(line().children(menu).child("not running"));
+    return box.child(line().children(menu).child(nameButton("choose a target")).child("not running"));
   }
   const { dir, run, live } = subject;
   const room = layout.room - 2 * PADDING;
@@ -299,14 +325,7 @@ export function header(subject, { state, machine, snapshot, bar, connected, now 
   const place = inside(state.place.root, dir) ? [] : [{ text: dir, color: palette.dim }];
   /** @type {Fact} */
   const idle = { text: "not running", color: palette.muted };
-  const nameSize = palette.docked ? 13 : NAME_SIZE;
-  const name = div()
-    .min_w(0)
-    .truncate()
-    .text_size(nameSize)
-    .font_weight(palette.docked ? 500 : 650)
-    .text_color(palette.foreground)
-    .child(subject.name);
+  const name = nameButton(subject.name);
   const buttons = buttonsOf(
     subject,
     {
@@ -343,7 +362,7 @@ export function header(subject, { state, machine, snapshot, bar, connected, now 
       .child(
         line()
           .children(menu)
-          .child(name.flex_1())
+          .child(name)
           .child(
             cutText("collie-fact-0", said.text, FACT.size, (room - menuWidth) / 2)
               .flex_none()
@@ -364,7 +383,7 @@ export function header(subject, { state, machine, snapshot, bar, connected, now 
   const all = [...(facts === null ? [idle] : [facts.state, ...facts.more]), ...place];
   const barOf = facts?.share === null || facts?.share === undefined ? [] : [progressBar(facts.share, palette)];
   const barWidth = barOf.length * (BAR + GAP);
-  const nameWidth = widthOf(subject.name, nameSize);
+  const nameWidth = widthOf(subject.name, nameSize) + rowWidth(["\u25be"], BUTTON) + BUTTON.gap;
   const factsWidth =
     barWidth +
     rowWidth(
@@ -391,7 +410,8 @@ export function header(subject, { state, machine, snapshot, bar, connected, now 
   const label = menuWidth + Math.min(nameWidth, LEAST_NAME) + GAP + width.words <= room ? "words" : "icon";
   const top = line()
     .children(menu)
-    .child(name.flex_1())
+    .child(name)
+    .child(div().flex_1())
     .child(drawButtons(buttons, label, palette));
   return isBare
     ? box.child(top)

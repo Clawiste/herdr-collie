@@ -513,7 +513,7 @@ test.each([
 
 test("keys pressed before the panel has anything to show are done in order, each once", async () => {
   const panel = await openSecond();
-  const keys = ["4", "1", "z", "v", "j"];
+  const keys = ["4", "3", "z", "v", "j"];
   for (const key of keys) {
     await panel.press(key);
   }
@@ -718,6 +718,22 @@ test("without any run there is nothing to search: the letters that waited behind
   expect(panel.input("search").focused).toBe(false);
 });
 
+test("letters behind an early 1 narrow the list of targets, and an early enter chooses none", async () => {
+  const panel = await openFirst();
+  app.answers.set("targets", () => ({ result: { targets: [target("web"), target("api")] } }));
+  await pass(300);
+  await pressAll(panel, ["1", "a", "p", "enter"]);
+  answer([process("web-1")]);
+  await pass(1000);
+  expect(ordered()).toEqual([]);
+  expect(panel.input("target").focused).toBe(true);
+  expect(panel.input("target").value()).toBe("ap");
+  expect(panel.input("search").value()).toBe("");
+  expect(drawn(panel.tree)).toContain('"1 of 2"');
+  await panel.press("enter");
+  expect(drawn(panel.tree)).toMatch(/id\("collie-name"\)[^]*?"api"/);
+});
+
 test("a chord behind a waiting search is no text", async () => {
   const panel = await openFirst();
   await pass(300);
@@ -746,10 +762,10 @@ test("backspace takes back neither the / of a waiting search nor the key before 
   await pass(1000);
   expect(panel.input("search").focused).toBe(true);
   expect(panel.input("search").value()).toBe("u");
-  expect(drawn(panel.tree)).not.toContain('"Targets"');
+  expect(drawn(panel.tree)).not.toContain('"Dibs"');
   await panel.press("escape");
   await panel.press("z");
-  expect(drawn(panel.tree)).toContain('"Targets"');
+  expect(drawn(panel.tree)).toContain('"Dibs"');
 });
 
 test("backspace behind the enter that ends a waiting search changes nothing", async () => {
@@ -819,7 +835,7 @@ test("a key pressed too early does not make its panel the one used last again", 
   const panel = await openSecond(400);
   const [first] = panels;
   await panel.press("j");
-  await first?.press("1");
+  await first?.press("3");
   await pass(1000);
   await command("help");
   await pass(1000);

@@ -601,7 +601,6 @@ export default class Collie extends View {
       report: VirtualListScrollHandle.new(),
       problems: VirtualListScrollHandle.new(),
       tabs: {
-        targets: VirtualListScrollHandle.new(),
         history: VirtualListScrollHandle.new(),
         dibs: VirtualListScrollHandle.new(),
       },
@@ -613,6 +612,7 @@ export default class Collie extends View {
     this.inputs = {
       filter: this.logInput("filter", "level=warn text"),
       search: this.logInput("search", this.hint),
+      target: this.input("target", "Type to search"),
       device: this.input("device", "type to filter"),
     };
     // `herdr-app check` runs init for real; it must not start programs.
@@ -950,8 +950,8 @@ export default class Collie extends View {
       if (next.kind === "key" || next.kind === "field") {
         this.act({ kind: "key", keystroke: next.keystroke }, cx);
       } else if (next.kind === "text") {
-        if (opened === "filter" || opened === "search" || opened === "devices") {
-          this.inputs?.[opened === "devices" ? "device" : opened].replace(next.text);
+        if (opened === "filter" || opened === "search" || opened === "targets" || opened === "devices") {
+          this.inputs?.[opened === "targets" ? "target" : opened === "devices" ? "device" : opened].replace(next.text);
         }
       } else if (opened === "filter" || opened === "search") {
         this.act({ kind: "key", keystroke: "enter" }, cx);
@@ -1302,7 +1302,7 @@ export default class Collie extends View {
     if (this.state === null) {
       return MINUTE_MS;
     }
-    const { rows, past, leases, tab, problems } = this.state;
+    const { rows, past, leases, tab, problems, open } = this.state;
     const content = contentOf(this.state);
     const read = content?.kind === "problems" ? valueOf(content.read) : null;
     const problem = problems.rows[problems.at];
@@ -1312,6 +1312,8 @@ export default class Collie extends View {
       (content?.kind === "tests" && now - (content.run?.ended_at ?? 0) < MINUTE_MS) ||
       (read !== null && [read.scan.scanned_at, builtAt, baseAt].some((at) => now - (at ?? 0) < MINUTE_MS)) ||
       rows.some((row) => row.kind === "run" && now - row.run.since < MINUTE_MS) ||
+      (open?.kind === "targets" &&
+        open.rows.some(({ run }) => run !== null && run !== "unknown" && now - (run.ended_at ?? run.since) < MINUTE_MS)) ||
       (tab === "dibs" && leases.some((lease) => now - lease.acquired_at < MINUTE_MS)) ||
       (tab === "history" && past.some((row) => row.kind === "run" && now - (row.run.ended_at ?? 0) < MINUTE_MS));
     return young ? 10_000 : MINUTE_MS;
@@ -1684,6 +1686,13 @@ export default class Collie extends View {
     this.state = state;
     if (state.open !== open && (state.open?.kind === "runtimes" || state.open?.kind === "devices")) {
       this.scrolls?.sims.scroll_to_item(simChild(simRows(state, subject(state), state.open), state.open.at));
+    }
+    if (
+      state.open?.kind === "targets" &&
+      state.open.at !== null &&
+      (open?.kind !== "targets" || state.open.at !== open.at || state.open.text !== open.text)
+    ) {
+      this.scrolls?.sims.scroll_to_item(state.open.at);
     }
     if (state.open !== open && state.open?.kind === "help") {
       this.helpLine = 0;
@@ -2086,8 +2095,8 @@ export default class Collie extends View {
         break;
       }
       case "type":
-        if (effect.field === "device") {
-          this.inputs?.device.set_value("");
+        if (effect.field === "target" || effect.field === "device") {
+          this.inputs?.[effect.field].set_value("");
         }
         this.inputs?.[effect.field].focus();
         break;

@@ -15,8 +15,6 @@ const TESTS = [
   result("three", "failed", { failure: { message: "timed out" } }),
 ];
 
-const UNIT_CHOSEN = { kind: "target-pressed", target: { name: "unit", dir: "/code/app" } };
-
 /** @type {Panel[]} */
 let panels = [];
 /** @type {TestResult[] | null}  What collie knows of the target `unit`. */
@@ -112,9 +110,16 @@ async function press(panel, ...keys) {
   await pass(600);
 }
 
+/** Chooses the target `unit` in the list. @param {Panel} panel */
+async function chooseUnit(panel) {
+  await press(panel, "1");
+  await panel.type("unit");
+  await press(panel, "enter");
+}
+
 /** Chooses the target `unit` and opens its tests. @param {Panel} panel @param {...string} keys  Pressed after that. */
 async function openTests(panel, ...keys) {
-  await panel.does("collie-tab-rows-targets", "on_item_click", JSON.stringify(UNIT_CHOSEN));
+  await chooseUnit(panel);
   await press(panel, "2");
   await press(panel, ...keys);
 }
@@ -509,7 +514,7 @@ test("r runs the selected failure while the tests have the keys, else the whole 
   const panel = await live();
   app.programs.set("run unit", () => ({ code: 1, stderr: '{"error":{"code":"error","message":"no"}}', stdout: "" }));
   await openTests(panel, "j", "r");
-  await press(panel, "1");
+  await press(panel, "3");
   expect(on(panel)).toContain('"\u25b6 Run"');
   await press(panel, "r");
   expect(runs()).toEqual(["run unit --only=a::one", "run unit"]);
@@ -704,7 +709,7 @@ test("cmd-c in the tests copies the whole failure, with its file only where coll
 test("cmd-u: the run it starts is on show, and ends in its report like any other", async () => {
   const panel = await live([]);
   app.programs.set("run unit", () => printed("unit-1"));
-  await panel.does("collie-tab-rows-targets", "on_item_click", JSON.stringify(UNIT_CHOSEN));
+  await chooseUnit(panel);
   await globalKey("collie-test");
   await pass(3000);
   expect(runs()).toEqual(["run unit"]);

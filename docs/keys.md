@@ -29,7 +29,7 @@ that only moves or filters, such as `collie.next`, acts in all of them.
 | `collie.problems`         | `p`             | Show the problems of this worktree, or go back                                |
 | `collie.next-block`       | `tab`           | Next part of the panel: the tab, the running list, the log                    |
 | `collie.previous-block`   | `shift-tab`     | Previous part                                                                 |
-| `collie.targets`          | `1`             | The targets of this folder                                                    |
+| `collie.targets`          | `1`             | Choose one of this folder's targets in a list                                 |
 | `collie.tests`            | `2`             | The tests of the target on show, beside its log                               |
 | `collie.history`          | `3`             | Ended runs                                                                    |
 | `collie.dibs`             | `4`             | Who holds which build slot, simulator, device or port                         |
@@ -65,23 +65,25 @@ that only moves or filters, such as `collie.next`, acts in all of them.
 - `q` closes the panel, and your runs go on. With two or more Collie panes in one tab it closes none, and names Herdr's key for closing
   the focused pane. Over the window, `esc` closes only what is open in the panel, such as a list; the panel itself closes with `q`, its
   ×, or `cmd-j` again. In the [right-hand panel](right-hand-panel.md), `q` closes that panel.
+- `1`, or a click on the name in the header, opens the list of targets. Type to narrow it: `1`, `ap`, `enter` shows `api`. Neither the
+  list nor `enter` in it starts or stops anything.
 - `r` runs the marked tests, if there are any. Else, while the tests have the keys, it runs the chosen test or group, and without one the
   whole target. The header's first button says which, as in "Run 2 marked", or "Restart with 2 marked" while the target runs.
 - `enter` on a row of the dibs opens a question. There `x` releases the lease and `n` renews it for 2 hours.
 
 While a list or a question is open, it gets the keys:
 
-| Key           | Does                    |
-| ------------- | ----------------------- |
-| `tab` `⇧tab`  | next / previous row     |
-| `pgup` `pgdn` | a page up / down        |
-| `enter`       | pick                    |
-| `esc`         | close / cancel          |
-| type          | filter the devices      |
-| `space`       | flip a metadata column  |
-| `v`           | close the metadata list |
-| `y`           | take over a held target |
-| `n`           | don't take it over      |
+| Key           | Does                          |
+| ------------- | ----------------------------- |
+| `tab` `⇧tab`  | next / previous row           |
+| `pgup` `pgdn` | a page up / down              |
+| `enter`       | pick                          |
+| `esc`         | close / cancel                |
+| type          | filter the targets or devices |
+| `space`       | flip a metadata column        |
+| `v`           | close the metadata list       |
+| `y`           | take over a held target       |
+| `n`           | don't take it over            |
 
 ## Keys that work everywhere
 
@@ -118,13 +120,17 @@ updates no longer add their new default keys to it, so you add those by hand.
 the kitty keyboard protocol, as some editors do, got `cmd-r`, `cmd-u` and `cmd-.` before. If you use one of them there, give that
 line another key, such as `"cmd-shift-r"`.
 
-**Which target.** With the panel on screen it is the one selected there; with several panels, in the one you used last. Else it is the
-one you last selected for the folder of the focused terminal, else the last one that ran there, else a short list asks. `cmd-u`
-does the same with tests only: a selected dev server is passed over for the folder's last test. `cmd-.` stops the newest run there that
-still goes on when nothing is selected, or when the target you last selected has ended.
+**Which target.** With the panel on screen it is the one shown there, also when the panel picked it by itself; with several panels, in
+the one you used last. Else it is the one you last selected for the folder of the focused terminal, else the last one that ran there,
+else a short list asks. `cmd-u` does the same with tests only: a selected dev server is passed over for the folder's last test. `cmd-.`
+stops the newest run there that still goes on when nothing is selected, or when the target you last selected has ended. It does so too
+when the panel shows a target by itself that is not running. On one that you chose in the panel and that has ended, it only says so.
 
-In the right-hand panel, a run that you chose counts, by a key or a click, also one under "other projects". A run of another project
-that Collie shows by itself, because the folder has none, does not.
+`cmd-r` always runs the whole target. The button at the top right of the panel does too, unless tests are marked, or one is chosen while the
+keys are in the tests: then it runs only those.
+
+In the right-hand panel, a run that you chose counts, by a key or a click, also one under "other projects". One that
+Collie shows by itself counts only when its target belongs to the folder of the terminal.
 
 **When it asks.** Before it takes a target that somebody else holds, and before it stops a run that somebody else started, also one
 that you started in a terminal: `y` goes on, `n` leaves it.

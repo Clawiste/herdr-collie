@@ -17,7 +17,8 @@ Limits of this release:
   record, problem or failure.
 - The panel keeps the last 5,000 lines of a run. `collie logs` has the rest.
 - Ages move every 10 seconds in the first minute and then every minute, since each redraw draws the whole Herdr window again.
-- A new target shows when the panel is shown or gets the keyboard, when a run starts or ends, or on "↻ Look again", not at once.
+- A new target shows when the panel is shown or gets the keyboard, when a run starts or ends, when you open the list of targets,
+  or on "↻ Look again", not at once.
 - The results of a test run that was stopped halfway may show only when its target is shown again.
 - With two or more Collie panes in one tab, `q` closes none: Herdr does not tell a panel which pane it is in.
 - The copies of a layout and of the tab row for the [right-hand panel](right-hand-panel.md) do not get Herdr's updates.

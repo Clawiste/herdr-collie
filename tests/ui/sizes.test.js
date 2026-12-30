@@ -83,7 +83,8 @@ const VIEWS = [
   ["the log", []],
   ["the log with a filter being typed", [key("f")]],
   ["the lists hidden", [key("z")]],
-  ["the tests", [RESULTS, { kind: "target-pressed", target: { name: "unit", dir: "/code/app" } }, key("2"), key("j")]],
+  ["the tests", [RESULTS, key("1"), { kind: "typed", field: "target", text: "unit" }, key("enter"), key("2"), key("j")]],
+  ["the list of targets", [key("1")]],
   ["the problems", [key("p")]],
   ["the help", [key("?")]],
 ];
@@ -146,8 +147,8 @@ test.each(VIEWS)("whatever can be clicked has a hover colour, unless it is chose
     const plain = drawing(size, messages)
       .split("\n")
       .filter((line) => line.includes("on_click(fn)") && !line.includes("hover("));
-    // A click beside a sheet closes it, and what is chosen already has a colour of its own.
-    const without = ['id("collie-sheet")', 'bg("#selected")', 'border_b(2) border_color("#accent")'];
+    // A click beside a sheet closes it, one between its rows does nothing, and what is chosen already has a colour of its own.
+    const without = ['id("collie-sheet")', 'id("collie-pick-list")', 'bg("#selected")', 'border_b(2) border_color("#accent")'];
     expect(plain.filter((line) => !without.some((part) => line.includes(part)))).toEqual([]);
   }
 });

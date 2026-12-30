@@ -40,9 +40,13 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   to the sidebar. `enter` or a second click on a problem opens it at its line in `$EDITOR`, in a split. Herdr does not know an `$EDITOR`
   that only your shell sets, so your login shell is asked for it. Without one, the app that macOS picks opens the file.
 - When the chosen test is gone after a rerun, a test near its place is chosen and in view, as in the problems.
-- Three more tabs above the running list: `1` this folder's targets and how each stands, `3` ended runs with how they ended and after how
-  long, `4` dibs: who holds which build slot, simulator, device or port, and who waits. `enter` on a lease releases or renews it.
-  Without targets the panel says why, such as a mistake in `collie.toml`.
+- `1`, or a click on the name in the header, opens the list of this folder's targets with their last result and its age, as in
+  `✗ 2 failed · 4m`. Type to narrow it: `1`, `ap`, `enter` shows `api`. `enter` or a click only shows the target and starts nothing;
+  `esc` changes nothing. Open problems stay on show and only the header changes to `api`, but when the last run of `api` ended with
+  failed tests, those are shown. Targets with the same name also say their folder, as in `a/web` and `b/web`. Without targets the panel
+  says why, such as a mistake in `collie.toml`.
+- Two tabs above the running list: `3` ended runs with how they ended and after how long, `4` dibs: who holds which build slot, simulator,
+  device or port, and who waits. `enter` on a lease releases or renews it.
 - `r` or `R` runs, builds or restarts the chosen target, `s` stops it, `o` opens its port or simulator, and `a` goes to the terminal that
   started it; the header has a button for each. A target that somebody else holds is taken over only after `y`.
 - Each start goes through your own shell, here and on another machine, so a run has the variables of a new terminal, those of `.zshrc`
@@ -54,7 +58,8 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   key counts once: the same key works again after 2.5 seconds, or at once when you answered a question or the list. They need three
   more mod folders and three lines in `keys.json`; [Keys that work everywhere](docs/keys.md#keys-that-work-everywhere) says how.
 - With several panels on screen, a command that starts, stops, opens, copies, releases or renews acts once, in the panel used last;
-  so do quitting, the help and the metadata list. When Herdr's window draws nothing for 5 seconds, such a command does nothing and says so.
+  so do quitting, the help, the list of targets and the metadata list. When Herdr's window draws nothing for 5 seconds, such a command
+  does nothing and says so.
 - The simulator bar of an iOS target: `i` picks its runtime or a physical device, `d` a device, narrowed by what you type, and `h`
   switches its window on and off. The choice applies on the next run.
 - The bottom line shows the keys of the focused part, and for 4 seconds what an action did or why it could not.
@@ -71,9 +76,10 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
 - `q` or the × closes the panel, and the runs go on. With two or more Collie panes in a tab it closes none, and names Herdr's key for it.
   Over the window the panel has the keyboard at once, and `esc` closes only what is open in it.
 - A key that shows something, such as `4`, also works when you press it before the panel shows anything. One that acts, such as `r` or
-  `s`, does nothing until then. An early `/`, `f` or `d` waits for collie's first answer, and what you type behind it goes into the
-  field it opens: `/run` searches for "run". While it waits, `q` is typed too: `esc` then `q` closes the panel. In a folder without a run
-  to search, `/` opens nothing, and keys pressed after that answer are commands again.
+  `s`, does nothing until then. An early `1`, `/`, `f` or `d` waits for collie's first answer, and what you type behind it goes into
+  the field it opens: `/run` searches for "run". An `enter` that early chooses nothing in the lists of `1` and `d`. While it waits, `q` is
+  typed too: `esc` then `q` closes the panel. In a folder without a run to search, `/` opens nothing, and keys pressed after that answer
+  are commands again.
 - All panels of a window share one connection to collie. It closes while the window is hidden, and catches up when it is back.
   When the panel that keeps it up closes, another one takes over.
 - The panel says what is wrong and what to do when collie is not installed, does not start, has its port off, speaks another protocol,

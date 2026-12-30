@@ -3,6 +3,7 @@ import { h_flex, Input, Scrollbar, v_flex } from "gpui-base";
 import { HELP, keystrokeOf } from "../core/commands.js";
 import { COLUMNS } from "../core/log-view.js";
 import { primaryButton, secondaryButton } from "./buttons.js";
+import { colorOf, prose } from "./drawing.js";
 import { keyCap, keyButton } from "./frame.js";
 
 /** @typedef {import("../core/log-view.js").Column} Column */
@@ -12,7 +13,7 @@ import { keyCap, keyButton } from "./frame.js";
 /** @type {Record<Column, string>} */
 const LABELS = { time: "Time", level: "Level", source: "Source", pid: "PID" };
 
-const SIM_LIST = "collie-sims";
+const PICK_LIST = "collie-picks";
 const SIM_ROW = 28;
 const HELP_LIST = "collie-help-list";
 /** The places whose keys mean nothing or something else once the help is closed. @type {ReadonlySet<string>} */
@@ -312,15 +313,17 @@ export function simChild({ split }, at) {
 }
 
 /**
- * The runtimes or devices to run on, simulators first, then what is plugged in.
+ * The targets, or the runtimes or devices to run on: simulators first, then what is plugged in.
  *
  * @param {{
  *   title: string,
- *   at: number,
+ *   at: number | null,
  *   list: PickList,
  *   input: import("gpui-base").InputState | null,
  *   empty: string,
- * }} shown  `input` narrows the list down.
+ *   targets?: { note: { title: string | null, text: string, isError: boolean } | null, top: number, mono: string },
+ * }} shown  `input` narrows the list down. `targets`: only for the list of targets. `note`: why it has no row, or old ones. `top`: how far
+ *   down the panel it stands, in points.
  * @param {import("../core/layout.js").Layout} layout
  * @param {{ pick: (at: number, cx: Context) => void, close: (cx: Context) => void }} actions
  * @param {import("gpui-base").ScrollHandle} scroll
@@ -328,20 +331,22 @@ export function simChild({ split }, at) {
  */
 export function simSheet(shown, layout, actions, scroll, palette) {
   const list = pickBox(shown, actions.pick, scroll, palette);
-  // Below the header's device button where there is room for both, over everything elsewhere.
+  const left = layout.kind === "wide" ? (layout.sidebar ?? 0) : 0;
+  // Below the header's button where there is room for both, over everything elsewhere.
   const place =
-    layout.kind === "wide" && layout.chrome !== "bare"
+    layout.chrome === "bare" || (layout.kind !== "wide" && shown.targets === undefined)
       ? centred()
+      : centred()
           .items_start()
           .justify_start()
-          .pt(92)
-          .pl((layout.sidebar ?? 0) + Math.min(190, layout.room - PICK_WIDTH - MARGIN))
-      : centred();
+          .pt(shown.targets?.top ?? 92)
+          .pl(left + (shown.targets === undefined ? Math.min(190, layout.room - PICK_WIDTH - MARGIN) : MARGIN));
   return backdrop(actions.close, palette).child(place.child(list));
 }
 
 /** @typedef {Pick<ReturnType<typeof import("../state/reducer.js").simRows>, "split" | "total"> & {
- *   rows: { id: string, name: string, facts: string, current: boolean, pick: { ok: boolean } }[] }} PickList */
+ *   rows: { id: string, name: string, facts: string, current: boolean, pick: { ok: boolean }, tone?: Parameters<typeof colorOf>[0] }[] }} PickList
+ *   `tone`: of the dot before the name; without one there is no dot. */
 
 /**
  * A list to pick one row from: those from `split` on are under their own title.
@@ -351,15 +356,11 @@ export function simSheet(shown, layout, actions, scroll, palette) {
  * @param {import("gpui-base").ScrollHandle} scroll
  * @param {Palette} palette
  */
-export function pickBox({ title, at, list, input, empty }, onPick, scroll, palette) {
+export function pickBox({ title, at, list, input, empty, targets }, onPick, scroll, palette) {
   const { rows, split, total } = list;
-  const drawn = rows.map(({ id, name, facts, current, pick }, index) => {
-    const row = h_flex()
-      .id(`collie-sim-${id}`)
-      .flex_none()
-      .w_full()
-      .h(SIM_ROW)
-      .px(12)
+  const drawn = rows.map(({ id, name, facts, current, pick, tone }, index) => {
+    const line = h_flex().id(`collie-pick-${id}`).flex_none().h(SIM_ROW);
+    const row = (targets === undefined ? line.w_full().px(12) : line.mx(4).px(10).rounded(6))
       .gap(8)
       .items_center()
       .text_size(13)
@@ -368,10 +369,19 @@ export function pickBox({ title, at, list, input, empty }, onPick, scroll, palet
         onPick(index, cx);
         cx.stop_propagation();
       })
+      .children(tone === undefined ? [] : [div().flex_none().size(7).rounded_full().bg(colorOf(tone, palette))])
       .child(div().min_w(0).truncate().text_color(palette.foreground).child(name))
       .children(current ? [div().flex_none().text_color(palette.accent).child("\u2022")] : [])
       .child(div().flex_1())
-      .child(div().min_w(0).flex_shrink(FACTS_SHRINK).truncate().text_size(12).text_color(palette.muted).child(facts));
+      .child(
+        div()
+          .min_w(0)
+          .flex_shrink(FACTS_SHRINK)
+          .truncate()
+          .text_size(12)
+          .text_color(tone === "bad" ? palette.blocked : palette.muted)
+          .child(facts),
+      );
     const placed = index === at ? row.bg(palette.selected) : row.hover((style) => style.bg(palette.hover));
     return pick.ok ? placed : placed.opacity(0.6);
   });
@@ -384,8 +394,8 @@ export function pickBox({ title, at, list, input, empty }, onPick, scroll, palet
     .font_weight(600)
     .text_color(palette.muted)
     .child("PHYSICAL DEVICES");
-  const shown = split === 0 ? [div().px(12).py(8).text_size(13).text_color(palette.muted).child(empty)] : [];
-  return box("collie-sim-list", PICK_WIDTH, palette)
+  const shown = split === 0 && targets === undefined ? [div().px(12).py(8).text_size(13).text_color(palette.muted).child(empty)] : [];
+  return box("collie-pick-list", PICK_WIDTH, palette)
     .max_h("100%")
     .overflow_hidden()
     .child(
@@ -398,12 +408,16 @@ export function pickBox({ title, at, list, input, empty }, onPick, scroll, palet
         .border_b(1)
         .border_color(palette.border)
         .text_size(13)
-        .child(div().flex_none().font_weight(600).child(title))
+        .child(
+          targets === undefined
+            ? div().flex_none().font_weight(600).child(title)
+            : div().flex_none().text_size(12).text_color(palette.muted).child(title),
+        )
         .child(
           input === null
             ? div().flex_1()
             : h_flex()
-                .id("collie-device-input")
+                .id(targets === undefined ? "collie-device-input" : "collie-target-input")
                 .flex_1()
                 .h(26)
                 .px(7)
@@ -421,6 +435,30 @@ export function pickBox({ title, at, list, input, empty }, onPick, scroll, palet
             .child(input === null ? String(total) : `${String(rows.length)} of ${String(total)}`),
         ),
     )
+    .children(
+      targets === undefined || targets.note === null
+        ? []
+        : [
+            v_flex()
+              .id("collie-target-note")
+              .flex_none()
+              .max_h("50%")
+              .overflow_y_scroll()
+              .px(12)
+              .py(8)
+              .gap(4)
+              .children(
+                targets.note.title === null
+                  ? []
+                  : [
+                      div()
+                        .text_color(targets.note.isError ? palette.blocked : palette.foreground)
+                        .child(targets.note.title),
+                    ],
+              )
+              .child(prose(targets.note.text, palette, targets.mono)),
+          ],
+    )
     .child(
       v_flex()
         .relative()
@@ -428,7 +466,7 @@ export function pickBox({ title, at, list, input, empty }, onPick, scroll, palet
         .min_h(0)
         .child(
           v_flex()
-            .id(SIM_LIST)
+            .id(PICK_LIST)
             .w_full()
             .min_h(0)
             .py(4)
@@ -436,6 +474,26 @@ export function pickBox({ title, at, list, input, empty }, onPick, scroll, palet
             .track_scroll(scroll)
             .children([...drawn.slice(0, split), ...shown, ...(rows.length > split ? [physical, ...drawn.slice(split)] : [])]),
         )
-        .child(Scrollbar.vertical(SIM_LIST).absolute().inset_0()),
+        .child(Scrollbar.vertical(PICK_LIST).absolute().inset_0()),
+    )
+    .children(
+      targets === undefined
+        ? []
+        : [
+            h_flex()
+              .flex_none()
+              .px(12)
+              .py(7)
+              .gap(6)
+              .items_center()
+              .border_t(1)
+              .border_color(palette.border)
+              .text_size(12)
+              .text_color(palette.muted)
+              .child(keyCap("enter", palette, targets.mono))
+              .child("choose")
+              .child(keyCap("esc", palette, targets.mono).ml(8))
+              .child("close"),
+          ],
     );
 }

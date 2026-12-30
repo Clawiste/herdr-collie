@@ -45,8 +45,8 @@ test("the help says what r runs in the tests", () => {
 test("the bottom line takes as many keys as fit whole, and never tells of one that does nothing", () => {
   const caps = (/** @type {number} */ room, /** @type {boolean} */ sidebar) =>
     hintsIn("log", room, sidebar, {}).map(({ caps: keys }) => keys.join(" "));
-  expect(caps(1000, true)).toEqual(["j k", "enter", "esc", "cmd-c", "/", "f"]);
-  expect(caps(1000, false)).toEqual(["j k", "enter", "z", "cmd-c", "/", "f"]);
+  expect(caps(1000, true)).toEqual(["j k", "enter", "esc", "cmd-c", "1", "/"]);
+  expect(caps(1000, false)).toEqual(["j k", "enter", "z", "cmd-c", "1", "/"]);
   expect(caps(200, true)).toEqual(["j k", "enter"]);
   expect(caps(20, true)).toEqual([]);
 });
@@ -81,7 +81,7 @@ const KEYS = [
   ["q", { kind: "quit" }],
   ["?", { kind: "help" }],
   ["z", { kind: "sidebar" }],
-  ["1", { kind: "tab", tab: "targets" }],
+  ["1", { kind: "open", what: "targets" }],
   ["2", { kind: "tests" }],
   ["3", { kind: "tab", tab: "history" }],
   ["4", { kind: "tab", tab: "dibs" }],
@@ -159,6 +159,7 @@ test("only a command that closes or covers the panel, or can start, stop or open
     "stop",
     "open",
     "terminal",
+    "targets",
     "device",
     "runtime",
     "head",
