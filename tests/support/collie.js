@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { existsSync, watch } from "node:fs";
-import { cp, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { connect } from "node:net";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { startDaemon } from "../../mods/collie/flows/link.js";
 
-const REPO = resolve(import.meta.dir, "../..");
-const SCRATCH = join(REPO, ".tmp");
+// macOS allows a socket's path 103 bytes, which a checkout's path or TMPDIR can use up.
+const SCRATCH = "/tmp";
 
 /** The collie the tests run: `COLLIE_BIN`, else the one on PATH. It must be one with `events`. */
 export async function testedCollie() {
@@ -53,17 +53,17 @@ async function connectTo(port, held) {
 /**
  * A running daemon of the test's own, with an empty state folder and home.
  *
- * @param {string} name  Short: the socket's path must fit in 103 bytes.
+ * @param {string} name  Part of its folder's name.
  * @param {{ port?: boolean, machine?: string | null }} options  `port`: whether the daemon's port is on from the start. `machine`: under
  *   which name the panel is to know it, null for this computer.
  */
 export async function scratchCollie(name, { port = false, machine = null } = {}) {
-  const root = join(SCRATCH, name);
+  const program = await testedCollie();
+  const root = await mkdtemp(join(await realpath(SCRATCH), `herdr-collie-${name}-`));
   const state = join(root, "s");
-  await rm(root, { recursive: true, force: true });
-  await mkdir(state, { recursive: true });
+  await mkdir(state);
   await mkdir(join(root, "bin"));
-  await cp(await testedCollie(), join(root, "bin/collie"));
+  await cp(program, join(root, "bin/collie"));
   const env = {
     HOME: root,
     PATH: `${join(root, "bin")}:/usr/bin:/bin`,
@@ -153,7 +153,8 @@ export async function scratchCollie(name, { port = false, machine = null } = {})
   };
   try {
     const started = await startDaemon(host, machine);
-    assert.equal(started.ok && started.value.folder, state, "collie uses another state folder than the test's own.");
+    assert.ok(started.ok, `The daemon did not start: ${JSON.stringify(started)}`);
+    assert.equal(started.value.folder, state, "collie uses another state folder than the test's own.");
   } catch (error) {
     await scratch.end();
     throw error;

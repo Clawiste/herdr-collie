@@ -11,8 +11,8 @@ bun run test          # unit, interaction, integration and render tests
 ```
 
 The integration, install and end-to-end tests run a real collie that has `collie events`: the one on PATH, or the one
-`COLLIE_BIN` names. They copy it and give the copy a home and a state folder of its own under `.tmp/`, so your own daemon is
-never reached.
+`COLLIE_BIN` names. They copy it and give the copy a home and a state folder of its own, so your own daemon is never reached. For
+the integration tests these are in `/tmp/herdr-collie-…`, for the other two under `.tmp/`.
 
 ```sh
 COLLIE_BIN=~/code/collie/target/debug/collie bun run test

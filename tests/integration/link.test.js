@@ -382,7 +382,7 @@ async function project(collie, toml) {
   const folder = join(collie.state, "../app");
   await mkdir(folder);
   await writeFile(join(folder, "collie.toml"), toml);
-  // Without one, collie goes up to this repo's own and lists its scripts too.
+  // Without one, collie goes up and also lists the scripts of a package.json that lies in /tmp.
   await writeFile(join(folder, "package.json"), "{}");
   const { link, subscription, becomes } = panel(collie);
   await becomes("live");
