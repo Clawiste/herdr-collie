@@ -22,8 +22,6 @@ import { THEME } from "./samples.js";
 /** @typedef {ReturnType<typeof openCopy> & { id: string, mod: string, kind: string }} Overlay */
 
 const START = 1_800_000_000_000;
-/** How long a piece runs before it is cut off, in a test that cuts. */
-const CUT_MS = 30;
 
 export const app = {
   now: START,
@@ -135,7 +133,8 @@ const forScript = globalThis;
 const script = new vm.Script("globalThis.__piece()");
 
 /**
- * Runs a piece of the mod's code as Herdr does: one that takes too long ends there, and neither `catch` nor `finally` runs.
+ * Runs a piece of the mod's code as Herdr does: one that is cut off ends there, and neither `catch` nor `finally` runs. Only `cutOff` cuts
+ * it off: if a time limit did, a busy computer would do that too, anywhere. So the limit here fails the test.
  *
  * @param {() => void} work
  */
@@ -144,16 +143,41 @@ function piece(work) {
     work();
     return;
   }
+  const isNested = inPiece;
+  let isCut = false;
   forScript.__piece = work;
   inPiece = true;
   try {
-    script.runInThisContext({ timeout: CUT_MS });
+    script.runInThisContext({ breakOnSigint: true, timeout: 10_000 });
   } catch (error) {
-    if (!(error instanceof Error && "code" in error && error.code === "ERR_SCRIPT_EXECUTION_TIMEOUT")) {
+    const code = error instanceof Error && "code" in error ? error.code : null;
+    if (code === "ERR_SCRIPT_EXECUTION_TIMEOUT") {
+      throw new Error("A piece of the mod's code ran too long: over 10 s.", { cause: error });
+    }
+    if (code !== "ERR_SCRIPT_EXECUTION_INTERRUPTED") {
       throw error;
     }
+    isCut = true;
   } finally {
-    inPiece = false;
+    inPiece = isNested;
+    if (!isNested) {
+      // After `breakOnSigint`, Bun 1.4.5 ignores ctrl-c until a listener has come and gone.
+      const listener = () => undefined;
+      process.on("SIGINT", listener).off("SIGINT", listener);
+    }
+  }
+  if (isNested && isCut) {
+    cutOff();
+  }
+}
+
+/** Ends the piece that runs, and with it the one that it runs in. */
+function cutOff() {
+  // The app goes on with the other pieces that were due.
+  drainMicrotasks();
+  process.kill(process.pid, "SIGINT");
+  for (;;) {
+    // Until the signal arrives.
   }
 }
 
@@ -186,11 +210,7 @@ export function cutAt(object, method, fits = () => true) {
       }
       cut.done = true;
       cuts -= 1;
-      // The app goes on with the other pieces that were due.
-      drainMicrotasks();
-      for (;;) {
-        // Until the piece's time is over.
-      }
+      cutOff();
     },
   });
   return cut;
@@ -254,10 +274,7 @@ export function cutInside(name, had) {
         /** @this {unknown} @param {unknown[]} args */
         value(...args) {
           if (look()) {
-            drainMicrotasks();
-            for (;;) {
-              // Until the piece's time is over.
-            }
+            cutOff();
           }
           return /** @type {unknown} */ (Reflect.apply(real, this, args));
         },
