@@ -59,10 +59,11 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   included. This works with zsh, bash and fish. When the shell takes longer than 10 seconds or ends too early, the target starts without
   them and a message says so; [Your shell](docs/safety.md#your-shell) has the details.
 - `cmd-r` runs, `cmd-u` tests and `cmd-.` stops from anywhere in Herdr, also while you type in a terminal and while the panel is closed.
-  They take the target selected in Collie, else the folder's last one, else a short list asks. In the right-hand panel, a run of another
-  project counts only if you chose it yourself. A message says what happened. A held
-  key counts once: the same key works again after 2.5 seconds, or at once when you answered a question or the list. They need three
-  more mod folders and three lines in `keys.json`; [Keys that work everywhere](docs/keys.md#keys-that-work-everywhere) says how.
+  They take the target selected in Collie, else the folder's last one, else a short list asks. A run of another worktree inside the
+  folder is not the folder's last one. In the right-hand panel, a run of another project counts only if you chose it yourself.
+  A message says what happened. A held key counts once: the same key works again after 2.5 seconds, or at once when you answered a
+  question or the list. They need three more mod folders and three lines in `keys.json`;
+  [Keys that work everywhere](docs/keys.md#keys-that-work-everywhere) says how.
 - With several panels on screen, a command that starts, stops, opens, copies, releases or renews acts once, in the panel used last;
   so do quitting, the help, the list of targets and the metadata list. When Herdr's window draws nothing for 5 seconds, such a command
   does nothing and says so.

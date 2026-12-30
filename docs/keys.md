@@ -132,6 +132,8 @@ the one you used last. Else it is the one you last selected for the folder of th
 else a short list asks. `cmd-u` does the same with tests only: a selected dev server is passed over for the folder's last test. `cmd-.`
 stops the newest run there that still goes on when nothing is selected, or when the target you last selected has ended. It does so too
 when the panel shows a target by itself that is not running. On one that you chose in the panel and that has ended, it only says so.
+A run of another worktree inside the folder does not count as the last or newest one: in `app`, one in `app/.claude/worktrees/fix` is
+passed over, unless you selected its target.
 
 `cmd-r` always runs the whole target. The button at the top right of the panel does too, unless tests are marked, or one is chosen while the
 keys are in the tests: then it runs only those.

@@ -1,6 +1,6 @@
 import { holding, isOf, newestRun, starting, stopping, subjectOf } from "./actions.js";
 import { ok } from "./result.js";
-import { HOLDER, inside } from "./sections.js";
+import { HOLDER, inside, isOwn } from "./sections.js";
 import { targetRows } from "./targets.js";
 
 /** @typedef {import("./protocol.js").Process} Process */
@@ -128,7 +128,8 @@ function isStillThere(run, { place, targets }) {
 }
 
 /**
- * What the key works on when no panel says it: the target last chosen for the folder, else that of the last run there.
+ * What the key works on when no panel says it: the target last chosen for the folder, else that of the last run there
+ * of the folder's own worktree.
  * For a stop, a target that no longer runs does not count: then it is the newest run there that still does.
  *
  * @param {Deed} does
@@ -152,7 +153,7 @@ export function usual(does, known) {
   let last = null;
   for (const run of runs) {
     const fits = does === "stop" ? run.ended_at === null : (does === "run" || run.kind === "test") && isStillThere(run, known);
-    if (fits && belongs(run.dir, place) && (last === null || run.since > last.since)) {
+    if (fits && isOwn(run, place) && belongs(run.dir, place) && (last === null || run.since > last.since)) {
       last = run;
     }
   }
