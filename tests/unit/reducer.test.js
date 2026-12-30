@@ -206,6 +206,11 @@ function keys(...keystrokes) {
   return keystrokes.map((keystroke) => ({ kind: "key", keystroke }));
 }
 
+/** The person chooses a target in the list.  @param {string} name @returns {Message[]} */
+function choosing(name) {
+  return [...keys("1"), { kind: "typed", field: "target", text: name }, ...keys("enter")];
+}
+
 /** @param {PanelState} state @param {Message[]} messages */
 function then(state, ...messages) {
   /** @type {import("../../mods/collie/state/reducer.js").Effect[]} */
@@ -389,14 +394,14 @@ test("a run that appears by itself is not chosen once the person put the keys el
   expect(then(REOPENED, ...keys("4"), newsAt(150, ...endedAt(60))).state).toMatchObject({ focus: "tab", chosen: { id: "a-1" } });
 });
 
-test("a tab opened by its number or a click leaves the run on show; tab goes to its row", () => {
-  for (const tab of /** @type {const} */ (["targets", "history", "dibs"])) {
+test("a tab opened by its number, a click or tab leaves the run on show", () => {
+  for (const tab of /** @type {const} */ (["history", "dibs"])) {
     const opened = then(ON_IOS, { kind: "tab-pressed", tab });
     expect(opened.state).toMatchObject({ tab, focus: "tab", chosen: { id: "ios-2" }, aim: null });
     expect(opened.effects).toEqual(tab === "history" ? [{ kind: "want", names: ["history"] }] : []);
   }
   expect(then(ON_IOS, ...keys("3")).state.chosen?.id).toBe("ios-2");
-  expect(then(ON_IOS, ...keys("shift-tab")).state.aim).toEqual({ name: "ios", dir: "/code/app", chosenBy: "person" });
+  expect(then(ON_IOS, ...keys("shift-tab")).state).toMatchObject({ focus: "tab", tab: "history", chosen: { id: "ios-2" }, aim: null });
 });
 
 test("a run on show says whether the panel or the person chose it", () => {
@@ -410,7 +415,8 @@ test("a run on show says whether the panel or the person chose it", () => {
     expect(byPerson.chosen?.chosenBy).toBe("person");
     expect(reduce(byPerson, newer).state.chosen?.chosenBy).toBe("person");
   }
-  expect(then(ON_IOS, ...keys("shift-tab")).state.chosen).toMatchObject({ id: "ios-2", chosenBy: "person" });
+  expect(then(ON_IOS, ...keys("shift-tab")).state.chosen).toMatchObject({ id: "ios-2", chosenBy: "panel" });
+  expect(then(ON_IOS, ...choosing("ios")).state.chosen).toMatchObject({ id: "ios-2", chosenBy: "person" });
 });
 
 test("tab passes over an open tab without rows", () => {
@@ -568,15 +574,191 @@ test("while the sidebar is hidden no key goes to a list that nobody sees; a tab'
   expect(tab.effects).toContainEqual({ kind: "save-sidebar", shown: true });
 });
 
-test("tab into the targets with an older run on show chooses its target's row", () => {
-  const older = then(
-    after({ kind: "reads", reads: READ }, news(process("web-1", { since: 5 }), process("ios-2", { kind: "app", since: 6 }))),
-    { kind: "past-pressed", run: "web-0" },
-    { kind: "tab-pressed", tab: "targets" },
-    { kind: "log-pressed", log: HELD },
-  ).state;
-  expect(older).toMatchObject({ focus: "log", aim: null, chosen: { id: "web-0" } });
-  expect(then(older, ...keys("tab")).state).toMatchObject({ focus: "tab", tab: "targets", aim: { name: "web", dir: "/code/app" } });
+/** The names in the open list of targets, and the one that is marked.  @param {PanelState} state */
+function listed({ open }) {
+  return open?.kind === "targets"
+    ? { names: open.rows.map(({ target }) => target.name), marked: open.at === null ? undefined : open.rows[open.at]?.target.name }
+    : null;
+}
+
+const WEB_AND_IOS = after(
+  { kind: "reads", reads: READ },
+  news(process("web-1", { since: 5 }), process("ios-2", { kind: "app", since: 6 })),
+);
+
+test("the list of targets opens on the target on show, by its key and by the header's button, and reads them again", () => {
+  const onIos = then(WEB_AND_IOS, { kind: "run-pressed", run: "ios-2" }).state;
+  for (const message of /** @type {Message[]} */ ([...keys("1"), { kind: "frame-pressed", does: "targets" }])) {
+    const { state, effects } = then(onIos, message);
+    expect(listed(state)).toEqual({ names: ["web", "ios"], marked: "ios" });
+    expect(effects).toEqual([
+      { kind: "type", field: "target" },
+      { kind: "want", names: ["targets"] },
+    ]);
+  }
+  const typing = then(onIos, ...keys("f")).state;
+  expect(listed(then(typing, { kind: "frame-pressed", does: "targets" }).state)?.marked).toBe("ios");
+});
+
+test("opening the list of targets, typing in it, moving in it and closing it change nothing else and start nothing", () => {
+  const before = then(WEB_AND_IOS, { kind: "log-moved", log: HELD }).state;
+  const open = then(
+    before,
+    ...keys("1", "r", "s", "q", "shift-p", "cmd-c", "down", "up", "tab", "shift-tab", "pagedown", "left", "right"),
+    { kind: "typed", field: "target", text: "IO" },
+    news(process("web-1", { since: 5 }), process("ios-2", { kind: "app", since: 6 }), process("ios-3", { kind: "app", since: 7 })),
+  );
+  expect(listed(open.state)).toEqual({ names: ["ios"], marked: "ios" });
+  expect(open.state.chosen).toMatchObject({ id: "web-1", chosenBy: "panel" });
+  const closed = then(open.state, ...keys("escape"));
+  expect(closed.state).toMatchObject({ open: null, aim: null, focus: "list", log: HELD, chosen: { id: "web-1", chosenBy: "panel" } });
+  expect(then(before, ...keys("1", "escape")).state).toEqual(before);
+  expect([...open.effects, ...closed.effects].map(({ kind }) => kind)).toEqual(["type", "want", "stop-typing"]);
+});
+
+test("enter and a click on a row show the target's newest run and give its log the keys; nothing starts", () => {
+  const typed = then(WEB_AND_IOS, ...keys("1"), { kind: "typed", field: "target", text: "io" }).state;
+  for (const message of /** @type {Message[]} */ ([...keys("enter"), { kind: "target-picked", name: "ios", dir: "/code/app" }])) {
+    const { state, effects } = then(typed, message);
+    expect(state).toMatchObject({ open: null, focus: "log", aim: { name: "ios", chosenBy: "person" }, chosen: { id: "ios-2" } });
+    expect(effects).toContainEqual({ kind: "follow", run: "ios-2" });
+    expect(startsOf({ state, effects })).toEqual([]);
+    expect(effects.filter(({ kind }) => kind === "ask")).toEqual([]);
+  }
+});
+
+test("without a match enter only says so; the arrows go round, and what is typed starts again at the first row", () => {
+  const none = then(WEB_AND_IOS, ...keys("1"), { kind: "typed", field: "target", text: "zz" }).state;
+  expect(then(none, ...keys("enter", "down", "up"))).toEqual({
+    state: none,
+    effects: [{ kind: "say", text: 'no target matching "zz"' }],
+  });
+  const without = after(read({ targets: { kind: "ready", value: [] } }));
+  expect(then(without, ...keys("1", "enter")).effects).toContainEqual({ kind: "say", text: "No targets found in /code/app" });
+  expect(listed(then(WEB_AND_IOS, ...keys("1", "up")).state)?.marked).toBe("ios");
+  expect(listed(then(WEB_AND_IOS, ...keys("1", "down", "down")).state)?.marked).toBe("web");
+  expect(listed(then(WEB_AND_IOS, ...keys("1", "down"), { kind: "typed", field: "target", text: "" }).state)?.marked).toBe("web");
+});
+
+test("targets that are read again keep the open list's rows until the answer, and the mark on its target after it", () => {
+  const { targets } = READ;
+  const open = then(WEB_AND_IOS, ...keys("1", "down")).state;
+  const loading = then(open, {
+    kind: "reads",
+    reads: { ...READ, targets: { kind: "loading", last: targets.kind === "ready" ? targets.value : null } },
+  }).state;
+  expect(listed(loading)).toEqual({ names: ["web", "ios"], marked: "ios" });
+  /** @param {string[]} names @returns {Message} */
+  const read = (...names) => ({
+    kind: "reads",
+    reads: { ...READ, targets: { kind: "ready", value: names.map((name) => target(name)) } },
+  });
+  expect(listed(then(loading, read("api", "web", "ios")).state)).toEqual({ names: ["api", "web", "ios"], marked: "ios" });
+  expect(listed(then(loading, read()).state)).toEqual({ names: [], marked: undefined });
+  const gone = then(loading, read("web")).state;
+  expect(listed(gone)).toEqual({ names: ["web"], marked: undefined });
+  expect(then(gone, ...keys("enter"))).toEqual({
+    state: gone,
+    effects: [{ kind: "say", text: "the highlighted target is gone: move to another first" }],
+  });
+  expect(listed(then(gone, ...keys("down")).state)?.marked).toBe("web");
+  expect(listed(then(gone, ...keys("up")).state)?.marked).toBe("web");
+});
+
+test("a click takes the target that was drawn there, also after its row moved, and says so when it is gone", () => {
+  const open = then(WEB_AND_IOS, ...keys("1")).state;
+  /** @type {Message} */
+  const clicked = { kind: "target-picked", name: "ios", dir: "/code/app" };
+  /** @param {import("../../mods/collie/core/protocol.js").Target[]} value @returns {Message} */
+  const answer = (...value) => ({ kind: "reads", reads: { ...READ, targets: { kind: "ready", value } } });
+  const elsewhere = target("ios", { dir: "/code/app/old" });
+  expect(then(open, answer(elsewhere, target("api"), target("ios"), target("web")), clicked).state.aim).toMatchObject({
+    name: "ios",
+    dir: "/code/app",
+  });
+  const gone = then(open, answer(elsewhere, target("web"))).state;
+  expect(then(gone, clicked)).toEqual({ state: gone, effects: [{ kind: "say", text: "ios is gone: choose another" }] });
+});
+
+test("a restart that ends while the list is open leaves the run on show, whose new one shows once the list is closed", () => {
+  const { state: pressed, effects } = then(WEB_AND_IOS, ...keys("r"));
+  const [first] = effects.flatMap((effect) => (effect.kind === "start" ? [effect] : []));
+  if (first === undefined) {
+    throw new Error("The press started nothing.");
+  }
+  const ran = /** @type {const} */ ({ kind: "started", run: process("web-3", { since: 9 }) });
+  const open = then(pressed, ...keys("1"), { kind: "started", start: first.start, turn: first.turn, ran, now: 0 });
+  expect(open.state.chosen?.id).toBe("web-1");
+  expect(open.effects).not.toContainEqual({ kind: "follow", run: "web-3" });
+  const closed = then(open.state, ...keys("escape"));
+  expect(closed.state.chosen?.id).toBe("web-3");
+  expect(closed.effects).toContainEqual({ kind: "follow", run: "web-3" });
+  const other = then(open.state, ...keys("down", "enter"));
+  expect(other.state.chosen?.id).toBe("ios-2");
+  expect(other.effects).not.toContainEqual({ kind: "follow", run: "web-3" });
+});
+
+test("collie's first whole answer changes no run under the open list; the live one shows once that is closed", () => {
+  const open = then(REOPENED, ...keys("1"), newsAt(150, ...endedAt(60)));
+  expect(open.state.chosen?.id).toBe("a-1");
+  expect(open.effects).not.toContainEqual({ kind: "follow", run: "b-2" });
+  expect(then(open.state, ...keys("escape")).state.chosen?.id).toBe("b-2");
+});
+
+/** Nothing runs here: the first target's last run is on show, and the keys go to it. */
+const FIRST_SCREEN = after({ kind: "reads", reads: READ }, news(process("web-1", { since: 5, state: "exited", code: 0, ended_at: 6 })));
+
+test("on the first screen the log keeps the keys once one is used there, so a run that starts later is not chosen by them", () => {
+  const moved = then(FIRST_SCREEN, ...keys("j"));
+  expect(moved.effects).toEqual([{ kind: "move-log", move: "down" }]);
+  const later = then(
+    moved.state,
+    news(process("web-1", { since: 5, state: "exited", code: 0, ended_at: 6 }), process("zed-2", { since: 9 })),
+    ...keys("j"),
+  );
+  expect(later.state.chosen?.id).toBe("web-1");
+  expect(later.effects).toContainEqual({ kind: "move-log", move: "down" });
+  expect(then(later.state, ...keys("s")).effects).not.toContainEqual(expect.objectContaining({ kind: "ask" }));
+});
+
+test("on the first screen a click in the log keeps the keys there too", () => {
+  const ended = process("web-1", { since: 5, state: "exited", code: 0, ended_at: 6 });
+  for (const clicked of /** @type {Message[]} */ ([
+    { kind: "field-focused", field: "filter" },
+    { kind: "open", what: "columns" },
+    { kind: "level", level: "error" },
+    { kind: "source", source: "app" },
+    { kind: "all-pressed" },
+  ])) {
+    const later = then(FIRST_SCREEN, clicked, { kind: "close" }, news(ended, process("zed-2", { since: 9 })), ...keys("j"));
+    expect(later.state).toMatchObject({ focus: "log", chosen: { id: "web-1" } });
+    expect(later.effects).toContainEqual({ kind: "move-log", move: "down" });
+  }
+});
+
+test("on the first screen esc gives the keys to the history", () => {
+  expect(FIRST_SCREEN.focus).toBe("list");
+  expect(then(FIRST_SCREEN, ...keys("escape")).state).toMatchObject({ focus: "tab", tab: "history", chosen: { id: "web-1" } });
+});
+
+test("the target on show stays on its run while the list is open, and shows its newest one once that is closed", () => {
+  const older = process("web-1", { since: 5, state: "exited", ended_at: 6 });
+  const { state, effects } = then(
+    after({ kind: "reads", reads: READ }, news(older)),
+    ...choosing("web"),
+    ...keys("1"),
+    news(older, process("web-2", { since: 7 })),
+  );
+  expect(state.chosen?.id).toBe("web-1");
+  expect(effects).not.toContainEqual({ kind: "follow", run: "web-2" });
+  expect(then(state, ...keys("escape")).state.chosen?.id).toBe("web-2");
+});
+
+test("by itself the panel shows this worktree's first live run, else the first target, never another worktree's run", () => {
+  const elsewhere = process("web-7", { since: 0, dir: "/code/other", worktree: "/code/other" });
+  const none = after({ kind: "reads", reads: READ }, news(elsewhere));
+  expect(none).toMatchObject({ chosen: null, aim: { name: "web", dir: "/code/app", chosenBy: "panel" } });
+  expect(after({ kind: "reads", reads: READ }, news(elsewhere, process("ios-2", { kind: "app" }))).chosen?.id).toBe("ios-2");
 });
 
 /** @type {[import("../../mods/collie/flows/run.js").Ran, string][]} */
@@ -665,13 +847,8 @@ const RESULTS = new Map([
 ]);
 /** @type {import("../../mods/collie/flows/reads.js").FolderReads} */
 const WITH_TESTS = { ...READ, targets: { kind: "ready", value: [target("web"), target("unit", { kind: "test" })] } };
-/** A run of tests that has ended, chosen in the sidebar. */
-const SHOWN = after(
-  { kind: "reads", reads: WITH_TESTS },
-  news(ENDED),
-  { kind: "tests", results: RESULTS },
-  { kind: "target-pressed", target: UNIT },
-);
+/** A run of tests that has ended, whose target the person chose. */
+const SHOWN = after({ kind: "reads", reads: WITH_TESTS }, news(ENDED), { kind: "tests", results: RESULTS }, ...choosing("unit"));
 /** The same, with the keys in its tests. */
 const TESTS = then(SHOWN, ...keys("2")).state;
 
@@ -1071,7 +1248,7 @@ const RUNNING = after(
   { kind: "reads", reads: WITH_TESTS },
   news({ ...ENDED, state: "running", ended_at: null, tests: null }),
   { kind: "tests", results: RESULTS },
-  { kind: "target-pressed", target: UNIT },
+  ...choosing("unit"),
 );
 
 /** @type {[string, Message, Message][]} */
@@ -1153,10 +1330,8 @@ test("enter in the tests of a run that did not build goes to its errors, and F s
 test("one read is asked for: an ended run's own tests, else the newest of the target on show", () => {
   expect(testsShown(SHOWN)).toEqual([{ kind: "run", id: "unit-1" }]);
   expect(testsShown(RUNNING)).toEqual([{ kind: "target", ...UNIT }]);
-  expect(testsShown(after({ kind: "reads", reads: WITH_TESTS }, { kind: "target-pressed", target: UNIT }))).toEqual([
-    { kind: "target", ...UNIT },
-  ]);
-  expect(testsShown(then(SHOWN, { kind: "target-pressed", target: { name: "web", dir: "/code/app" } }).state)).toEqual([]);
+  expect(testsShown(after({ kind: "reads", reads: WITH_TESTS }, ...choosing("unit")))).toEqual([{ kind: "target", ...UNIT }]);
+  expect(testsShown(then(SHOWN, ...choosing("web")).state)).toEqual([]);
   expect(testsShown(OPENED)).toEqual([]);
 });
 
@@ -1183,7 +1358,7 @@ test("the lines are made anew only when the target, its results or an unfolded g
   const renewed = [
     ["other results", [{ kind: "tests", results: again }]],
     ["a group", keys("j", "j", "j", "right")],
-    ["another target", [{ kind: "target-pressed", target: { name: "web", dir: "/code/app" } }]],
+    ["another target", choosing("web")],
   ];
   for (const [what, messages] of renewed) {
     expect(then(TESTS, ...messages).state.tests.lines, what).not.toBe(TESTS.tests.lines);
@@ -1230,7 +1405,7 @@ test("without a run to go back to, the keys go to the list", () => {
     after({ kind: "reads", reads: READ }, news(process("web-1"))),
     { kind: "log-pressed", log: HELD },
     ...keys("p"),
-    { kind: "target-pressed", target: { name: "ios", dir: "/code/app" } },
+    ...choosing("ios"),
     { kind: "content-pressed", content: "problems" },
     ...keys("p"),
   );
@@ -1321,7 +1496,7 @@ test("a problem without a place shows its run's log at the end, and leaves the l
 const CHOICES = [
   ["the history", [{ kind: "past-pressed", run: "unit-1" }]],
   ["the history with the keys", [{ kind: "tab-pressed", tab: "history" }, ...keys("j")]],
-  ["the targets", [{ kind: "target-pressed", target: UNIT }]],
+  ["the targets", choosing("unit")],
 ];
 /** @type {import("../../mods/collie/flows/reads.js").FolderReads} */
 const WITH_FAILURES = {
@@ -1340,7 +1515,7 @@ test.each(CHOICES)("a run with failed tests that the person chooses in %s shows 
 
 test("tests that fail while the problems are on show leave them there", () => {
   const live = news({ ...ENDED, state: "running", ended_at: null, tests: null });
-  const open = after({ kind: "reads", reads: WITH_FAILURES }, live, { kind: "target-pressed", target: UNIT }, ...keys("p"));
+  const open = after({ kind: "reads", reads: WITH_FAILURES }, live, ...choosing("unit"), ...keys("p"));
   const { state } = then(open, news(ENDED));
   expect(state.chosen?.tests?.failed).toBe(2);
   expect(contentOf(state)?.kind).toBe("problems");

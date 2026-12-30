@@ -166,17 +166,18 @@ test("the docked panel is in the focused pane's folder, and goes along to anothe
   goTo(OTHER);
   await pass(1000);
   expect(yours(panel)).toEqual(["api"]);
+  await panel.press("1");
   expect(text(panel)).toContain('"of-other"');
   expect(app.peers.length).toBe(length);
 });
 
 test("the first drawing in another folder has nothing of the old one under the new name", async () => {
   const panel = await openLive();
-  expect(text(panel)).toContain('"of-app"');
+  expect(text(panel)).toContain('"web"');
   goTo(OTHER);
   panel.draw();
   expect(text(panel)).toContain('"other"');
-  expect(text(panel)).not.toContain('"of-app"');
+  expect(text(panel)).not.toContain('"web"');
   expect(yours(panel)).toEqual([]);
 });
 
@@ -202,10 +203,13 @@ test("an answer that comes after the switch changes nothing in the new folder, a
   await pass(1000);
   app.peer.say({ id: question?.["id"], result: { targets: [target("late", { dir: OTHER })] } });
   await pass(1000);
+  await panel.press("1");
   expect(text(panel)).toContain('"of-third"');
   expect(text(panel)).not.toContain('"late"');
+  await panel.press("escape");
   goTo(OTHER);
   await pass(1000);
+  await panel.press("1");
   expect(text(panel)).toContain('"late"');
 });
 
@@ -215,18 +219,35 @@ test("each folder has its own tab and search, and a return shows them and the la
   await panel.press("/");
   await panel.type("cart");
   await panel.press("enter");
-  expect(text(panel)).not.toContain('"of-app"');
+  expect(text(panel)).toContain('"no dibs"');
   goTo(OTHER);
   await pass(1500);
-  expect(text(panel)).toContain('"of-other"');
+  expect(text(panel)).toContain('"no ended runs"');
   expect(panel.input("search").value()).toBe("");
   app.answers.set("targets", () => null);
   goTo(APP);
   await pass(1000);
-  expect(text(panel)).not.toContain('"of-app"');
+  expect(text(panel)).toContain('"no dibs"');
   expect(panel.input("search").value()).toBe("cart");
   await panel.press("1");
   expect(text(panel)).toContain('"of-app"');
+});
+
+test("the open list of targets stays on its folder, and enter shows a target of that one", async () => {
+  const panel = await openLive();
+  await panel.press("1");
+  await panel.type("of");
+  goTo(OTHER);
+  await pass(1000);
+  expect(text(panel)).toContain('"1 of 1"');
+  expect(text(panel)).toContain('"of-app"');
+  await panel.press("enter");
+  await pass(1000);
+  expect(yours(panel)).toEqual(["api"]);
+  expect(text(panel)).not.toContain('"of-app"');
+  goTo(APP);
+  await pass(1000);
+  expect(text(panel)).toMatch(/id\("collie-name"\)[^]*?"of-app"/);
 });
 
 test("a shell that moves takes no search away that is being typed", async () => {
@@ -369,9 +390,10 @@ test("a target chosen just before the panel goes off screen is still saved", asy
   app.peer.say({ ...QUIET, cursor: "c2", processes: [process("web-1", { since: 3, port: 80 })] });
   await pass(900);
   await panel.press("1");
+  await panel.press("enter");
   await pass(8000);
   expect(connections()).toBe(0);
-  expect(app.shared.get("collie.targets")).toMatchObject([{ folder: APP, target: { name: "web" } }]);
+  expect(app.shared.get("collie.targets")).toMatchObject([{ folder: APP, target: { name: "of-app" } }]);
 });
 
 test("a panel that was off screen while its log was quiet comes back with no record lit up", async () => {
@@ -617,19 +639,24 @@ test("a key that works anywhere acts on what the docked panel shows, in the fold
   expect(deeds()).toEqual(["stop -- api-1"]);
 });
 
-test("a key that works anywhere obeys another project's run only once the person has chosen it", async () => {
-  const lone = "/code/lone";
-  app.files.set(`${lone}/.git/HEAD`, "ref: refs/heads/main\n");
+test("a key that works anywhere obeys a run of a folder beside it only once the person has chosen it", async () => {
+  const lone = "/code/lone/shop";
+  const beside = process("api-1", { dir: "/code/lone/api", worktree: "/code/lone" });
+  app.files.set("/code/lone/.git/HEAD", "ref: refs/heads/main\n");
   app.programs.set("--json targets", () => ({ code: 0, stdout: JSON.stringify({ targets: [target("shop", { dir: lone })] }) }));
-  app.programs.set("--json status", () => ({ code: 0, stdout: JSON.stringify({ processes: RUNS }) }));
+  app.programs.set("--json status", () => ({ code: 0, stdout: JSON.stringify({ processes: [beside] }) }));
   app.programs.set("--json history", () => ({ code: 0, stdout: '{"runs":[]}' }));
   app.programs.set("--json run ", () => ({ code: 0, stdout: JSON.stringify(process("shop-1", { dir: lone })) }));
   app.programs.set("--json stop ", () => ({ code: 0, stdout: '{"stopped":["api-1"]}' }));
   app.shared.set("collie.targets", [{ machine: null, folder: lone, target: { name: "shop", dir: lone } }]);
-  const panel = await openLive();
   goTo(lone);
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  await pass(1500);
+  app.peer.say({ ...QUIET, cursor: "c1", reset: true, processes: [beside] });
   await pass(1000);
-  expect(yours(panel)).toEqual([]);
+  expect(text(panel)).toMatch(/id\("collie-name"\)[^]*?"api"/);
   await panel.press("4");
   await globalKey("collie-run");
   await pass(3000);
@@ -638,6 +665,80 @@ test("a key that works anywhere obeys another project's run only once the person
   await globalKey("collie-stop");
   await pass(3000);
   expect(deeds()).toEqual(["run shop", "stop -- api-1"]);
+});
+
+/** The docked panel on a folder whose first target, a test, has ended while its server still runs. @param {{ elsewhere: typeof RUNS, chosen?: (panel: Panel) => Promise<void> }} given */
+async function endedBesideServer({ elsewhere, chosen = () => Promise.resolve() }) {
+  const server = process("server-2", { since: 5 });
+  const unit = process("unit-1", { kind: "test", since: 6 });
+  const ended = { ...unit, state: /** @type {const} */ ("exited"), code: 0, ended_at: 200_000 };
+  app.answers.set("targets", () => ({ result: { targets: [target("unit", { dir: APP, kind: "test" }), target("server", { dir: APP })] } }));
+  app.programs.set("--json status", () => ({ code: 0, stdout: JSON.stringify({ processes: [...elsewhere, server, ended] }) }));
+  app.programs.set("--json stop ", () => ({ code: 0, stdout: '{"stopped":["server-2"]}' }));
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  await pass(1500);
+  app.peer.say({ ...QUIET, cursor: "c1", reset: true, processes: elsewhere });
+  await pass(1000);
+  app.peer.say({ ...QUIET, cursor: "c2", reset: true, processes: [...elsewhere, server, unit] });
+  await pass(1000);
+  await chosen(panel);
+  app.peer.say({ ...QUIET, cursor: "c3", reset: true, processes: [...elsewhere, server, ended] });
+  await pass(1000);
+  expect(text(panel)).toMatch(/id\("collie-name"\)[^]*?"unit"/);
+  await globalKey("collie-stop");
+  await pass(3000);
+}
+
+test.each([
+  ["other projects have runs", RUNS.slice(1)],
+  ["nothing runs elsewhere", []],
+])("cmd-. passes over an ended target that the panel shows by itself, when %s", async (_, elsewhere) => {
+  await endedBesideServer({ elsewhere });
+  expect(deeds()).toEqual(["stop -- server-2"]);
+});
+
+test.each([
+  [
+    "target",
+    async (/** @type {Panel} */ panel) => {
+      await panel.press("1");
+      await panel.press("enter");
+    },
+  ],
+  ["run", (/** @type {Panel} */ panel) => panel.does("collie-run-unit-1", "on_click", {})],
+])("cmd-. obeys an ended %s that the person chose, and stops nothing else", async (_, chosen) => {
+  await endedBesideServer({ elsewhere: RUNS.slice(1), chosen });
+  expect(deeds()).toEqual([]);
+  expect(app.messages.map(({ title }) => title)).toEqual(["this run of unit has ended"]);
+});
+
+test.each([
+  ["cmd-r runs it", "collie-run", ["server", "unit", "e2e", "lint"], "run server"],
+  ["cmd-u runs it when it is a test", "collie-test", ["unit", "e2e", "server", "lint"], "run unit"],
+  ["cmd-u runs the folder's last test when it is none", "collie-test", ["server", "unit", "e2e", "lint"], "run e2e"],
+])("other projects have runs and the panel shows the folder's first target by itself: %s", async (_, key, names, deed) => {
+  const targets = names.map((name) => target(name, { dir: APP, kind: name === "unit" || name === "e2e" ? "test" : "dev-server" }));
+  const ended = { state: /** @type {const} */ ("exited"), code: 0, ended_at: 200_000 };
+  const past = [process("e2e-1", { kind: "test", since: 6, ...ended }), process("unit-1", { kind: "test", since: 5, ...ended })];
+  app.answers.set("targets", () => ({ result: { targets } }));
+  app.answers.set("history", () => ({ result: { runs: past } }));
+  app.programs.set("--json targets", () => ({ code: 0, stdout: JSON.stringify({ targets }) }));
+  app.programs.set("--json status", () => ({ code: 0, stdout: JSON.stringify({ processes: RUNS.slice(1) }) }));
+  app.programs.set("--json history", () => ({ code: 0, stdout: JSON.stringify({ runs: past }) }));
+  app.programs.set("--json run ", () => ({ code: 0, stdout: JSON.stringify(process("server-1")) }));
+  app.shared.set("collie.targets", [{ machine: null, folder: APP, target: { name: "lint", dir: APP } }]);
+  const panel = await openPanel();
+  panels.push(panel);
+  panel.draw();
+  await pass(1500);
+  app.peer.say({ ...QUIET, cursor: "c1", reset: true, processes: RUNS.slice(1) });
+  await pass(1000);
+  expect(text(panel)).toMatch(new RegExp(`id\\("collie-name"\\)[^]*?"${String(names[0])}"`));
+  await globalKey(key);
+  await pass(3000);
+  expect(deeds()).toEqual([deed]);
 });
 
 test("a panel in a split keeps its folder while the docked one goes along and hides, and both use one connection", async () => {

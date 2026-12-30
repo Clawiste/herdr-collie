@@ -111,6 +111,18 @@ test("a run there is on show with its log, and the header names the machine", as
   expect(app.started.filter(({ on: where, line }) => where !== machine && !line.startsWith("hc "))).toEqual([]);
 });
 
+test("the list of targets there opens with what is known, reads it again there, and starts nothing", async () => {
+  const panel = await live();
+  const before = told("targets").length;
+  await press(panel, "1");
+  expect(on(panel)).toContain('"2 of 2"');
+  expect(told("targets")).toHaveLength(before + 1);
+  await panel.type("io");
+  await press(panel, "enter");
+  expect(on(panel)).toMatch(/id\("collie-name"\)[^]*?"ios"/);
+  expect([...told("run"), ...told("stop")]).toEqual([]);
+});
+
 test("a key pressed right after the first drawing is done while the machine has not answered yet, and not again once it has", async () => {
   const panel = await openPanel();
   panels.push(panel);

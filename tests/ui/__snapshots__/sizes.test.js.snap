@@ -3,28 +3,19 @@
 exports[`the log at 280 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -47,7 +38,9 @@ exports[`the log at 280 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
             id("collie-fact-1")
               "up 12m"
@@ -113,28 +106,19 @@ exports[`the log at 280 by 800 1`] = `
 exports[`the log at 368 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -157,7 +141,9 @@ exports[`the log at 368 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
               "you · up 12m"
               id("collie-run-target")
@@ -227,28 +213,19 @@ exports[`the log at 368 by 800 1`] = `
 exports[`the log at 519 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -271,7 +248,9 @@ exports[`the log at 519 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
               "you · up 12m"
               id("collie-run-target")
@@ -331,12 +310,12 @@ exports[`the log at 519 by 800 1`] = `
           id("collie-hint-→")
             "→"
             "section"
+          id("collie-hint-1")
+            "1"
+            "target"
           id("collie-hint-r")
             "r"
             "restart"
-          id("collie-hint-s")
-            "s"
-            "stop"
       id("collie-help")
           "?"
         "keys"
@@ -347,28 +326,19 @@ exports[`the log at 519 by 800 1`] = `
 exports[`the log at 520 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-targets")
-                "Targets"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-look-again")
-                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-targets")
-                h(28)
-                  h(18)
-                      "a-target-with-a-very-long-name-文字"
-                      "running"
-                h(28)
+              id("collie-tab-rows-history")
+                h(46)
                   h(18)
                       "unit"
+                      ""
                       "✗ 101"
-                h(28)
                   h(18)
-                      "app"
-                      "–"
+                    "4m ago · 1m0s"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -391,7 +361,9 @@ exports[`the log at 520 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -451,12 +423,12 @@ exports[`the log at 520 by 800 1`] = `
           id("collie-hint-→")
             "→"
             "section"
+          id("collie-hint-1")
+            "1"
+            "target"
           id("collie-hint-r")
             "r"
             "restart"
-          id("collie-hint-s")
-            "s"
-            "stop"
       id("collie-help")
           "?"
         "keys"
@@ -467,28 +439,19 @@ exports[`the log at 520 by 800 1`] = `
 exports[`the log at 859 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-targets")
-                "Targets"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-look-again")
-                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-targets")
-                h(28)
-                  h(18)
-                      "a-target-with-a-very-long-name-文字"
-                      "running"
-                h(28)
+              id("collie-tab-rows-history")
+                h(46)
                   h(18)
                       "unit"
+                      ""
                       "✗ 101"
-                h(28)
                   h(18)
-                      "app"
-                      "–"
+                    "4m ago · 1m0s"
         id("collie-running-block") w(387)
               "RUNNING · 2"
               ""
@@ -511,7 +474,9 @@ exports[`the log at 859 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻ Restart"
               id("collie-stop")
@@ -571,6 +536,9 @@ exports[`the log at 859 by 800 1`] = `
           id("collie-hint-→")
             "→"
             "section"
+          id("collie-hint-1")
+            "1"
+            "target"
           id("collie-hint-r")
             "r"
             "restart"
@@ -580,9 +548,6 @@ exports[`the log at 859 by 800 1`] = `
           id("collie-hint-o")
             "o"
             "open"
-          id("collie-hint-a")
-            "a"
-            "terminal"
       id("collie-help")
           "?"
         "keys"
@@ -593,28 +558,19 @@ exports[`the log at 859 by 800 1`] = `
 exports[`the log at 860 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -637,7 +593,9 @@ exports[`the log at 860 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -697,6 +655,9 @@ exports[`the log at 860 by 800 1`] = `
           id("collie-hint-→")
             "→"
             "section"
+          id("collie-hint-1")
+            "1"
+            "target"
           id("collie-hint-r")
             "r"
             "restart"
@@ -706,9 +667,6 @@ exports[`the log at 860 by 800 1`] = `
           id("collie-hint-o")
             "o"
             "open"
-          id("collie-hint-a")
-            "a"
-            "terminal"
       id("collie-help")
           "?"
         "keys"
@@ -719,28 +677,19 @@ exports[`the log at 860 by 800 1`] = `
 exports[`the log at 1400 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -763,7 +712,9 @@ exports[`the log at 1400 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
               "you · up 12m"
               id("collie-run-target")
@@ -823,6 +774,9 @@ exports[`the log at 1400 by 800 1`] = `
           id("collie-hint-→")
             "→"
             "section"
+          id("collie-hint-1")
+            "1"
+            "target"
           id("collie-hint-r")
             "r"
             "restart"
@@ -832,9 +786,6 @@ exports[`the log at 1400 by 800 1`] = `
           id("collie-hint-o")
             "o"
             "open"
-          id("collie-hint-a")
-            "a"
-            "terminal"
       id("collie-help")
           "?"
         "keys"
@@ -845,28 +796,19 @@ exports[`the log at 1400 by 800 1`] = `
 exports[`the log at 280 by 300 1`] = `
 "id("collie-panel")
       h(121)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -889,7 +831,9 @@ exports[`the log at 280 by 300 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -931,28 +875,19 @@ exports[`the log at 280 by 300 1`] = `
 exports[`the log at 520 by 240 1`] = `
 "id("collie-panel")
       h(83)
-              id("collie-tab-targets")
-                "Targets"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-look-again")
-                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-targets")
-                h(28)
-                  h(18)
-                      "a-target-with-a-very-long-name-文字"
-                      "running"
-                h(28)
+              id("collie-tab-rows-history")
+                h(46)
                   h(18)
                       "unit"
+                      ""
                       "✗ 101"
-                h(28)
                   h(18)
-                      "app"
-                      "–"
+                    "4m ago · 1m0s"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -975,7 +910,9 @@ exports[`the log at 520 by 240 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -1012,12 +949,12 @@ exports[`the log at 520 by 240 1`] = `
           id("collie-hint-→")
             "→"
             "section"
+          id("collie-hint-1")
+            "1"
+            "target"
           id("collie-hint-r")
             "r"
             "restart"
-          id("collie-hint-s")
-            "s"
-            "stop"
       id("collie-help")
           "?"
         "keys"
@@ -1028,28 +965,19 @@ exports[`the log at 520 by 240 1`] = `
 exports[`the log at 1400 by 200 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -1072,7 +1000,9 @@ exports[`the log at 1400 by 200 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻ Restart"
               id("collie-stop")
@@ -1109,6 +1039,9 @@ exports[`the log at 1400 by 200 1`] = `
           id("collie-hint-→")
             "→"
             "section"
+          id("collie-hint-1")
+            "1"
+            "target"
           id("collie-hint-r")
             "r"
             "restart"
@@ -1118,9 +1051,6 @@ exports[`the log at 1400 by 200 1`] = `
           id("collie-hint-o")
             "o"
             "open"
-          id("collie-hint-a")
-            "a"
-            "terminal"
       id("collie-help")
           "?"
         "keys"
@@ -1131,28 +1061,19 @@ exports[`the log at 1400 by 200 1`] = `
 exports[`the log with a filter being typed at 280 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -1175,7 +1096,9 @@ exports[`the log with a filter being typed at 280 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
             id("collie-fact-1")
               "up 12m"
@@ -1233,28 +1156,19 @@ exports[`the log with a filter being typed at 280 by 800 1`] = `
 exports[`the log with a filter being typed at 368 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -1277,7 +1191,9 @@ exports[`the log with a filter being typed at 368 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
               "you · up 12m"
               id("collie-run-target")
@@ -1339,28 +1255,19 @@ exports[`the log with a filter being typed at 368 by 800 1`] = `
 exports[`the log with a filter being typed at 519 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -1383,7 +1290,9 @@ exports[`the log with a filter being typed at 519 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
               "you · up 12m"
               id("collie-run-target")
@@ -1445,28 +1354,19 @@ exports[`the log with a filter being typed at 519 by 800 1`] = `
 exports[`the log with a filter being typed at 520 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-targets")
-                "Targets"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-look-again")
-                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-targets")
-                h(28)
-                  h(18)
-                      "a-target-with-a-very-long-name-文字"
-                      "running"
-                h(28)
+              id("collie-tab-rows-history")
+                h(46)
                   h(18)
                       "unit"
+                      ""
                       "✗ 101"
-                h(28)
                   h(18)
-                      "app"
-                      "–"
+                    "4m ago · 1m0s"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -1489,7 +1389,9 @@ exports[`the log with a filter being typed at 520 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -1551,28 +1453,19 @@ exports[`the log with a filter being typed at 520 by 800 1`] = `
 exports[`the log with a filter being typed at 859 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-targets")
-                "Targets"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-look-again")
-                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-targets")
-                h(28)
-                  h(18)
-                      "a-target-with-a-very-long-name-文字"
-                      "running"
-                h(28)
+              id("collie-tab-rows-history")
+                h(46)
                   h(18)
                       "unit"
+                      ""
                       "✗ 101"
-                h(28)
                   h(18)
-                      "app"
-                      "–"
+                    "4m ago · 1m0s"
         id("collie-running-block") w(387)
               "RUNNING · 2"
               ""
@@ -1595,7 +1488,9 @@ exports[`the log with a filter being typed at 859 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻ Restart"
               id("collie-stop")
@@ -1657,28 +1552,19 @@ exports[`the log with a filter being typed at 859 by 800 1`] = `
 exports[`the log with a filter being typed at 860 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -1701,7 +1587,9 @@ exports[`the log with a filter being typed at 860 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -1763,28 +1651,19 @@ exports[`the log with a filter being typed at 860 by 800 1`] = `
 exports[`the log with a filter being typed at 1400 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -1807,7 +1686,9 @@ exports[`the log with a filter being typed at 1400 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
               "you · up 12m"
               id("collie-run-target")
@@ -1869,28 +1750,19 @@ exports[`the log with a filter being typed at 1400 by 800 1`] = `
 exports[`the log with a filter being typed at 280 by 300 1`] = `
 "id("collie-panel")
       h(121)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -1913,7 +1785,9 @@ exports[`the log with a filter being typed at 280 by 300 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -1954,28 +1828,19 @@ exports[`the log with a filter being typed at 280 by 300 1`] = `
 exports[`the log with a filter being typed at 520 by 240 1`] = `
 "id("collie-panel")
       h(83)
-              id("collie-tab-targets")
-                "Targets"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-look-again")
-                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-targets")
-                h(28)
-                  h(18)
-                      "a-target-with-a-very-long-name-文字"
-                      "running"
-                h(28)
+              id("collie-tab-rows-history")
+                h(46)
                   h(18)
                       "unit"
+                      ""
                       "✗ 101"
-                h(28)
                   h(18)
-                      "app"
-                      "–"
+                    "4m ago · 1m0s"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -1998,7 +1863,9 @@ exports[`the log with a filter being typed at 520 by 240 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -2044,28 +1911,19 @@ exports[`the log with a filter being typed at 520 by 240 1`] = `
 exports[`the log with a filter being typed at 1400 by 200 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -2088,7 +1946,9 @@ exports[`the log with a filter being typed at 1400 by 200 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻ Restart"
               id("collie-stop")
@@ -2149,7 +2009,9 @@ exports[`the lists hidden at 280 by 800 1`] = `
 "id("collie-panel")
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
             id("collie-fact-1")
               "up 12m"
@@ -2213,7 +2075,9 @@ exports[`the lists hidden at 368 by 800 1`] = `
 "id("collie-panel")
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
               "you · up 12m"
               id("collie-run-target")
@@ -2276,7 +2140,9 @@ exports[`the lists hidden at 519 by 800 1`] = `
 "id("collie-panel")
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
               "you · up 12m"
               id("collie-run-target")
@@ -2341,7 +2207,9 @@ exports[`the lists hidden at 520 by 800 1`] = `
               "☰"
             id("collie-running")
               "⟳ 2 running"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -2418,7 +2286,9 @@ exports[`the lists hidden at 859 by 800 1`] = `
               "☰"
             id("collie-running")
               "⟳ 2 running"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻ Restart"
               id("collie-stop")
@@ -2482,12 +2352,12 @@ exports[`the lists hidden at 859 by 800 1`] = `
           id("collie-hint-cmd-c")
             "cmd-c"
             "copy"
+          id("collie-hint-1")
+            "1"
+            "target"
           id("collie-hint-/")
             "/"
             "search"
-          id("collie-hint-f")
-            "f"
-            "filter"
       id("collie-help")
           "?"
         "keys"
@@ -2501,7 +2371,9 @@ exports[`the lists hidden at 860 by 800 1`] = `
               "☰"
             id("collie-running")
               "⟳ 2 running"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻ Restart"
               id("collie-stop")
@@ -2565,12 +2437,12 @@ exports[`the lists hidden at 860 by 800 1`] = `
           id("collie-hint-cmd-c")
             "cmd-c"
             "copy"
+          id("collie-hint-1")
+            "1"
+            "target"
           id("collie-hint-/")
             "/"
             "search"
-          id("collie-hint-f")
-            "f"
-            "filter"
       id("collie-help")
           "?"
         "keys"
@@ -2584,7 +2456,9 @@ exports[`the lists hidden at 1400 by 800 1`] = `
               "☰"
             id("collie-running")
               "⟳ 2 running"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
               "you · up 12m"
               id("collie-run-target")
@@ -2648,12 +2522,12 @@ exports[`the lists hidden at 1400 by 800 1`] = `
           id("collie-hint-cmd-c")
             "cmd-c"
             "copy"
+          id("collie-hint-1")
+            "1"
+            "target"
           id("collie-hint-/")
             "/"
             "search"
-          id("collie-hint-f")
-            "f"
-            "filter"
       id("collie-help")
           "?"
         "keys"
@@ -2665,7 +2539,9 @@ exports[`the lists hidden at 280 by 300 1`] = `
 "id("collie-panel")
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
             id("collie-fact-1")
               "up 12m"
@@ -2710,7 +2586,9 @@ exports[`the lists hidden at 520 by 240 1`] = `
               "☰"
             id("collie-running")
               "⟳ 2 running"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -2764,7 +2642,9 @@ exports[`the lists hidden at 1400 by 200 1`] = `
               "☰"
             id("collie-running")
               "⟳ 2 running"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻ Restart"
               id("collie-stop")
@@ -2805,12 +2685,12 @@ exports[`the lists hidden at 1400 by 200 1`] = `
           id("collie-hint-cmd-c")
             "cmd-c"
             "copy"
+          id("collie-hint-1")
+            "1"
+            "target"
           id("collie-hint-/")
             "/"
             "search"
-          id("collie-hint-f")
-            "f"
-            "filter"
       id("collie-help")
           "?"
         "keys"
@@ -2821,28 +2701,19 @@ exports[`the lists hidden at 1400 by 200 1`] = `
 exports[`the tests at 280 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -2865,7 +2736,9 @@ exports[`the tests at 280 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "unit"
+            id("collie-name")
+                  "unit"
+                  "▾"
               "crashed (101)"
             id("collie-fact-1")
               "took 1m"
@@ -2938,28 +2811,19 @@ exports[`the tests at 280 by 800 1`] = `
 exports[`the tests at 368 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -2982,7 +2846,9 @@ exports[`the tests at 368 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "unit"
+            id("collie-name")
+                  "unit"
+                  "▾"
               "crashed (101)"
               "you · took 1m"
               id("collie-run-target")
@@ -3057,28 +2923,19 @@ exports[`the tests at 368 by 800 1`] = `
 exports[`the tests at 519 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -3101,7 +2958,9 @@ exports[`the tests at 519 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "unit"
+            id("collie-name")
+                  "unit"
+                  "▾"
               "crashed (101)"
               "you · took 1m"
               id("collie-run-target")
@@ -3179,28 +3038,19 @@ exports[`the tests at 519 by 800 1`] = `
 exports[`the tests at 520 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-targets")
-                "Targets"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-look-again")
-                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-targets")
-                h(28)
-                  h(18)
-                      "a-target-with-a-very-long-name-文字"
-                      "running"
-                h(28)
+              id("collie-tab-rows-history")
+                h(46)
                   h(18)
                       "unit"
+                      ""
                       "✗ 101"
-                h(28)
                   h(18)
-                      "app"
-                      "–"
+                    "4m ago · 1m0s"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -3223,7 +3073,9 @@ exports[`the tests at 520 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "unit"
+            id("collie-name")
+                  "unit"
+                  "▾"
               id("collie-run-target")
                 "↻ Rerun it"
               id("collie-run-failed")
@@ -3301,28 +3153,19 @@ exports[`the tests at 520 by 800 1`] = `
 exports[`the tests at 859 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-targets")
-                "Targets"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-look-again")
-                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-targets")
-                h(28)
-                  h(18)
-                      "a-target-with-a-very-long-name-文字"
-                      "running"
-                h(28)
+              id("collie-tab-rows-history")
+                h(46)
                   h(18)
                       "unit"
+                      ""
                       "✗ 101"
-                h(28)
                   h(18)
-                      "app"
-                      "–"
+                    "4m ago · 1m0s"
         id("collie-running-block") w(387)
               "RUNNING · 2"
               ""
@@ -3345,7 +3188,9 @@ exports[`the tests at 859 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "unit"
+            id("collie-name")
+                  "unit"
+                  "▾"
               "crashed (101)"
               "you · took 1m"
               id("collie-run-target")
@@ -3432,28 +3277,19 @@ exports[`the tests at 859 by 800 1`] = `
 exports[`the tests at 860 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -3476,7 +3312,9 @@ exports[`the tests at 860 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "unit"
+            id("collie-name")
+                  "unit"
+                  "▾"
               id("collie-run-target")
                 "↻ Rerun it"
               id("collie-run-failed")
@@ -3563,28 +3401,19 @@ exports[`the tests at 860 by 800 1`] = `
 exports[`the tests at 1400 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -3607,7 +3436,9 @@ exports[`the tests at 1400 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "unit"
+            id("collie-name")
+                  "unit"
+                  "▾"
               "crashed (101)"
               "you · took 1m"
               id("collie-run-target")
@@ -3694,28 +3525,19 @@ exports[`the tests at 1400 by 800 1`] = `
 exports[`the tests at 280 by 300 1`] = `
 "id("collie-panel")
       h(121)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -3738,7 +3560,9 @@ exports[`the tests at 280 by 300 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "unit"
+            id("collie-name")
+                  "unit"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-run-failed")
@@ -3808,28 +3632,19 @@ exports[`the tests at 280 by 300 1`] = `
 exports[`the tests at 520 by 240 1`] = `
 "id("collie-panel")
       h(83)
-              id("collie-tab-targets")
-                "Targets"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-look-again")
-                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-targets")
-                h(28)
-                  h(18)
-                      "a-target-with-a-very-long-name-文字"
-                      "running"
-                h(28)
+              id("collie-tab-rows-history")
+                h(46)
                   h(18)
                       "unit"
+                      ""
                       "✗ 101"
-                h(28)
                   h(18)
-                      "app"
-                      "–"
+                    "4m ago · 1m0s"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -3852,7 +3667,9 @@ exports[`the tests at 520 by 240 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "unit"
+            id("collie-name")
+                  "unit"
+                  "▾"
               id("collie-run-target")
                 "↻ Rerun it"
               id("collie-run-failed")
@@ -3928,28 +3745,19 @@ exports[`the tests at 520 by 240 1`] = `
 exports[`the tests at 1400 by 200 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -3972,7 +3780,9 @@ exports[`the tests at 1400 by 200 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "unit"
+            id("collie-name")
+                  "unit"
+                  "▾"
               id("collie-run-target")
                 "↻ Rerun it"
               id("collie-run-failed")
@@ -4054,31 +3864,22 @@ exports[`the tests at 1400 by 200 1`] = `
         "×""
 `;
 
-exports[`the problems at 280 by 800 1`] = `
+exports[`the list of targets at 280 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -4101,7 +3902,1213 @@ exports[`the problems at 280 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              "running :8080"
+            id("collie-fact-1")
+              "up 12m"
+              id("collie-run-target")
+                "↻"
+              id("collie-stop")
+                "■"
+              id("collie-open")
+                "↗"
+              id("collie-terminal")
+                "→"
+              id("collie-mark")
+                "⚑"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+                id("collie-all")
+                  "All"
+                id("collie-level-error")
+                  "Err"
+                id("collie-level-warn")
+                  "Warn"
+                id("collie-level-info")
+                  "Info"
+                id("collie-source-build")
+                  "Build"
+                id("collie-source-stdout")
+                  "Out"
+                id("collie-source-stderr")
+                  "Err"
+            id("collie-metadata")
+              "Meta ▾"
+            id("collie-search") w(57.360000000000014) h(26)
+            id("collie-open-filter")
+              "Filter"
+            id("collie-clear")
+              "Clear"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+            "type"
+            "filter"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×"
+  id("collie-sheet")
+      id("collie-pick-list") w(400)
+            "Target"
+          id("collie-target-input") h(26)
+            "3 of 3"
+          id("collie-picks")
+            id("collie-pick-/code/app/a-target-with-a-very-long-name-文字") h(28)
+                "a-target-with-a-very-long-name-文字"
+                "•"
+                "running · 12m"
+            id("collie-pick-/code/app/unit") h(28)
+                "unit"
+                "✗ 34 failed · 4m"
+            id("collie-pick-/code/app/app") h(28)
+                "app"
+                "never run"
+            "enter"
+          "choose"
+            "esc"
+          "close""
+`;
+
+exports[`the list of targets at 368 by 800 1`] = `
+"id("collie-panel")
+      h(340)
+            id("collie-tab-history")
+              "History"
+            id("collie-tab-dibs")
+              "Dibs"
+          id("collie-tab-area")
+            id("collie-tab-rows-history")
+              h(46)
+                h(18)
+                    "unit"
+                    ""
+                    "✗ 101"
+                h(18)
+                  "4m ago · 1m0s"
+        id("collie-running-block")
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              "running :8080"
+              "you · up 12m"
+              id("collie-run-target")
+                "↻"
+              id("collie-stop")
+                "■"
+              id("collie-open")
+                "↗"
+              id("collie-terminal")
+                "→"
+              id("collie-mark")
+                "⚑"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+                id("collie-all")
+                  "All"
+                id("collie-level-error")
+                  "Err"
+                id("collie-level-warn")
+                  "Warn"
+                id("collie-level-info")
+                  "Info 3"
+                id("collie-source-build")
+                  "Build"
+                id("collie-source-stdout")
+                  "Out"
+                id("collie-source-stderr")
+                  "Err"
+            id("collie-metadata")
+              "Meta ▾"
+            id("collie-search") w(130) h(26)
+            id("collie-open-filter")
+              "Filter"
+            id("collie-clear")
+              "Clear"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+            "type"
+            "filter"
+          id("collie-hint-↑")
+            "↑"
+          id("collie-hint-↓")
+            "↓"
+            "move"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×"
+  id("collie-sheet")
+      id("collie-pick-list") w(400)
+            "Target"
+          id("collie-target-input") h(26)
+            "3 of 3"
+          id("collie-picks")
+            id("collie-pick-/code/app/a-target-with-a-very-long-name-文字") h(28)
+                "a-target-with-a-very-long-name-文字"
+                "•"
+                "running · 12m"
+            id("collie-pick-/code/app/unit") h(28)
+                "unit"
+                "✗ 34 failed · 4m"
+            id("collie-pick-/code/app/app") h(28)
+                "app"
+                "never run"
+            "enter"
+          "choose"
+            "esc"
+          "close""
+`;
+
+exports[`the list of targets at 519 by 800 1`] = `
+"id("collie-panel")
+      h(340)
+            id("collie-tab-history")
+              "History"
+            id("collie-tab-dibs")
+              "Dibs"
+          id("collie-tab-area")
+            id("collie-tab-rows-history")
+              h(46)
+                h(18)
+                    "unit"
+                    ""
+                    "✗ 101"
+                h(18)
+                  "4m ago · 1m0s"
+        id("collie-running-block")
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              "running :8080"
+              "you · up 12m"
+              id("collie-run-target")
+                "↻"
+              id("collie-stop")
+                "■"
+              id("collie-open")
+                "↗"
+              id("collie-terminal")
+                "→"
+              id("collie-mark")
+                "⚑"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+                id("collie-all")
+                  "All"
+                id("collie-level-error")
+                  "Err"
+                id("collie-level-warn")
+                  "Warn"
+                id("collie-level-info")
+                  "Info 3"
+                id("collie-source-build")
+                  "Build"
+                id("collie-source-stdout")
+                  "Out"
+                id("collie-source-stderr")
+                  "Err"
+            id("collie-metadata")
+              "Meta ▾"
+            id("collie-search") w(130) h(26)
+            id("collie-open-filter")
+              "Filter"
+            id("collie-clear")
+              "Clear"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+            "type"
+            "filter"
+          id("collie-hint-↑")
+            "↑"
+          id("collie-hint-↓")
+            "↓"
+            "move"
+          id("collie-hint-enter")
+            "enter"
+            "choose"
+          id("collie-hint-esc")
+            "esc"
+            "close"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×"
+  id("collie-sheet")
+      id("collie-pick-list") w(400)
+            "Target"
+          id("collie-target-input") h(26)
+            "3 of 3"
+          id("collie-picks")
+            id("collie-pick-/code/app/a-target-with-a-very-long-name-文字") h(28)
+                "a-target-with-a-very-long-name-文字"
+                "•"
+                "running · 12m"
+            id("collie-pick-/code/app/unit") h(28)
+                "unit"
+                "✗ 34 failed · 4m"
+            id("collie-pick-/code/app/app") h(28)
+                "app"
+                "never run"
+            "enter"
+          "choose"
+            "esc"
+          "close""
+`;
+
+exports[`the list of targets at 520 by 800 1`] = `
+"id("collie-panel")
+      h(260)
+              id("collie-tab-history")
+                "History"
+              id("collie-tab-dibs")
+                "Dibs"
+            id("collie-tab-area")
+              id("collie-tab-rows-history")
+                h(46)
+                  h(18)
+                      "unit"
+                      ""
+                      "✗ 101"
+                  h(18)
+                    "4m ago · 1m0s"
+        id("collie-running-block") w(234)
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              id("collie-run-target")
+                "↻"
+              id("collie-stop")
+                "■"
+              id("collie-open")
+                "↗"
+              id("collie-terminal")
+                "→"
+              id("collie-mark")
+                "⚑"
+              "running :8080"
+              "you · up 12m"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+                id("collie-all")
+                  "All"
+                id("collie-level-error")
+                  "Err"
+                id("collie-level-warn")
+                  "Warn"
+                id("collie-level-info")
+                  "Info 3"
+                id("collie-source-build")
+                  "Build"
+                id("collie-source-stdout")
+                  "Out"
+                id("collie-source-stderr")
+                  "Err"
+            id("collie-metadata")
+              "Meta ▾"
+            id("collie-search") w(130) h(26)
+            id("collie-open-filter")
+              "Filter"
+            id("collie-clear")
+              "Clear"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+            "type"
+            "filter"
+          id("collie-hint-↑")
+            "↑"
+          id("collie-hint-↓")
+            "↓"
+            "move"
+          id("collie-hint-enter")
+            "enter"
+            "choose"
+          id("collie-hint-esc")
+            "esc"
+            "close"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×"
+  id("collie-sheet")
+      id("collie-pick-list") w(400)
+            "Target"
+          id("collie-target-input") h(26)
+            "3 of 3"
+          id("collie-picks")
+            id("collie-pick-/code/app/a-target-with-a-very-long-name-文字") h(28)
+                "a-target-with-a-very-long-name-文字"
+                "•"
+                "running · 12m"
+            id("collie-pick-/code/app/unit") h(28)
+                "unit"
+                "✗ 34 failed · 4m"
+            id("collie-pick-/code/app/app") h(28)
+                "app"
+                "never run"
+            "enter"
+          "choose"
+            "esc"
+          "close""
+`;
+
+exports[`the list of targets at 859 by 800 1`] = `
+"id("collie-panel")
+      h(260)
+              id("collie-tab-history")
+                "History"
+              id("collie-tab-dibs")
+                "Dibs"
+            id("collie-tab-area")
+              id("collie-tab-rows-history")
+                h(46)
+                  h(18)
+                      "unit"
+                      ""
+                      "✗ 101"
+                  h(18)
+                    "4m ago · 1m0s"
+        id("collie-running-block") w(387)
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              id("collie-run-target")
+                "↻ Restart"
+              id("collie-stop")
+                "■ Stop"
+              id("collie-open")
+                "↗ Open :8080"
+              id("collie-terminal")
+                "→ Terminal"
+              id("collie-mark")
+                "⚑ Mark"
+              "running :8080"
+              "you · up 12m"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+                id("collie-all")
+                  "All"
+                id("collie-level-error")
+                  "Err"
+                id("collie-level-warn")
+                  "Warn"
+                id("collie-level-info")
+                  "Info 3"
+                id("collie-source-build")
+                  "Build"
+                id("collie-source-stdout")
+                  "Out"
+                id("collie-source-stderr")
+                  "Err"
+            id("collie-metadata")
+              "Meta ▾"
+            id("collie-search") w(130) h(26)
+            id("collie-open-filter")
+              "Filter"
+            id("collie-clear")
+              "Clear"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+            "type"
+            "filter"
+          id("collie-hint-↑")
+            "↑"
+          id("collie-hint-↓")
+            "↓"
+            "move"
+          id("collie-hint-enter")
+            "enter"
+            "choose"
+          id("collie-hint-esc")
+            "esc"
+            "close"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×"
+  id("collie-sheet")
+      id("collie-pick-list") w(400)
+            "Target"
+          id("collie-target-input") h(26)
+            "3 of 3"
+          id("collie-picks")
+            id("collie-pick-/code/app/a-target-with-a-very-long-name-文字") h(28)
+                "a-target-with-a-very-long-name-文字"
+                "•"
+                "running · 12m"
+            id("collie-pick-/code/app/unit") h(28)
+                "unit"
+                "✗ 34 failed · 4m"
+            id("collie-pick-/code/app/app") h(28)
+                "app"
+                "never run"
+            "enter"
+          "choose"
+            "esc"
+          "close""
+`;
+
+exports[`the list of targets at 860 by 800 1`] = `
+"id("collie-panel")
+      w(290)
+            id("collie-tab-history")
+              "History"
+            id("collie-tab-dibs")
+              "Dibs"
+          id("collie-tab-area")
+            id("collie-tab-rows-history")
+              h(46)
+                h(18)
+                    "unit"
+                    ""
+                    "✗ 101"
+                h(18)
+                  "4m ago · 1m0s"
+        id("collie-running-block")
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              id("collie-run-target")
+                "↻"
+              id("collie-stop")
+                "■"
+              id("collie-open")
+                "↗"
+              id("collie-terminal")
+                "→"
+              id("collie-mark")
+                "⚑"
+              "running :8080"
+              "you · up 12m"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+                id("collie-all")
+                  "All"
+                id("collie-level-error")
+                  "Err"
+                id("collie-level-warn")
+                  "Warn"
+                id("collie-level-info")
+                  "Info 3"
+                id("collie-source-build")
+                  "Build"
+                id("collie-source-stdout")
+                  "Out"
+                id("collie-source-stderr")
+                  "Err"
+            id("collie-metadata")
+              "Meta ▾"
+            id("collie-search") w(130) h(26)
+            id("collie-open-filter")
+              "Filter"
+            id("collie-clear")
+              "Clear"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+            "type"
+            "filter"
+          id("collie-hint-↑")
+            "↑"
+          id("collie-hint-↓")
+            "↓"
+            "move"
+          id("collie-hint-enter")
+            "enter"
+            "choose"
+          id("collie-hint-esc")
+            "esc"
+            "close"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×"
+  id("collie-sheet")
+      id("collie-pick-list") w(400)
+            "Target"
+          id("collie-target-input") h(26)
+            "3 of 3"
+          id("collie-picks")
+            id("collie-pick-/code/app/a-target-with-a-very-long-name-文字") h(28)
+                "a-target-with-a-very-long-name-文字"
+                "•"
+                "running · 12m"
+            id("collie-pick-/code/app/unit") h(28)
+                "unit"
+                "✗ 34 failed · 4m"
+            id("collie-pick-/code/app/app") h(28)
+                "app"
+                "never run"
+            "enter"
+          "choose"
+            "esc"
+          "close""
+`;
+
+exports[`the list of targets at 1400 by 800 1`] = `
+"id("collie-panel")
+      w(290)
+            id("collie-tab-history")
+              "History"
+            id("collie-tab-dibs")
+              "Dibs"
+          id("collie-tab-area")
+            id("collie-tab-rows-history")
+              h(46)
+                h(18)
+                    "unit"
+                    ""
+                    "✗ 101"
+                h(18)
+                  "4m ago · 1m0s"
+        id("collie-running-block")
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              "running :8080"
+              "you · up 12m"
+              id("collie-run-target")
+                "↻ Restart"
+              id("collie-stop")
+                "■ Stop"
+              id("collie-open")
+                "↗ Open :8080"
+              id("collie-terminal")
+                "→ Terminal"
+              id("collie-mark")
+                "⚑ Mark"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+                id("collie-all")
+                  "All"
+                id("collie-level-error")
+                  "Err"
+                id("collie-level-warn")
+                  "Warn"
+                id("collie-level-info")
+                  "Info 3"
+                id("collie-source-build")
+                  "Build"
+                id("collie-source-stdout")
+                  "Out"
+                id("collie-source-stderr")
+                  "Err"
+            id("collie-metadata")
+              "Meta ▾"
+            id("collie-search") w(130) h(26)
+            id("collie-open-filter")
+              "Filter"
+            id("collie-clear")
+              "Clear"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+            "type"
+            "filter"
+          id("collie-hint-↑")
+            "↑"
+          id("collie-hint-↓")
+            "↓"
+            "move"
+          id("collie-hint-enter")
+            "enter"
+            "choose"
+          id("collie-hint-esc")
+            "esc"
+            "close"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×"
+  id("collie-sheet")
+      id("collie-pick-list") w(400)
+            "Target"
+          id("collie-target-input") h(26)
+            "3 of 3"
+          id("collie-picks")
+            id("collie-pick-/code/app/a-target-with-a-very-long-name-文字") h(28)
+                "a-target-with-a-very-long-name-文字"
+                "•"
+                "running · 12m"
+            id("collie-pick-/code/app/unit") h(28)
+                "unit"
+                "✗ 34 failed · 4m"
+            id("collie-pick-/code/app/app") h(28)
+                "app"
+                "never run"
+            "enter"
+          "choose"
+            "esc"
+          "close""
+`;
+
+exports[`the list of targets at 280 by 300 1`] = `
+"id("collie-panel")
+      h(121)
+            id("collie-tab-history")
+              "History"
+            id("collie-tab-dibs")
+              "Dibs"
+          id("collie-tab-area")
+            id("collie-tab-rows-history")
+              h(46)
+                h(18)
+                    "unit"
+                    ""
+                    "✗ 101"
+                h(18)
+                  "4m ago · 1m0s"
+        id("collie-running-block")
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              id("collie-run-target")
+                "↻"
+              id("collie-stop")
+                "■"
+              id("collie-open")
+                "↗"
+              id("collie-terminal")
+                "→"
+              id("collie-mark")
+                "⚑"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+            "type"
+            "filter"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×"
+  id("collie-sheet")
+      id("collie-pick-list") w(400)
+            "Target"
+          id("collie-target-input") h(26)
+            "3 of 3"
+          id("collie-picks")
+            id("collie-pick-/code/app/a-target-with-a-very-long-name-文字") h(28)
+                "a-target-with-a-very-long-name-文字"
+                "•"
+                "running · 12m"
+            id("collie-pick-/code/app/unit") h(28)
+                "unit"
+                "✗ 34 failed · 4m"
+            id("collie-pick-/code/app/app") h(28)
+                "app"
+                "never run"
+            "enter"
+          "choose"
+            "esc"
+          "close""
+`;
+
+exports[`the list of targets at 520 by 240 1`] = `
+"id("collie-panel")
+      h(83)
+              id("collie-tab-history")
+                "History"
+              id("collie-tab-dibs")
+                "Dibs"
+            id("collie-tab-area")
+              id("collie-tab-rows-history")
+                h(46)
+                  h(18)
+                      "unit"
+                      ""
+                      "✗ 101"
+                  h(18)
+                    "4m ago · 1m0s"
+        id("collie-running-block") w(234)
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              id("collie-run-target")
+                "↻"
+              id("collie-stop")
+                "■"
+              id("collie-open")
+                "↗"
+              id("collie-terminal")
+                "→"
+              id("collie-mark")
+                "⚑"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+            "type"
+            "filter"
+          id("collie-hint-↑")
+            "↑"
+          id("collie-hint-↓")
+            "↓"
+            "move"
+          id("collie-hint-enter")
+            "enter"
+            "choose"
+          id("collie-hint-esc")
+            "esc"
+            "close"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×"
+  id("collie-sheet")
+      id("collie-pick-list") w(400)
+            "Target"
+          id("collie-target-input") h(26)
+            "3 of 3"
+          id("collie-picks")
+            id("collie-pick-/code/app/a-target-with-a-very-long-name-文字") h(28)
+                "a-target-with-a-very-long-name-文字"
+                "•"
+                "running · 12m"
+            id("collie-pick-/code/app/unit") h(28)
+                "unit"
+                "✗ 34 failed · 4m"
+            id("collie-pick-/code/app/app") h(28)
+                "app"
+                "never run"
+            "enter"
+          "choose"
+            "esc"
+          "close""
+`;
+
+exports[`the list of targets at 1400 by 200 1`] = `
+"id("collie-panel")
+      w(290)
+            id("collie-tab-history")
+              "History"
+            id("collie-tab-dibs")
+              "Dibs"
+          id("collie-tab-area")
+            id("collie-tab-rows-history")
+              h(46)
+                h(18)
+                    "unit"
+                    ""
+                    "✗ 101"
+                h(18)
+                  "4m ago · 1m0s"
+        id("collie-running-block")
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
+              id("collie-run-target")
+                "↻ Restart"
+              id("collie-stop")
+                "■ Stop"
+              id("collie-open")
+                "↗ Open :8080"
+              id("collie-terminal")
+                "→ Terminal"
+              id("collie-mark")
+                "⚑ Mark"
+          id("collie-content-logs")
+            "Logs"
+          id("collie-content-problems")
+            "Problems"
+              "⚠1 (+1)"
+        id("collie-log-area")
+          id("collie-log-sample")
+            "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          id("collie-log") h(200)
+            h(20)
+              "listening on 8080"
+            h(20)
+              "GET /cart 200"
+            h(20)
+              "slow query"
+    id("collie-bottom-line")
+            "type"
+            "filter"
+          id("collie-hint-↑")
+            "↑"
+          id("collie-hint-↓")
+            "↓"
+            "move"
+          id("collie-hint-enter")
+            "enter"
+            "choose"
+          id("collie-hint-esc")
+            "esc"
+            "close"
+      id("collie-help")
+          "?"
+        "keys"
+      id("collie-quit")
+        "×"
+  id("collie-sheet")
+      id("collie-pick-list") w(400)
+            "Target"
+          id("collie-target-input") h(26)
+            "3 of 3"
+          id("collie-picks")
+            id("collie-pick-/code/app/a-target-with-a-very-long-name-文字") h(28)
+                "a-target-with-a-very-long-name-文字"
+                "•"
+                "running · 12m"
+            id("collie-pick-/code/app/unit") h(28)
+                "unit"
+                "✗ 34 failed · 4m"
+            id("collie-pick-/code/app/app") h(28)
+                "app"
+                "never run"
+            "enter"
+          "choose"
+            "esc"
+          "close""
+`;
+
+exports[`the problems at 280 by 800 1`] = `
+"id("collie-panel")
+      h(340)
+            id("collie-tab-history")
+              "History"
+            id("collie-tab-dibs")
+              "Dibs"
+          id("collie-tab-area")
+            id("collie-tab-rows-history")
+              h(46)
+                h(18)
+                    "unit"
+                    ""
+                    "✗ 101"
+                h(18)
+                  "4m ago · 1m0s"
+        id("collie-running-block")
+              "RUNNING · 2"
+              ""
+            id("collie-running")
+              h(22)
+                "yours"
+              h(46) id("collie-run-web-1")
+                h(18)
+                    "a-target-with-a-very-long-name-文字"
+                    "12m"
+                h(18)
+                    "running :8080"
+              h(22)
+                "agents"
+              h(46) id("collie-run-cargo test-2")
+                h(18)
+                    "cargo test"
+                    "quiet 9m"
+                h(18)
+                    "running · exec · claude:12 (reviewer)"
+            id("collie-lists")
+              "☰"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
             id("collie-fact-1")
               "up 12m"
@@ -4180,28 +5187,19 @@ exports[`the problems at 280 by 800 1`] = `
 exports[`the problems at 368 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -4224,7 +5222,9 @@ exports[`the problems at 368 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
               "you · up 12m"
               id("collie-run-target")
@@ -4305,28 +5305,19 @@ exports[`the problems at 368 by 800 1`] = `
 exports[`the problems at 519 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -4349,7 +5340,9 @@ exports[`the problems at 519 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
               "you · up 12m"
               id("collie-run-target")
@@ -4436,28 +5429,19 @@ exports[`the problems at 519 by 800 1`] = `
 exports[`the problems at 520 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-targets")
-                "Targets"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-look-again")
-                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-targets")
-                h(28)
-                  h(18)
-                      "a-target-with-a-very-long-name-文字"
-                      "running"
-                h(28)
+              id("collie-tab-rows-history")
+                h(46)
                   h(18)
                       "unit"
+                      ""
                       "✗ 101"
-                h(28)
                   h(18)
-                      "app"
-                      "–"
+                    "4m ago · 1m0s"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -4480,7 +5464,9 @@ exports[`the problems at 520 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -4567,28 +5553,19 @@ exports[`the problems at 520 by 800 1`] = `
 exports[`the problems at 859 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-targets")
-                "Targets"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-look-again")
-                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-targets")
-                h(28)
-                  h(18)
-                      "a-target-with-a-very-long-name-文字"
-                      "running"
-                h(28)
+              id("collie-tab-rows-history")
+                h(46)
                   h(18)
                       "unit"
+                      ""
                       "✗ 101"
-                h(28)
                   h(18)
-                      "app"
-                      "–"
+                    "4m ago · 1m0s"
         id("collie-running-block") w(387)
               "RUNNING · 2"
               ""
@@ -4611,7 +5588,9 @@ exports[`the problems at 859 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻ Restart"
               id("collie-stop")
@@ -4704,28 +5683,19 @@ exports[`the problems at 859 by 800 1`] = `
 exports[`the problems at 860 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -4748,7 +5718,9 @@ exports[`the problems at 860 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -4841,28 +5813,19 @@ exports[`the problems at 860 by 800 1`] = `
 exports[`the problems at 1400 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -4885,7 +5848,9 @@ exports[`the problems at 1400 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
               "you · up 12m"
               id("collie-run-target")
@@ -4978,28 +5943,19 @@ exports[`the problems at 1400 by 800 1`] = `
 exports[`the problems at 280 by 300 1`] = `
 "id("collie-panel")
       h(121)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -5022,7 +5978,9 @@ exports[`the problems at 280 by 300 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -5098,28 +6056,19 @@ exports[`the problems at 280 by 300 1`] = `
 exports[`the problems at 520 by 240 1`] = `
 "id("collie-panel")
       h(83)
-              id("collie-tab-targets")
-                "Targets"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-look-again")
-                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-targets")
-                h(28)
-                  h(18)
-                      "a-target-with-a-very-long-name-文字"
-                      "running"
-                h(28)
+              id("collie-tab-rows-history")
+                h(46)
                   h(18)
                       "unit"
+                      ""
                       "✗ 101"
-                h(28)
                   h(18)
-                      "app"
-                      "–"
+                    "4m ago · 1m0s"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -5142,7 +6091,9 @@ exports[`the problems at 520 by 240 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -5227,28 +6178,19 @@ exports[`the problems at 520 by 240 1`] = `
 exports[`the problems at 1400 by 200 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -5271,7 +6213,9 @@ exports[`the problems at 1400 by 200 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻ Restart"
               id("collie-stop")
@@ -5362,28 +6306,19 @@ exports[`the problems at 1400 by 200 1`] = `
 exports[`the help at 280 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -5406,7 +6341,9 @@ exports[`the help at 280 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
             id("collie-fact-1")
               "up 12m"
@@ -5491,7 +6428,7 @@ exports[`the help at 280 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
-                    "targets"
+                    "choose a target"
                   w(88)
                     id("collie-help-anywhere-2")
                       "2"
@@ -5727,7 +6664,7 @@ exports[`the help at 280 by 800 1`] = `
                     "close / cancel"
                   w(88)
                       "type"
-                    "filter the devices"
+                    "filter the targets or devices"
                   w(88)
                       "space"
                     "flip a metadata column"
@@ -5755,28 +6692,19 @@ exports[`the help at 280 by 800 1`] = `
 exports[`the help at 368 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -5799,7 +6727,9 @@ exports[`the help at 368 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
               "you · up 12m"
               id("collie-run-target")
@@ -5886,7 +6816,7 @@ exports[`the help at 368 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
-                    "targets"
+                    "choose a target"
                   w(88)
                     id("collie-help-anywhere-2")
                       "2"
@@ -6122,7 +7052,7 @@ exports[`the help at 368 by 800 1`] = `
                     "close / cancel"
                   w(88)
                       "type"
-                    "filter the devices"
+                    "filter the targets or devices"
                   w(88)
                       "space"
                     "flip a metadata column"
@@ -6150,28 +7080,19 @@ exports[`the help at 368 by 800 1`] = `
 exports[`the help at 519 by 800 1`] = `
 "id("collie-panel")
       h(340)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -6194,7 +7115,9 @@ exports[`the help at 519 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
               "you · up 12m"
               id("collie-run-target")
@@ -6281,7 +7204,7 @@ exports[`the help at 519 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
-                    "targets"
+                    "choose a target"
                   w(88)
                     id("collie-help-anywhere-2")
                       "2"
@@ -6517,7 +7440,7 @@ exports[`the help at 519 by 800 1`] = `
                     "close / cancel"
                   w(88)
                       "type"
-                    "filter the devices"
+                    "filter the targets or devices"
                   w(88)
                       "space"
                     "flip a metadata column"
@@ -6545,28 +7468,19 @@ exports[`the help at 519 by 800 1`] = `
 exports[`the help at 520 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-targets")
-                "Targets"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-look-again")
-                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-targets")
-                h(28)
-                  h(18)
-                      "a-target-with-a-very-long-name-文字"
-                      "running"
-                h(28)
+              id("collie-tab-rows-history")
+                h(46)
                   h(18)
                       "unit"
+                      ""
                       "✗ 101"
-                h(28)
                   h(18)
-                      "app"
-                      "–"
+                    "4m ago · 1m0s"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -6589,7 +7503,9 @@ exports[`the help at 520 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -6676,7 +7592,7 @@ exports[`the help at 520 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
-                    "targets"
+                    "choose a target"
                   w(88)
                     id("collie-help-anywhere-2")
                       "2"
@@ -6912,7 +7828,7 @@ exports[`the help at 520 by 800 1`] = `
                     "close / cancel"
                   w(88)
                       "type"
-                    "filter the devices"
+                    "filter the targets or devices"
                   w(88)
                       "space"
                     "flip a metadata column"
@@ -6940,28 +7856,19 @@ exports[`the help at 520 by 800 1`] = `
 exports[`the help at 859 by 800 1`] = `
 "id("collie-panel")
       h(260)
-              id("collie-tab-targets")
-                "Targets"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-look-again")
-                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-targets")
-                h(28)
-                  h(18)
-                      "a-target-with-a-very-long-name-文字"
-                      "running"
-                h(28)
+              id("collie-tab-rows-history")
+                h(46)
                   h(18)
                       "unit"
+                      ""
                       "✗ 101"
-                h(28)
                   h(18)
-                      "app"
-                      "–"
+                    "4m ago · 1m0s"
         id("collie-running-block") w(387)
               "RUNNING · 2"
               ""
@@ -6984,7 +7891,9 @@ exports[`the help at 859 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻ Restart"
               id("collie-stop")
@@ -7071,7 +7980,7 @@ exports[`the help at 859 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
-                    "targets"
+                    "choose a target"
                   w(88)
                     id("collie-help-anywhere-2")
                       "2"
@@ -7307,7 +8216,7 @@ exports[`the help at 859 by 800 1`] = `
                     "close / cancel"
                   w(88)
                       "type"
-                    "filter the devices"
+                    "filter the targets or devices"
                   w(88)
                       "space"
                     "flip a metadata column"
@@ -7335,28 +8244,19 @@ exports[`the help at 859 by 800 1`] = `
 exports[`the help at 860 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -7379,7 +8279,9 @@ exports[`the help at 860 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -7466,7 +8368,7 @@ exports[`the help at 860 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
-                    "targets"
+                    "choose a target"
                   w(88)
                     id("collie-help-anywhere-2")
                       "2"
@@ -7702,7 +8604,7 @@ exports[`the help at 860 by 800 1`] = `
                     "close / cancel"
                   w(88)
                       "type"
-                    "filter the devices"
+                    "filter the targets or devices"
                   w(88)
                       "space"
                     "flip a metadata column"
@@ -7730,28 +8632,19 @@ exports[`the help at 860 by 800 1`] = `
 exports[`the help at 1400 by 800 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -7774,7 +8667,9 @@ exports[`the help at 1400 by 800 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               "running :8080"
               "you · up 12m"
               id("collie-run-target")
@@ -7861,7 +8756,7 @@ exports[`the help at 1400 by 800 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
-                    "targets"
+                    "choose a target"
                   w(88)
                     id("collie-help-anywhere-2")
                       "2"
@@ -8097,7 +8992,7 @@ exports[`the help at 1400 by 800 1`] = `
                     "close / cancel"
                   w(88)
                       "type"
-                    "filter the devices"
+                    "filter the targets or devices"
                   w(88)
                       "space"
                     "flip a metadata column"
@@ -8125,28 +9020,19 @@ exports[`the help at 1400 by 800 1`] = `
 exports[`the help at 280 by 300 1`] = `
 "id("collie-panel")
       h(121)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -8169,7 +9055,9 @@ exports[`the help at 280 by 300 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -8230,7 +9118,7 @@ exports[`the help at 280 by 300 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
-                    "targets"
+                    "choose a target"
                   w(88)
                     id("collie-help-anywhere-2")
                       "2"
@@ -8466,7 +9354,7 @@ exports[`the help at 280 by 300 1`] = `
                     "close / cancel"
                   w(88)
                       "type"
-                    "filter the devices"
+                    "filter the targets or devices"
                   w(88)
                       "space"
                     "flip a metadata column"
@@ -8494,28 +9382,19 @@ exports[`the help at 280 by 300 1`] = `
 exports[`the help at 520 by 240 1`] = `
 "id("collie-panel")
       h(83)
-              id("collie-tab-targets")
-                "Targets"
               id("collie-tab-history")
                 "History"
               id("collie-tab-dibs")
                 "Dibs"
-              id("collie-look-again")
-                "↻"
             id("collie-tab-area")
-              id("collie-tab-rows-targets")
-                h(28)
-                  h(18)
-                      "a-target-with-a-very-long-name-文字"
-                      "running"
-                h(28)
+              id("collie-tab-rows-history")
+                h(46)
                   h(18)
                       "unit"
+                      ""
                       "✗ 101"
-                h(28)
                   h(18)
-                      "app"
-                      "–"
+                    "4m ago · 1m0s"
         id("collie-running-block") w(234)
               "RUNNING · 2"
               ""
@@ -8538,7 +9417,9 @@ exports[`the help at 520 by 240 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻"
               id("collie-stop")
@@ -8602,7 +9483,7 @@ exports[`the help at 520 by 240 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
-                    "targets"
+                    "choose a target"
                   w(88)
                     id("collie-help-anywhere-2")
                       "2"
@@ -8838,7 +9719,7 @@ exports[`the help at 520 by 240 1`] = `
                     "close / cancel"
                   w(88)
                       "type"
-                    "filter the devices"
+                    "filter the targets or devices"
                   w(88)
                       "space"
                     "flip a metadata column"
@@ -8866,28 +9747,19 @@ exports[`the help at 520 by 240 1`] = `
 exports[`the help at 1400 by 200 1`] = `
 "id("collie-panel")
       w(290)
-            id("collie-tab-targets")
-              "Targets"
             id("collie-tab-history")
               "History"
             id("collie-tab-dibs")
               "Dibs"
-            id("collie-look-again")
-              "↻"
           id("collie-tab-area")
-            id("collie-tab-rows-targets")
-              h(28)
-                h(18)
-                    "a-target-with-a-very-long-name-文字"
-                    "running"
-              h(28)
+            id("collie-tab-rows-history")
+              h(46)
                 h(18)
                     "unit"
+                    ""
                     "✗ 101"
-              h(28)
                 h(18)
-                    "app"
-                    "–"
+                  "4m ago · 1m0s"
         id("collie-running-block")
               "RUNNING · 2"
               ""
@@ -8910,7 +9782,9 @@ exports[`the help at 1400 by 200 1`] = `
                     "running · exec · claude:12 (reviewer)"
             id("collie-lists")
               "☰"
-              "a-target-with-a-very-long-name-文字"
+            id("collie-name")
+                  "a-target-with-a-very-long-name-文字"
+                  "▾"
               id("collie-run-target")
                 "↻ Restart"
               id("collie-stop")
@@ -8974,7 +9848,7 @@ exports[`the help at 1400 by 200 1`] = `
                   w(88)
                     id("collie-help-anywhere-1")
                       "1"
-                    "targets"
+                    "choose a target"
                   w(88)
                     id("collie-help-anywhere-2")
                       "2"
@@ -9210,7 +10084,7 @@ exports[`the help at 1400 by 200 1`] = `
                     "close / cancel"
                   w(88)
                       "type"
-                    "filter the devices"
+                    "filter the targets or devices"
                   w(88)
                       "space"
                     "flip a metadata column"

@@ -1,6 +1,6 @@
 import { rowWidth, widthOf } from "./layout.js";
 
-/** @typedef {"targets" | "history" | "dibs"} Tab */
+/** @typedef {"history" | "dibs"} Tab */
 
 /**
  * What a command does. The panel's state decides whether it can do it now.
@@ -9,7 +9,7 @@ import { rowWidth, widthOf } from "./layout.js";
  *   | { kind: "section", by: 1 | -1 }
  *   | { kind: "block", by: 1 | -1 }
  *   | { kind: "tab", tab: Tab }
- *   | { kind: "open", what: "filter" | "search" | "columns" | "devices" | "runtimes" }
+ *   | { kind: "open", what: "filter" | "search" | "columns" | "targets" | "devices" | "runtimes" }
  *   | { kind: "run" | "failed" | "stop" | "browse" | "jump" | "tests" | "content" | "problems" | "only-new" | "next-kind" | "rescan" | "head" | "enter" | "copy" | "check" | "back" | "quit" | "help" | "sidebar" }
  *   | LogAction} CommandAction
  */
@@ -39,7 +39,7 @@ export const COMMANDS = [
   { name: "problems", keys: ["p"], does: { kind: "problems" } },
   { name: "next-block", keys: ["tab"], does: { kind: "block", by: 1 } },
   { name: "previous-block", keys: ["shift-tab"], does: { kind: "block", by: -1 } },
-  { name: "targets", keys: ["1"], does: { kind: "tab", tab: "targets" } },
+  { name: "targets", keys: ["1"], does: { kind: "open", what: "targets" } },
   { name: "tests", keys: ["2"], does: { kind: "tests" } },
   { name: "history", keys: ["3"], does: { kind: "tab", tab: "history" } },
   { name: "dibs", keys: ["4"], does: { kind: "tab", tab: "dibs" } },
@@ -118,7 +118,7 @@ const SHOWS = new Set([
 /** @param {string} key */
 export function opensField(key) {
   const action = commandOf(key);
-  return action?.kind === "open" && ["filter", "search", "devices"].includes(action.what);
+  return action?.kind === "open" && ["filter", "search", "targets", "devices"].includes(action.what);
 }
 
 /**
@@ -163,7 +163,7 @@ export const EVERYWHERE = [
   { key: "cmd-.", mod: "collie-stop", does: "stop", help: "stop" },
 ];
 
-/** @typedef {"runs" | Tab | "log" | "tests" | "problems" | "input" | "columns" | "devices" | "runtimes" | "take" | "lease" | "help"} Block  Where the keys go. */
+/** @typedef {"runs" | Tab | "log" | "tests" | "problems" | "empty" | "input" | "columns" | "targets" | "devices" | "runtimes" | "take" | "lease" | "help"} Block  Where the keys go. "empty" is the content without a run. */
 
 /**
  * Every key by where it works, in the words of docs/parity.md. `note` is what these words leave open.
@@ -177,7 +177,7 @@ export const HELP = [
       { keys: ["q"], words: "quit" },
       { keys: ["?"], words: "these keys; ? or esc closes" },
       { keys: ["tab", "\u21e7tab"], words: "next / previous block" },
-      { keys: ["1"], words: "targets" },
+      { keys: ["1"], words: "choose a target" },
       { keys: ["2"], words: "the target's tests" },
       { keys: ["3", "4"], words: "history, dibs" },
       { keys: ["z"], words: "hide / show the sidebar" },
@@ -256,7 +256,7 @@ export const HELP = [
       { keys: ["pgup", "pgdn"], words: "a page up / down" },
       { keys: ["enter"], words: "pick" },
       { keys: ["esc"], words: "close / cancel" },
-      { keys: ["type"], words: "filter the devices" },
+      { keys: ["type"], words: "filter the targets or devices" },
       { keys: ["space"], words: "flip a metadata column" },
       { keys: ["v"], words: "close the metadata list" },
       { keys: ["y"], words: "take over a held target" },
@@ -316,11 +316,10 @@ const TESTS = /** @type {const} */ ([
 
 /** @type {Record<Block, readonly (readonly [keys: string, words: string])[]>}  The keys that matter most in each block, first ones first. */
 const HINTS = {
-  runs: [MOVE, ["\u2190 \u2192", "section"], ...ACT, ...LOG],
-  targets: [MOVE, ...ACT, ["d i h", "simulator"], ...LOG],
-  history: [MOVE, ["\u2190 \u2192", "section"], ["r", "run"], ["tab", "next"], ...LOG],
-  dibs: [MOVE, ["enter", "release or renew"], ["tab", "next"]],
-  log: [MOVE, ["enter", "fold"], ["esc", "back"], ["cmd-c", "copy"], ...LOG],
+  runs: [MOVE, ["\u2190 \u2192", "section"], ["1", "target"], ...ACT, ...LOG],
+  history: [MOVE, ["\u2190 \u2192", "section"], ["1", "target"], ["r", "run"], ["tab", "next"], ...LOG],
+  dibs: [MOVE, ["enter", "release or renew"], ["1", "target"], ["tab", "next"]],
+  log: [MOVE, ["enter", "fold"], ["esc", "back"], ["cmd-c", "copy"], ["1", "target"], ...LOG],
   tests: [...TESTS, ["cmd-c", "copy"], ["t", "logs"], ["\u2190 \u2192", "fold"], ["esc", "back"], ["tab", "next"]],
   problems: [
     MOVE,
@@ -336,8 +335,19 @@ const HINTS = {
     ["g G", "top, end"],
     ["tab", "next"],
   ],
+  empty: [
+    ["r", "run"],
+    ["1", "target"],
+    ["p", "problems"],
+  ],
   input: [["enter esc", "done"]],
   columns: [MOVE, ["space", "toggle"], ["esc", "close"]],
+  targets: [
+    ["type", "filter"],
+    ["\u2191 \u2193", "move"],
+    ["enter", "choose"],
+    ["esc", "close"],
+  ],
   devices: [
     ["type", "filter"],
     ["\u2191 \u2193", "move"],
@@ -400,5 +410,5 @@ export function hintsIn(block, room, sidebar, doing) {
 
 /** @param {Block} block */
 function isContent(block) {
-  return block === "log" || block === "tests" || block === "problems";
+  return block === "log" || block === "tests" || block === "problems" || block === "empty";
 }

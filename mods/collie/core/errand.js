@@ -166,7 +166,7 @@ export function usual(does, known) {
  */
 export function pickRows(does, { place, targets, runs }) {
   const processes = new Map(runs.map((run) => [run.id, run]));
-  return targetRows(targets, processes)
+  return targetRows(targets, processes, null)
     .filter(({ target }) => does !== "test" || target.kind === "test")
     .map(({ target: { name, dir, kind }, text }) => ({
       name,

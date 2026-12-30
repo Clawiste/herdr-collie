@@ -13,14 +13,15 @@ The panel fills the place it is given, on the theme's `background`, in 13 px tex
 sidebar of 290 px left of the content; below that they stand above it, and below 520 px texts get shorter too. It works from 280 px. In
 the right-hand panel it has a 32 px header, "Collie" and the folder in `dim`, and buttons without a border, as Files and Changes have.
 
-- **Header** of the chosen run: ☰, its name, its state as a mark and a word, then facts in `muted`: port, folder, holder, age. On another
-  machine its name comes first. Under it or beside it the buttons: Restart, Stop, Open, Terminal, and for tests Failed. Buttons are 12 px text, 6 px
-  rounded, with a 1 px `input` border; the main one is `accent` with `canvas` text; one that can't act now is `dim`. × closes the panel.
+- **Header** of the chosen run: ☰, its name in 16 px on a button with ▾ that opens the list of targets, its state as a mark and
+  a word, then facts in `muted`: port, folder, holder, age. On another machine its name comes first. Under it or beside it the buttons:
+  Restart, Stop, Open, Terminal, and for tests Failed. Buttons are 12 px text, 6 px rounded, with a 1 px `input` border; the main one is
+  `accent` with `canvas` text; one that can't act now is `dim`. × closes the panel.
 - **Banner**, only when something is wrong, on `raised` with a `working` line under it: "Collie's daemon is gone", "last update 14:02:11"
   and a button "Try now". What was known stays below it.
-- **Sidebar**: three tabs, "Targets", "History" and "Dibs", which the keys `1`, `3` and `4` open, with rows 18 px high, then the running list in the sections yours,
-  agents, other worktrees and other projects. A run is a state mark, the name, its port or progress, who holds it and its age. The chosen
-  row has the `selected` fill, a hovered one the `hover` fill.
+- **Sidebar**: two tabs, "History" and "Dibs", which the keys `3` and `4` open, with rows 18 px high, then the running list in
+  the sections yours, agents, other worktrees and other projects. A run is a state mark, the name, its port or progress, who holds it and
+  its age. The chosen row has the `selected` fill, a hovered one the `hover` fill.
 - **Content**, one of three behind two or three tabs:
   - _Logs_: a filter and a search field, 26 px high, chips that count errors, warnings and each source, and buttons. Then the lines in the
     12 px mono font, wrapped, with time, level, source and pid in 11 px `muted` under the records that share them. A record of many lines
@@ -30,7 +31,8 @@ the right-hand panel it has a 32 px header, "Collie" and the folder in `dim`, an
     place and message, then "ALL TESTS", a tree in the mono font that folds, and "SLOWEST".
 - **Simulator bar** for an iOS target: the runtime, the device, and whether its window shows.
 - **Bottom line**, 12 px: the keys of the focused part and "? all keys", or for 4 seconds what an action did or why it could not.
-- **Sheets** lie over the dimmed panel, one at a time: all keys, a picker with a filter, "Take over web?" with who holds it.
+- **Sheets** lie over the dimmed panel, one at a time: all keys, a picker with a filter for targets (`1`) and simulators, "Take over
+  web?" with who holds it. A target's row has a dot, its name, and its last result and age, as in `✗ 2 failed · 4m`.
 - **Empty and broken states** stand in the middle, at most 360 px wide: a 24 px mark, a 15 px title, a sentence that says what to do, and
   its button. For example "Turn on collie's port" with the two config lines and "Copy the lines".
 

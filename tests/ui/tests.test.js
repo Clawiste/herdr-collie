@@ -45,8 +45,8 @@ function key(keystroke) {
   return { kind: "key", keystroke };
 }
 
-/** @type {Message} */
-const UNIT_CHOSEN = { kind: "target-pressed", target: { name: "unit", dir: "/code/app" } };
+/** @type {Message[]} */
+const UNIT_CHOSEN = [key("1"), { kind: "typed", field: "target", text: "unit" }, key("enter")];
 
 /**
  * The panel with the target `unit` and its tests on show.
@@ -65,7 +65,7 @@ function tested(runs, read, ...messages) {
       [testsKey({ kind: "run", id: "unit-1" }), read],
     ]),
   };
-  return { known, state: [results, UNIT_CHOSEN, key("2"), ...messages].reduce((last, message) => reduce(last, message).state, state) };
+  return { known, state: [results, ...UNIT_CHOSEN, key("2"), ...messages].reduce((last, message) => reduce(last, message).state, state) };
 }
 
 /** @type {Results} */

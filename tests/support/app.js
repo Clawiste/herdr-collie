@@ -767,6 +767,7 @@ function openCopy(view, given) {
       if (view.inputs) {
         panel.input("filter").cx = cx;
         panel.input("search").cx = cx;
+        panel.input("target").cx = cx;
         panel.input("device").cx = cx;
       }
     },
@@ -807,13 +808,13 @@ function openCopy(view, given) {
       typedIn = panel;
       return panel.does(null, "on_key_down", { keystroke, ...(keystroke.length === 1 ? { key_char: keystroke } : {}) });
     },
-    /** The row that the mod last asked to bring into view, of a tab's list. @param {"targets" | "history" | "dibs"} tab */
+    /** The row that the mod last asked to bring into view, of a tab's list. @param {"history" | "dibs"} tab */
     revealedIn: (tab) => /** @type {import("./kit.js").Scroll | undefined} */ (/** @type {unknown} */ (view.scrolls?.tabs[tab]))?.wanted,
     /** The same, of the report's list, since `wheelReport`. */
     get revealedInReport() {
       return /** @type {import("./kit.js").Scroll | undefined} */ (/** @type {unknown} */ (view.scrolls?.report))?.wanted;
     },
-    /** The scroll handle of the report's list or of the problems'. @param {"report" | "problems"} which */
+    /** The scroll handle of the report's list, of the problems' or of a list to pick from. @param {"report" | "problems" | "sims"} which */
     scrollOf: (which) => /** @type {import("./kit.js").Scroll} */ (/** @type {unknown} */ (view.scrolls?.[which])),
     /** @param {number} y  Where the wheel moves the report's list to. */
     wheelReport: (y) => {
@@ -821,11 +822,13 @@ function openCopy(view, given) {
         Object.assign(view.scrolls.report, { y, wanted: null });
       }
     },
-    /** @param {"filter" | "search" | "device"} field */
+    /** @param {"filter" | "search" | "target" | "device"} field */
     input: (field) => /** @type {InputStand} */ (/** @type {unknown} */ (view.inputs?.[field])),
     /** What the person types into the input that has the focus. @param {string} text @param {number} ms  How long nothing else happens. */
     type: async (text, ms = 100) => {
-      const input = [panel.input("filter"), panel.input("search"), panel.input("device")].find((each) => each.focused);
+      const input = [panel.input("filter"), panel.input("search"), panel.input("target"), panel.input("device")].find(
+        (each) => each.focused,
+      );
       if (input === undefined) {
         throw new Error("No input has the focus.");
       }

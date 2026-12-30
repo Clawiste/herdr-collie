@@ -53,11 +53,12 @@ fills the panel. Where it says that it tries again by itself, you need not do an
 - **"No targets found in `<folder>`"** Collie finds Cargo, Xcode and npm projects by itself. For anything else, add a `collie.toml`, then
   press "↻ Look again". For a Tuist project without its Xcode project, run `tuist generate`.
 - **"collie.toml has a mistake"** The panel shows collie's words for it. Fix the file; the panel sees that by itself when it is shown again
-  or gets the keyboard, or press "↻ Look again".
+  or gets the keyboard, or when you open the list of targets with `1`. Where it is there, "↻ Look again" does the same.
 - **"No folder"** Only in the [right-hand panel](right-hand-panel.md): Herdr names no folder for the focused pane. Go to a terminal.
-- **"Loading…"**, **"loading…"**, **"loading simulators…"** Collie has not answered yet. What you type into a simulator list
+- **"Loading…"**, **"loading…"**, **"loading simulators…"** Collie has not answered yet. What you type into a list of targets or simulators
   counts already.
-- **"nothing running"** No run goes on. `enter` on a target starts one.
+- **"no target matching "`<text>`""** No target of this folder has that text in its name. Type less, or press `esc`.
+- **"nothing running"** No run goes on. Choose a target with `1`, then `r` starts it.
 - **"not running"** The chosen target has not run yet. `r` starts it.
 - **"no output yet"** The run has written nothing so far.
 - **"no output"** The run ended without writing anything.
@@ -103,7 +104,10 @@ About a run or a target:
 - **"`<holder>`: run it again to take it over"** Somebody else holds what the run needs, and you had gone on to something else
   when collie said so. Choose the target and press `r`: the panel then asks whether to take it over.
 - **"still reading the targets"** The panel was just opened and does not know yet what the target is. Press the key again in a moment.
-- **"couldn't read the targets: `<reason>`"** The reason is collie's own. Fix that, then press "↻ Look again".
+- **"couldn't read the targets: `<reason>`"** The reason is collie's own. Fix that, then press `1`, which reads them again.
+- **"no target matching "`<text>`""** You pressed `enter`, but no target of this folder has that text in its name. Type less, or press `esc`.
+- **"the highlighted target is gone: move to another first"** It went away while the list was open. Move with `↑` and `↓`, then press `enter`.
+- **"`<target>` is gone: choose another"** The target that you clicked went away just before. The list shows those that are there now.
 
 About its tests:
 

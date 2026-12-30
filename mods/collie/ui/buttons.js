@@ -4,7 +4,7 @@ import { h_flex } from "gpui-base";
 
 /**
  * @param {string} id
- * @param {string} label
+ * @param {string | import("gpui-kit").Element} label
  * @param {boolean} hasBorder  Without one it is as big as with one.
  * @param {Press} onPress
  */
@@ -38,7 +38,7 @@ export function primaryButton(id, label, palette, onPress) {
  * A docked panel's has no border, as those of Files and Changes.
  *
  * @param {string} id
- * @param {string} label
+ * @param {string | import("gpui-kit").Element} label
  * @param {import("./palette.js").Palette} palette
  * @param {Press} onPress
  */

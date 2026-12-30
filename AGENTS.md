@@ -97,7 +97,7 @@ COLLIE_HOLDER=herdr-collie collie …`, so its CLI calls and its requests have o
 - Panel props are `{ cwd: string, machine: string | null }`. Opened from the palette it gets none, and takes the focused space's.
   Commands are `collie.<name>`, one for each of K1 to K51; `core/commands.js` lists them, and the other keys too. Herdr hands a
   command to every panel on screen, not only the focused one. One that acts outside the panel, closes it or covers it with a sheet,
-  such as the help or the metadata list (`actsOutside`), runs only in the panel that `lastUsed` names: all are asked to draw,
+  such as the help or the list of targets (`actsOutside`), runs only in the panel that `lastUsed` names: all are asked to draw,
   and of those that did, the one the person used last. Others move every panel, and the one that `lastUsed` names remembers its new choice.
 - `lastUsed` waits until the window has drawn a panel, or the copy that a global key opened. Only that tells a slow window from one without
   a panel. From then on the others get 15 looks, 20 ms apart. After `UNDRAWN_MS`, 5 s, without any drawing it gives up: the command or
@@ -141,8 +141,15 @@ A reopened panel first chooses from what the link still knows. If that run had e
 live one at collie's first whole answer (`completeAt`), unless the person chose a run or moved in the log before that.
 
 A run is chosen by itself only while the keys are in the running list and no target is chosen: otherwise `s` could stop a run that
-the person never chose. For the same reason, a number key or a click on a tab leaves the run on show. The one exception is `tab` into
-Targets: as in the TUI, it chooses the target of the run on show, else the first one, and so may show another run.
+the person never chose. It is this worktree's first live one; without one the panel shows the first target. For the same reason, a number
+key, `tab` or a click on a tab leaves the run on show. With nothing running, the keys go to the content, and the first key or
+click used there gives it the focus for good.
+
+The same holds for the list of targets: opening it, typing in it and closing it leave the run on show, and only `enter` or a click on a row
+chooses. While it is open, `track` in the reducer waits, and a run that would be shown waits in `next` of `open`, so nothing that collie
+says changes the run under it; on closing it catches up. The rows are kept in `open` and made in the reducer, so that drawing only reads
+them and the highlight stays on its target. When that is gone, nothing is highlighted, and `enter` says so. A click names its target, not
+its row, since the rows can change after they were drawn.
 
 ## In Herdr's right-hand panel
 
@@ -157,9 +164,10 @@ never sets `workspace.panels`.
   behind. A folder where a run is still being started is kept longer, without its log, since the person is to be told how that ended.
 - While the person types in it, or while it asks whether to take over or release something, it stays on its folder.
 - A refusal of a run opens no question when its folder was left since or the panel is off screen, also not on the way back: it is only said.
-- A run on show says who chose it (`chosenBy`), the person or the panel. A global key passes over another project's run that the panel
-  chose (`errand.js`), since in a folder without runs it shows one by itself. One that the person chose is obeyed. A tab's number leaves
-  the run on show, so it leaves that as it was.
+- A run on show says who chose it (`chosenBy`), the person or the panel. A global key passes over a run that the panel chose when
+  its target does not belong to the folder (`errand.js`), such as one in a folder beside it in the same worktree. One that the person chose
+  is obeyed. A tab's number leaves the run on show, so it leaves that as it was. In every panel, `cmd-.` also passes over a target that the
+  panel chose when nothing of it runs.
 - The layout says whether it is on screen (`isDockOpen`): Herdr keeps it alive, timers too, while the column is hidden or shows Files. It
   is looked at only when a wanted drawing did not come for 0.5 s, so an idle panel notices at its next one, up to a minute later. Hidden,
   it ticks each 5 s only to save choices; a drawing starts a new tick at once.

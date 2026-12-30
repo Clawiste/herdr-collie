@@ -5,7 +5,7 @@ import { layoutOf } from "../core/layout.js";
 import { valueOf } from "../core/loaded.js";
 import { problemCounts } from "../core/problems.js";
 import { simBar } from "../core/sims.js";
-import { noTargets } from "../core/targets.js";
+import { lastRun, noTargets } from "../core/targets.js";
 import { failedIn } from "../core/test-tree.js";
 import { blockOf, contentOf, failuresOf, simRows, subject, testsOn, toRun } from "../state/reducer.js";
 import { bottomLine, frame } from "./frame.js";
@@ -68,6 +68,7 @@ const DOCK_HEADER = 32;
  *   header: import("./header.js").HeaderActions,
  *   columns: Parameters<typeof columnsSheet>[1],
  *   sheet: Parameters<typeof questionSheet>[1] & Parameters<typeof simSheet>[2],
+ *   lookAgain: import("./buttons.js").Press,
  *   resized: import("./frame.js").Resized,
  * }} Actions
  */
@@ -124,6 +125,86 @@ function noSims({ sims, targets }, open, bar) {
 }
 
 /**
+ * Why the open list of targets has no row, or only those from before a mistake.
+ *
+ * @param {PanelState} state
+ * @param {Extract<import("../state/reducer.js").Open, { kind: "targets" }>} open
+ * @returns {{ title: string | null, text: string, isError: boolean } | null}
+ */
+function targetsNote({ targets, tuist, place, reads }, { rows, text }) {
+  const { targets: read } = reads;
+  if (read.kind === "failed") {
+    const said = noTargets(place.folder, read.error, null);
+    return targets.length > 0 && said.text === read.error ? { ...said, title: "couldn't read the targets" } : said;
+  }
+  if (rows.length > 0) {
+    return null;
+  }
+  if (valueOf(read) === null) {
+    return { title: null, text: "loading\u2026", isError: false };
+  }
+  return targets.length > 0 ? { title: null, text: `no target matching "${text}"`, isError: false } : noTargets(place.folder, null, tuist);
+}
+
+/**
+ * The open list of targets.
+ *
+ * @param {PanelState} state
+ * @param {Extract<import("../state/reducer.js").Open, { kind: "targets" }>} open
+ * @param {{ layout: import("../core/layout.js").Layout, top: number, now: number }} shown  `top`: where the panel's header begins.
+ * @param {Actions} actions
+ * @param {Scrolls} scrolls
+ * @param {Inputs} inputs
+ * @param {import("./palette.js").Palette} palette
+ * @param {string} mono
+ */
+function targetSheet(state, open, { layout, top, now }, actions, scrolls, inputs, palette, mono) {
+  const current = subject(state)?.target;
+  return simSheet(
+    {
+      title: "Target",
+      at: open.at,
+      list: {
+        rows: open.rows.map((row) => {
+          const { name, dir } = row.target;
+          const { facts, tone } = lastRun(row, now);
+          const parts = dir.split("/");
+          const twins = open.rows.flatMap(({ target }) => (target.name === name && target.dir !== dir ? [target.dir.split("/")] : []));
+          const isShared = (/** @type {number} */ from) => twins.some((twin) => twin.slice(from).join("/") === parts.slice(from).join("/"));
+          const length = parts.findIndex((_, at) => !isShared(-1 - at)) + 1;
+          const folder = twins.length === 0 ? "" : parts.slice(-length).join("/");
+          return {
+            id: `${dir}/${name}`,
+            name,
+            facts: [folder, facts].filter((fact) => fact !== "").join(" \u00b7 "),
+            tone,
+            current: row.target === current,
+            pick: { ok: true },
+          };
+        }),
+        split: open.rows.length,
+        total: state.targets.length,
+      },
+      input: inputs.target,
+      empty: "",
+      targets: { note: targetsNote(state, open), top: top + 48, mono },
+    },
+    layout,
+    {
+      close: actions.sheet.close,
+      pick: (at, cx) => {
+        const target = open.rows[at]?.target;
+        if (target !== undefined) {
+          actions.tell({ kind: "target-picked", name: target.name, dir: target.dir }, cx);
+        }
+      },
+    },
+    scrolls.sims,
+    palette,
+  );
+}
+
+/**
  * What lies over the panel.
  *
  * @param {PanelState} state
@@ -134,6 +215,8 @@ function noSims({ sims, targets }, open, bar) {
  *   layout: import("../core/layout.js").Layout,
  *   width: number,
  *   helpLine: number,
+ *   top: number,
+ *   now: number,
  * }} shown
  * @param {Actions} actions
  * @param {Scrolls} scrolls
@@ -141,9 +224,11 @@ function noSims({ sims, targets }, open, bar) {
  * @param {import("./palette.js").Palette} palette
  * @param {string} mono
  */
-function sheet(state, { snapshot, chosen, bar, layout, width, helpLine }, actions, scrolls, inputs, palette, mono) {
+function sheet(state, { snapshot, chosen, bar, layout, width, helpLine, top, now }, actions, scrolls, inputs, palette, mono) {
   const { open, view, reads, leases } = state;
   switch (open?.kind) {
+    case "targets":
+      return targetSheet(state, open, { layout, top, now }, actions, scrolls, inputs, palette, mono);
     case "help":
       return helpSheet(width, helpLine, actions.sheet, scrolls.help, palette, mono);
     case "columns":
@@ -283,10 +368,15 @@ export function screen(
   const { rows, message, open, view, tab } = state;
   /** @type {import("./frame.js").Bottom | null} */
   const said = message !== null && message.until > now ? { kind: "message", text: message.text } : null;
+  const head = dock === null ? 0 : DOCK_HEADER;
   /** @param {import("gpui-kit").Element[]} content  All there is above the bottom line. */
   const alone = (content) => {
-    const place = { room: layoutOf(width, height, false).room, sidebar: false };
+    const layout = layoutOf(width, height, false);
+    const place = { room: layout.room, sidebar: false };
     const drawn = panel.children(content).child(bottomLine(said ?? { kind: "none" }, place, actions.header, palette, mono));
+    if (open?.kind === "targets") {
+      return drawn.relative().child(targetSheet(state, open, { layout, top: head, now }, actions, scrolls, inputs, palette, mono));
+    }
     return open?.kind === "help" ? drawn.relative().child(helpSheet(width, helpLine, actions.sheet, scrolls.help, palette, mono)) : drawn;
   };
   if (known === null && dock !== null && waits !== null) {
@@ -301,19 +391,16 @@ export function screen(
   if (why !== null) {
     return alone([...banners, emptyPane(why, actions.lookAgain, palette, mono)]);
   }
-  const layout = layoutOf(
-    width,
-    height === 0 ? 0 : Math.max(1, height - (dock === null ? 0 : DOCK_HEADER) - BANNER * banners.length),
-    state.sidebar,
-  );
+  const top = head + BANNER * banners.length;
+  const layout = layoutOf(width, height === 0 ? 0 : Math.max(1, height - top), state.sidebar);
   const block = blockOf(state);
-  const focused = state.focus === "log" || !state.sidebar;
   const cursor = log?.cursor(state.log) ?? null;
   const chosen = subject(state);
   const run = chosen?.run ?? null;
   const sim = chosen?.target?.sim;
   const bar = sim === undefined ? null : simBar(sim, state.reads.sims, chosen?.live ?? null);
   const shown = contentOf(state);
+  const focused = state.focus === "log" || !state.sidebar || (state.focus === "list" && rows.length === 0);
   const tests = testsOn(state);
   const problems = valueOf(state.reads.problems);
   const typing = open?.kind === "filter" || open?.kind === "search" ? open.kind : null;
@@ -411,6 +498,6 @@ export function screen(
       : { kind: "keys", block, doing });
   const whole = frame(layout, lists, content, bottom, actions.header, palette, mono);
   const drawn = panel.children(banners).child(trouble === null ? whole : whole.opacity(0.62));
-  const over = sheet(state, { snapshot, chosen, bar, layout, width, helpLine }, actions, scrolls, inputs, palette, mono);
+  const over = sheet(state, { snapshot, chosen, bar, layout, width, helpLine, top, now }, actions, scrolls, inputs, palette, mono);
   return over === null ? drawn : drawn.relative().child(over);
 }

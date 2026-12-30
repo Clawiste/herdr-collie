@@ -1,0 +1,390 @@
+// Bun Snapshot v1, https://bun.sh/docs/test/snapshots
+
+exports[`the list of targets: how each stands, build-only last, the one on show marked, all in the box below the name 1`] = `
+"id("collie-sheet") absolute inset_0 on_click(fn)
+    div absolute inset_0 bg("#canvas") opacity(0.6)
+    h_flex absolute inset_0 p(12) items_center justify_center items_start justify_start pt(48) pl(302)
+      v_flex id("collie-pick-list") w(400) max_w("100%") rounded(10) border(1) border_color("#border") bg("#popover") shadow_lg on_click(fn) max_h("100%") overflow_hidden
+        h_flex flex_none px(12) py(10) gap(8) items_center border_b(1) border_color("#border") text_size(13)
+          div flex_none text_size(12) text_color("#muted")
+            "Target"
+          h_flex id("collie-target-input") flex_1 h(26) px(7) rounded(6) border(1) border_color("#accent") bg("#background")
+            Input({"handlers":{},"text":"","cx":null,"placeholder":"Type to search"}) flex_1 h_full text_color("#foreground")
+          div flex_none text_size(12) text_color("#muted")
+            "8 of 8"
+        v_flex relative flex_shrink(1) min_h(0)
+          v_flex id("collie-picks") w_full min_h(0) py(4) overflow_y_scroll track_scroll(handle)
+            h_flex id("collie-pick-/code/app/api") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) bg("#selected")
+              div flex_none size(7) rounded_full bg("#ansi2")
+              div min_w(0) truncate text_color("#foreground")
+                "api"
+              div flex_none text_color("#accent")
+                "•"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "running · 12m"
+            h_flex id("collie-pick-/code/app/ios") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#blocked")
+              div min_w(0) truncate text_color("#foreground")
+                "ios"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#blocked")
+                "✗ 65 · 2h0m"
+            h_flex id("collie-pick-/code/app/site") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#working")
+              div min_w(0) truncate text_color("#foreground")
+                "site"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "building · 1m"
+            h_flex id("collie-pick-/code/app/seed") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#muted")
+              div min_w(0) truncate text_color("#foreground")
+                "seed"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "never run"
+            h_flex id("collie-pick-/code/app/lint") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#ansi2")
+              div min_w(0) truncate text_color("#foreground")
+                "lint"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "✓ · 1h0m"
+            h_flex id("collie-pick-/code/app/unit") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#blocked")
+              div min_w(0) truncate text_color("#foreground")
+                "unit"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#blocked")
+                "✗ 2 failed · 4m"
+            h_flex id("collie-pick-/code/app/gen") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#ansi2")
+              div min_w(0) truncate text_color("#foreground")
+                "gen"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "✓ built · 1d0h"
+            h_flex id("collie-pick-/code/app/docs") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#muted")
+              div min_w(0) truncate text_color("#foreground")
+                "docs"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "never run"
+          Scrollbar(collie-picks) absolute inset_0
+        h_flex flex_none px(12) py(7) gap(6) items_center border_t(1) border_color("#border") text_size(12) text_color("#muted")
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+            "enter"
+          "choose"
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") ml(8)
+            "esc"
+          "close""
+`;
+
+exports[`in a narrow panel the list has the whole width, and what is typed narrows it down 1`] = `
+"id("collie-sheet") absolute inset_0 on_click(fn)
+    div absolute inset_0 bg("#canvas") opacity(0.6)
+    h_flex absolute inset_0 p(12) items_center justify_center items_start justify_start pt(48) pl(12)
+      v_flex id("collie-pick-list") w(400) max_w("100%") rounded(10) border(1) border_color("#border") bg("#popover") shadow_lg on_click(fn) max_h("100%") overflow_hidden
+        h_flex flex_none px(12) py(10) gap(8) items_center border_b(1) border_color("#border") text_size(13)
+          div flex_none text_size(12) text_color("#muted")
+            "Target"
+          h_flex id("collie-target-input") flex_1 h(26) px(7) rounded(6) border(1) border_color("#accent") bg("#background")
+            Input({"handlers":{},"text":"","cx":null,"placeholder":"Type to search"}) flex_1 h_full text_color("#foreground")
+          div flex_none text_size(12) text_color("#muted")
+            "5 of 8"
+        v_flex relative flex_shrink(1) min_h(0)
+          v_flex id("collie-picks") w_full min_h(0) py(4) overflow_y_scroll track_scroll(handle)
+            h_flex id("collie-pick-/code/app/api") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) bg("#selected")
+              div flex_none size(7) rounded_full bg("#ansi2")
+              div min_w(0) truncate text_color("#foreground")
+                "api"
+              div flex_none text_color("#accent")
+                "•"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "running · 12m"
+            h_flex id("collie-pick-/code/app/ios") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#blocked")
+              div min_w(0) truncate text_color("#foreground")
+                "ios"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#blocked")
+                "✗ 65 · 2h0m"
+            h_flex id("collie-pick-/code/app/site") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#working")
+              div min_w(0) truncate text_color("#foreground")
+                "site"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "building · 1m"
+            h_flex id("collie-pick-/code/app/lint") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#ansi2")
+              div min_w(0) truncate text_color("#foreground")
+                "lint"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "✓ · 1h0m"
+            h_flex id("collie-pick-/code/app/unit") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#blocked")
+              div min_w(0) truncate text_color("#foreground")
+                "unit"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#blocked")
+                "✗ 2 failed · 4m"
+          Scrollbar(collie-picks) absolute inset_0
+        h_flex flex_none px(12) py(7) gap(6) items_center border_t(1) border_color("#border") text_size(12) text_color("#muted")
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+            "enter"
+          "choose"
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") ml(8)
+            "esc"
+          "close""
+`;
+
+exports[`docked at 280, the list opens below the panel's header 1`] = `
+"id("collie-sheet") absolute inset_0 on_click(fn)
+    div absolute inset_0 bg("#canvas") opacity(0.6)
+    h_flex absolute inset_0 p(12) items_center justify_center items_start justify_start pt(80) pl(12)
+      v_flex id("collie-pick-list") w(400) max_w("100%") rounded(10) border(1) border_color("#border") bg("#popover") shadow_lg on_click(fn) max_h("100%") overflow_hidden
+        h_flex flex_none px(12) py(10) gap(8) items_center border_b(1) border_color("#border") text_size(13)
+          div flex_none text_size(12) text_color("#muted")
+            "Target"
+          h_flex id("collie-target-input") flex_1 h(26) px(7) rounded(6) border(1) border_color("#accent") bg("#background")
+            Input({"handlers":{},"text":"","cx":null,"placeholder":"Type to search"}) flex_1 h_full text_color("#foreground")
+          div flex_none text_size(12) text_color("#muted")
+            "8 of 8"
+        v_flex relative flex_shrink(1) min_h(0)
+          v_flex id("collie-picks") w_full min_h(0) py(4) overflow_y_scroll track_scroll(handle)
+            h_flex id("collie-pick-/code/app/api") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) bg("#selected")
+              div flex_none size(7) rounded_full bg("#ansi2")
+              div min_w(0) truncate text_color("#foreground")
+                "api"
+              div flex_none text_color("#accent")
+                "•"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "running · 12m"
+            h_flex id("collie-pick-/code/app/ios") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#blocked")
+              div min_w(0) truncate text_color("#foreground")
+                "ios"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#blocked")
+                "✗ 65 · 2h0m"
+            h_flex id("collie-pick-/code/app/site") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#working")
+              div min_w(0) truncate text_color("#foreground")
+                "site"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "building · 1m"
+            h_flex id("collie-pick-/code/app/seed") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#muted")
+              div min_w(0) truncate text_color("#foreground")
+                "seed"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "never run"
+            h_flex id("collie-pick-/code/app/lint") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#ansi2")
+              div min_w(0) truncate text_color("#foreground")
+                "lint"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "✓ · 1h0m"
+            h_flex id("collie-pick-/code/app/unit") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#blocked")
+              div min_w(0) truncate text_color("#foreground")
+                "unit"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#blocked")
+                "✗ 2 failed · 4m"
+            h_flex id("collie-pick-/code/app/gen") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#ansi2")
+              div min_w(0) truncate text_color("#foreground")
+                "gen"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "✓ built · 1d0h"
+            h_flex id("collie-pick-/code/app/docs") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#muted")
+              div min_w(0) truncate text_color("#foreground")
+                "docs"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "never run"
+          Scrollbar(collie-picks) absolute inset_0
+        h_flex flex_none px(12) py(7) gap(6) items_center border_t(1) border_color("#border") text_size(12) text_color("#muted")
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+            "enter"
+          "choose"
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") ml(8)
+            "esc"
+          "close""
+`;
+
+exports[`docked at 368, the list opens below the panel's header 1`] = `
+"id("collie-sheet") absolute inset_0 on_click(fn)
+    div absolute inset_0 bg("#canvas") opacity(0.6)
+    h_flex absolute inset_0 p(12) items_center justify_center items_start justify_start pt(80) pl(12)
+      v_flex id("collie-pick-list") w(400) max_w("100%") rounded(10) border(1) border_color("#border") bg("#popover") shadow_lg on_click(fn) max_h("100%") overflow_hidden
+        h_flex flex_none px(12) py(10) gap(8) items_center border_b(1) border_color("#border") text_size(13)
+          div flex_none text_size(12) text_color("#muted")
+            "Target"
+          h_flex id("collie-target-input") flex_1 h(26) px(7) rounded(6) border(1) border_color("#accent") bg("#background")
+            Input({"handlers":{},"text":"","cx":null,"placeholder":"Type to search"}) flex_1 h_full text_color("#foreground")
+          div flex_none text_size(12) text_color("#muted")
+            "8 of 8"
+        v_flex relative flex_shrink(1) min_h(0)
+          v_flex id("collie-picks") w_full min_h(0) py(4) overflow_y_scroll track_scroll(handle)
+            h_flex id("collie-pick-/code/app/api") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) bg("#selected")
+              div flex_none size(7) rounded_full bg("#ansi2")
+              div min_w(0) truncate text_color("#foreground")
+                "api"
+              div flex_none text_color("#accent")
+                "•"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "running · 12m"
+            h_flex id("collie-pick-/code/app/ios") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#blocked")
+              div min_w(0) truncate text_color("#foreground")
+                "ios"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#blocked")
+                "✗ 65 · 2h0m"
+            h_flex id("collie-pick-/code/app/site") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#working")
+              div min_w(0) truncate text_color("#foreground")
+                "site"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "building · 1m"
+            h_flex id("collie-pick-/code/app/seed") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#muted")
+              div min_w(0) truncate text_color("#foreground")
+                "seed"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "never run"
+            h_flex id("collie-pick-/code/app/lint") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#ansi2")
+              div min_w(0) truncate text_color("#foreground")
+                "lint"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "✓ · 1h0m"
+            h_flex id("collie-pick-/code/app/unit") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#blocked")
+              div min_w(0) truncate text_color("#foreground")
+                "unit"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#blocked")
+                "✗ 2 failed · 4m"
+            h_flex id("collie-pick-/code/app/gen") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#ansi2")
+              div min_w(0) truncate text_color("#foreground")
+                "gen"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "✓ built · 1d0h"
+            h_flex id("collie-pick-/code/app/docs") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#muted")
+              div min_w(0) truncate text_color("#foreground")
+                "docs"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "never run"
+          Scrollbar(collie-picks) absolute inset_0
+        h_flex flex_none px(12) py(7) gap(6) items_center border_t(1) border_color("#border") text_size(12) text_color("#muted")
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+            "enter"
+          "choose"
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") ml(8)
+            "esc"
+          "close""
+`;
+
+exports[`docked at 900, the list opens below the panel's header 1`] = `
+"id("collie-sheet") absolute inset_0 on_click(fn)
+    div absolute inset_0 bg("#canvas") opacity(0.6)
+    h_flex absolute inset_0 p(12) items_center justify_center items_start justify_start pt(80) pl(302)
+      v_flex id("collie-pick-list") w(400) max_w("100%") rounded(10) border(1) border_color("#border") bg("#popover") shadow_lg on_click(fn) max_h("100%") overflow_hidden
+        h_flex flex_none px(12) py(10) gap(8) items_center border_b(1) border_color("#border") text_size(13)
+          div flex_none text_size(12) text_color("#muted")
+            "Target"
+          h_flex id("collie-target-input") flex_1 h(26) px(7) rounded(6) border(1) border_color("#accent") bg("#background")
+            Input({"handlers":{},"text":"","cx":null,"placeholder":"Type to search"}) flex_1 h_full text_color("#foreground")
+          div flex_none text_size(12) text_color("#muted")
+            "8 of 8"
+        v_flex relative flex_shrink(1) min_h(0)
+          v_flex id("collie-picks") w_full min_h(0) py(4) overflow_y_scroll track_scroll(handle)
+            h_flex id("collie-pick-/code/app/api") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) bg("#selected")
+              div flex_none size(7) rounded_full bg("#ansi2")
+              div min_w(0) truncate text_color("#foreground")
+                "api"
+              div flex_none text_color("#accent")
+                "•"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "running · 12m"
+            h_flex id("collie-pick-/code/app/ios") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#blocked")
+              div min_w(0) truncate text_color("#foreground")
+                "ios"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#blocked")
+                "✗ 65 · 2h0m"
+            h_flex id("collie-pick-/code/app/site") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#working")
+              div min_w(0) truncate text_color("#foreground")
+                "site"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "building · 1m"
+            h_flex id("collie-pick-/code/app/seed") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#muted")
+              div min_w(0) truncate text_color("#foreground")
+                "seed"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "never run"
+            h_flex id("collie-pick-/code/app/lint") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#ansi2")
+              div min_w(0) truncate text_color("#foreground")
+                "lint"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "✓ · 1h0m"
+            h_flex id("collie-pick-/code/app/unit") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#blocked")
+              div min_w(0) truncate text_color("#foreground")
+                "unit"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#blocked")
+                "✗ 2 failed · 4m"
+            h_flex id("collie-pick-/code/app/gen") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#ansi2")
+              div min_w(0) truncate text_color("#foreground")
+                "gen"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "✓ built · 1d0h"
+            h_flex id("collie-pick-/code/app/docs") flex_none h(28) mx(4) px(10) rounded(6) gap(8) items_center text_size(13) cursor_pointer on_click(fn) hover(bg("#hover"))
+              div flex_none size(7) rounded_full bg("#muted")
+              div min_w(0) truncate text_color("#foreground")
+                "docs"
+              div flex_1
+              div min_w(0) flex_shrink(1000) truncate text_size(12) text_color("#muted")
+                "never run"
+          Scrollbar(collie-picks) absolute inset_0
+        h_flex flex_none px(12) py(7) gap(6) items_center border_t(1) border_color("#border") text_size(12) text_color("#muted")
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px")
+            "enter"
+          "choose"
+          div flex_none px(5) rounded(4) border(1) border_color("#border") font_family("JetBrains Mono") text_size(11) line_height("16px") ml(8)
+            "esc"
+          "close""
+`;

@@ -25,7 +25,7 @@ import { failureText, isTestRun, reportOf, showsReport } from "../core/report.js
 import { fail } from "../core/result.js";
 import { inside, runningRows } from "../core/sections.js";
 import { chosenText, deviceRows, runtimeRows } from "../core/sims.js";
-import { targetRows } from "../core/targets.js";
+import { noTargets, targetRows } from "../core/targets.js";
 import { failedIn, markedIn, marking, testLines } from "../core/test-tree.js";
 import { NOTHING_READ } from "../flows/reads.js";
 import { testsKey } from "../flows/test-reads.js";
@@ -91,7 +91,8 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  * @property {boolean} settled
  *   False while the panel may still choose another run by itself: its first choice is from what collie said before the panel was opened.
  * @property {Tab} tab
- * @property {"tab" | "list" | "log"} focus  An empty list hands it to the tab, see `blockOf`.
+ * @property {"tab" | "list" | "log"} focus  An empty list hands the keys to the content, see `blockOf`, and the first one used there makes
+ *   this "log".
  * @property {import("../core/log-rows.js").LogPlace} log
  * @property {LogView} view
  * @property {Open | null} open
@@ -102,17 +103,20 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
 /** @typedef {import("../core/log-view.js").LogView} LogView */
 
 /** @typedef {"filter" | "search"} LogField */
-/** @typedef {LogField | "device"} Field */
+/** @typedef {LogField | "target" | "device"} Field */
 
 /**
  * The one thing that is open: an input of the log, a list to choose from, the help, or a question. What it asks is done only on "yes".
  *
  * @typedef {{ kind: LogField | "help" }
  *   | { kind: "columns", at: number }
+ *   | { kind: "targets", at: number | null, text: string, rows: PanelState["targets"], next: PanelState["chosen"] }
  *   | { kind: "runtimes", at: number }
  *   | { kind: "devices", at: number, text: string }
  *   | { kind: "take", question: import("../core/actions.js").TakeOver }
  *   | { kind: "lease", lease: number }} Open
+ *   `rows`: the targets with `text` in their name. `at` is null once the highlighted one is gone. `next`: the run that comes on show when the
+ *   list closes without a choice; null while the one on show stays.
  */
 
 /**
@@ -135,13 +139,13 @@ const AT_FIRST = { kind: "held", cursor: 0, top: { record: 0, part: 0 } };
  *   | { kind: "only-new-pressed", on: boolean }
  *   | { kind: "problem-kind-pressed", of: import("../core/protocol.js").ProblemKind }
  *   | { kind: "button-pressed", does: "run" | "failed" | "mark" | "unmark" | "open-errors" | "open-failure" | "rerun-failure" | "rescan" }
- *   | { kind: "frame-pressed", does: "quit" | "help" | "sidebar" }
+ *   | { kind: "frame-pressed", does: "quit" | "help" | "sidebar" | "targets" }
  *   | { kind: "tuist", file: string | null }
  *   | { kind: "tab-pressed", tab: Tab }
- *   | { kind: "target-pressed", target: { name: string, dir: string } }
  *   | { kind: "past-pressed", run: string }
  *   | { kind: "lease-pressed", lease: number }
  *   | { kind: "row-picked", at: number }
+ *   | { kind: "target-picked", name: string, dir: string }
  *   | { kind: "slim-pressed" }
  *   | { kind: "started", start: import("../core/actions.js").Start, turn: number, ran: import("../flows/run.js").Ran, now: number, left?: boolean }
  *   | { kind: "answered", request: Request, result: import("../core/result.js").Result<unknown, import("../core/protocol.js").CollieError> }
@@ -245,7 +249,7 @@ export function initialState(place, opened, columns, sidebar, machine) {
     turn: 0,
     chosen: null,
     settled: false,
-    tab: "targets",
+    tab: "history",
     focus: "list",
     log: FOLLOWING,
     view: {
@@ -286,7 +290,7 @@ function viewing(state, change) {
 
 /** @param {Open | null} opened */
 export function isTyped(opened) {
-  return opened !== null && (opened.kind === "filter" || opened.kind === "search" || opened.kind === "devices");
+  return opened !== null && ["filter", "search", "targets", "devices"].includes(opened.kind);
 }
 
 /**
@@ -299,10 +303,10 @@ function open(state, next) {
   const effects = isTyped(state.open) ? [{ kind: "stop-typing" }] : [];
   if (next.kind === "filter" || next.kind === "search") {
     effects.splice(0, 1, { kind: "type", field: next.kind });
-  } else if (next.kind === "devices") {
-    effects.splice(0, 1, { kind: "type", field: "device" });
+  } else if (next.kind === "targets" || next.kind === "devices") {
+    effects.splice(0, 1, { kind: "type", field: next.kind === "targets" ? "target" : "device" });
   }
-  return { state: { ...state, settled: true, open: next }, effects };
+  return { state: { ...state, settled: state.settled || next.kind !== "targets", open: next }, effects };
 }
 
 /**
@@ -593,11 +597,11 @@ export function blockOf(state) {
   if (state.open !== null) {
     return state.open.kind === "filter" || state.open.kind === "search" ? "input" : state.open.kind;
   }
-  if (state.focus === "log" || !state.sidebar) {
-    const kind = contentOf(state)?.kind;
-    return kind === "tests" || kind === "problems" ? kind : "log";
+  if (state.focus === "log" || !state.sidebar || (state.focus === "list" && state.rows.length === 0)) {
+    const kind = contentOf(state)?.kind ?? "empty";
+    return kind === "logs" ? "log" : kind;
   }
-  return state.focus === "list" && state.rows.length > 0 ? "runs" : state.tab;
+  return state.focus === "list" ? "runs" : state.tab;
 }
 
 /**
@@ -718,13 +722,17 @@ function pick(state, opened, at) {
 /**
  * Where a key leads in an open list; null when it moves nothing.
  *
- * @param {Pick<Extract<Open, { at: number }>, "kind" | "at">} opened
+ * @param {Pick<Extract<Open, { at: number | null }>, "kind" | "at">} opened
  * @param {string} word
  * @param {number} count  How many rows there are.
  * @returns {number | null}
  */
 export function moved({ kind, at }, word, count) {
   const last = Math.max(0, count - 1);
+  if (at === null) {
+    return word === "up" || word === "shift-tab" ? last : ["down", "tab", "pagedown", "pageup"].includes(word) ? 0 : null;
+  }
+  const isTypedInto = kind === "targets" || kind === "devices";
   switch (word) {
     case "down":
     case "tab":
@@ -733,9 +741,9 @@ export function moved({ kind, at }, word, count) {
     case "shift-tab":
       return at === 0 ? last : at - 1;
     case "j":
-      return kind === "devices" ? null : kind === "columns" ? (at + 1) % count : Math.min(last, at + 1);
+      return isTypedInto ? null : kind === "columns" ? (at + 1) % count : Math.min(last, at + 1);
     case "k":
-      return kind === "devices" ? null : kind === "columns" ? (at + last) % count : Math.max(0, at - 1);
+      return isTypedInto ? null : kind === "columns" ? (at + last) % count : Math.max(0, at - 1);
     case "pagedown":
       return kind === "columns" ? null : Math.min(last, at + LIST_PAGE);
     case "pageup":
@@ -799,6 +807,13 @@ function keyIn(state, opened, keystroke) {
         default:
           return { state, effects: [] };
       }
+    case "targets": {
+      const at = moved(opened, word, opened.rows.length);
+      if (at !== null) {
+        return { state: { ...state, open: { ...opened, at } }, effects: [] };
+      }
+      return word === "enter" ? enterTarget(state, opened) : { state, effects: [] };
+    }
     case "columns":
     case "runtimes":
     case "devices": {
@@ -878,20 +893,38 @@ function withSims(step) {
 }
 
 /**
- * Keeps the chosen target's newest run on show. With nothing on show and nothing running, it chooses the first target.
+ * The first live run of the panel's worktree.
+ *
+ * @param {PanelState} state
+ */
+function runHere({ rows }) {
+  return rows.flatMap((row) => (row.kind === "run" && (row.section === "yours" || row.section === "agents") ? [row.run] : []))[0];
+}
+
+/**
+ * Keeps the chosen target's newest run on show. With nothing on show, it chooses the first live run of this worktree, else the first target.
+ * While the list of targets is open, all of this waits.
  *
  * @param {PanelState} state
  * @returns {Step}
  */
 function track(state) {
+  if (state.open?.kind === "targets") {
+    return { state, effects: [] };
+  }
   const targets = targetsOf(state);
   const { chosen } = state;
+  const here = runHere(state);
+  // Not once the person put the keys elsewhere: "s" would stop a run they did not choose.
+  if (state.aim === null && chosen === null && here !== undefined && state.focus === "list") {
+    return choose(state, here, "panel");
+  }
   const lost =
     state.aim !== null &&
     state.reads.targets.kind === "ready" &&
     !targets.some(({ name, dir }) => name === state.aim?.name && dir === state.aim.dir);
   const kept = lost ? null : state.aim;
-  const [first] = chosen === null && state.settled && state.rows.length === 0 ? targets : [];
+  const [first] = chosen === null && state.settled && here === undefined ? targets : [];
   /** @type {PanelState["aim"]} */
   const aim = kept ?? (first === undefined ? null : { name: first.name, dir: first.dir, chosenBy: "panel" });
   return withSims(
@@ -939,21 +972,96 @@ function choose(state, run, chosenBy) {
 }
 
 /**
+ * Closes the list of targets and shows one of them.
+ *
  * @param {PanelState} state
  * @param {{ name: string, dir: string }} target
  * @returns {Step}
  */
 function aimAt(state, { name, dir }) {
-  const row = targetsOf(state).findIndex((each) => each.name === name && each.dir === dir);
-  return row === -1
-    ? { state, effects: [] }
-    : then(
-        leaveProblems(state, track({ ...state, aim: { name, dir, chosenBy: "person" }, tab: "targets", focus: "tab", settled: true })),
-        (next) => ({
-          state: next,
-          effects: [{ kind: "reveal-row", row }],
-        }),
-      );
+  return then(close(state), (closed) =>
+    leaveProblems(closed, track({ ...closed, aim: { name, dir, chosenBy: "person" }, focus: "log", settled: true })),
+  );
+}
+
+/**
+ * Shows the highlighted target, or says why there is none.
+ *
+ * @param {PanelState} state
+ * @param {Extract<Open, { kind: "targets" }>} opened
+ * @returns {Step}
+ */
+function enterTarget(state, { at, rows, text }) {
+  const row = at === null ? undefined : rows[at];
+  if (row !== undefined) {
+    return aimAt(state, row.target);
+  }
+  if (rows.length > 0) {
+    return say(state, "the highlighted target is gone: move to another first");
+  }
+  if (state.targets.length > 0) {
+    return say(state, `no target matching "${text}"`);
+  }
+  const { targets: read } = state.reads;
+  return read.kind === "failed" || valueOf(read) !== null
+    ? say(state, noTargets(state.place.folder, read.kind === "failed" ? read.error : null, state.tuist).title)
+    : say(state, "still reading the targets");
+}
+
+/**
+ * @param {PanelState} state
+ * @param {string} text
+ */
+function targetsWith({ targets }, text) {
+  return targets.filter(({ target }) => target.name.toLowerCase().includes(text.toLowerCase()));
+}
+
+/**
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function openTargets(state) {
+  const current = subject(state)?.target;
+  const at = Math.max(
+    0,
+    state.targets.findIndex(({ target }) => target === current),
+  );
+  return then(open(state, { kind: "targets", at, text: "", rows: state.targets, next: null }), (next) => ({
+    state: next,
+    effects: [{ kind: "want", names: ["targets"] }],
+  }));
+}
+
+/**
+ * Keeps the open list of targets on its row when its rows change. Once it closed, the panel makes up for what `track` left out meanwhile.
+ *
+ * @param {PanelState} before
+ * @param {PanelState} state
+ * @returns {Step}
+ */
+function withTargetList(before, state) {
+  const { open: opened, targets } = state;
+  if (opened?.kind !== "targets") {
+    if (before.open?.kind !== "targets") {
+      return { state, effects: [] };
+    }
+    const { next } = before.open;
+    return next === null || state.aim !== null
+      ? track(state)
+      : then(withSims(show(state, state.processes.get(next.id) ?? next, next.chosenBy)), (shown) => ({
+          state: shown,
+          effects: [{ kind: "reveal", run: next.id }],
+        }));
+  }
+  if (targets === before.targets) {
+    return { state, effects: [] };
+  }
+  const { at, rows: listed, text } = opened;
+  const rows = targetsWith(state, text);
+  const opensOn = at !== null && text === "" ? subject(state)?.target : undefined;
+  const marked = listed.length === 0 ? opensOn : at === null ? undefined : listed[at]?.target;
+  const kept = rows.findIndex(({ target }) => target.name === marked?.name && target.dir === marked.dir);
+  return { state: { ...state, open: { ...opened, rows, at: kept !== -1 ? kept : listed.length === 0 ? at : null } }, effects: [] };
 }
 
 /**
@@ -1271,42 +1379,7 @@ function openTab(state, tab) {
 }
 
 /**
- * Goes to the open tab. Targets and history then have a row chosen, and a target shows its newest run.
- *
- * @param {PanelState} state
- * @returns {Step}
- */
-function focusTab(state) {
-  return then(openTab(state, state.tab), (opened) => {
-    const { aim, chosen } = opened;
-    switch (opened.tab) {
-      case "targets": {
-        const targets = targetsOf(opened);
-        const target = aim ?? (chosen && targets.find((each) => isOf(chosen, each))) ?? targets[0];
-        return target === undefined ? { state: opened, effects: [] } : aimAt(opened, target);
-      }
-      case "history": {
-        const runs = listedRuns(opened.past);
-        return choosePast(opened, (runs.find(({ id }) => id === chosen?.id) ?? runs[0])?.id);
-      }
-      case "dibs":
-        return { state: opened, effects: [] };
-    }
-  });
-}
-
-/**
- * @param {PanelState} state
- * @returns {Step}
- */
-function focusList(state) {
-  const runs = listedRuns(state.rows);
-  const run = runs.find(({ id }) => id === state.chosen?.id) ?? runs[0];
-  return run === undefined ? { state, effects: [] } : choose({ ...state, settled: true }, run, "person");
-}
-
-/**
- * The next block that has something in it.
+ * Gives the keys to the next block that has something in it. What is on show stays.
  *
  * @param {PanelState} state
  * @param {1 | -1} by
@@ -1316,22 +1389,21 @@ function nextBlock(state, by) {
   if (!state.sidebar) {
     return { state, effects: [] };
   }
-  const { tab, rows, targets, past, leases } = state;
+  const { tab, rows, past, leases } = state;
   const blocks = /** @type {const} */ (["tab", "list", "log"]);
   const filled = {
-    tab: { targets, history: past, dibs: leases }[tab].length > 0,
+    tab: { history: past, dibs: leases }[tab].length > 0,
     list: rows.length > 0,
     log: contentOf(state) !== null,
   };
-  const at = blocks.indexOf(state.focus === "list" && !filled.list ? "tab" : state.focus);
+  const at = blocks.indexOf(state.focus === "list" && !filled.list ? "log" : state.focus);
   const next = [blocks[(at + by + 3) % 3], blocks[(at + 2 * by + 3) % 3]].find((block) => block !== undefined && filled[block]);
   switch (next) {
     case "tab":
-      return focusTab(state);
+      return openTab(state, tab);
     case "list":
-      return focusList(state);
     case "log":
-      return { state: { ...state, focus: "log", settled: true }, effects: [] };
+      return { state: { ...state, focus: next, settled: true }, effects: [] };
     case undefined:
       return { state, effects: [] };
   }
@@ -1364,11 +1436,6 @@ function step(state, by) {
       const run = beside(listedRuns(state.rows), isChosen, by);
       return run === undefined ? { state, effects: [] } : choose({ ...state, settled: true }, run, "person");
     }
-    case "targets": {
-      const { aim } = state;
-      const target = beside(targetsOf(state), ({ name, dir }) => name === aim?.name && dir === aim.dir, by);
-      return target === undefined ? { state, effects: [] } : aimAt(state, target);
-    }
     case "tests": {
       const row = beside([...state.tests.rows.values()], ({ key }) => key === state.test?.key, by);
       return row === undefined ? { state, effects: [] } : selectTest(state, row);
@@ -1385,8 +1452,10 @@ function step(state, by) {
         : { state: { ...state, lease: lease.id, focus: "tab" }, effects: [{ kind: "reveal-row", row: state.leases.indexOf(lease) }] };
     }
     case "log":
+    case "empty":
     case "input":
     case "columns":
+    case "targets":
     case "devices":
     case "runtimes":
     case "take":
@@ -1659,16 +1728,50 @@ function listedRuns(rows) {
   return rows.flatMap((row) => (row.kind === "run" ? [row.run] : []));
 }
 
+/** What works in the content beside the sidebar when that has the keys. @type {ReadonlySet<string>} */
+const IN_CONTENT = new Set([
+  "step",
+  "section",
+  "enter",
+  "check",
+  "copy",
+  "back",
+  "only-new",
+  "next-kind",
+  "rescan",
+  "log",
+  "fold-all",
+  "mark",
+  "clear",
+  "filter",
+  "search",
+  "columns",
+]);
+
 /**
+ * After a key or a click in the content that an empty running list hands the keys to: they stay there, so that a run which starts later
+ * does not take them.
+ *
  * @param {PanelState} state
+ * @returns {PanelState}
+ */
+function keepKeys(state) {
+  return state.focus === "list" && state.rows.length === 0 && contentOf(state) !== null ? { ...state, focus: "log", settled: true } : state;
+}
+
+/**
+ * What a key does while nothing is open.
+ *
+ * @param {PanelState} before
  * @param {string} keystroke
  * @returns {Step}
  */
-function press(state, keystroke) {
+function press(before, keystroke) {
   const action = commandOf(keystroke);
   if (action === null) {
-    return { state, effects: [] };
+    return { state: before, effects: [] };
   }
+  const state = IN_CONTENT.has(action.kind === "open" ? action.what : action.kind) ? keepKeys(before) : before;
   switch (action.kind) {
     case "step":
       return step(state, action.by);
@@ -1719,6 +1822,9 @@ function press(state, keystroke) {
     case "copy":
       return { state, effects: copying(state) };
     case "open":
+      if (action.what === "targets") {
+        return openTargets(state);
+      }
       if (action.what === "devices" || action.what === "runtimes") {
         return openSims(state, action.what);
       }
@@ -1744,10 +1850,7 @@ function press(state, keystroke) {
       if (state.focus !== "log" || !state.sidebar) {
         return { state, effects: [] };
       }
-      const { aim, chosen, rows, tab } = state;
-      if (aim !== null) {
-        return openTab(state, "targets");
-      }
+      const { chosen, rows, tab } = state;
       return listedRuns(rows).some(({ id }) => id === chosen?.id)
         ? { state: { ...state, focus: "list" }, effects: [] }
         : openTab(state, (chosen?.ended_at ?? null) === null ? tab : "history");
@@ -1788,6 +1891,7 @@ function enter(state) {
     case "runs":
     case "targets":
     case "history":
+    case "empty":
     case "input":
     case "columns":
     case "devices":
@@ -1882,6 +1986,7 @@ function pastOf(processes, repos, place, reads) {
  */
 function withRows(state, processes, repos, reads) {
   const targets = valueOf(reads.targets);
+  const history = valueOf(reads.history);
   const ended = [...processes.values()].filter((run) => run.ended_at !== null);
   const before = [...state.processes.values()].filter((run) => run.ended_at !== null);
   const same =
@@ -1894,7 +1999,9 @@ function withRows(state, processes, repos, reads) {
     processes,
     repos,
     targets:
-      processes === state.processes && targets === valueOf(state.reads.targets) ? state.targets : targetRows(targets ?? [], processes),
+      processes === state.processes && targets === valueOf(state.reads.targets) && history === valueOf(state.reads.history)
+        ? state.targets
+        : targetRows(targets ?? [], processes, history),
     past: same ? state.past : pastOf(processes, repos, state.place, reads),
   };
 }
@@ -1927,9 +2034,9 @@ function pressButton(state, does) {
     case "failed":
       return beginFailed(state);
     case "mark":
-      return check(state);
+      return check(keepKeys(state));
     case "unmark":
-      return { state: { ...state, marks: null }, effects: [] };
+      return { state: { ...keepKeys(state), marks: null }, effects: [] };
     case "open-errors":
       return openFailure(state, null);
     case "open-failure":
@@ -1967,8 +2074,15 @@ function started(state, { start, turn, ran, now, left = false }) {
         return without === undefined ? { state: after, effects: [] } : told;
       }
       const { aim, chosen } = state;
-      const waits = run !== null && aim === null && chosen !== null && isOf(chosen, start);
-      return then(told, (next) => (waits ? show(next, state.processes.get(run.id) ?? run, chosen.chosenBy) : { state: next, effects: [] }));
+      if (run === null || aim !== null || chosen === null || !isOf(chosen, start)) {
+        return told;
+      }
+      const newest = state.processes.get(run.id) ?? run;
+      return then(told, (next) =>
+        next.open?.kind === "targets"
+          ? { state: { ...next, open: { ...next.open, next: { ...newest, chosenBy: chosen.chosenBy } } }, effects: [] }
+          : show(next, newest, chosen.chosenBy),
+      );
     }
     case "held":
       // Not over something else that is open: a key meant for that could take the target.
@@ -2039,7 +2153,10 @@ function answered(state, { request, result }) {
  * @returns {Step}
  */
 export function reduce(state, message) {
-  return then(take(state, message), withTests);
+  return then(
+    then(take(state, message), (taken) => withTargetList(state, taken)),
+    withTests,
+  );
 }
 
 /**
@@ -2071,11 +2188,13 @@ function take(state, message) {
             ? null
             : state.open,
       };
-      const [first] = listedRuns(next.rows);
-      // Not once the person put the keys elsewhere: "s" would stop a run they did not choose.
-      const chooses = next.aim === null && state.focus === "list" && (next.chosen === null || (!state.settled && settled && endedBefore));
+      const first = !state.settled && settled && endedBefore && next.aim === null && state.focus === "list" ? runHere(next) : undefined;
       return then({ state: keepLog(state, next), effects }, (listed) =>
-        chooses && first !== undefined ? choose(listed, first, "panel") : track(listed),
+        first === undefined
+          ? track(listed)
+          : listed.open?.kind === "targets"
+            ? { state: { ...listed, open: { ...listed.open, next: { ...first, chosenBy: "panel" } } }, effects: [] }
+            : choose(listed, first, "panel"),
       );
     }
     case "away":
@@ -2131,8 +2250,6 @@ function take(state, message) {
       return { state: { ...state, tuist: message.file }, effects: [] };
     case "tab-pressed":
       return openTab(state, message.tab);
-    case "target-pressed":
-      return aimAt(state, message.target);
     case "past-pressed":
       return choosePast(state, message.run);
     case "lease-pressed":
@@ -2141,6 +2258,13 @@ function take(state, message) {
       return state.open?.kind === "runtimes" || state.open?.kind === "devices"
         ? pick(state, state.open, message.at)
         : { state, effects: [] };
+    case "target-picked":
+      if (state.open?.kind !== "targets") {
+        return { state, effects: [] };
+      }
+      return state.open.rows.some(({ target }) => target.name === message.name && target.dir === message.dir)
+        ? aimAt(state, message)
+        : say(state, `${message.name} is gone: choose another`);
     case "slim-pressed":
       return flipSim(state, "slim");
     case "started":
@@ -2174,14 +2298,23 @@ function take(state, message) {
     case "log-moved":
       return { state: { ...state, log: message.log }, effects: [] };
     case "open":
-      return openLog(state, message.what);
+      return openLog(keepKeys(state), message.what);
     case "close":
       return close(state);
     case "field-focused":
-      return { state: { ...showLog(state), open: { kind: message.field } }, effects: [] };
+      return { state: { ...showLog(keepKeys(state)), open: { kind: message.field } }, effects: [] };
     case "field-left":
       return { state: state.open?.kind === message.field ? { ...state, open: null } : state, effects: [] };
     case "typed":
+      if (message.field === "target") {
+        return {
+          state:
+            state.open?.kind === "targets"
+              ? { ...state, open: { ...state.open, at: 0, text: message.text, rows: targetsWith(state, message.text) } }
+              : state,
+          effects: [],
+        };
+      }
       if (message.field === "device") {
         return {
           state: state.open?.kind === "devices" ? { ...state, open: { ...state.open, at: 0, text: message.text } } : state,
@@ -2192,11 +2325,14 @@ function take(state, message) {
         ? { state, effects: [] }
         : { state: viewing(state, { [message.field]: message.text }), effects: [] };
     case "level":
-      return { state: viewing(state, { level: message.level === state.view.level ? null : message.level }), effects: [] };
+      return { state: viewing(keepKeys(state), { level: message.level === state.view.level ? null : message.level }), effects: [] };
     case "source":
-      return { state: viewing(state, { source: message.source === state.view.source ? null : message.source }), effects: [] };
+      return {
+        state: viewing(keepKeys(state), { source: message.source === state.view.source ? null : message.source }),
+        effects: [],
+      };
     case "all-pressed":
-      return then(close(state), (closed) => ({
+      return then(close(keepKeys(state)), (closed) => ({
         state: viewing(closed, { filter: "", search: "", level: null, source: null }),
         effects: [{ kind: "empty-fields" }],
       }));

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { leaseRow, waitingLines } from "../../mods/collie/core/dibs.js";
 import { historyRows, pastRun } from "../../mods/collie/core/history.js";
-import { noTargets, standing, targetRows } from "../../mods/collie/core/targets.js";
+import { lastRun, noTargets, standing, targetRows } from "../../mods/collie/core/targets.js";
 import { process, target } from "../support/samples.js";
 
 const MINUTE = 60_000;
@@ -66,7 +66,7 @@ test("a past run says what it was narrowed to, and its folder when it is not of 
 
 test("targets that only build come last, in their own order", () => {
   const list = [target("gen", { kind: "build" }), target("web"), target("docs", { kind: "build" }), target("api")];
-  expect(targetRows(list, new Map([["web-1", process("web-1")]])).map((row) => [row.target.name, row.text])).toEqual([
+  expect(targetRows(list, new Map([["web-1", process("web-1")]]), []).map((row) => [row.target.name, row.text])).toEqual([
     ["web", "running"],
     ["api", "\u2013"],
     ["gen", "build"],
@@ -76,11 +76,49 @@ test("targets that only build come last, in their own order", () => {
 
 test("a target shows how its newest run stands", () => {
   const web = target("web");
-  expect(standing(web, null).text).toBe("\u2013");
-  expect(standing(target("gen", { kind: "build" }), null).text).toBe("build");
-  expect(standing(web, process("web-1"))).toEqual({ text: "running", tone: "good" });
-  expect(standing(web, process("web-1", { state: "building" }))).toEqual({ text: "building", tone: "busy" });
-  expect(standing(web, process("web-1", { state: "crashed", code: 65, ended_at: 1 }))).toEqual({ text: "\u2717 65", tone: "bad" });
+  expect(standing(web, null)).toBe("\u2013");
+  expect(standing(target("gen", { kind: "build" }), null)).toBe("build");
+  expect(standing(web, process("web-1"))).toBe("running");
+  expect(standing(web, process("web-1", { state: "building" }))).toBe("building");
+  expect(standing(web, process("web-1", { state: "crashed", code: 65, ended_at: 1 }))).toBe("\u2717 65");
+});
+
+const GEN = target("gen", { kind: "build" });
+const FAILURES = { passed: 1, failed: 2, skipped: 0, duration_ms: 5 };
+
+/** @type {[string, import("../../mods/collie/core/protocol.js").Target, Parameters<typeof process>[1] | null, ReturnType<typeof lastRun>][]} */
+const LAST_RUNS = [
+  ["none", target("web"), null, { facts: "never run", tone: "none" }],
+  ["none of a build", GEN, null, { facts: "never run", tone: "none" }],
+  ["a running one", target("web"), {}, { facts: "running \u00b7 12m", tone: "good" }],
+  ["a building one", target("web"), { state: "building" }, { facts: "building \u00b7 12m", tone: "busy" }],
+  ["a good one", target("web"), { state: "exited", code: 0, ended_at: 9 * MINUTE }, { facts: "\u2713 \u00b7 4m", tone: "good" }],
+  ["a crash", target("web"), { state: "crashed", code: 65, ended_at: 9 * MINUTE }, { facts: "\u2717 65 \u00b7 4m", tone: "bad" }],
+  ["a stopped one", target("web"), { state: "stopped", ended_at: 9 * MINUTE }, { facts: "\u25a0 \u00b7 4m", tone: "none" }],
+  [
+    "failed tests",
+    target("web"),
+    { state: "crashed", code: 1, ended_at: 9 * MINUTE, tests: FAILURES },
+    { facts: "\u2717 2 failed \u00b7 4m", tone: "bad" },
+  ],
+  ["a good build", GEN, { state: "exited", code: 0, ended_at: 9 * MINUTE }, { facts: "\u2713 built \u00b7 4m", tone: "good" }],
+  ["a failed build", GEN, { state: "crashed", code: 1, ended_at: 9 * MINUTE }, { facts: "\u2717 1 \u00b7 4m", tone: "bad" }],
+];
+
+test.each(LAST_RUNS)("the list of targets shows a target's last run: %s", (_what, of, different, shown) => {
+  const run = different === null ? null : process("web-1", different);
+  expect(lastRun({ target: of, run, text: standing(of, run) }, 13 * MINUTE)).toEqual(shown);
+});
+
+test("a target's last run comes from the history too, and only a history that was read says that it never ran", () => {
+  const list = [target("web"), target("api")];
+  const live = new Map([["web-3", process("web-3", { since: 5 * MINUTE })]]);
+  /** @param {Parameters<typeof targetRows>[1]} processes @param {Parameters<typeof targetRows>[2]} history */
+  const facts = (processes, history) => targetRows(list, processes, history).map((row) => lastRun(row, 9 * MINUTE).facts);
+  expect(facts(new Map(), null)).toEqual(["", ""]);
+  expect(facts(live, null)).toEqual(["running \u00b7 4m", ""]);
+  expect(facts(new Map(), [past("web-1", 1), past("web-2", 2 * MINUTE)])).toEqual(["\u2713 \u00b7 6m", "never run"]);
+  expect(facts(live, [past("web-1", 1)])).toEqual(["running \u00b7 4m", "never run"]);
 });
 
 test("no targets: a mistake in collie.toml, a Tuist file, or how to add one", () => {

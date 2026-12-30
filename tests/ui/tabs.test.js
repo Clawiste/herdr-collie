@@ -51,11 +51,6 @@ function key(keystroke) {
   return { kind: "key", keystroke };
 }
 
-test("targets: what each does now, build-only last, and the first one chosen unless a run is on show", () => {
-  expect(drawPanel(shown(knowing([], {}, { targets: TARGETS }), key("1")))).toMatchSnapshot();
-  expect(drawPanel(shown(knowing([WEB], {}, { targets: TARGETS }), key("1")))).toMatchSnapshot();
-});
-
 test("history: this worktree, then the others, with how each run ended", () => {
   expect(drawPanel(shown(knowing([], {}, { targets: TARGETS, history: HISTORY }), key("3")))).toMatchSnapshot();
 });
@@ -73,7 +68,6 @@ test("an open lease asks what to do with it", () => {
 
 test("empty tabs say so", () => {
   const live = knowing([WEB]);
-  expect(drawPanel(shown(live, key("1")))).toContain('"No targets found in /code/app"');
   expect(drawPanel(shown(live, key("3")))).toContain('"no ended runs"');
   expect(drawPanel(shown(live, key("4")))).toContain('"no dibs"');
 });
@@ -94,7 +88,7 @@ test("with nothing to show, the whole panel says why", () => {
 
 test.each([
   ["the whole panel", []],
-  ["the tab beside runs", [WEB]],
+  ["the list of targets", [WEB]],
 ])("the lines that a TOML error quotes keep their spaces and are in the font for code, in %s", (_where, runs) => {
   const quoted = ["  |", "1 | [tasks.web", "  |           ^"];
   const error = ["/code/app/collie.toml: TOML parse error at line 1, column 11", ...quoted, "unclosed table, expected `]`"].join("\n");
@@ -106,8 +100,10 @@ test.each([
   expect(lines.some((line) => line.trim() === '"unclosed"')).toBe(true);
 });
 
-test("with runs to show, a mistake in collie.toml stays in its tab", () => {
-  const drawing = drawPanel(shown(failing("collie.toml: expected `=` at line 3", knowing([WEB])), key("1")));
+test("with runs to show, a mistake in collie.toml stays in the list of targets", () => {
+  const what = failing("collie.toml: expected `=` at line 3", knowing([WEB]));
+  expect(drawPanel(what)).not.toContain("collie.toml");
+  const drawing = drawPanel(shown(what, key("1")));
   expect(drawing).toContain('"RUNNING \u00b7 1"');
   expect(drawing).toMatchSnapshot();
 });
@@ -143,15 +139,25 @@ test("a read that fails keeps the rows of the one before and says why", () => {
 test("the line under the tabs has the accent while the keys go to them", () => {
   const what = knowing([WEB], {}, { targets: TARGETS });
   expect(drawPanel(what)).not.toContain('border_b(1) border_color("#accent")');
-  expect(drawPanel(shown(what, key("1")))).toContain('border_b(1) border_color("#accent")');
+  expect(drawPanel(shown(what, key("4")))).toContain('border_b(1) border_color("#accent")');
 });
 
-test("a target that is only built is marked so also while and after it was built", () => {
-  const gen = target("gen", { kind: "build" });
-  const building = process("gen-1", { kind: "build", state: "running" });
-  const built = { ...building, state: /** @type {const} */ ("exited"), code: 0, ended_at: AT - MINUTE };
-  for (const run of [building, built]) {
-    expect(drawPanel(shown(knowing([run], {}, { targets: [gen], history: [built] }), key("1")))).toContain('"build"');
+test("on the first screen, with nothing running, the line under the content's tabs has the accent, since that has the keys", () => {
+  const ended = { ...WEB, state: /** @type {const} */ ("exited"), code: 0, ended_at: AT - MINUTE };
+  const accents = (/** @type {string} */ drawing) => drawing.match(/border_b\(1\) border_color\("#accent"\)/g)?.length;
+  const first = knowing([ended], {}, { targets: TARGETS });
+  expect(accents(drawPanel(first))).toBe(1);
+  expect(accents(drawPanel(shown(first, key("j"))))).toBe(1);
+});
+
+test("a target that never ran has the accent under the content's tabs, and the bottom line names only keys that do something there", () => {
+  const first = knowing([], {}, { targets: TARGETS });
+  const picked = shown(first, key("1"), { kind: "target-picked", name: "api", dir: "/code/app" });
+  for (const what of [first, picked]) {
+    const drawing = drawPanel(what);
+    expect(drawing.match(/border_b\(1\) border_color\("#accent"\)/g)).toHaveLength(1);
+    const hints = [...drawing.matchAll(/id\("collie-hint-([^"]+)"\)/g)].map(([, cap]) => cap);
+    expect(hints).toEqual(["r", "1", "p"]);
   }
 });
 

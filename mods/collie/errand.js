@@ -140,12 +140,13 @@ export class ErrandCopy {
           const selected = state && subject(state);
           const isElsewhere =
             panel?.docked && state?.chosen?.chosenBy === "panel" && selected !== null && !belongs(selected.dir, state.place);
+          const hasNoneToStop = errand.does === "stop" && (state?.aim ?? state?.chosen)?.chosenBy === "panel" && selected?.live === null;
           await press(
             host,
             errand.does,
             {
               ...at,
-              panel: panel === null || selected === null || isElsewhere ? null : { machine: panel.machine, selected },
+              panel: panel === null || selected === null || isElsewhere || hasNoneToStop ? null : { machine: panel.machine, selected },
               choices: rememberedChoices(choiceStore),
             },
             this,
