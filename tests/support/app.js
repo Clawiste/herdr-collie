@@ -788,7 +788,7 @@ function openCopy(view, given) {
     press: (keystroke) => {
       panel.passed = true;
       typedIn = panel;
-      return panel.does(null, "on_key_down", { keystroke });
+      return panel.does(null, "on_key_down", { keystroke, ...(keystroke.length === 1 ? { key_char: keystroke } : {}) });
     },
     /** The row that the mod last asked to bring into view, of a tab's list. @param {"targets" | "history" | "dibs"} tab */
     revealedIn: (tab) => /** @type {import("./kit.js").Scroll | undefined} */ (/** @type {unknown} */ (view.scrolls?.tabs[tab]))?.wanted,

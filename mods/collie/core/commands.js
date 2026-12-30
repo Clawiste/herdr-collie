@@ -122,15 +122,33 @@ export function opensField(key) {
 }
 
 /**
- * Whether a key pressed before the panel can do what it asks for may wait for that: only one that shows or moves something, and none behind
- * one that opens a text field, since what follows was meant as text.
+ * A key that waits until the panel can do what it asks for. `field`: it opens a text field, so what waits behind it is `text` for that field,
+ * up to the `enter` that ends it.
+ *
+ * @typedef {{ kind: "key" | "field", keystroke: string } | { kind: "text", text: string } | { kind: "enter" }} Waiting
+ */
+
+/**
+ * What a key pressed before the panel can do what it asks for waits as. Null when it may not wait: of the commands, only one that shows or
+ * moves something may.
  *
  * @param {string} key
- * @param {readonly string[]} before  The keys that wait already.
+ * @param {string | undefined} char  What the key types, if anything.
+ * @param {readonly Waiting[]} before  What waits already.
+ * @returns {Waiting | null}
  */
-export function canWait(key, before) {
-  const action = commandOf(key);
-  return action !== null && SHOWS.has(action.kind) && !before.some(opensField);
+export function waitsAs(key, char, before) {
+  if (!before.some(({ kind }) => kind === "field")) {
+    const action = commandOf(key);
+    return action !== null && SHOWS.has(action.kind) ? { kind: opensField(key) ? "field" : "key", keystroke: key } : null;
+  }
+  if (before.some(({ kind }) => kind === "enter")) {
+    return null;
+  }
+  if (key === "enter") {
+    return { kind: "enter" };
+  }
+  return char !== undefined && char >= " " && !/\b(cmd|ctrl)-/.test(key) ? { kind: "text", text: char } : null;
 }
 
 /**
