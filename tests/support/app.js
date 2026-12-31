@@ -805,11 +805,11 @@ function openCopy(view, given) {
     },
     /** Whether the last key press went on to the app after the panel. */
     passed: true,
-    /** @param {string} keystroke */
-    press: (keystroke) => {
+    /** @param {string} keystroke @param {boolean} is_held  Whether macOS repeats it. */
+    press: (keystroke, is_held = false) => {
       panel.passed = true;
       typedIn = panel;
-      return panel.does(null, "on_key_down", { keystroke, ...(keystroke.length === 1 ? { key_char: keystroke } : {}) });
+      return panel.does(null, "on_key_down", { keystroke, is_held, ...(keystroke.length === 1 ? { key_char: keystroke } : {}) });
     },
     /** The row of the report's list that the mod last asked to bring into view, since `wheelReport`. */
     get revealedInReport() {

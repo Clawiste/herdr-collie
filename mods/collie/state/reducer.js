@@ -556,7 +556,7 @@ export function toRun(state) {
   if (row !== null) {
     return rerunOf(state, row);
   }
-  const start = on === null ? null : starting(on, only, null);
+  const start = on === null ? null : starting(on, only, { away: null });
   if (!start?.ok) {
     return null;
   }
@@ -575,7 +575,7 @@ export function toRun(state) {
  */
 function rerunOf(state, row) {
   const on = subject(state);
-  const start = on === null ? null : starting(on, [row.id], null);
+  const start = on === null ? null : starting(on, [row.id], { away: null });
   if (!start?.ok) {
     return null;
   }
@@ -2239,7 +2239,7 @@ function answered(state, { request, result }) {
       const { target, change } = request;
       const live = newestRun(state.processes.values(), target)?.ended_at === null;
       const on = subject(state);
-      const restarts = on?.name === target.name && on.dir === target.dir && toRun(state)?.verb === "Restart";
+      const restarts = state.away === null && on?.name === target.name && on.dir === target.dir && toRun(state)?.verb === "Restart";
       return {
         state: after,
         effects: [

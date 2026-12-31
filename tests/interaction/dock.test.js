@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { app, Collie, collieThere, command, globalKey, openPanel, pass, print } from "../support/app.js";
 import { drawn } from "../support/kit.js";
-import { problem, problems, process, target } from "../support/samples.js";
+import { choice, problem, problems, process, target } from "../support/samples.js";
 
 /** @typedef {Awaited<ReturnType<typeof openPanel>>} Panel */
 
@@ -211,6 +211,57 @@ test("an answer that comes after the switch changes nothing in the new folder, a
   await pass(1000);
   await panel.press("1");
   expect(text(panel)).toContain('"late"');
+});
+
+test("a pin that collie stores after the switch shows its star on the way back, before collie says a word", async () => {
+  app.answers.set("targets", ({ cwd }) => ({ result: { targets: [target("web", { dir: String(cwd), pinned: false })] } }));
+  app.answers.set("pin.set", () => null);
+  const panel = await openLive();
+  await panel.press("shift-p");
+  await pass(600);
+  const question = app.peer.sent.filter(({ method }) => method === "pin.set").at(-1);
+  goTo(OTHER);
+  await pass(1000);
+  app.peer.say({ id: question?.["id"], result: { target: "web", pinned: true } });
+  await pass(1000);
+  app.answers.set("targets", () => null);
+  goTo(APP);
+  await pass(1000);
+  expect(text(panel)).toMatch(/id\("collie-name"\)[^]*?"\u2605"[^]*?"web"/);
+});
+
+test("a pin that collie stores after the switch shows its star in the folder on show, which lists the same target", async () => {
+  app.answers.set("targets", () => ({ result: { targets: [target("web", { dir: APP, pinned: false })] } }));
+  app.answers.set("pin.set", () => null);
+  const panel = await openLive();
+  await panel.press("shift-p");
+  await pass(600);
+  const question = app.peer.sent.filter(({ method }) => method === "pin.set").at(-1);
+  goTo(`${APP}/sub`);
+  await pass(1000);
+  expect(text(panel)).toMatch(/id\("collie-name"\)[^]*?"\u2606"[^]*?"web"/);
+  app.peer.say({ id: question?.["id"], result: { target: "web", pinned: true } });
+  await pass(1000);
+  expect(text(panel)).toMatch(/id\("collie-name"\)[^]*?"\u2605"[^]*?"web"/);
+});
+
+test("a simulator choice that collie stores after the switch shows in the folder on show and on the way back", async () => {
+  app.answers.set("targets", () => ({ result: { targets: [target("web", { dir: APP, sim: choice() })] } }));
+  app.answers.set("sim.set", () => null);
+  const panel = await openLive();
+  await panel.press("h");
+  await pass(600);
+  const question = app.peer.sent.filter(({ method }) => method === "sim.set").at(-1);
+  goTo(`${APP}/sub`);
+  await pass(1000);
+  expect(text(panel)).toContain('"Head off"');
+  app.peer.say({ id: question?.["id"], result: { target: "web", sim: choice({ head: true }) } });
+  await pass(1000);
+  expect(text(panel)).toContain('"Head on"');
+  app.answers.set("targets", () => null);
+  goTo(APP);
+  await pass(1000);
+  expect(text(panel)).toContain('"Head on"');
 });
 
 test("each folder has its own search, and a return shows it and the last answers before collie says a word", async () => {

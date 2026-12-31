@@ -565,8 +565,8 @@ export default class Collie extends View {
       },
     },
   };
-  /** @type {(event: { keystroke: string, key_char?: string }, cx: import("gpui-kit").Context) => void} */
-  keyPressed = ({ keystroke, key_char }, cx) => {
+  /** @type {(event: { keystroke: string, key_char?: string, is_held?: boolean }, cx: import("gpui-kit").Context) => void} */
+  keyPressed = ({ keystroke, key_char, is_held }, cx) => {
     const kind = commandOf(keystroke)?.kind;
     if (kind === "back" || (kind === "quit" && !this.early.some((each) => each.kind === "field"))) {
       this.early = [];
@@ -584,6 +584,9 @@ export default class Collie extends View {
         this.loop(cx, "early", (host, own) => this.pressWaiting(host, own));
       }
       this.used();
+      return;
+    }
+    if (is_held && kind === "pin") {
       return;
     }
     const opened = this.state.open;
@@ -1791,6 +1794,11 @@ export default class Collie extends View {
     for (const effect of effects) {
       if (effect.kind === "say") {
         this.report(key, effect.text, cx);
+      } else if (effect.kind === "store-sim" || effect.kind === "store-pin") {
+        const choice = effect.kind === "store-sim" ? { sim: effect.sim } : { pinned: effect.pinned };
+        for (const folder of new Set([state.place.folder, this.state?.place.folder ?? state.place.folder])) {
+          sharedLink(state.machine).choose(folder, effect.target, choice, Date.now());
+        }
       }
     }
   }
