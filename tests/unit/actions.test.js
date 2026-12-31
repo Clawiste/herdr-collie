@@ -20,7 +20,8 @@ const PHONE = { udid: "D-1", name: "Test phone", state: "connected" };
 /** @param {import("../../mods/collie/core/protocol.js").Process | null} run @param {Partial<import("../../mods/collie/core/protocol.js").Target>} different */
 function of(run, different = {}) {
   const web = target("web", different);
-  return { name: web.name, dir: web.dir, kind: web.kind, run, live: run?.ended_at === null ? run : null, target: web };
+  const live = run?.ended_at === null ? run : null;
+  return { name: web.name, dir: web.dir, kind: web.kind, run, live, replaces: live !== null, target: web };
 }
 
 test("a target runs, builds or restarts, by its kind and whether it is live", () => {
@@ -37,15 +38,36 @@ test("a target runs, builds or restarts, by its kind and whether it is live", ()
 });
 
 test("nothing starts on a machine that cannot be reached", () => {
-  expect(starting(of(null), [], "macmini")).toEqual({ ok: false, error: "can't start web: macmini can't be reached" });
+  expect(starting(of(null), [], { away: "macmini" })).toEqual({ ok: false, error: "can't start web: macmini can't be reached" });
 });
 
 test("an exec run cannot be run again", () => {
   const run = process("cargo test-2", { kind: "exec" });
-  expect(starting({ name: "cargo test", dir: "/code/app", kind: "exec", run, live: run, target: null }, [], null)).toEqual({
+  const subject = { name: "cargo test", dir: "/code/app", kind: "exec", run, live: run, replaces: true, target: null };
+  expect(starting(subject, [], { away: null })).toEqual({
     ok: false,
     error: "An exec run cannot be run again: cargo test has no target. Run its command again with collie exec.",
   });
+});
+
+test("what a start would stop is the target's live full run, whichever run is on show", () => {
+  const web = target("web");
+  /** @param {import("../../mods/collie/core/protocol.js").Process} run @param {...import("../../mods/collie/core/protocol.js").Process} others */
+  const start = (run, ...others) => {
+    const subject = subjectOf(run, null, [web], new Map([run, ...others].map((each) => [each.id, each])));
+    const asked = subject && starting(subject, [], { away: null });
+    return asked?.ok ? asked.value.verb : asked?.error;
+  };
+  const ended = process("web-1", ENDED);
+  const build = process("web-2", { scope: "build-only" });
+  const full = process("web-3", { state: "queued" });
+  const refused = "this run of web has ended: a newer one is live";
+  expect(start(ended, full)).toBe(refused);
+  expect(start(ended, build)).toBe("Run");
+  expect(start(ended, process("web-4", { dir: "/code/fix" }))).toBe("Run");
+  expect(start(build)).toBe("Run");
+  expect(start(build, full)).toBe("Restart");
+  expect(start(full, build)).toBe("Restart");
 });
 
 test("only a live run stops, and by its id", () => {
@@ -152,7 +174,7 @@ test("a run that collie lost without an end does not run any more: nothing stops
     throw new Error("The run stays on show.");
   }
   expect(lost).toMatchObject({ run, live: null });
-  expect(starting(lost, [], null)).toMatchObject({ value: { verb: "Run" } });
+  expect(starting(lost, [], { away: null })).toMatchObject({ value: { verb: "Run" } });
   expect(stopping(lost)).toEqual({ ok: false, error: "web is not running" });
   expect(opening(lost, null).ok).toBe(false);
 });

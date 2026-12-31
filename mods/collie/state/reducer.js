@@ -392,7 +392,7 @@ export function testsOn(state) {
  *
  * @typedef {{ verb: import("../core/actions.js").Start["verb"], label: string, only: readonly string[] }
  *   & ({ kind: "all" | "marked" } | { kind: "row", row: TestRow })} ToRun
- *   `verb` is "Restart" while the target runs: that run is stopped then. `only` is empty for the whole target.
+ *   `verb` is "Restart" while the run on show is live and the start would stop a run of the target. `only` is empty for the whole target.
  */
 
 /**
@@ -1722,7 +1722,7 @@ function begin(state, only) {
   if (chosen === null) {
     return { state, effects: [] };
   }
-  const allowed = starting(chosen, only, state.away);
+  const allowed = starting(chosen, only, { away: state.away });
   return allowed.ok ? start(state, allowed.value, false) : say(state, allowed.error);
 }
 
@@ -2238,11 +2238,13 @@ function answered(state, { request, result }) {
       const { sim } = /** @type {{ sim: SimChoice }} */ (result.value);
       const { target, change } = request;
       const live = newestRun(state.processes.values(), target)?.ended_at === null;
+      const on = subject(state);
+      const restarts = on?.name === target.name && on.dir === target.dir && toRun(state)?.verb === "Restart";
       return {
         state: after,
         effects: [
           { kind: "store-sim", target, sim },
-          { kind: "say", text: chosenText(change, sim, live) },
+          { kind: "say", text: chosenText(change, sim, live, restarts) },
         ],
       };
     }

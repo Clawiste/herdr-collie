@@ -388,7 +388,7 @@ export function screen(
   const chosen = subject(state);
   const run = chosen?.run ?? null;
   const sim = chosen?.target?.sim;
-  const bar = sim === undefined ? null : simBar(sim, state.reads.sims, chosen?.live ?? null);
+  const bar = sim === undefined ? null : simBar(sim, state.reads.sims, chosen?.live ?? null, toRun(state)?.verb === "Restart");
   const shown = contentOf(state);
   const focused = state.focus === "log" || !state.sidebar || (state.lease === null && listedRuns(rows).length === 0);
   const tests = testsOn(state);

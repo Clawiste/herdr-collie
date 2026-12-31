@@ -209,7 +209,7 @@ export function reportView(
       ? []
       : [
           secondaryButton("collie-rerun-failure", isNarrow ? "\u21bb" : `\u21bb ${rerun.label}`, palette, press("rerun-failure")).tooltip(
-            rerun.verb === "Restart" ? `Restart this run with only ${picked.name}` : `Run only ${picked.name} again`,
+            rerun.verb === "Restart" ? `Restart it with only ${picked.name}` : `Run only ${picked.name} again`,
           ),
         ]),
     ...(picked === null

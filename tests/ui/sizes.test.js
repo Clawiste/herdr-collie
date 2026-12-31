@@ -237,6 +237,19 @@ test("a simulator's names and notes that are cut are whole in a tooltip", () => 
   }
 });
 
+test("a simulator's note names r only for a run that r restarts", () => {
+  const simulator = { name: "collie-app", udid: "U-1", device: "iPad Pro", runtime: "iOS 26.4" };
+  /** @param {string} kind */
+  const drawn = (kind) => {
+    const run = process("app-1", { kind, since: AT - MINUTE, simulator });
+    const { known, state } = knowing([run], {}, { targets: [target("app", { kind: "app", sim: choice() })], sims: SIMULATORS });
+    return drawPanel({ known, state, width: 1800, height: 800 });
+  };
+  expect(drawn("app")).toContain("applies on next run (r to restart)");
+  expect(drawn("exec")).toContain("applies on next run");
+  expect(drawn("exec")).not.toContain("r to restart");
+});
+
 test("a simulator's line keeps its two lists and both switches at every width", () => {
   for (const [width] of SIZES) {
     const { known, state } = knowing(

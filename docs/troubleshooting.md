@@ -87,6 +87,8 @@ About a run or a target:
 - **"An exec run cannot be run again: `<run>` has no target. Run its command again with collie exec."** Collie keeps no target for such a run,
   so there is nothing that `r` could start.
 - **"`<target>` is not running"**, **"this run of `<target>` has ended"** There is nothing to stop or to open.
+- **"this run of `<target>` has ended: a newer one is live"** `r` or `F` would stop the newer run, so nothing was started. Choose that run in
+  the running list, then press `r` to restart it.
 - **"`<target>` is already starting"**, **"`<target>`'s simulator is already being changed"**, **"`<target>`'s pin is already being
   changed"** Your first press counts. Wait for it.
 - **"pins need a newer collie"** Collie 0.2.0 has no pins. Update it. When you have, its old daemon may still run: see "the daemon is an older

@@ -345,6 +345,15 @@ test("with Collie on screen, what is selected there goes before what is remember
   expect(app.started.filter(({ line }) => line.includes("--json targets"))).toEqual([]);
 });
 
+test("with an ended run selected on screen, cmd-r still runs its target, also while a newer run of it is live", async () => {
+  live = [process("web-1", { since: 1, state: "exited", code: 0, ended_at: 2 }), process("web-2", { since: 3 })];
+  const panel = await openLive();
+  await panel.does("collie-recent", "on_click", {});
+  await panel.does("collie-run-web-1", "on_click", {});
+  await pressed("collie-run");
+  expect(deeds()).toEqual(["run web"]);
+});
+
 test("of two panels, the one used last says the target", async () => {
   live = [process("web-1", { since: 1 }), process("lint-2", { since: 2, kind: "task" })];
   const first = await openLive();

@@ -218,6 +218,39 @@ test("a second press while the run is under way starts nothing; after it, r rest
   expect(runs()).toHaveLength(2);
 });
 
+test("r on a finished run starts nothing while a newer one is live, and runs it again once that has ended", async () => {
+  const old = process("web-1", { since: 1, state: "crashed", code: 1, ended_at: 2 });
+  const panel = await live([old, process("web-2", { since: 3 })]);
+  app.programs.set("run web", () => printed("web-3", { since: 5 }));
+  await click(panel, "collie-recent");
+  await click(panel, "collie-run-web-1");
+  expect(on(panel)).toContain('"\u25b6 Run"');
+  expect(on(panel)).not.toContain("Restart");
+  await press(panel, "r");
+  expect(runs()).toEqual([]);
+  expect(on(panel)).toContain('"this run of web has ended: a newer one is live"');
+  await click(panel, "collie-run-target");
+  expect(runs()).toEqual([]);
+  await say({ processes: [old, process("web-2", { since: 3, state: "exited", code: 0, ended_at: 4 })] });
+  await press(panel, "r");
+  expect(runs()).toEqual(["run web"]);
+});
+
+test("beside a live build-only run r runs the target, and says so; with a full run live as well it restarts that one", async () => {
+  const build = process("web-1", { since: 1, scope: "build-only", state: "building" });
+  const panel = await live([build]);
+  app.programs.set("run web", () => printed("web-2", { since: 2 }));
+  expect(on(panel)).toContain('"\u25b6 Run"');
+  expect(on(panel)).not.toContain("Restart");
+  await press(panel, "r");
+  expect(runs()).toEqual(["run web"]);
+  await say({ processes: [build, process("web-2", { since: 2 })] });
+  await click(panel, "collie-run-web-1");
+  expect(on(panel)).toContain('"\u21bb Restart"');
+  await press(panel, "r");
+  expect(runs()).toEqual(["run web", "run web"]);
+});
+
 test("a held target is taken only after y", async () => {
   const held = process("web-1", { holder: "claude:12", agent: "reviewer", since: app.now - 60_000 });
   const panel = await live([held]);
@@ -743,6 +776,23 @@ test("d filters the devices by what is typed; a pick for a live run waits for th
   expect(on(panel)).toContain(JSON.stringify('no device matching "watch" on iOS 26.5'));
   await press(panel, "enter", "escape");
   expect(asked("sim.set")).toHaveLength(1);
+});
+
+test("a pick names r only where r restarts the run on show", async () => {
+  storing();
+  const ended = process("ios-1", { kind: "app", since: 1, state: "exited", code: 0, ended_at: 2 });
+  const panel = await live([ended, process("ios-2", { kind: "app", since: 3 })]);
+  await press(panel, "h");
+  expect(on(panel)).toContain(`"iPhone 17 Pro \u00b7 iOS 26.5 \u00b7 head on${LATER}"`);
+  await click(panel, "collie-recent");
+  await click(panel, "collie-run-ios-1");
+  await press(panel, "h");
+  expect(on(panel)).toContain('"iPhone 17 Pro \u00b7 iOS 26.5 \u00b7 head off \u2014 applies on next run"');
+  const build = process("ios-3", { kind: "app", since: 5, scope: "build-only", state: "building" });
+  await say({ processes: [{ ...ended, id: "ios-2", since: 3, ended_at: 4 }, build] });
+  await click(panel, "collie-run-ios-3");
+  await press(panel, "h");
+  expect(on(panel)).toContain('"iPhone 17 Pro \u00b7 iOS 26.5 \u00b7 head on \u2014 applies on next run"');
 });
 
 test("typing into the device filter runs no command", async () => {

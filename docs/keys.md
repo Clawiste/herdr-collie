@@ -75,7 +75,8 @@ that only moves or filters, such as `collie.next`, acts in all of them.
   one shows six more. For example, `3`, then `j` until `core tests ✗ 2 failed` is chosen, shows how that run ended. Opening and folding
   leave the run on show as it is.
 - `r` runs the marked tests, if there are any. Else, while the tests have the keys, it runs the chosen test or group, and without one the
-  whole target. The header's first button says which, as in "Run 2 marked", or "Restart with 2 marked" while the target runs.
+  whole target. The header's first button says which, as in "Run 2 marked", or "Restart with 2 marked" when that
+  stops the live run. On an ended run, `r` and `F` start nothing while a newer run of the target is live.
 - `4`, or a click on the line, selects a dib: what a run holds stands under that run, as in `holds port 8080`. Then `x` releases it and `n`
   renews it for 2 hours, without a question. Releasing one also stops the run that holds it, and deletes the simulator or database that collie
   made for it; the bottom line says which, as in `x release, stops web`, and so does the tooltip of "Release". `esc`, or moving to a run, ends the selection. Selecting leaves the run on show as it
