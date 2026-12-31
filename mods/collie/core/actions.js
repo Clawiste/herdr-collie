@@ -94,7 +94,7 @@ export function startKey({ name, dir }) {
  * @param {Subject} subject
  * @param {readonly string[]} only  Empty for the whole target.
  * @param {{ away: string | null } | null} press  A press in the panel, which is about the run on show; `away` is the machine it would run on,
- *   while that one cannot be reached. Null for a start of the target whatever is on show, and to ask only what a press is called.
+ *   while that one cannot be reached, and null to ask only what a press is called. Null for a start of the target whatever is on show.
  * @returns {Allowed<Start>}
  */
 export function starting({ name, dir, kind, run, live, replaces }, only, press) {

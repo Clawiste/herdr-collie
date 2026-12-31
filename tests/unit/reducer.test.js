@@ -1499,7 +1499,7 @@ test("while the target runs, each start of its tests says that it restarts the r
   expect(contentOf(marked)).toMatchObject({ marked: ["a::one"], rerun: { kind: "row", only: ["a::one"] } });
 });
 
-test("while a newer run is live, nothing of an ended run's tests is run again: r, F and the button only say so", () => {
+test("while a newer run is live, nothing of an ended run's tests is offered or run again: r and F only say so", () => {
   const newer = process("unit-2", { kind: "test", since: 90 });
   const old = then(after({ kind: "reads", reads: WITH_TESTS }, news(ENDED, newer), { kind: "tests", results: RESULTS }), {
     kind: "recent-pressed",
@@ -1507,11 +1507,9 @@ test("while a newer run is live, nothing of an ended run's tests is run again: r
   const inTests = then(old, { kind: "run-pressed", run: "unit-1" }, ...keys("2")).state;
   const picked = then(inTests, ...keys("j")).state;
   const marked = then(picked, ...keys("space")).state;
-  expect(toRun(inTests)).toMatchObject({ verb: "Run", label: "Run" });
-  expect(toRun(picked)).toMatchObject({ verb: "Run", label: "Rerun it" });
-  expect(toRun(marked)).toMatchObject({ verb: "Run", label: "Run 1 marked" });
   const refused = /** @type {const} */ ({ kind: "say", text: "this run of unit has ended: a newer one is live" });
   for (const state of [inTests, picked, marked]) {
+    expect(toRun(state)).toBeNull();
     expect(then(state, ...keys("r")).effects).toEqual([refused]);
     expect(then(state, ...keys("shift-f")).effects).toEqual([refused]);
   }
@@ -1539,6 +1537,7 @@ test("an answer about a simulator names r only while its own target is on show",
   const answer = { kind: "answered", request: ask.request, result: { ok: true, value: { sim: choice({ head: true }) } } };
   const later = "iPhone 17 Pro \u00b7 iOS 26.5 \u00b7 head on \u2014 applies on next run";
   expect(then(asked.state, answer).effects).toContainEqual({ kind: "say", text: `${later} (r to restart)` });
+  expect(then(asked.state, { kind: "away", machine: "mini" }, answer).effects).toContainEqual({ kind: "say", text: later });
   const onWeb = then(asked.state, { kind: "run-pressed", run: "web-1" }).state;
   expect(toRun(onWeb)).toMatchObject({ verb: "Restart" });
   expect(then(onWeb, answer).effects).toContainEqual({ kind: "say", text: later });

@@ -133,6 +133,22 @@ test("the buttons beside the totals go to the next line together", () => {
   expect(holders()).toEqual([]);
 });
 
+test("an ended run offers no start of its target while a newer run is live", () => {
+  /** @param {Process[]} newer */
+  const drawing = (...newer) => {
+    const history = /** @type {Message[]} */ ([{ kind: "recent-pressed" }, { kind: "run-pressed", run: "unit-1" }, key("2"), key("j")]);
+    return drawPanel(tested([ran("unit-1"), ...newer], READY, ...history));
+  };
+  const offers = ["collie-run-target", "collie-run-failed", "collie-rerun-failure", '"rerun it"'];
+  const alone = drawing();
+  const beside = drawing(process("unit-2", { kind: "test", since: AT - MINUTE }));
+  for (const offer of offers) {
+    expect(alone).toContain(offer);
+    expect(beside).not.toContain(offer);
+  }
+  expect(beside).toContain("collie-open-failure");
+});
+
 test("while tests run, their count is over the dim results of the run before", () => {
   const live = process("unit-2", {
     kind: "test",

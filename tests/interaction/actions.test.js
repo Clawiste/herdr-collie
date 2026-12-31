@@ -224,14 +224,12 @@ test("r on a finished run starts nothing while a newer one is live, and runs it 
   app.programs.set("run web", () => printed("web-3", { since: 5 }));
   await click(panel, "collie-recent");
   await click(panel, "collie-run-web-1");
-  expect(on(panel)).toContain('"\u25b6 Run"');
-  expect(on(panel)).not.toContain("Restart");
+  expect(on(panel)).not.toContain("collie-run-target");
   await press(panel, "r");
   expect(runs()).toEqual([]);
   expect(on(panel)).toContain('"this run of web has ended: a newer one is live"');
-  await click(panel, "collie-run-target");
-  expect(runs()).toEqual([]);
   await say({ processes: [old, process("web-2", { since: 3, state: "exited", code: 0, ended_at: 4 })] });
+  expect(on(panel)).toContain('"\u25b6 Run"');
   await press(panel, "r");
   expect(runs()).toEqual(["run web"]);
 });
@@ -874,6 +872,20 @@ test("P pins the target on show and unpins it; a click on a star does it for its
     { target: "ios", cwd: "/code/app", pinned: true },
   ]);
   expect([...asked("stop"), ...runs()]).toEqual([]);
+});
+
+test("a held P pins once", async () => {
+  targets = [target("web", { pinned: false })];
+  app.answers.set("pin.set", ({ target: name, pinned }) => ({ result: { target: name, pinned } }));
+  const panel = await live([process("web-1")]);
+  await press(panel, "shift-p");
+  for (let repeats = 0; repeats < 3; repeats += 1) {
+    await panel.press("shift-p", true);
+    await pass(100);
+  }
+  await pass(600);
+  expect(asked("pin.set")).toEqual([{ target: "web", cwd: "/code/app", pinned: true }]);
+  expect(on(panel)).toMatch(/id\("collie-name"\)[^]*?"\u2605"[^]*?"web"/);
 });
 
 test("a pin whose answer is lost is read again and not sent again", async () => {
