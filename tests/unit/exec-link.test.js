@@ -33,7 +33,7 @@ function machine({ since = null, logs = [], calls = new Set(), clockAhead = 0, c
     asked: [],
     /** @type {string[]}  The other programs, as lines. */
     ran: [],
-    /** @type {(line: string) => ExecOutcome}  To a request. */
+    /** @type {(line: string) => ExecOutcome | Promise<ExecOutcome>}  To a request. */
     request: () => ({ kind: "exited", code: 0, stdout: "{}", stderr: "" }),
     /** The calls that no answer came to yet. */
     out: 0,
@@ -446,7 +446,8 @@ test("a request is one program with each value as its own argument, and an open 
     ["tests", { process: "unit 7" }],
     ["problems", { rescan: true }],
     ["stop", { target: TARGET }],
-    ["lease.release", { id: "l1" }],
+    ["lease.release", { id: 5, take: true }],
+    ["lease.renew", { id: 5, take: true }],
     ["sim.set", { target: TARGET, device: "iPhone 17", head: false }],
     ["pin.set", { target: TARGET, pinned: true }],
     ["pin.set", { target: TARGET, pinned: false }],
@@ -460,7 +461,8 @@ test("a request is one program with each value as its own argument, and an open 
     "tests --run=unit 7",
     "problems --rescan",
     `stop -- ${TARGET}`,
-    "dibs release l1",
+    "dibs release 5 --take",
+    "dibs renew 5 --take",
     `sims set --device=iPhone 17 --head=off -- ${TARGET}`,
     `pin -- ${TARGET}`,
     `pin --rm -- ${TARGET}`,
@@ -480,4 +482,102 @@ test.each([
   await there.pass(0);
   there.request = () => /** @type {ExecOutcome} */ ({ kind: "not-run", reason, text: "no way" });
   expect(await there.link.request("targets", {})).toEqual({ ok: false, error: { code, message: "no way" } });
+});
+
+/** @type {ExecOutcome}  What collie 0.2.0 prints. */
+const NO_TAKE = {
+  kind: "exited",
+  code: 2,
+  stdout: "",
+  stderr: `error: unexpected argument '--take' found
+
+  tip: to pass '--take' as a value, use '-- --take'
+
+Usage: collie dibs release <ID>
+
+For more information, try '--help'.
+`,
+};
+
+const [RED, YELLOW, PLAIN] = ["\u001b[31m", "\u001b[33m", "\u001b[0m"];
+
+/** @type {ExecOutcome}  The same where colours are forced on. */
+const NO_TAKE_IN_COLOUR = {
+  kind: "exited",
+  code: 2,
+  stdout: "",
+  stderr: `${RED}error:${PLAIN} unexpected argument '${YELLOW}--take${PLAIN}' found\n\nUsage: collie dibs release <ID>\n`,
+};
+
+test.each([
+  ["release", "", NO_TAKE],
+  ["renew", "", NO_TAKE],
+  ["release", " in colour", NO_TAKE_IN_COLOUR],
+])("a collie that does not know --take is asked to %s without it%s, and its answer counts", async (verb, _how, unknown) => {
+  const there = machine();
+  await there.pass(0);
+  there.request = (line) =>
+    line.endsWith("--take") ? unknown : { kind: "exited", code: 1, stdout: "", stderr: '{"error":{"code":"held","message":"not yours"}}' };
+  expect(await there.link.request(`lease.${verb}`, { id: 5, take: true })).toEqual({
+    ok: false,
+    error: { code: "held", message: "not yours" },
+  });
+  expect(there.ran).toEqual([`dibs ${verb} 5 --take`, `dibs ${verb} 5`]);
+});
+
+test.each(
+  /** @type {[string, ExecOutcome][]} */ ([
+    ["was refused", { kind: "exited", code: 1, stdout: "", stderr: '{"error":{"code":"held","message":"pass --take to take it over"}}' }],
+    ["found another mistake", { kind: "exited", code: 2, stdout: "", stderr: "error: unexpected argument '--json' found\n" }],
+    ["was ended", { kind: "exited", code: 137, stdout: "", stderr: "" }],
+    ["answered half", { kind: "exited", code: 0, stdout: '{"released":[', stderr: "" }],
+    ["took too long", { kind: "not-run", reason: "timeout", text: "no answer" }],
+    ["lost the line", { kind: "not-run", reason: "unreachable", text: "no route" }],
+  ]),
+)("a release that %s is not sent again", async (_what, outcome) => {
+  const there = machine();
+  await there.pass(0);
+  there.request = () => outcome;
+  expect(await there.link.request("lease.release", { id: 5, take: true })).toMatchObject({ ok: false });
+  expect(there.ran).toEqual(["dibs release 5 --take"]);
+});
+
+test.each(
+  /** @type {[string, string, (there: ReturnType<typeof machine>) => void][]} */ ([
+    [
+      "the link closed",
+      "closed before the answer",
+      ({ link }) => {
+        link.close();
+      },
+    ],
+    [
+      "collie was started again",
+      "There is no connection",
+      ({ last }) => {
+        last.answer(said({ cursor: "c2", reset: true }));
+      },
+    ],
+  ]),
+)("when %s meanwhile, a release that collie did not know is not sent again: its id may be another dib's", async (_when, text, happens) => {
+  const there = machine();
+  await there.pass(0);
+  there.last.answer(said({ reset: true }));
+  await there.pass(600);
+  /** @type {(outcome: ExecOutcome) => void} */
+  let answer = () => undefined;
+  there.request = () =>
+    new Promise((resolve) => {
+      answer = resolve;
+    });
+  const released = there.link.request("lease.release", { id: 5, take: true });
+  await there.pass(0);
+  happens(there);
+  await there.pass(0);
+  answer(NO_TAKE);
+  const result = await released;
+  expect(result).toMatchObject({ ok: false, error: { code: "closed" } });
+  expect(result.ok ? "" : result.error.message).toContain(text);
+  await there.pass(1000);
+  expect(there.ran).toEqual(["dibs release 5 --take"]);
 });

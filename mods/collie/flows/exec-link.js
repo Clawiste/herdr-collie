@@ -41,6 +41,9 @@ const REQUEST_MS = 60_000;
 const CLOCK_MS = 5000;
 /** Runs that ended, for a panel that wants all: Herdr takes 8 MiB from a program. */
 const HISTORY = 10_000;
+// A collie without `--take` says this while it reads its arguments, so before it has asked its daemon for anything.
+// A machine can force colours on: then their codes stand around the words.
+const TAKE_UNKNOWN = /^\S*error:\S* unexpected argument '\S*--take\S*' found$/m;
 
 const TIMES = new Set(["since", "ended_at", "output_at", "acquired_at", "expires_at", "scanned_at", "ts"]);
 
@@ -160,9 +163,9 @@ function argsOf(method, params) {
     case "stop":
       return ["stop", "--", text("target")];
     case "lease.release":
-      return ["dibs", "release", text("id")];
+      return ["dibs", "release", text("id"), ...(params["take"] === true ? ["--take"] : [])];
     case "lease.renew":
-      return ["dibs", "renew", text("id")];
+      return ["dibs", "renew", text("id"), ...(params["take"] === true ? ["--take"] : [])];
     case "sim.set":
       return [
         "sims",
@@ -257,6 +260,7 @@ export function openExecLink(host, machine, calls, from, build) {
   /** The newest `at` of `check`, and when the newest call started that collie answered. */
   let checkFrom = 0;
   let checkedAt = 0;
+  let resets = 0;
   /** @type {number | null} */
   let unansweredSince = null;
   /** Not before this may a call start: after a choice, and so that a busy machine gets about two a second. */
@@ -311,6 +315,7 @@ export function openExecLink(host, machine, calls, from, build) {
     } else if (message.reset) {
       build.tell(null);
     }
+    resets += message.reset ? 1 : 0;
     ({ cursor: since, more } = message);
     placed = asked.logs;
     checkedAt = asked.at;
@@ -419,8 +424,18 @@ export function openExecLink(host, machine, calls, from, build) {
         waiting.add(resolve);
         const { cwd } = params;
         const at = { on: machine, timeout: REQUEST_MS, ...(typeof cwd === "string" ? { cwd } : {}) };
+        const before = resets;
         void host.apart(async (own) => {
-          const called = await callCollie(own, argsOf(method, params), at);
+          let called = await callCollie(own, argsOf(method, params), at);
+          if (called.kind === "failed" && TAKE_UNKNOWN.test(called.error.message) && waiting.has(resolve)) {
+            // Collie gives ids again after a restart, so by now the same one could be another dib's.
+            if (resets !== before) {
+              waiting.delete(resolve);
+              resolve(fail({ code: "closed", message: "There is no connection to collie." }));
+              return;
+            }
+            called = await callCollie(own, argsOf(method, { ...params, take: false }), at);
+          }
           if (called.kind === "done" || called.kind === "failed") {
             build.heed(called.outdated);
           }

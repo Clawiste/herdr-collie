@@ -101,7 +101,7 @@ function asked(request) {
       return { method: "stop", params: { target: request.run, cwd: request.dir } };
     case "release":
     case "renew":
-      return { method: `lease.${request.kind}`, params: { id: request.lease } };
+      return { method: `lease.${request.kind}`, params: { id: request.lease, take: true } };
     case "sim":
       return { method: "sim.set", params: { target: request.target.name, cwd: request.target.dir, ...request.params } };
     case "pin":

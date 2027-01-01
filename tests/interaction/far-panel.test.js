@@ -334,6 +334,24 @@ test("run, stop and take-over act there, in the target's folder", async () => {
   expect(told("stop")).toHaveLength(1);
 });
 
+test.each([
+  ["refuses an agent's dib without --take", true],
+  ["does not know --take", false],
+])("n and x renew and release there with a collie that %s, and say the same", async (_collie, knowsTake) => {
+  const panel = await live();
+  await collie.say({ leases: [{ id: 5, resource: "port", port: 8080, holder: "claude:12", agent: "reviewer", acquired_at: 0 }] });
+  const unknown = { code: 2, stderr: "error: unexpected argument '--take' found\n\nUsage: collie dibs release <ID>\n" };
+  const refused = { code: 1, stderr: '{"error":{"code":"held","message":"port 8080 is held by claude:12"}}' };
+  app.programs.set("--json dibs", (args) =>
+    args.includes("--take") === knowsTake ? { code: 0, stdout: "{}" } : knowsTake ? refused : unknown,
+  );
+  await press(panel, "4", "n");
+  expect(on(panel)).toContain('"renewed port 8080 for 2h"');
+  await press(panel, "x");
+  expect(on(panel)).toContain('"released port 8080"');
+  expect(told("dibs")).toEqual(["dibs renew 5", "dibs release 5"].flatMap((line) => [`${line} --take`, ...(knowsTake ? [] : [line])]));
+});
+
 test("a run there ends as its daemon is stopped: the panel says that it is gone, and reads nothing that would start it again", async () => {
   const panel = await live();
   await pass(3000);
