@@ -94,8 +94,10 @@ const CLOSED = join(ROOT, "closed");
 const WAY_CLOSED = "the way there is closed";
 /** The longest that the panel waits before it tries an unreachable machine again. */
 const RETRIED_MS = 32_000;
-/** The panel says after 25 s that a machine does not answer, and Herdr itself ends a silent connection after some 49 s. */
+/** The panel says after 25 s that a machine does not answer. Herdr itself ends a silent connection after some 43 to 45 s and opens another. */
 const FROZEN_MS = 27_000;
+/** What Herdr reports for a moment while it opens another connection. */
+const RECONNECTING = `layout ${MACHINE}: ${MACHINE} is connecting`;
 const UNDRAWN =
   "The test window may count as hidden: other windows cover it whole, another app is full screen on the active desktop, or the display sleeps. ";
 // macOS refuses a Unix socket path of 104 bytes or more.
@@ -281,9 +283,10 @@ async function look(picture, words) {
  * @param {string} name
  * @param {string} words  What only this state shows. No quotes: macOS reads those wrong at times.
  * @param {"light" | "dark" | "either"} appearance
- * @param {{ also?: string[], without?: string[] }} rest  Other words that the picture must show, and must not.
+ * @param {{ also?: string[], without?: string[], errors?: string[] }} rest  Other words that the picture must show, and must not, and the
+ *   errors that Herdr may report.
  */
-async function shot(name, words, appearance, { also = [], without = [] } = {}) {
+async function shot(name, words, appearance, { also = [], without = [], errors: allowed = [] } = {}) {
   const picture = join(SHOTS, name);
   const wanted = [
     appearance === "either" ? `"${words}"` : `"${words}" in ${appearance} colours`,
@@ -309,7 +312,7 @@ async function shot(name, words, appearance, { also = [], without = [] } = {}) {
   assert.ok(drawn, `${name} does not show ${wanted} after ${String(SHOT_ATTEMPTS)} attempts. ${UNDRAWN}It reads: ${text}`);
   const { errors } = await status();
   assert.deepEqual(
-    errors.filter((error) => !String(error).endsWith(`via: ${WAY_CLOSED}`)),
+    errors.filter((error) => !String(error).endsWith(`via: ${WAY_CLOSED}`) && !allowed.includes(String(error))),
     [],
     "Herdr reports an error.",
   );
@@ -1730,17 +1733,26 @@ async function wideAndDocked(name, words, { also = [], without = [] } = {}) {
 
 /** The connection to the other machine hangs, and no program there may pile up meanwhile. @param {string} name @param {string[]} also */
 async function frozen(name, also) {
-  await signalWay("STOP");
   try {
-    await pause(FROZEN_MS);
-    await bothThemes(name, `No answer from ${MACHINE}`, { also });
+    for (const appearance of /** @type {const} */ (["light", "dark"])) {
+      await setAppearance(appearance);
+      await signalWay("STOP");
+      try {
+        await pause(FROZEN_MS + DRAWN_MS);
+        await shot(`${name}-${appearance}.png`, `No answer from ${MACHINE}`, appearance, { also, errors: [RECONNECTING] });
+      } finally {
+        await signalWay("CONT");
+      }
+      await pause(KEY_MS);
+      const waiting = (await succeed(["ps", "-axo", "command="]))
+        .split("\n")
+        .filter((line) => line.startsWith(`${FAR_COLLIE} --json events`));
+      assert.ok(waiting.length <= 2, `${String(waiting.length)} calls of collie events run there after the freeze.`);
+      await shot(`${name}-${appearance}-back.png`, "order", appearance, { without: ["No answer", "Try now", `reach ${MACHINE}`] });
+    }
   } finally {
-    await signalWay("CONT");
+    await setAppearance("dark");
   }
-  await pause(KEY_MS);
-  const waiting = (await succeed(["ps", "-axo", "command="])).split("\n").filter((line) => line.startsWith(`${FAR_COLLIE} --json events`));
-  assert.ok(waiting.length <= 2, `${String(waiting.length)} calls of collie events run there after the freeze.`);
-  await pause(RETRIED_MS);
 }
 
 /** A space on another machine: each way in which collie there is out of reach but a missing login, which `--via` cannot cause, its log, its runs and the keys. */
