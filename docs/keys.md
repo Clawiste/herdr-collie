@@ -78,7 +78,7 @@ that only moves or filters, such as `collie.next`, acts in all of them.
   whole target. The header's first button says which, as in "Run 2 marked", or "Restart with 2 marked" when that
   stops the live run. On an ended run, `r` and `F` start nothing while a newer run of the target is live, and have no button.
 - `4`, or a click on the line, selects a dib: what a run holds stands under that run, as in `holds port 8080`. Then `x` releases it and `n`
-  renews it for 2 hours, without a question. Releasing one also stops the run that holds it, and deletes the simulator or database that collie
+  renews it for 2 hours, without a question, also when an agent holds it. Releasing one also stops the run that holds it, and deletes the simulator or database that collie
   made for it; the bottom line says which, as in `x release, stops web`, and so does the tooltip of "Release". `esc`, or moving to a run, ends the selection. Selecting leaves the run on show as it
   is, so `s` still stops that one. When the selected line was scrolled out of view, `x` and `n` only bring it back: press the key again.
   `x` and `n` do this by key only: the command `collie.older-match` never renews.

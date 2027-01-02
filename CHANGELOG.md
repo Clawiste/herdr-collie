@@ -54,8 +54,8 @@ The first release. Tested with Herdr app 0.1.21, herdr-core 0.1.23 and collie 0.
   next panel opens the line as you left it.
 - What a run holds stands under it, as in `holds port 8080` or `holds build slot 1 of 2`; in a narrow panel only the run on show has these
   lines. What no live run holds, and who waits without one, stands under "held without a run". `4` or a click selects a dib: then `x`
-  releases it and `n` renews it for 2 hours, or its two buttons do. The bottom line says what else `x` does, as in `x release, stops web`.
-  Selecting one leaves the run on show as it is.
+  releases it and `n` renews it for 2 hours, or its two buttons do, also when an agent holds it. The bottom line says what else `x` does,
+  as in `x release, stops web`. Selecting one leaves the run on show as it is.
 - `r` or `R` runs, builds or restarts the chosen target, `s` stops it, `o` opens its port or simulator, and `a` goes to the terminal that
   started it; the header has a button for each. On an ended run, while a newer run of the target is live, `r` has no button,
   and pressing it only says so. A target that somebody else holds is taken over only after `y`.

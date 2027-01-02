@@ -541,17 +541,17 @@ both("collie keeps a target that another holds, until it is told to take it over
   await until("the panel's run alone", () => live().length === 1 && live()[0]?.holder === "herdr-collie");
 });
 
-both("dibs are renewed and released", "dibs", async (collie) => {
+both("an agent's dibs are renewed and released", "dibs", async (collie) => {
   const { link, folder, ask } = await project(collie, TASKS);
   const held = () => link.known?.snapshot.leases ?? [];
-  await collie.host.exec("env", ["COLLIE_HOLDER=herdr-collie", "collie", "--json", "dibs", "acquire", "port"], { on: null, cwd: folder });
+  await collie.host.exec("env", ["COLLIE_HOLDER=claude:12", "collie", "--json", "dibs", "acquire", "port"], { on: null, cwd: folder });
   await until("the dibs", () => held().length === 1);
   const id = Number(held()[0]?.id);
-  expect(await ask("lease.renew", { id })).toMatchObject({ ok: true });
+  expect(await ask("lease.renew", { id, take: true })).toMatchObject({ ok: true, value: { id, holder: "claude:12" } });
   expect(held().length).toBe(1);
-  expect(await ask("lease.release", { id })).toMatchObject({ ok: true });
+  expect(await ask("lease.release", { id, take: true })).toMatchObject({ ok: true, value: { released: [{ id }] } });
   await until("the dibs to go", () => held().length === 0);
-  expect(await ask("lease.release", { id })).toMatchObject({ ok: false });
+  expect(await ask("lease.release", { id, take: true })).toMatchObject({ ok: false, error: { code: "not_found" } });
 });
 
 both("the simulators are read, and a choice is stored for its target", "sims", async (collie) => {

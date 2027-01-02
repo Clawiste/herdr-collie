@@ -282,6 +282,9 @@ beside the repo cannot be told from another project then. The panel's own tick s
   other-protocol collie waits for "Try again".
 - Exit 127 makes `flows/collie.js` try `<its home>/.local/bin/collie` once, and it remembers per machine which one worked. When the
   remembered one is gone, plain `collie` is tried again first.
+- The person picks the dib, so `x` and `n` always say `take`: also for an agent's. The port of an older collie ignores that field, but its
+  program refuses `--take` as an unknown option. Only after exactly that refusal, which comes before it asks its daemon for anything, is
+  the same command sent again without it. Not after a `reset` meanwhile: collie gives ids again, so the id may be another dib's.
 - "Not there" and "not reached" are two answers (`FileRead` in `flows/host.js`). Only the first one says that a folder has no repo; the
   other is asked again.
 - The other clock is asked once per connection (`date +%s`), and every time in an answer is moved by the difference where it comes in.

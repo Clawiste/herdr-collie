@@ -558,7 +558,7 @@ test("4 goes through all the dibs and then to the first again, and s still stops
   app.answers.set("lease.renew", () => ({ result: {} }));
   for (const id of [5, 6, 5]) {
     await press(panel, "4", "n");
-    expect(asked("lease.renew").at(-1)).toEqual({ id });
+    expect(asked("lease.renew").at(-1)).toEqual({ id, take: true });
   }
   await press(panel, "s");
   expect(asked("stop")).toEqual([{ cwd: "/code/app", target: "web-1" }]);
@@ -631,11 +631,11 @@ test("n renews the selected dib and a click releases it", async () => {
   app.answers.set("lease.release", () => ({ result: {} }));
   app.answers.set("lease.renew", () => ({ result: {} }));
   await press(panel, "4", "n");
-  expect(asked("lease.renew")).toEqual([{ id: 5 }]);
+  expect(asked("lease.renew")).toEqual([{ id: 5, take: true }]);
   expect(asked("lease.release")).toEqual([]);
   expect(on(panel)).toContain('"renewed port 8080 for 2h"');
   await click(panel, "collie-release");
-  expect(asked("lease.release")).toEqual([{ id: 5 }]);
+  expect(asked("lease.release")).toEqual([{ id: 5, take: true }]);
   expect(on(panel)).toContain('"released port 8080"');
 });
 
@@ -645,10 +645,26 @@ test("a click renews the selected dib and x releases it", async () => {
   app.answers.set("lease.renew", () => ({ result: {} }));
   await press(panel, "4");
   await click(panel, "collie-renew");
-  expect(asked("lease.renew")).toEqual([{ id: 5 }]);
+  expect(asked("lease.renew")).toEqual([{ id: 5, take: true }]);
   expect(asked("lease.release")).toEqual([]);
   await press(panel, "x");
-  expect(asked("lease.release")).toEqual([{ id: 5 }]);
+  expect(asked("lease.release")).toEqual([{ id: 5, take: true }]);
+});
+
+test("n and x work on an agent's dib with a collie that refuses them without take, and a refusal is shown in collie's words", async () => {
+  const panel = await live([], { leases: [{ ...LEASE, holder: "claude:12", agent: "reviewer" }] });
+  const refused = { error: { code: "held", message: "port 8080 is held by claude:12" } };
+  for (const method of ["lease.renew", "lease.release"]) {
+    app.answers.set(method, ({ take }) => (take === true ? { result: {} } : refused));
+  }
+  await press(panel, "4", "n");
+  expect(on(panel)).toContain('"renewed port 8080 for 2h"');
+  await press(panel, "x");
+  expect(on(panel)).toContain('"released port 8080"');
+  app.answers.set("lease.release", () => refused);
+  await press(panel, "4", "x");
+  expect(on(panel)).toContain('"port 8080 is held by claude:12"');
+  expect(asked("lease.release")).toHaveLength(2);
 });
 
 test("x releases nothing without a selected dib, and does not go on to the next one when the selected one is gone", async () => {
@@ -668,7 +684,7 @@ test("the second click of a double-click on a dib does not press the button that
   await panel.does("collie-renew", "on_click", { click_count: 2 });
   expect([...asked("lease.release"), ...asked("lease.renew")]).toEqual([]);
   await panel.does("collie-release", "on_click", { click_count: 1 });
-  expect(asked("lease.release")).toEqual([{ id: 5 }]);
+  expect(asked("lease.release")).toEqual([{ id: 5, take: true }]);
 });
 
 test("x and n on a dib that was scrolled out of view only bring it back, and act when pressed again", async () => {
@@ -688,7 +704,7 @@ test("x and n on a dib that was scrolled out of view only bring it back, and act
     expect(on(panel)).toContain(`port 8080 was out of view: press ${keystroke} again`);
     Object.assign(list, { y: 0 });
     await press(panel, keystroke);
-    expect(asked(method)).toEqual([{ id: 5 }]);
+    expect(asked(method)).toEqual([{ id: 5, take: true }]);
   }
 });
 
